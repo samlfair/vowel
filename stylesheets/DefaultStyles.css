@@ -143,6 +143,26 @@
 		scrollbar-color: var(--color-border-body) var(--color-background-body);
 	}
 
+	/*
+		Keyboard focus: a ring in the link color, offset from what it
+		rings. A card's ring is on its box, not on the inline link around
+		it, and a card's hover is its focus too.
+	*/
+	:focus-visible {
+		outline: 2px solid var(--color-link-body);
+		outline-offset: 2px;
+	}
+
+	a:has(>article):focus-visible {
+		outline: none;
+
+		&>article {
+			outline: 2px solid var(--color-link-body);
+			outline-offset: 2px;
+			border-color: var(--color-border-hover-panel);
+		}
+	}
+
 	header {
 		color: var(--color-heading-body);
 		/* background: var(--color-background-menu); */
