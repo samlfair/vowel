@@ -61,8 +61,8 @@ const palettes = {
 }
 
 // Skipped (per Sam, Nov 7): the colours are being tuned by eye first.
-// tasks/1-proposed/syntax-colour-contrast.md
-test("the default theme's code colours are at least 4.5:1 on their background, with Vowel's own palette", { skip: "colours being tuned: tasks/1-proposed/syntax-colour-contrast.md" }, () => {
+// tasks/1-proposed/MINOR-syntax-colour-contrast.md
+test("the default theme's code colours are at least 4.5:1 on their background, with Vowel's own palette", { skip: "colours being tuned: tasks/1-proposed/MINOR-syntax-colour-contrast.md" }, () => {
   assert.equal(foregrounds.length, 11, "the text, comments and nine kinds of token")
   for (const [label, settings] of Object.entries(palettes)) {
     const palette = Object.fromEntries([...themeColorSchemeCSS(settings, error => { throw error }).matchAll(/--color-([a-z]+-\d\d): (#[0-9a-f]{6})/g)].map(match => [match[1], match[2]]))
