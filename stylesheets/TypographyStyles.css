@@ -78,6 +78,15 @@
 		--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root));
 
 		/*
+			how much of that difference headings keep in a narrow column:
+			on a phone a heading is about half as far above body text as on
+			a desktop (an h1 of 28-32px over 16px body text, against
+			40-48px), so 0.5 at a 20rem column, rising to all of it at
+			32rem, about the width of a desktop text column of 60 characters
+		*/
+		--fontsize-scale-narrow: 0.5;
+
+		/*
 			the rate of decay from h1 to h6 font size, where h6 is
 			almost as small as the root font size; a higher number
 			makes subheadings smaller
@@ -148,6 +157,22 @@
 		--fontsize-name-header: var(--fontsize-h3);
 		--fontweight-name-header: var(--fontweight-h1);
 		--letterspacing-name-header: var(--letterspacing-h1);
+	}
+
+	/*
+		Fluid headings (per Sam, Nov 20): the difference between a heading
+		and body text scales with the width of the text column, from
+		--fontsize-scale-narrow of it at 20rem to all of it at 32rem.
+		Custom properties are substituted where they are used, so 100cqi
+		here is the width of section#content at each heading in it (the
+		viewport's for a heading outside it). A browser without progress()
+		keeps the fixed difference above. Every heading stays well within
+		2.5 times its narrowest size, so zooming to 200% still enlarges it.
+	*/
+	@supports (width: calc(progress(1px, 0px, 2px) * 1px)) {
+		:root {
+			--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root) * (var(--fontsize-scale-narrow) + (1 - var(--fontsize-scale-narrow)) * progress(100cqi, 20rem, 32rem)));
+		}
 	}
 
 	html {
@@ -294,6 +319,16 @@
 
 	/* main */
 	main {
+		/*
+			the container fluid headings are measured against: the text
+			column, not <main>, which is a subgrid in the default theme's
+			wide layout, and a container can't be one. The page's title,
+			just outside it, is measured against the viewport instead,
+			which on a phone is the same width.
+		*/
+		section#content {
+			container-type: inline-size;
+		}
 
 		time {
 			display: block;
