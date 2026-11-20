@@ -456,6 +456,49 @@
 
 	/* main */
 
+	/*
+		frontmatter properties, on a page and on its cards: each is its own
+		<dl>, its key a small label beside its value
+	*/
+	main :where(dl[class^="fm_"], dl[class*=" fm_"]) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 1ch;
+		margin: 0;
+
+		dt {
+			font-size: 0.8em;
+			text-transform: uppercase;
+			letter-spacing: 0.05em;
+			color: color-mix(in oklab, currentColor 65%, transparent);
+		}
+
+		dd {
+			margin: 0;
+		}
+
+		a {
+			color: var(--color-link-body);
+		}
+
+		/* a list's items run on, with commas between them */
+		dd>ul {
+			display: inline;
+			margin: 0;
+			padding: 0;
+
+			li {
+				display: inline;
+			}
+
+			li+li::before {
+				content: ", ";
+				content: ", " / "";
+			}
+		}
+	}
+
 	main>p:where([itemprop=description]) {
 		font-size: 1.3em;
 	}
@@ -688,10 +731,6 @@
 					}
 				}
 			}
-		}
-
-		dl {
-			display: none;
 		}
 
 		section#backlinks {
