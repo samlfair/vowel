@@ -270,6 +270,10 @@
 		body {
 			display: grid;
 			grid-template-columns: 1fr 20rch 60rch 20rch 1fr;
+			/* the header and footer as tall as they are, and the page
+			   between them the rest, so a short page's footer is at the
+			   bottom of the screen */
+			grid-template-rows: max-content 1fr max-content;
 
 
 			&>header {
