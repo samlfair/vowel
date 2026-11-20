@@ -41,7 +41,7 @@ async function withSite(files, run) {
 
 const content = (html) => html.match(/<section id=content>[\s\S]*?<\/section>/)[0]
 
-test("links that go nowhere are warned about; links that resolve are not", async () => {
+test("links that go nowhere are warned about; links that resolve are not; a link is a url, never a source path", async () => {
   await withSite({
     "home.md": "# Home\n",
     "about.md": "# About\n",
@@ -49,9 +49,9 @@ test("links that go nowhere are warned about; links that resolve are not", async
     "blog/post.md": "# Post\n\n## Section\n",
     "blog/links.md": [
       "# Links",
-      "[a](/about) [b](/about/) [c](./post.md) [d](../about.md) [e](post.md) [f](./post.md#section) [g](about) [h](../pic.svg)",
+      "[a](/about) [b](/about/) [c](./post) [d](../about) [e](post) [f](./post#section) [g](about) [h](../pic.svg)",
       "[out](https://example.com) [top](#top) [mail](mailto:me@example.com)",
-      "[x](/missing) [y](./gone.md) [z](../nope/deeper)",
+      "[x](/missing) [y](./gone.md) [z](../nope/deeper) [s](./post.md)",
       "[[About]] [[Nowhere]]",
       "![fine](/pic.svg) ![lost](/lost.svg) ![later](/later.png) [later](./later.pdf)"
     ].join("\n\n") + "\n"
@@ -63,7 +63,9 @@ test("links that go nowhere are warned about; links that resolve are not", async
       `${path.join("blog", "links.md")}:7:30: link to ../nope/deeper matches no page`,
       `${path.join("blog", "links.md")}:7:15: link to ./gone.md matches no page`,
       // From /blog/links a browser asks for /blog/about.
-      `${path.join("blog", "links.md")}:3:94: link to about matches no page`,
+      `${path.join("blog", "links.md")}:3:82: link to about matches no page`,
+      // A link is a url: ./post.md is /blog/post.md, which nothing serves.
+      `${path.join("blog", "links.md")}:7:50: link to ./post.md matches no page`,
       `${path.join("blog", "links.md")}:7:1: link to /missing matches no page`
     ].sort())
 
@@ -100,15 +102,16 @@ test("a relative url resolves against the page's own url, as a browser would", a
   })
 })
 
-test("a link into a secret folder keeps its ## and finds the hashed page", async () => {
+test("a card into a secret folder keeps its ## and finds the hashed page; so does a wikilink", async () => {
   await withSite({
-    "home.md": "# Home\n\n[members](./club##k9x/welcome.md)\n",
+    "home.md": "# Home\n\n./club##k9x/welcome.md\n\nSee [[Welcome]].\n",
     "club##k9x/welcome.md": "# Welcome\n"
   }, async ({ page, warnings }) => {
     assert.deepEqual(warnings.filter(message => message.startsWith("home.md")), [])
     const html = content(await page("index.html"))
     assert.doesNotMatch(html, /##/, "the salt never reaches the page")
-    assert.match(html, /<a href=\/[0-9a-z]+\/[0-9a-z]+>members<\/a>/)
+    assert.match(html, /<a href=\/[0-9a-z]+\/[0-9a-z]+><article class="[^"]*reference"/, "the card links the hashed url")
+    assert.match(html, /<a class=wikilink[^>]*href=\/[0-9a-z]+\/[0-9a-z]+[ >]/, "the wikilink links the hashed url")
   })
 })
 

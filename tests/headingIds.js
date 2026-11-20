@@ -39,7 +39,7 @@ async function build(files, run) {
 
 test("a heading's id is prefixed, so a heading called Content is not section#content", async () => {
   await build({
-    "home.md": "# Home\n\n## Content\n\nText.[^1]\n\n## Kerning\n\nSee [content](#content), [kerning](#kerning), [the section](#heading_kerning) and [the post's](./post.md#spacing).\n\n[^1]: A note.\n",
+    "home.md": "# Home\n\n## Content\n\nText.[^1]\n\n## Kerning\n\nSee [content](#content), [kerning](#kerning), [the section](#heading_kerning) and [the post's](./post#spacing).\n\n[^1]: A note.\n",
     "post.md": "# Post\n\n## Spacing\n"
   }, async (page) => {
     const home = await page("index.html")

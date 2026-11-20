@@ -203,10 +203,10 @@ test("secret_key frontmatter is an ordinary property with no effect", async () =
   })
 })
 
-test("a relative link to a secret page resolves to its hashed url, and a link to nothing does not crash", async () => {
+test("a card naming a secret page by source resolves to its hashed url, and a link to nothing does not crash", async () => {
   await withSite({
     "home.md": "# Home\n\n/**",
-    "blog/post.md": "# Post\n\nSee my [secret page](./notes##red-whale.md) and a [missing one](./nope.md).",
+    "blog/post.md": "# Post\n\n./notes##red-whale.md\n\nAnd a [missing one](./nope.md).",
     "blog/notes##red-whale.md": "# Notes\n\nShh."
   }, async ({ targetFolder }) => {
     const html = await readFile(path.join(targetFolder, "blog", "post.html"), "utf-8")

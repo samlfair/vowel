@@ -54,8 +54,9 @@ const link = {
 }
 
 /**
- * A bare reference paragraph - a line that is just `/blog/post` - is a
- * link too. The html write renders it as a reference card.
+ * A bare reference paragraph - a line that is just `/blog/post`,
+ * `./post.md` or `~/blog/post.md` - is a link too, in Vowel's own
+ * spelling (links.js). The html write renders it as a reference card.
  * @type {import("./visitor.js").BlockRule}
  */
 const reference = {
@@ -63,18 +64,19 @@ const reference = {
   test: (node) => node.type === "paragraph"
     && node.children?.length === 1
     && node.children[0].type === "text"
-    && /^\/\S*$/.test(node.children[0].value.trim()),
+    && /^(\/|\.\.?\/|~\/)\S*$/.test(node.children[0].value.trim()),
   transform: (node, index, parent, context) => {
-    record(context, node.children[0].value.trim())
+    record(context, node.children[0].value.trim(), "path")
   }
 }
 
 /**
  * @param {{ filePath: string, links: string[] }} context
  * @param {string} href
+ * @param {"link" | "path"} [kind]
  */
-function record(context, href) {
-  const normalized = normalizeLink(href, context.filePath)
+function record(context, href, kind = "link") {
+  const normalized = normalizeLink(href, context.filePath, kind)
   if (normalized && !context.links.includes(normalized)) context.links.push(normalized)
 }
 

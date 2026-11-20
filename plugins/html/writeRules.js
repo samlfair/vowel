@@ -123,14 +123,14 @@ function readInBackground(pathname, config) {
 }
 
 /**
- * A link to this site: `[text](./post.md)`, `../post.md` or
- * `/blog/post.md` resolves by *source* path to the routed target - for a
- * secret page the hashed one, with no second trip through the router -
- * and an asset (`./pic.jpg`) to its path. Anything else (`/about`,
- * `../tags/x`) is checked as the url it is. A link that goes nowhere
- * is warned about and left as written: the author's to fix, not a
- * reason to stop the build. A file read in the background isn't
- * (readInBackground).
+ * A link to this site is an ordinary link (per Sam, Nov 20): checked as
+ * the url a browser would request from this page (`/about`, `about`,
+ * `./post.md`), and rewritten to where that target is served (a png's
+ * largest derivative, a page's pretty url). It is never looked up by
+ * source path: that is for the paths Vowel itself resolves, a reference
+ * card or a listing (`directive`). A link that goes nowhere is warned
+ * about and left as written: the author's to fix, not a reason to stop
+ * the build. A file read in the background isn't (readInBackground).
  * @type {import("../markdown/visitor.js").BlockRule}
  */
 const internalLink = {
@@ -140,11 +140,7 @@ const internalLink = {
     const { target, api, config } = context
     const href = node.properties.href
     const { pathname, suffix } = splitURL(href)
-    // A stub has a source path but no neighbors to resolve against.
-    const sourcePath = target.source && path.extname(pathname)
-      ? path.normalize(pathname.startsWith("/") ? pathname.slice(1) : path.join(path.dirname(target.source), pathname))
-      : null
-    const found = (sourcePath && api.targetBySource(sourcePath)) || servedTarget(pathname, context)
+    const found = servedTarget(pathname, context)
     if (!found) {
       if (!readInBackground(pathname, config)) config.log?.("warn", `${at(node, target)}: link to ${href} matches no page`)
       return
@@ -405,25 +401,29 @@ const image = {
  * the editor can collapse the expansion back to the directive
  * (plugins/html/editor/directives.js).
  *
- * Two spellings, two address spaces (Sam, Sept 19). An absolute path
- * (`/blog/*`) is a *published* path and names targets. A relative one
- * (`./posts/*`, `../notes/x`) is a *source* path, resolved against the
- * page's own file and then routed - which is the only way to list a
- * secret folder, since the salt lives in the source name
- * (`./members##autumn-glaze/*`) and the listing renders the hashed
- * urls. A `##` in an absolute path can match nothing, and the paragraph
- * is dropped rather than rendered: a salt never reaches output.
+ * Two address spaces (Sam, Sept 19 and Nov 20). An absolute path
+ * (`/blog/*`, `/blog/post`) is a *published* path and names targets. A
+ * relative one (`./posts/*`, `../notes/x.md`) is a *source* path,
+ * resolved against the page's own file, and `~/` is a source path from
+ * the project's root (`~/notes/x.md`). A source path with an extension
+ * names the file, found by source (`./hello-world.md`); any other is
+ * routed - which is the only way to list a secret folder, since the
+ * salt lives in the source name (`./members##autumn-glaze/*`) and the
+ * listing renders the hashed urls. A `##` in an absolute path can match
+ * nothing, and the paragraph is dropped rather than rendered: a salt
+ * never reaches output. A bare `x.md` is text.
  * @type {import("../markdown/visitor.js").BlockRule}
  */
 const directive = {
   name: "directive",
-  test: (node) => /^(\/|\.\.?\/)\S*$/.test(soleText(node) ?? ""),
+  test: (node) => DIRECTIVE_PATH.test(soleText(node) ?? ""),
   transform: (node, index, parent, { target, api, config, makeHeader, makeTable }) => {
     const value = node.children[0].value
     const relative = !value.startsWith("/")
+    const [pathPart, search = ""] = value.split("?")
 
     if (!relative && value.includes("##")) {
-      config.log?.("error", `${at(node, target)}: a listing by published path cannot name a secret folder (${value}); write it relative to this file, as \`./…\``)
+      config.log?.("error", `${at(node, target)}: a listing by published path cannot name a secret folder (${value}); write it as a source path, \`./…\` from this file or \`~/…\` from the project's root`)
       return []
     }
 
@@ -432,7 +432,6 @@ const directive = {
     // names is the published one, hashed if secret. `#` is not a url
     // character (it starts a fragment), so the query string is split
     // off before anything is parsed as a url.
-    const [pathPart, search = ""] = value.split("?")
     const routed = relative
       ? routeRelative(pathPart, target, config)
       : pathPart
@@ -447,6 +446,12 @@ const directive = {
     const many = base === "*" || base === "**"
 
     if (!many) {
+      // A source file, by source: routing it would name it by its own
+      // extension (`hello-world.md`), which is not where it is served.
+      const source = relative && path.extname(pathPart) ? sourcePathOf(pathPart, target) : undefined
+      const bySource = source ? api.targetBySource(source) : undefined
+      if (bySource) return asReference(makeHeader(bySource.metadata, cardLink(bySource), api, config, bySource.source))
+      if (source) return SKIP
       const info = path.parse(url.pathname)
       info.ext ||= ".html"
       delete info.base
@@ -513,10 +518,31 @@ function asReference(card) {
  *   page with no source to resolve against (a stub)
  */
 function routeRelative(value, target, config) {
-  if (!target.source) return undefined
-  const sourcePath = path.normalize(path.join(path.dirname(target.source), value))
+  const sourcePath = sourcePathOf(value, target)
+  if (sourcePath === undefined) return undefined
   const routed = config.router ? config.router(sourcePath) : sourcePath
   return "/" + routed.split(path.sep).join("/")
+}
+
+/**
+ * A directive's path in Vowel's own spelling: `/` a published path,
+ * `./` and `../` a source path from the page's file, `~/` a source path
+ * from the project's root. Only a paragraph that is one of these is a
+ * card or a listing.
+ */
+const DIRECTIVE_PATH = /^(\/|\.\.?\/|~\/)\S*$/
+
+/**
+ * The project-relative source path a `./`, `../` or `~/` path names.
+ * @param {string} value - `./x.md`, `../notes/*`, `~/blog/x.md`
+ * @param {{source?: string | null}} target - the page being written
+ * @returns {string | undefined} undefined for a relative path on a page
+ *   with no source to resolve against (a stub)
+ */
+function sourcePathOf(value, target) {
+  if (value.startsWith("~/")) return path.normalize(value.slice(2))
+  if (!target.source) return undefined
+  return path.normalize(path.join(path.dirname(target.source), value))
 }
 
 /**

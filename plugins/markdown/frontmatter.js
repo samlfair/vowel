@@ -117,17 +117,19 @@ function toISODate(value) {
 }
 
 /**
- * A URL path from the root. `./x` is the file's own folder; anything
- * else is root-relative whether or not it starts with `/`.
+ * A URL path from the root, read the way a browser reads a path (per
+ * Sam, Oct 30): `/x` is from the root, and `x`, `./x` and `../x` are
+ * from the file's own folder. `~/x` is a source path from the project's
+ * root, as in a card or a listing (Nov 20). A url is left alone.
  * @param {string} value
  * @param {string} folder - the file's folder, project-relative ("" at the root)
  */
 function resolvePath(value, folder) {
   const trimmed = value.trim()
   if (/^[a-z]+:/i.test(trimmed)) return trimmed
-  const relative = trimmed.startsWith("./") || trimmed.startsWith("../")
-  const joined = relative ? path.posix.join("/", folder.split(path.sep).join("/"), trimmed) : path.posix.join("/", trimmed)
-  return joined.toLowerCase()
+  if (trimmed.startsWith("~/")) return path.posix.join("/", trimmed.slice(2)).toLowerCase()
+  if (trimmed.startsWith("/")) return path.posix.join("/", trimmed).toLowerCase()
+  return path.posix.join("/", folder.split(path.sep).join("/"), trimmed).toLowerCase()
 }
 
 /**

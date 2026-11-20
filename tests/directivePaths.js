@@ -1,0 +1,80 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdtemp, writeFile, readFile, mkdir, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import votive from "votive"
+import { createConfig } from "../config.js"
+
+/**
+ * A paragraph that is only a path is a card or a listing, and its path
+ * is Vowel's own (per Sam, Nov 20): `/` a published path, `./` and
+ * `../` a source path from the page's file, `~/` a source path from the
+ * project's root. A bare `x.md` is text.
+ */
+
+async function withSite(files, run) {
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-directive-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-directive-sys-"))
+  const targetFolder = path.join(systemFolder, "output")
+  const site = await votive(createConfig(sourceFolder, {
+    targetFolder,
+    databasePath: path.join(systemFolder, ".votive.db"),
+    cacheDirectory: path.join(systemFolder, ".cache"),
+    logging: "silent"
+  }))
+  try {
+    for (const [file, text] of Object.entries(files)) {
+      await mkdir(path.dirname(path.join(sourceFolder, file)), { recursive: true })
+      await writeFile(path.join(sourceFolder, file), text)
+    }
+    await (await site.build()).deferred
+    const content = async (file) => (await readFile(path.join(targetFolder, file), "utf-8")).match(/<section id=content>.*?<\/section>/s)[0]
+    await run({ content })
+  } finally {
+    await site.close()
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+}
+
+const card = (href) => new RegExp(`<a href=${href}><article class="[^"]*reference"`, "g")
+const count = (html, pattern) => [...html.matchAll(pattern)].length
+
+test("a card names a source file with its extension, from the page or from the project's root", async () => {
+  await withSite({
+    "home.md": "# Home\n\n./hello-world.md\n\n./blog/post.md\n\n~/blog/post.md\n\n/hello-world\n",
+    "hello-world.md": "# Hello World\n",
+    "blog/post.md": "# A Post\n",
+    "blog/other.md": "# Other\n\n../hello-world.md\n\n./post.md\n\n~/hello-world.md\n"
+  }, async ({ content }) => {
+    const home = await content("index.html")
+    assert.equal(count(home, card("/hello-world")), 2, "./hello-world.md and /hello-world")
+    assert.equal(count(home, card("/blog/post")), 2, "./blog/post.md and ~/blog/post.md")
+    const other = await content("blog/other.html")
+    assert.equal(count(other, card("/hello-world")), 2, "../hello-world.md and ~/hello-world.md")
+    assert.equal(count(other, card("/blog/post")), 1)
+    assert.doesNotMatch(other, /<p>(\.\.\/|\.\/|~\/)/, "every path became a card")
+  })
+})
+
+test("a bare path is text, and a published path with a source's extension names nothing", async () => {
+  await withSite({
+    "home.md": "# Home\n\nhello-world.md\n\n/hello-world.md\n",
+    "hello-world.md": "# Hello World\n"
+  }, async ({ content }) => {
+    const home = await content("index.html")
+    assert.match(home, /<p>hello-world\.md/)
+    assert.match(home, /<p>\/hello-world\.md/)
+  })
+})
+
+test("a listing from the project's root: ~/blog/* is ./blog/* from anywhere", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "blog/post.md": "# A Post\n",
+    "notes/deep/page.md": "# Deep\n\n~/blog/*\n"
+  }, async ({ content }) => {
+    assert.match(await content("notes/deep/page.html"), /<ul class="[^"]*"><li><a href=\/blog\/post>/)
+  })
+})

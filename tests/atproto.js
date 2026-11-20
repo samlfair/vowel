@@ -476,7 +476,8 @@ test("atproto_publication: description is text, icon is a path resolved like any
   const problems = []
   const read = (value) => coerce({ atproto_publication: value }, "blog/settings.md", "blog", message => problems.push(message)).atproto_publication
   assert.deepEqual(read({ description: "Notes", icon: "./mark.png" }), { description: "Notes", icon: "/blog/mark.png" })
-  assert.deepEqual(read({ icon: "Mark.PNG" }), { icon: "/mark.png" })
+  assert.deepEqual(read({ icon: "Mark.PNG" }), { icon: "/blog/mark.png" }, "a bare path is the file's folder's")
+  assert.deepEqual(read({ icon: "/Mark.PNG" }), { icon: "/mark.png" })
   assert.equal(problems.length, 0)
   assert.deepEqual(read({ description: 4, icon: "" }), {})
   assert.equal(read("Notes"), undefined)

@@ -75,12 +75,14 @@ test("rule 2: keys vowel does not read are stored as written, whatever their sha
   assert.equal(errors.length, 0)
 })
 
-test("rule 3: a path is a URL path from the root; ./ is the file's own folder; lowercased", () => {
+test("rule 3: a path is read as a browser reads it, / from the root and the rest from the file's folder; ~/ is from the project's root; lowercased", () => {
   assert.equal(resolvePath("x.svg", ""), "/x.svg")
   assert.equal(resolvePath("/x.svg", ""), "/x.svg")
+  assert.equal(resolvePath("/x.svg", "blog"), "/x.svg")
   assert.equal(resolvePath("./Logo.SVG", "blog"), "/blog/logo.svg")
   assert.equal(resolvePath("../up.png", "blog/2026"), "/blog/up.png")
-  assert.equal(resolvePath("icons/github.svg", "blog"), "/icons/github.svg")
+  assert.equal(resolvePath("icons/github.svg", "blog"), "/blog/icons/github.svg", "a bare path is the file's folder's")
+  assert.equal(resolvePath("~/icons/github.svg", "blog"), "/icons/github.svg", "~/ is from the project's root")
   assert.equal(resolvePath("https://cdn.example.com/A.png", "blog"), "https://cdn.example.com/A.png")
 
   const { metadata } = read("---\nlogo: ./logo.svg\nsocial_links:\n  - url: https://a.example\n    icon: ./a.svg\n  - label: no url\n---\n", "blog/settings.md", "blog/settings.md")
