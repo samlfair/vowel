@@ -103,7 +103,8 @@ function cardProperty(name, metadata, api) {
   if (name === "date") return metadata.date ? makeTime(new Date(metadata.date)) : null
   if (name === "image") {
     const image = metadata.image || metadata.first_image
-    return image ? createDynamicImage(image, api, null, true) : null
+    const alt = metadata.image ? metadata.image_alt ?? "" : metadata.first_image_alt ?? ""
+    return image ? createDynamicImage(image, api, alt, true) : null
   }
   if (name === "description") return metadata.description ? h("p", { itemprop: "description" }, metadata.description) : null
   const value = metadata[name] ?? metadata["fm_" + name]
@@ -318,7 +319,7 @@ function naturalMetadata(tree) {
  * @returns {string[]}
  */
 function genericKeys(metadata) {
-  const handled = ["title", "slogan", "date", "image", "description"]
+  const handled = ["title", "slogan", "date", "image", "image_alt", "description"]
   const ownStatus = !STATUSES.includes(metadata.fm_status)
   return (metadata.frontmatter_keys || []).filter(key => {
     return !handled.includes(key) && !hiddenProperties.includes(key) && (key !== "status" || ownStatus)
@@ -343,7 +344,7 @@ function makeFrontmatter(metadata, api, config, natural = [], target) {
   }
 
   if (metadata.fm_image) {
-    known.push(withClass(createDynamicImage(metadata.fm_image, api, null, true), "fm_image"))
+    known.push(withClass(createDynamicImage(metadata.fm_image, api, metadata.fm_image_alt ?? "", true), "fm_image"))
   }
 
   if (metadata.fm_description) {

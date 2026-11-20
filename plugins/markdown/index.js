@@ -75,6 +75,8 @@ function readFile(source, { api, config }) {
       // A card shows it from another folder's page, so from the root.
       const folder = path.dirname(targetPath ?? filePath).replace(/^\.$/, "")
       metadata.first_image = imageFromPage(firstImageParagraph.children[0].url, folder)
+      // Its own alt, as the author wrote it in the text (per Sam).
+      metadata.first_image_alt = firstImageParagraph.children[0].alt ?? ""
     }
   }
 
@@ -263,6 +265,9 @@ function settingsContribution(metadata, filePath, log, yamlNode) {
   }
   if (metadata.fm_slogan != null) {
     log?.("warn", `${at("slogan")}: \`slogan:\` in a settings file does nothing - a slogan belongs to a page, e.g. home.md`)
+  }
+  if (metadata.fm_image_alt != null) {
+    log?.("warn", `${at("image_alt")}: \`image_alt:\` in a settings file does nothing - it describes a page's \`image:\``)
   }
   // Mirrors are declared by an enumerator, which sees the root's
   // settings only.

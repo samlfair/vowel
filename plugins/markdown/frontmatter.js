@@ -71,6 +71,7 @@ const EXPECTED = {
   domain: "string",
   date: "date",
   image: "path",
+  image_alt: "string",
   logo: "path",
   wordmark: "path",
   icon: "path",

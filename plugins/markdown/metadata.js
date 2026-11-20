@@ -174,7 +174,7 @@ function recognizeData(block, metadata, folder) {
   // must not become the page's description, which is what a section
   // index's own listing line was doing. Same test as writeRules'
   // directive rule.
-  if (child.type === "text" && /^(\/|\.\.?\/)\S*$/.test(text.trim())) return "skip"
+  if (child.type === "text" && /^(\/|\.\.?\/|~\/)\S*$/.test(text.trim())) return "skip"
 
   if (testURL(text)) {
     const url = new URL(text)
@@ -411,6 +411,12 @@ function selectMetadata(metadata) {
 
   if (image) {
     metadata.image = image
+    // The hero's alt (per Sam, Nov 11 and 20): `image_alt:` for a
+    // frontmatter image, else empty, since a hero illustrates a title
+    // already there; an image in the text keeps the alt written there.
+    metadata.image_alt = metadata.fm_image
+      ? metadata.fm_image_alt ?? ""
+      : metadata.inferred_alt_text ?? ""
   }
 }
 
