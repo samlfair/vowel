@@ -153,6 +153,16 @@
 		outline-offset: 2px;
 	}
 
+	/*
+		A cross-fade from page to page, for anyone who hasn't asked for less
+		motion. Both pages opt in, so every page carries it.
+	*/
+	@media (prefers-reduced-motion: no-preference) {
+		@view-transition {
+			navigation: auto;
+		}
+	}
+
 	a:has(>article):focus-visible {
 		outline: none;
 
