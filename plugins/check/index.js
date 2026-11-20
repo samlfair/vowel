@@ -7,9 +7,12 @@ import votive from "votive"
  * `vowel check` (or `vowel --command check`): builds the site once and
  * lists every warning and error the build logged, each at its place in
  * the source (`home.md:6:15: link to /nowhere matches no page`), then
- * fails when there were any. A person sees what to fix; an agent or CI
- * gets an exit code. Warnings fail it too: a link that would 404 is only
- * a warning, and it is what a check is for.
+ * fails when there were any errors or warnings. A person sees what to
+ * fix; an agent or CI gets an exit code. Warnings fail it too: a link
+ * that would 404 is only a warning, and it is what a check is for. A
+ * notice doesn't (per Sam, Nov 20): it is a setting left to fill in,
+ * such as an empty `domain:` or a placeholder social link, and a site
+ * may well have no domain. Notices are listed, and the check passes.
  *
  * Every warning is already reported through `config.log`, so the check
  * is a log that collects rather than prints. The build is a fresh one -
@@ -26,7 +29,7 @@ async function check(payload, { config, notify }) {
   notify({ status: "progress", message: "Checking..." })
 
   const problems = new Map()
-  /** @type {(level: "error" | "warn" | "info", message: string) => void} */
+  /** @type {(level: "error" | "warn" | "notice" | "info", message: string) => void} */
   const log = (level, message) => {
     if (level === "info") return
     // A page written again in the follow-up build warns again.
@@ -46,12 +49,14 @@ async function check(payload, { config, notify }) {
   }
 
   const sorted = [...problems.values()].sort(bySource)
-  sorted.forEach(({ level, message }) => notify({ status: "progress", message: `${level === "error" ? "error" : "warning"}  ${message}` }))
+  const label = { error: "error", warn: "warning", notice: "notice" }
+  sorted.forEach(({ level, message }) => notify({ status: "progress", message: `${label[level] ?? "warning"}  ${message}` }))
 
   const errors = sorted.filter(({ level }) => level === "error").length
-  const warnings = sorted.length - errors
-  if (!sorted.length) {
-    notify({ status: "done", message: "No problems found." })
+  const notices = sorted.filter(({ level }) => level === "notice").length
+  const warnings = sorted.length - errors - notices
+  if (!errors && !warnings) {
+    notify({ status: "done", message: notices ? `No problems found, and ${count(notices, "notice")}.` : "No problems found." })
     return undefined
   }
   throw new Error(`${count(errors, "error")} and ${count(warnings, "warning")}`)

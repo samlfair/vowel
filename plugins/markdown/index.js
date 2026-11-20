@@ -240,6 +240,9 @@ function withDeclaredTypes(metadata) {
   return declared
 }
 
+/** Vowel's own accounts, which a new site gets as placeholder social links (cli.js). */
+export const PLACEHOLDER_SOCIAL_URLS = ["https://bsky.app/profile/vowel.cc", "https://github.com/samlfair/vowel"]
+
 /**
  * What a settings.md contributes to its folder: what the author declared,
  * and nothing inferred. It used to contribute its whole metadata, so a
@@ -267,6 +270,12 @@ function settingsContribution(metadata, filePath, log, yamlNode) {
   if (metadata.fm_slogan != null) {
     log?.("warn", `${at("slogan")}: \`slogan:\` in a settings file does nothing - a slogan belongs to a page, e.g. home.md`)
   }
+  // The wizard writes Vowel's own accounts as placeholders: a notice,
+  // not a warning, so a new site passes `vowel check` until it's ready.
+  const placeholders = (metadata.fm_social_links ?? []).filter(link => PLACEHOLDER_SOCIAL_URLS.includes(link?.url))
+  if (placeholders.length) {
+    log?.("notice", `${at("social_links")}: ${placeholders.map(link => link.url).join(" and ")} ${placeholders.length === 1 ? "is a placeholder" : "are placeholders"}: Vowel's own, which \`vowel init\` writes. Put your own accounts in \`social_links:\``)
+  }
   if (metadata.fm_image_alt != null) {
     log?.("warn", `${at("image_alt")}: \`image_alt:\` in a settings file does nothing - it describes a page's \`image:\``)
   }
@@ -282,7 +291,7 @@ function settingsContribution(metadata, filePath, log, yamlNode) {
   const domain = metadata.fm_domain
   const empty = "fm_domain" in metadata && (domain === null || String(domain).trim() === "")
   if (filePath === "settings.md" && empty && !(yamlNode && writtenValue(yamlNode, "domain") === false)) {
-    log?.("warn", `${at("domain")}: \`domain:\` is empty, so the site has no feed, sitemap or llms.txt. Set it to the site's domain, like example.com, or remove it if the site has none`)
+    log?.("notice", `${at("domain")}: \`domain:\` is empty, so the site has no feed, sitemap or llms.txt. Set it to the site's domain, like example.com, or remove it if the site has none`)
   }
   const declared = Object.entries(metadata)
     .filter(([key]) => key.startsWith("fm_") || reservedProperties.includes(key))

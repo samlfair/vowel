@@ -39,15 +39,15 @@ async function withProject(files, run) {
 async function problems(config) {
   const printed = []
   await check(undefined, { config, notify: ({ message }) => printed.push(message) }).catch(() => {})
-  return printed.filter(line => /^(error|warning) {2}/.test(line))
+  return printed.filter(line => /^(error|warning|notice) {2}/.test(line))
 }
 
 const home = "# Home\n"
 
-test("an empty domain: in the root settings.md warns until it is set or removed", async () => {
+test("an empty domain: in the root settings.md is a notice until it is set or removed, and the check still passes", async () => {
   await withProject({ "settings.md": "---\nname: Site\ndomain: # like example.com\nauthor:\n---\n", "home.md": home }, async (config) => {
     assert.deepEqual(await problems(config), [
-      "warning  settings.md:3:1: `domain:` is empty, so the site has no feed, sitemap or llms.txt. Set it to the site's domain, like example.com, or remove it if the site has none"
+      "notice  settings.md:3:1: `domain:` is empty, so the site has no feed, sitemap or llms.txt. Set it to the site's domain, like example.com, or remove it if the site has none"
     ], "the empty author: is no problem")
   })
   await withProject({ "settings.md": "---\nname: Site\ndomain: \"\"\n---\n", "home.md": home }, async (config) => {

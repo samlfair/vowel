@@ -109,3 +109,16 @@ test("frontmatter that doesn't parse is reported at the file's line, where the p
     assert.match(printed.join("\n"), /^error {2}home\.md:3:11: frontmatter could not be parsed \(Flow sequence[^)]*\); rendering it as content$/m)
   })
 })
+
+test("a notice is listed but doesn't fail the check: an empty domain, a placeholder social link", async () => {
+  await withProject({
+    "settings.md": "---\nname: Site\ndomain:\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n---\n",
+    "home.md": "# Home\n"
+  }, async ({ config }) => {
+    const { printed, failure } = await runCheck(config)
+    assert.equal(failure, undefined, printed.join("\n"))
+    assert.ok(printed.some(line => line.startsWith("notice  settings.md:3:1: `domain:` is empty")), printed.join("\n"))
+    assert.ok(printed.some(line => line.startsWith("notice  settings.md:4:1: https://bsky.app/profile/vowel.cc is a placeholder")), printed.join("\n"))
+    assert.equal(printed.at(-1), "No problems found, and 2 notices.")
+  })
+})
