@@ -118,8 +118,9 @@ function createDynamicImage(imagePath, api, alt, itemprop) {
 
         const sizes = urls.map((url, index) => `${url} ${imageSizes[index]}w`).join(", ")
 
+        // `type` is a <source> attribute; on an <img> it is invalid.
         return h(isImg ? "img" : "source", {
-          type: "image/" + format,
+          type: isImg ? undefined : "image/" + format,
           srcset: sizes,
           src: isImg && urls.at(-1),
           loading: isImg && "lazy",
@@ -157,7 +158,7 @@ function createDynamicImage(imagePath, api, alt, itemprop) {
     const sizes = format.map(entry => `/${entry.path} ${entry.size}w`).join(", ")
     const type = "image/" + format[0].format
     return h(isImg ? "img" : "source", {
-      type,
+      type: isImg ? undefined : type,
       srcset: sizes,
       loading: isImg && "lazy",
       src: isImg && "/" + format.at(-1).path,

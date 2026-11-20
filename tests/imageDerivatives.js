@@ -135,6 +135,9 @@ test("a relative image is the page's, and is optimized like any other", async ()
     assert.match(pictures[1], /srcset="?\/blog\/here-[0-9a-f]{8}-414\.avif/, "here.jpg too")
     assert.match(pictures[2], /srcset="?\/top-[0-9a-f]{8}-414\.avif/, "../top.jpg is the root's")
     assert.match(pictures[0], /width=600/, "with its measured size")
+    const img = pictures[0].match(/<img[^>]*>/)[0]
+    assert.doesNotMatch(img, /\btype=/, "type is a <source> attribute, not an <img> one")
+    assert.match(pictures[0], /<source[^>]*type=image\/avif/, "the sources keep theirs")
   } finally {
     if (site) await site.close()
     await rm(sourceFolder, { recursive: true, force: true })
