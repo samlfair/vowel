@@ -13,7 +13,7 @@ test("colorSchemeCSS: no colors configured falls back to Vowel's brand pair", ()
 
   // Not merely non-empty - DefaultStyles.css consumes these
   // unconditionally, so an un-themed site must still get all of them.
-  assert.equal(branded.match(/--/g).length, 80)
+  assert.equal(branded.match(/--/g).length, 96)
 })
 
 test("themeColorSchemeCSS: reports bad colors and still returns a usable scheme", () => {
@@ -34,26 +34,26 @@ test("themeColorSchemeCSS: valid colors are used as given, with no error", () =>
   assert.notEqual(css, colorSchemeCSS(fallbackColors))
 })
 
-test("colorSchemeCSS: emits every role at 10 shades, named 01 to 10", () => {
+test("colorSchemeCSS: emits every role at 12 shades, named 01 to 12", () => {
   const css = colorSchemeCSS(["#3366cc", "#cc6633"])
 
   for (const role of roles) {
-    for (let shade = 1; shade <= 10; shade++) {
+    for (let shade = 1; shade <= 12; shade++) {
       const name = `--color-${role}-${String(shade).padStart(2, "0")}`
       assert.ok(css.includes(`${name}: #`), `expected ${name}`)
     }
   }
 
-  // 8 roles x 10 shades, and nothing beyond them.
-  assert.equal(css.match(/--/g).length, 80)
+  // 8 roles x 12 shades, and nothing beyond them.
+  assert.equal(css.match(/--/g).length, 96)
   assert.ok(!css.includes("-00"))
-  assert.ok(!css.includes("-11"))
+  assert.ok(!css.includes("-13"))
 })
 
-test("colorSchemeCSS: shade 01 is the darkest, 10 the lightest", () => {
+test("colorSchemeCSS: shade 01 is the darkest, 12 the lightest", () => {
   // DefaultStyles.css reads these as
-  // `light-dark(var(--color-primary-10), var(--color-primary-01))` for the body
-  // background, so 10 is the light-mode background and 01 the text.
+  // `light-dark(var(--color-primary-12), var(--color-primary-01))` for the body
+  // background, so 12 is the light-mode background and 01 the text.
   // That is colorhorse's own order (darkest first), kept as given;
   // getting this backwards inverts the whole site.
   const css = colorSchemeCSS(["#3366cc", "#cc6633"])
@@ -68,8 +68,8 @@ test("colorSchemeCSS: shade 01 is the darkest, 10 the lightest", () => {
     return r + g + b
   }
 
-  assert.ok(brightness(value("--color-primary-10")) > brightness(value("--color-primary-01")))
-  assert.ok(brightness(value("--color-primary-10")) > brightness(value("--color-primary-05")))
+  assert.ok(brightness(value("--color-primary-12")) > brightness(value("--color-primary-01")))
+  assert.ok(brightness(value("--color-primary-12")) > brightness(value("--color-primary-05")))
   assert.ok(brightness(value("--color-primary-05")) > brightness(value("--color-primary-01")))
 })
 

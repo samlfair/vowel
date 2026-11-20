@@ -2,12 +2,13 @@ import { getScheme } from "colorhorse"
 import { fallbackColors } from "./brandColors.js"
 
 /**
- * Ten shades per role, named `01` (darkest) to `10` (lightest) in
+ * Twelve shades per role, named `01` (darkest) to `12` (lightest) in
  * colorhorse's own darkest-first order. DefaultStyles.css reads them
- * that way round: `light-dark(var(--color-primary-10), var(--color-primary-01))`
- * is the body background. tests/colorScheme.js pins the order.
+ * that way round: `light-dark(var(--color-primary-12), var(--color-primary-01))`
+ * is the body background. tests/colorScheme.js pins the order. Twelve,
+ * not ten, so the theme has two backgrounds at each end (per Sam, Nov 9).
  */
-const shadeCount = 10
+const shadeCount = 12
 
 /**
  * The `theme` keys that tune the scheme, each one colorhorse option, all
