@@ -141,6 +141,9 @@
 		background: var(--color-background-body);
 		color: var(--color-text-body);
 		scrollbar-color: var(--color-border-body) var(--color-background-body);
+		/* room for a scrollbar on every page, so a page that scrolls and
+		   one that doesn't line up, without forcing a useless scrollbar */
+		scrollbar-gutter: stable;
 	}
 
 	/*
