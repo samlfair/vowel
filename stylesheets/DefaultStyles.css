@@ -688,6 +688,20 @@
 				flex-direction: column;
 				list-style: none;
 				padding: 0;
+
+				/*
+					A card off screen isn't laid out until it's near, so a
+					listing of hundreds of pages renders as fast as a short one.
+					The size stands in until a card has been seen, and `auto`
+					remembers its real one after.
+				*/
+				&>li {
+					content-visibility: auto;
+					contain-intrinsic-size: auto none auto 12lh;
+					/* the containment clips paint at the box; a card's focus
+					   ring is outside it */
+					overflow-clip-margin: 6px;
+				}
 			}
 
 			article {
