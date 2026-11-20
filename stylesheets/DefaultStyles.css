@@ -346,7 +346,11 @@
 		text-transform: uppercase;
 
 		&+a:before {
+			/* decoration: read as nothing, after a fallback for a browser
+			   without the alternative-text syntax, which drops the whole
+			   declaration */
 			content: var(--string-separator-breadcrumb);
+			content: var(--string-separator-breadcrumb) / "";
 			margin-inline: 1ch;
 		}
 	}
@@ -672,6 +676,7 @@
 						margin-right: 0.7rem;
 						opacity: 0.9;
 						content: var(--string-alert-icon);
+						content: var(--string-alert-icon) / "";
 					}
 				}
 			}
