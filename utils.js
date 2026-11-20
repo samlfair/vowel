@@ -225,3 +225,44 @@ export function showPages(api, query) {
     isPageWithoutFile(target) && target.extension === ".html" && !target.metadata?.hidden
   ))
 }
+
+/**
+ * Pages in Vowel's one order (per Sam, Nov 9 and 20), ascending: pages
+ * with a `position` first, by it; then pages with a date, oldest first;
+ * then, when every page in the list has one, by the position a
+ * two-digit filename prefix gives (`inferred_position`); then by title.
+ * `ordering` names one key instead - `chronological` (date, then
+ * title) or `alphabetical` (title) - and `reverse` turns the result
+ * around, so newest first is `?reverse`. The Atom feed keeps its own
+ * order, newest first.
+ * @template T
+ * @param {T[]} pages
+ * @param {{ ordering?: string | null, reverse?: boolean, label?: (page: any) => unknown }} [options]
+ *   `label` is what a page is called, by default its title; a nav sorts
+ *   by its breadcrumb
+ * @returns {T[]}
+ */
+export function sortPages(pages, { ordering = null, reverse = false, label = (page) => page.metadata.title } = {}) {
+  const known = (value) => value !== undefined && value !== null && value !== ""
+  const by = (read) => (a, b) => {
+    const [x, y] = [read(a), read(b)]
+    if (known(x) && known(y)) return x < y ? -1 : x > y ? 1 : 0
+    if (known(x)) return -1
+    if (known(y)) return 1
+    return 0
+  }
+  const byTitle = (a, b) => String(label(a) ?? a.path).localeCompare(String(label(b) ?? b.path))
+  const byPosition = by(page => page.metadata.fm_position)
+  const byDate = by(page => page.metadata.date)
+  const everyInferred = pages.length > 0 && pages.every(page => Number.isFinite(page.metadata.inferred_position))
+  const byInferred = by(page => page.metadata.inferred_position)
+  const keys = ordering === "alphabetical" ? [byTitle]
+    : ordering === "chronological" ? [byDate, byTitle]
+      : [byPosition, byDate, ...(everyInferred ? [byInferred] : []), byTitle]
+  const compare = (a, b) => keys.reduce((result, key) => result || key(a, b), 0)
+  const sorted = [...pages].sort(compare)
+  return reverse ? sorted.reverse() : sorted
+}
+
+/** The orderings a listing's `?ordering` may name. */
+export const ORDERINGS = ["alphabetical", "chronological"]

@@ -1,7 +1,7 @@
 import path from "node:path"
 import { contentSection } from "../xml/entryContent.js"
 import { markdownBody } from "../atproto/body.js"
-import { isMirrored, isListedPage, mirrorPath, labelFromName } from "../../utils.js"
+import { isMirrored, isListedPage, mirrorPath, labelFromName, sortPages } from "../../utils.js"
 
 /** @import * as Votive from "votive" */
 
@@ -133,17 +133,6 @@ function oneLine(text) {
   return cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length) + "…"
 }
 
-/**
- * Dated pages newest first, then the rest by title.
- * @param {any} a
- * @param {any} b
- */
-function newestFirst(a, b) {
-  const left = a.metadata.date ?? ""
-  const right = b.metadata.date ?? ""
-  if (left !== right) return left < right ? 1 : -1
-  return String(a.metadata.title ?? a.path).localeCompare(String(b.metadata.title ?? b.path))
-}
 
 /**
  * `llms.txt`, the table of contents of a site's mirrors, in the format
@@ -191,14 +180,14 @@ function createLLMsStubs({ api, settings }) {
   const atRoot = pages.filter(page => page.dir === "")
   const rootSection = [
     ...atRoot.filter(page => page.path === "index.html"),
-    ...atRoot.filter(page => page.path !== "index.html").sort(newestFirst)
+    ...sortPages(atRoot.filter(page => page.path !== "index.html"))
   ]
   const topFolders = [...new Set(pages.map(page => page.dir.split(path.sep)[0]).filter(dir => dir))]
   const label = (folder) => api.target(`${folder}.html`)?.metadata?.breadcrumb || labelFromName(folder)
   const sections = [
     ...(rootSection.length ? [{ heading: "Pages", pages: rootSection }] : []),
     ...topFolders
-      .map(folder => ({ heading: label(folder), pages: pages.filter(page => page.dir.split(path.sep)[0] === folder).sort(newestFirst) }))
+      .map(folder => ({ heading: label(folder), pages: sortPages(pages.filter(page => page.dir.split(path.sep)[0] === folder)) }))
       .sort((a, b) => String(a.heading).localeCompare(String(b.heading)))
   ]
 

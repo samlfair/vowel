@@ -61,17 +61,20 @@ export function valueIsSafe(value) {
  * per parameter - `recursive`, `count_5`, `tag_design`, `view_table`,
  * one `property_<name>` per property in order (class order is document
  * order, so the list round-trips without a separator a property name
- * could contain), and `content_true`.
+ * could contain), `content_true`, `ordering_chronological` and
+ * `reverse_true`.
  * @param {{folder: string, recursive?: boolean, count?: number|string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globClasses({ folder, recursive, count, tag, view, properties = [], content }) {
+export function globClasses({ folder, recursive, count, tag, view, properties = [], content, ordering, reverse }) {
   const recursiveClass = recursive ? ["recursive"] : []
   const countClass = count ? [`count_${count}`] : []
   const tagClass = tag && valueIsSafe(tag) ? [`tag_${tag}`] : []
   const viewClass = view && valueIsSafe(view) ? [`view_${view}`] : []
   const propertyClasses = properties.filter(valueIsSafe).map(name => `property_${name}`)
   const contentClass = content ? ["content_true"] : []
-  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...propertyClasses, ...contentClass]
+  const orderingClass = ordering && valueIsSafe(ordering) ? [`ordering_${ordering}`] : []
+  const reverseClass = reverse ? ["reverse_true"] : []
+  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...propertyClasses, ...contentClass, ...orderingClass, ...reverseClass]
 }
 
 /**
@@ -92,7 +95,9 @@ export function globParams(classList) {
     tag: valueOf("tag_"),
     view: valueOf("view_"),
     properties,
-    content: classList.includes("content_true")
+    content: classList.includes("content_true"),
+    ordering: valueOf("ordering_"),
+    reverse: classList.includes("reverse_true")
   }
 }
 
@@ -100,7 +105,7 @@ export function globParams(classList) {
  * Rebuilds the markdown directive a glob list expanded from.
  * @param {{folder: string, recursive: boolean, count?: string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false }) {
+export function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false, ordering = null, reverse = false }) {
   // Built with the URL constructor and searchParams, not by hand - the
   // convention for anything url-shaped. `thismessage://` is a base that
   // parses without a real domain (RFC 2557); only the pathname and search
@@ -111,6 +116,8 @@ export function globDirective({ folder, recursive, count, tag, view = null, prop
   if (view) url.searchParams.set("view", view)
   if (properties.length) url.searchParams.set("properties", properties.join(","))
   if (content) url.searchParams.set("content", "true")
+  if (ordering) url.searchParams.set("ordering", ordering)
+  if (reverse) url.searchParams.set("reverse", "true")
   return decodeURIComponent(url.pathname + url.search)
 }
 

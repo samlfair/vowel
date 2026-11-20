@@ -165,10 +165,10 @@ test("directive classes round trip", () => {
 
 test("glob directives round trip", () => {
   const cases = [
-    { folder: "blog", recursive: false, count: null, tag: null, view: null, properties: [], content: false },
-    { folder: "blog/travel", recursive: true, count: "5", tag: "design", view: null, properties: [], content: false },
-    { folder: "", recursive: false, count: "3", tag: null, view: null, properties: [], content: true },
-    { folder: "ideas", recursive: true, count: null, tag: null, view: "table", properties: ["title", "status_note"], content: false }
+    { folder: "blog", recursive: false, count: null, tag: null, view: null, properties: [], content: false, ordering: null, reverse: false },
+    { folder: "blog/travel", recursive: true, count: "5", tag: "design", view: null, properties: [], content: false, ordering: "chronological", reverse: true },
+    { folder: "", recursive: false, count: "3", tag: null, view: null, properties: [], content: true, ordering: null, reverse: false },
+    { folder: "ideas", recursive: true, count: null, tag: null, view: "table", properties: ["title", "status_note"], content: false, ordering: "alphabetical", reverse: false }
   ]
 
   for (const params of cases) {

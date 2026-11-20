@@ -173,7 +173,7 @@ test("llms.txt lists every mirror: the root's pages, then a section per top-leve
       "# Sam's site",
       "> Notes on type",
       "## Pages\n\n- [Home](https://example.com/index.md): Notes on type\n- [About](https://example.com/about.md): Who I am.",
-      "## Blog\n\n- [Two](https://example.com/blog/two.md): Second post. #design\n- [One](https://example.com/blog/one.md): First post.\n- [Old](https://example.com/blog/2025/old.md): Old post.",
+      "## Blog\n\n- [Old](https://example.com/blog/2025/old.md): Old post.\n- [One](https://example.com/blog/one.md): First post.\n- [Two](https://example.com/blog/two.md): Second post. #design",
       "## Docs\n\n- [Files](https://example.com/docs/files.md): How files become pages."
     ].join("\n\n") + "\n", "no tag pages, folder indexes, opted-out, hidden or secret pages")
   })

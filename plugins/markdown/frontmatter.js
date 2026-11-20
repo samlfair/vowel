@@ -86,6 +86,7 @@ const EXPECTED = {
   global_nav_item: "boolean",
   local_nav_item: "boolean",
   feed_limit: "number",
+  position: "number",
   theme: "theme",
   social_links: "links",
   robots: "object",

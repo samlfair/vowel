@@ -20020,16 +20020,20 @@ ${fallback_html}`;
 	    tag: valueOf("tag_"),
 	    view: valueOf("view_"),
 	    properties,
-	    content: classList.includes("content_true")
+	    content: classList.includes("content_true"),
+	    ordering: valueOf("ordering_"),
+	    reverse: classList.includes("reverse_true")
 	  }
 	}
-	function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false }) {
+	function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false, ordering = null, reverse = false }) {
 	  const url = new URL("/" + [folder, recursive ? "**" : "*"].filter(Boolean).join("/"), "thismessage://");
 	  if (count) url.searchParams.set("count", count);
 	  if (tag) url.searchParams.set("tag", tag);
 	  if (view) url.searchParams.set("view", view);
 	  if (properties.length) url.searchParams.set("properties", properties.join(","));
 	  if (content) url.searchParams.set("content", "true");
+	  if (ordering) url.searchParams.set("ordering", ordering);
+	  if (reverse) url.searchParams.set("reverse", "true");
 	  return decodeURIComponent(url.pathname + url.search)
 	}
 	function alertLabel(type) {

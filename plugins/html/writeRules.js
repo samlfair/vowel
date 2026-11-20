@@ -3,7 +3,7 @@ import { h } from "hastscript"
 import { toText } from "hast-util-to-text"
 import GithubSlugger from "github-slugger"
 import { createVisitor, SKIP } from "../markdown/visitor.js"
-import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses } from "../../utils.js"
+import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses, sortPages, ORDERINGS } from "../../utils.js"
 import { globClasses, alertLabel } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
@@ -464,22 +464,32 @@ const directive = {
     // value but false, 0, no or off, a bare `?content` included. One
     // level deep: inside content shown this way, a listing is cards.
     const content = isTruthyParam(url.searchParams.get("content")) && !context.embedded
+    // One order for every list (sortPages, per Sam): ascending, by
+    // position, date, inferred position and title, or one `ordering`;
+    // `?reverse` turns it around, so a blog's newest first is `?reverse`.
+    const orderingParam = url.searchParams.get("ordering")
+    const ordering = ORDERINGS.includes(orderingParam) ? orderingParam : null
+    if (orderingParam !== null && !ordering) config.log?.("warn", `${at(node, target)}: ordering=${orderingParam} is not one of ${ORDERINGS.join(", ")}; the listing keeps its default order`)
+    const reverse = isTruthyParam(url.searchParams.get("reverse"))
     const query = tag ? { tags: { "~": tag } } : {}
 
     // A relative glob is in source space, where the author named the
     // folder salt and all, so it sees the hidden (secret) pages there;
     // a published-path glob never does. A page hidden on purpose
     // (`status: hidden`) is hidden from both.
+    // Sorted here, then cut: the order is more than one key, so votive's
+    // orderBy and limit can't do it (MINOR-impute-order.md).
     const limit = count ? Number(count) : content ? CONTENT_LIMIT : undefined
-    const listing = { folder, recursive, query, orderBy: { property: "date", direction: "desc" }, limit }
+    const listing = { folder, recursive, query }
     const listed = relative
       ? api.targets(listing).filter(page => (page.write !== false || isPageWithoutFile(page)) && page.extension === ".html" && page.metadata.fm_status !== "hidden")
       : showPages(api, listing)
     // A page never lists itself with its content, which would hold the
     // listing that holds it.
-    const targets = content ? listed.filter(page => page.path !== target.path) : listed
+    const shown = content ? listed.filter(page => page.path !== target.path) : listed
+    const targets = sortPages(shown, { ordering, reverse }).slice(0, limit)
 
-    const listClasses = globClasses({ folder, recursive, count, tag, view, properties, content })
+    const listClasses = globClasses({ folder, recursive, count, tag, view, properties, content, ordering, reverse })
     const bodyOf = (found) => embeddedContent(found, context)
 
     if (view === "table") {

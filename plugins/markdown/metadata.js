@@ -332,6 +332,13 @@ function getMetadata(tree, filePath, targetPath, report = () => {}) {
 
   metadata.inferred_label = labelFromName(pathInfo.name)
 
+  // A two-digit prefix is a position (`32-how-to-draw.md` is 32), which
+  // orders a list only when every page in it has one (sortPages). It
+  // stays in the title and the url (per Sam): a title the author writes
+  // replaces it anyway.
+  const prefix = pathInfo.name.match(/^(\d{2})-/)
+  if (prefix) metadata.inferred_position = Number(prefix[1])
+
   // What a [[wikilink]] matches, the way Obsidian matches: the filename
   // without its extension, case-insensitively, plus any `aliases:` the
   // author declared. Lowercased here once so the lookup is one equality

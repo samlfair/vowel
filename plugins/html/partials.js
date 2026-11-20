@@ -1,6 +1,6 @@
 import path from "node:path"
 import { h } from "hastscript"
-import { isListedPage, pageClasses } from "../../utils.js"
+import { isListedPage, pageClasses, sortPages } from "../../utils.js"
 import { isVowelStylesheet } from "../styles/theme.js"
 
 /** The one stylesheet name linked without being asked for. */
@@ -83,11 +83,8 @@ function inHeaderNav(page) {
     && isOn(page.metadata.html_file)
 }
 
-/** @param {any} a @param {any} b */
-function byBreadcrumb(a, b) {
-  if (a.metadata.breadcrumb && b.metadata.breadcrumb) return String(a.metadata.breadcrumb).localeCompare(String(b.metadata.breadcrumb))
-  return 0
-}
+/** A nav's order: Vowel's one order, named by each page's breadcrumb. */
+const navOrder = (pages) => sortPages(pages, { label: (page) => page.metadata.breadcrumb })
 
 /** The folder and every ancestor, root first: "" , "a", "a/b". */
 function chain(folder) {
@@ -136,7 +133,7 @@ function asideTree(pages) {
     byFolder.get(url).push(page)
   }
   // A folder with too many pages for a menu shows its own entry only (asMenu).
-  const children = (parent) => asMenu(byFolder.get(parent.metadata.prettyURL) ?? [])
+  const children = (parent) => asMenu(navOrder(byFolder.get(parent.metadata.prettyURL) ?? []))
 
   function node(page) {
     const below = children(page)
@@ -146,9 +143,9 @@ function asideTree(pages) {
     return below.length ? { ...entry, children: below.map(node), folder: folderClass(below) } : entry
   }
 
-  const top = undated
+  const top = navOrder(undated
     .filter(page => page.dir === "" && page.path !== "index.html" && page.path !== "tags.html"
-      && isOn(page.metadata.global_nav_item) && isOn(page.metadata.html_file))
+      && isOn(page.metadata.global_nav_item) && isOn(page.metadata.html_file)))
     .map(node)
 
   // The home entry is the root's url: its bare path, `index.html`, is
@@ -229,7 +226,7 @@ function createPartialStubs(api) {
     if (!lists.has(page.dir)) lists.set(page.dir, [])
     lists.get(page.dir).push(page)
   }
-  for (const list of lists.values()) list.sort(byBreadcrumb)
+  const sortedLists = new Map([...lists].map(([folder, list]) => [folder, navOrder(list)]))
 
   // A nav partial for every folder any page lives in, and every ancestor
   // of it - a folder of dated posts still shows its ancestors' lists.
@@ -256,7 +253,7 @@ function createPartialStubs(api) {
       // The root's pages are the top of the menu, as in the aside; below
       // it, a folder with too many pages shows none of them (asMenu).
       levels: chain(folder).map(level => {
-        const list = lists.get(level) ?? []
+        const list = sortedLists.get(level) ?? []
         const shown = level ? asMenu(list) : list
         return { folder: folderClass(shown), items: shown.map(item) }
       }),
