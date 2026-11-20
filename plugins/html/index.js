@@ -31,7 +31,7 @@ import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { writeWalk, frontmatterCard, cardLink, asReference } from "./writeRules.js"
-import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
+import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
 /** @import * as Vowel from "./../../index.js" */
@@ -795,6 +795,11 @@ function writeFile(target, { settings, api, config }) {
   const backlinksPartial = target.source ? api.target(backlinksPartialPath(target.path)) : undefined
   const treeBacklinks = backlinksPartial ? backlinksPartial.metadata.hast : null
 
+  // The order buttons, a partial too, declared only for a page in a
+  // folder with a numerical order (partials.js, sequenceStubs).
+  const sequencePartial = target.source ? api.target(sequencePartialPath(target.path)) : undefined
+  const treeSequence = sequencePartial ? sequencePartial.metadata.hast : null
+
   const treeMain = h('main',
     {
       itemscope: true,
@@ -813,6 +818,7 @@ function writeFile(target, { settings, api, config }) {
       }, treeBreadcrumbs)),
       treeMainHead,
       h('section#content', abstract),
+      treeSequence,
       treeBacklinks
     ].filter(Boolean))
 

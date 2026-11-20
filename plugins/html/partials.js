@@ -63,6 +63,40 @@ function backlinksPartialPath(targetPath) {
   return path.join("partials", "backlinks", `${targetPath}.partial`)
 }
 
+/** @param {string} targetPath - the page's own target path */
+function sequencePartialPath(targetPath) {
+  return path.join("partials", "sequence", `${targetPath}.partial`)
+}
+
+/**
+ * The order buttons (per Sam): for each page in a folder with a
+ * numerical order - every page has a position or a date, or every page
+ * a two-digit filename prefix - the pages before and after it in that
+ * folder's order (sortPages). An alphabetical order isn't one a reader
+ * reads in sequence, so a folder of undated pages has none.
+ * @param {any[]} pages - the listed pages
+ * @returns {{ path: string, params: { prev: any, next: any } }[]}
+ */
+function sequenceStubs(pages) {
+  const byFolder = new Map()
+  for (const page of pages) {
+    if (page.path === "index.html") continue
+    if (!byFolder.has(page.dir)) byFolder.set(page.dir, [])
+    byFolder.get(page.dir).push(page)
+  }
+  const numbered = (page) => typeof page.metadata.fm_position === "number" || Boolean(page.metadata.date)
+  const isSequence = (folder) => folder.length > 1
+    && (folder.every(numbered) || folder.every(page => Number.isFinite(page.metadata.inferred_position)))
+  const link = (page) => page ? { url: page.metadata.prettyURL, title: page.metadata.title || page.metadata.prettyURL } : null
+  return [...byFolder.values()].filter(isSequence).flatMap(folder => {
+    const ordered = sortPages(folder)
+    return ordered.map((page, index) => ({
+      path: sequencePartialPath(page.path),
+      params: { prev: link(ordered[index - 1]), next: link(ordered[index + 1]) }
+    }))
+  })
+}
+
 /** @param {string} folder - stored form (path.sep), "" for the root */
 function navPartialPath(folder) {
   return folder ? path.join("partials", "nav", `${folder}.partial`) : path.join("partials", "nav.partial")
@@ -261,7 +295,7 @@ function createPartialStubs(api) {
     }
   }))
 
-  return [...navs, { path: ASIDE_PARTIAL, params: { items: asideTree(pages) } }, ...backlinks]
+  return [...navs, { path: ASIDE_PARTIAL, params: { items: asideTree(pages) } }, ...backlinks, ...sequenceStubs(pages)]
 }
 
 /** @type {import("votive").ProcessorExpand} */
@@ -295,6 +329,18 @@ function renderAside({ items }) {
   return h("nav", { "aria-label": "Global" }, h("ul", items.map(li)))
 }
 
+/**
+ * The order buttons: the page before and the page after, each a link
+ * with `rel=prev` or `rel=next`, labeled "Sequential" beside the other
+ * navs' labels. Outside section#content, like the backlinks.
+ */
+function renderSequence({ prev, next }) {
+  return h("nav", { "aria-label": "Sequential" }, [
+    prev ? h("a", { rel: "prev", href: prev.url }, prev.title) : null,
+    next ? h("a", { rel: "next", href: next.url }, next.title) : null
+  ].filter(Boolean))
+}
+
 /** "Linked from", outside section#content: it is generated, and the editor must not see it. */
 function renderBacklinks({ pages }) {
   return h("section#backlinks", [
@@ -311,7 +357,7 @@ function renderBacklinks({ pages }) {
 function readPartial(source) {
   const data = JSON.parse(source.text || "{}")
   const kind = source.path.split(path.sep)[1]?.replace(/\.partial$/, "")
-  const render = kind === "aside" ? renderAside : kind === "backlinks" ? renderBacklinks : renderNav
+  const render = kind === "aside" ? renderAside : kind === "backlinks" ? renderBacklinks : kind === "sequence" ? renderSequence : renderNav
   // A nav partial also carries its chain's stylesheets, as data: the
   // page builds the <link>s, since the theme's sheets come first.
   return { metadata: { hast: render(data), ...(data.sheets ? { sheets: data.sheets } : {}) }, write: false }
@@ -367,4 +413,4 @@ const partialsProcessor = {
   writeFile: () => undefined
 }
 
-export { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }
+export { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }

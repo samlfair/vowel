@@ -60,3 +60,32 @@ test("a listing is ascending by default; ?reverse is newest first; a filename pr
     await rm(systemFolder, { recursive: true, force: true })
   }
 })
+
+test("a page in a folder with a numerical order links the pages before and after it; an alphabetical folder has no buttons", async () => {
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-seq-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-seq-sys-"))
+  const files = {
+    "home.md": "# Home\n",
+    "blog/a.md": "---\ndate: 2026-01-01\n---\n# January\n",
+    "blog/b.md": "---\ndate: 2026-02-01\n---\n# February\n",
+    "blog/c.md": "---\ndate: 2026-03-01\n---\n# March\n",
+    "notes/x.md": "# X\n",
+    "notes/y.md": "# Y\n"
+  }
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(sourceFolder, file)), { recursive: true })
+    await writeFile(path.join(sourceFolder, file), text)
+  }
+  const site = await votive(createConfig(sourceFolder, { targetFolder: path.join(systemFolder, "out"), databasePath: path.join(systemFolder, "db"), cacheDirectory: path.join(systemFolder, "c"), logging: "silent" }))
+  const read = (file) => readFile(path.join(systemFolder, "out", file), "utf-8")
+  try {
+    await (await site.build()).deferred
+    assert.match(await read("blog/b.html"), /<\/section><nav aria-label=Sequential><a rel=prev href=\/blog\/a>January<\/a><a rel=next href=\/blog\/c>March<\/a><\/nav>/)
+    assert.match(await read("blog/a.html"), /<nav aria-label=Sequential><a rel=next href=\/blog\/b>February<\/a><\/nav>/, "the first page has only a next")
+    assert.doesNotMatch(await read("notes/x.html"), /aria-label=Sequential/, "an order by title alone is no sequence")
+  } finally {
+    await site.close()
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+})
