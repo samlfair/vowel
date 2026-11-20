@@ -439,8 +439,13 @@
 		mask: var(--url-icon) center / contain no-repeat;
 		object-position: -100vmax 0;
 		/* forced colors would replace the background with Canvas, the
-		   page's own color, and the icon would vanish */
+		   page's own color, and the icon would vanish; it is drawn in the
+		   system's link color instead */
 		forced-color-adjust: none;
+
+		@media (forced-colors: active) {
+			background: LinkText;
+		}
 	}
 
 	/* images: a blurry copy behind each one while it loads */
