@@ -101,3 +101,11 @@ test("the header's logo and wordmark are decorative beside the site's name, with
     assert.doesNotMatch(header, /aria-label=(Logo|Wordmark)/)
   })
 })
+
+test("every page prerenders the site's own links on hover, with speculation rules", async () => {
+  await withSite({ "home.md": "# Home\n" }, async (page) => {
+    const script = head(await page("index.html")).match(/<script type=speculationrules>(.*?)<\/script>/)
+    assert.ok(script, "the rules are in the head")
+    assert.deepEqual(JSON.parse(script[1]), { prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }] })
+  })
+})

@@ -141,6 +141,11 @@ function makeHeader(metadata, url, api, config, source, properties) {
   return url ? h('a', { href: url }, article) : article
 }
 
+/** The site's own links, prerendered on hover (moderate eagerness). */
+const SPECULATION_RULES = JSON.stringify({
+  prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }]
+})
+
 /**
  * How many links a hast tree holds.
  * @param {any} node
@@ -551,6 +556,11 @@ function writeFile(target, { settings, api, config }) {
       name: "generator",
       content: `Vowel ${VOWEL_VERSION}`
     }),
+    // A link to another page of the site is prerendered when the reader
+    // hovers it, so following it is instant. A static site has nothing
+    // behind a link that a prerender could set off, and a browser without
+    // speculation rules ignores the script.
+    h("script", { type: "speculationrules" }, SPECULATION_RULES),
     h('title', title),
     h('meta', {
       property: "og:title",
