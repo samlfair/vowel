@@ -19,7 +19,7 @@
  * `key atrule`), and the later rule wins.
  */
 
-@layer reset, typography, syntax-highlighting, default, dynamic-typography;
+@layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
 
 @layer syntax-highlighting {
   :root {

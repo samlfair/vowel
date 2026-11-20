@@ -17,7 +17,7 @@
 	--_name is internal to a sheet: computed here, not for setting.
 */
 
-@layer reset, typography, syntax-highlighting, default, dynamic-typography;
+@layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
 
 @layer default {
 	:root {

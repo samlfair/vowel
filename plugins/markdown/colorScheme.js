@@ -95,8 +95,14 @@ function colorSchemeCSS(colors, options = defaultOptions) {
     ramp.map((color, index) => `  --color-${role}-${shadeName(index + 1)}: ${color};`)
   ))
 
-  return `:root {\n${declarations.join("\n")}\n}\n`
+  // In a layer of its own, like every theme sheet, so a project's own
+  // unlayered stylesheet wins over it whatever the specificity. The order
+  // is declared first because a layer first named later goes last.
+  return `@layer ${LAYER_ORDER};\n\n@layer colors {\n:root {\n${declarations.join("\n")}\n}\n}\n`
 }
+
+/** The theme's cascade layers, in order: every theme sheet declares it. */
+const LAYER_ORDER = "reset, typography, colors, syntax-highlighting, default, dynamic-typography"
 
 /**
  * The build-facing entry point: always returns a usable `:root` block.
@@ -118,4 +124,4 @@ function themeColorSchemeCSS(theme, onError) {
   }
 }
 
-export { colorSchemeCSS, themeColorSchemeCSS, colorParams, fallbackColors }
+export { colorSchemeCSS, themeColorSchemeCSS, colorParams, fallbackColors, LAYER_ORDER }

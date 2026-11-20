@@ -1,4 +1,4 @@
-@layer reset, typography, syntax-highlighting;
+@layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
 
 @layer typography {
 

@@ -1,6 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import { colorSchemeCSS, fallbackColors, LAYER_ORDER } from "../plugins/markdown/colorScheme.js"
 
 /**
  * A project's own stylesheet is unlayered, so it wins over any rule in a
@@ -42,13 +43,22 @@ for (const name of sheets) {
 // every sheet that declares an order has to place syntax-highlighting in
 // it: before default, so the default theme overrides the highlighting
 // (per Sam).
-test("every declared layer order has syntax-highlighting just before default", () => {
-  const full = ["reset", "typography", "syntax-highlighting", "default", "dynamic-typography"]
-  for (const name of sheets) {
-    const declarations = [...read(name).matchAll(/@layer ([\w\s,-]+);/g)].map(match => match[1].split(",").map(layer => layer.trim()))
-    for (const order of declarations) {
-      assert.deepEqual(order, full.slice(0, order.length), `${name}: @layer ${order.join(", ")}`)
-    }
+test("every theme sheet declares the same full layer order, colors.css included", () => {
+  // Each sheet declares the whole order (per Sam: a sheet read alone shows
+  // it), and they must agree: the first statement that names a layer
+  // fixes its place, so two that disagree reorder the cascade silently.
+  const full = LAYER_ORDER.split(",").map(layer => layer.trim())
+  assert.deepEqual(full, ["reset", "typography", "colors", "syntax-highlighting", "default", "dynamic-typography"])
+  const sources = [...sheets.map(name => [name, read(name)]), ["colors.css", colorSchemeCSS(fallbackColors)]]
+  for (const [name, text] of sources) {
+    const declarations = [...text.matchAll(/@layer ([\w\s,-]+);/g)].map(match => match[1].split(",").map(layer => layer.trim()))
+    assert.equal(declarations.length, 1, `${name} declares the order once`)
+    assert.deepEqual(declarations[0], full, name)
   }
   assert.ok(read("SyntaxHighlightingStyles.css").includes("@layer syntax-highlighting {"))
+})
+
+test("colors.css: every rule is in a layer, so a project's stylesheet wins", () => {
+  const unlayered = topLevelBlocks(colorSchemeCSS(fallbackColors)).filter(prelude => !prelude.startsWith("@layer"))
+  assert.deepEqual(unlayered, [])
 })
