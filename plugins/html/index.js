@@ -512,10 +512,6 @@ function writeFile(target, { settings, api, config }) {
       name: "generator",
       content: `Vowel ${VOWEL_VERSION}`
     }),
-    h("meta", {
-      "http-equiv": "X-UA-Compatible",
-      content: "ie-edge"
-    }),
     h('title', title),
     h('meta', {
       property: "og:title",

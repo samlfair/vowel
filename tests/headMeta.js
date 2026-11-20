@@ -71,5 +71,6 @@ test("a page starts with <!doctype html>, with its space, and has no X-UA-Compat
   await withSite({ "home.md": "# Home\n" }, async (page) => {
     const home = await page("index.html")
     assert.match(home, /^<!doctype html>/)
+    assert.doesNotMatch(home, /X-UA-Compatible/i)
   })
 })
