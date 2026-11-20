@@ -528,6 +528,25 @@
 
 		section#content {
 
+			/*
+				A link in the text is underlined, not by color alone (WCAG
+				1.4.1): a thick line in a soft tint of its own color, below
+				the descenders, which turns solid on hover. A card or a link
+				preview is a box, and isn't.
+			*/
+			a:not(:has(>article), .link-preview) {
+				text-decoration-line: underline;
+				text-decoration-thickness: 0.15em;
+				text-underline-offset: 0.2em;
+				text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+				text-decoration-skip-ink: auto;
+				transition: text-decoration-color 0.2s;
+
+				&:hover {
+					text-decoration-color: currentColor;
+				}
+			}
+
 			a {
 
 				&,
