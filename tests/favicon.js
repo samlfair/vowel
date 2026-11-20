@@ -10,7 +10,7 @@ import { createConfig } from "../config.js"
 /**
  * Every site has a favicon. Vowel's placeholder, /favicon-placeholder.png,
  * is always published; a page links the `icon` setting, else the
- * project's own favicon.png, else the placeholder.
+ * project's own favicon.png, else the logo, else the placeholder.
  */
 
 async function withSite(files, run) {
@@ -69,5 +69,54 @@ test("with an icon set, the icon is linked, not the placeholder", async () => {
     const home = await page("index.html")
     assert.match(home, /<link href=\/mark\.svg rel=icon type=image\/svg\+xml>/)
     assert.doesNotMatch(home, /favicon-placeholder/)
+  })
+})
+
+test("with a logo and no icon, the logo is linked", async () => {
+  await withSite({
+    "settings.md": "---\nlogo: logo.svg\n---\n",
+    "home.md": "# Home\n",
+    "logo.svg": "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+  }, async ({ page }) => {
+    const home = await page("index.html")
+    assert.match(home, /<link href=\/logo\.svg rel=icon type=image\/svg\+xml>/)
+    assert.doesNotMatch(home, /favicon-placeholder\.png rel=icon/)
+  })
+})
+
+test("a png logo is linked as a 192-px square favicon made from it", async () => {
+  const logo = await sharp({ create: { width: 2000, height: 800, channels: 4, background: "#00ff00" } }).png().toBuffer()
+  await withSite({
+    "settings.md": "---\nlogo: logo.png\n---\n",
+    "home.md": "# Home\n",
+    "logo.png": logo
+  }, async ({ targetFolder, page }) => {
+    const home = await page("index.html")
+    const linked = home.match(/<link href=(\S+) rel=icon type=image\/png>/)
+    assert.ok(linked, "a png icon is linked")
+    assert.match(linked[1], /^\/favicon-[0-9a-f]+\.png$/, "the square copy, not the original")
+    const square = await sharp(await readFile(path.join(targetFolder, linked[1]))).metadata()
+    assert.deepEqual([square.format, square.width, square.height], ["png", 192, 192])
+  })
+})
+
+test("the icon setting and favicon.png both win over the logo", async () => {
+  const own = await sharp({ create: { width: 64, height: 64, channels: 4, background: "#ff0000" } }).png().toBuffer()
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+  await withSite({
+    "settings.md": "---\nlogo: logo.svg\n---\n",
+    "home.md": "# Home\n",
+    "logo.svg": svg,
+    "favicon.png": own
+  }, async ({ page }) => {
+    assert.match(await page("index.html"), /<link href=\/favicon\.png rel=icon type=image\/png>/)
+  })
+  await withSite({
+    "settings.md": "---\nlogo: logo.svg\nicon: mark.svg\n---\n",
+    "home.md": "# Home\n",
+    "logo.svg": svg,
+    "mark.svg": svg
+  }, async ({ page }) => {
+    assert.match(await page("index.html"), /<link href=\/mark\.svg rel=icon type=image\/svg\+xml>/)
   })
 })

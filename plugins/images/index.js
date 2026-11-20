@@ -150,7 +150,9 @@ const imagesProcessor = {
 /**
  * Every site has Vowel's mark as a placeholder favicon,
  * `favicon-placeholder.png`, published always and linked only when the
- * site has no `icon` and no `favicon.png` of its own (the html plugin).
+ * site has no `icon`, no `favicon.png` and no `logo` of its own (the
+ * html plugin). A png or jpeg `icon` or `logo` at the root gets a square
+ * favicon of its own, the same way (iconStubs).
  * A stub of its own source type (`.favicon`, which nothing else uses)
  * read as base64 text, so it is read with the pages rather than with
  * the images in the background. A write is matched on the target's
@@ -161,9 +163,60 @@ const faviconProcessor = {
   extensions: [".favicon"],
   format: "text",
   router: ({ name, dir }) => ({ name, dir, ext: ".png" }),
-  createStubs: () => [{ path: "favicon-placeholder.favicon" }],
-  expandStubs: () => ({ text: readFileSync(path.join(import.meta.dirname, "favicon.png")).toString("base64") }),
+  createStubs: ({ api, settings }) => [{ path: "favicon-placeholder.favicon" }, ...iconStubs(api, settings)],
+  expandStubs: expandFavicon,
   readFile: (source) => ({ data: source.text, metadata: { favicon: true } })
+}
+
+/** The width and height of a favicon made from an image. */
+const FAVICON_SIZE = 192
+
+/**
+ * The favicon a png or jpeg would be linked as: `favicon-<hash>.png`,
+ * named by the image's content, so a changed image is a new file. The
+ * html plugin links it where the image would be the page's icon.
+ * @param {string} hash - the image's, from its read
+ */
+export function faviconPath(hash) {
+  return `favicon-${hash}.png`
+}
+
+/**
+ * A square favicon for the root's `icon` and `logo`, when either is a
+ * png or jpeg: the image's own derivatives are its width and not square,
+ * and a favicon is drawn in a square. Declared once the image has been
+ * read, since its name is the image's hash; until then the page links
+ * a derivative.
+ * @param {any} api - the enumerator api
+ * @param {any} settings - the root's
+ */
+function iconStubs(api, settings) {
+  const candidates = [settings?.lastNonNull?.("fm_icon"), settings?.lastNonNull?.("logo")]
+  const images = candidates
+    .filter(imagePath => typeof imagePath === "string" && /^\/?[^:]+\.(png|jpe?g)$/i.test(imagePath))
+    .map(imagePath => api.target(imagePath.replace(/^\//, "").toLowerCase()))
+    .filter(image => image?.source && image.metadata?.hash)
+  const stubs = images.map(image => ({
+    path: faviconPath(image.metadata.hash).replace(/\.png$/, ".favicon"),
+    params: { source: image.source }
+  }))
+  return stubs.filter((stub, index) => stubs.findIndex(other => other.path === stub.path) === index)
+}
+
+/**
+ * A favicon stub's bytes, as base64 text for its read: Vowel's own mark,
+ * or the image a stub names drawn into a transparent square.
+ * @param {{ path: string, params?: { source?: string } }} stub
+ * @param {{ config: Votive.VotiveConfig }} context
+ */
+async function expandFavicon(stub, { config }) {
+  if (!stub.params?.source) return { text: readFileSync(path.join(import.meta.dirname, "favicon.png")).toString("base64") }
+  const original = readFileSync(path.join(config.sourceFolder, stub.params.source))
+  const square = await sharp(original)
+    .resize(FAVICON_SIZE, FAVICON_SIZE, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer()
+  return { text: square.toString("base64") }
 }
 
 /** @type {Votive.VotivePlugin} */

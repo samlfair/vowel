@@ -20,7 +20,7 @@ import { toString as hastToString } from 'hast-util-to-string'
 import { unified } from "unified"
 import toc from "@jsdevtools/rehype-toc"
 import slug from "rehype-slug"
-import createDynamicImage, { dominantStyle, imageURL } from "./image.js"
+import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
 import { pageRecordURI } from "../atproto/record.js"
 import { STATUSES } from "../markdown/frontmatter.js"
@@ -604,10 +604,15 @@ function writeFile(target, { settings, api, config }) {
   // root, resolved at read like `logo` (frontmatter.js). The type is
   // taken from its extension; a browser ignores a wrong one, but a
   // right one lets it pick between several. Without one, the project's
-  // own favicon.png, else Vowel's placeholder (plugins/images). A
-  // tracked read, so a favicon.png that appears later is linked.
-  const icon = imageURL(settings.lastNonNull("fm_icon"), api, imageSizes[0])
-    ?? (api.target("favicon.png") ? "/favicon.png" : "/favicon-placeholder.png")
+  // own favicon.png, else the logo, else Vowel's placeholder
+  // (plugins/images). A png or jpeg icon or logo is linked as its square
+  // copy (faviconURL). A tracked read, so a favicon.png that appears
+  // later is linked.
+  const ownFavicon = api.target("favicon.png") ? "/favicon.png" : undefined
+  const icon = faviconURL(settings.lastNonNull("fm_icon"), api)
+    ?? ownFavicon
+    ?? faviconURL(settings.lastNonNull("logo"), api)
+    ?? "/favicon-placeholder.png"
   treeHead.children.push(h("link", {
     href: icon,
     rel: "icon",

@@ -1,4 +1,5 @@
 import { testURL, imageSizes, imageExts } from "./../../utils.js"
+import { faviconPath } from "../images/index.js"
 import path from "node:path"
 import { h } from 'hastscript'
 import * as unpic from "unpic"
@@ -35,6 +36,22 @@ function derivativeURL(image, size) {
   if (!ownFormat?.length) return
   const derivative = ownFormat.find(entry => entry.size >= size) ?? ownFormat.at(-1)
   return "/" + derivative.path
+}
+
+/**
+ * The url to link an image as the page's favicon: the square copy the
+ * images plugin makes of a png or jpeg (`favicon-<hash>.png`), else what
+ * imageURL gives, the smallest derivative or the path as it is (an SVG).
+ * A tracked read, so the square copy is linked once it exists.
+ * @param {string | undefined} imagePath - from the root
+ * @param {import("votive").PluginAPI} api
+ */
+function faviconURL(imagePath, api) {
+  if (!imagePath || testURL(imagePath) || !/\.(png|jpe?g)$/i.test(imagePath)) return imagePath
+  const image = findImage(imagePath, api)
+  const square = image?.metadata?.hash ? api.target(faviconPath(image.metadata.hash)) : undefined
+  if (square) return "/" + square.path
+  return imageURL(imagePath, api, imageSizes[0])
 }
 
 /**
@@ -166,5 +183,5 @@ function createDynamicImage(imagePath, api, alt, itemprop) {
   }, sources)
 }
 
-export { dominantStyle, imageURL, derivativeURL }
+export { dominantStyle, imageURL, derivativeURL, faviconURL }
 export default createDynamicImage
