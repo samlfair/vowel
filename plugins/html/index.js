@@ -730,7 +730,7 @@ function writeFile(target, { settings, api, config }) {
   const identity = h("a", {
     href: "/",
     rel: "home"
-  }, [...identityElements, h(null, site)])
+  }, [...identityElements, site ? h("b", site) : null].filter(Boolean))
 
 
   // if (site) {

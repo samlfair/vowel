@@ -81,7 +81,7 @@ test("a declared name: in settings.md is the site name: the header shows the roo
 
     // The header names the site everywhere, not the section.
     for (const file of ["about.html", path.join("shop", "hats.html")]) {
-      assert.match(await page(file), /<a href=\/ rel=home>Site<\/a>/)
+      assert.match(await page(file), /<a href=\/ rel=home><b>Site<\/b><\/a>/)
     }
   })
 })
