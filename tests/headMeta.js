@@ -86,3 +86,18 @@ test("with a domain, og:image is absolute, as Open Graph requires; an external i
     assert.match(head(await page("external.html")), /<meta property=og:image content=https:\/\/cdn\.example\.org\/pic\.png>/)
   })
 })
+
+test("the header's logo and wordmark are decorative beside the site's name, with no aria-label", async () => {
+  const svg = "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+  await withSite({
+    "settings.md": "---\nname: Named\nlogo: logo.svg\nwordmark: mark.svg\n---\n",
+    "home.md": "# Home\n",
+    "logo.svg": svg,
+    "mark.svg": svg
+  }, async (page) => {
+    const header = (await page("index.html")).match(/<header>[\s\S]*?<\/header>/)[0]
+    assert.match(header, /<img id=logo src=\/logo\.svg style=[^>]*alt>/)
+    assert.match(header, /<img id=wordmark src=\/mark\.svg alt>/)
+    assert.doesNotMatch(header, /aria-label=(Logo|Wordmark)/)
+  })
+})

@@ -652,14 +652,17 @@ function writeFile(target, { settings, api, config }) {
   // The smallest derivative of a png or jpeg (image.js): the original
   // is not published. An SVG is linked as it is.
   const logo = imageURL(settings.lastNonNull("logo"), api, imageSizes[0])
-  const wordmark = imageURL(settings.lastNonNull("fm_wordmark"), api, imageSizes[0])
+  const wordmark = imageURL(settings.lastNonNull("wordmark"), api, imageSizes[0])
 
   const identityElements = []
+
+  // The link names the site in text - its `name:`, else the homepage's
+  // title, which a generated homepage has too - so its images are
+  // decorative: `alt=""`, and no aria-label to contradict it.
 
   if(logo) {
     identityElements.push(h("img#logo", {
       src: logo,
-      "aria-label": "Logo",
       style: `--url-logo: url("${logo}")`,
       alt: ""
     }))
@@ -668,7 +671,6 @@ function writeFile(target, { settings, api, config }) {
   if(wordmark) {
     identityElements.push(h("img#wordmark", {
       src: wordmark,
-      "aria-label": "Wordmark",
       alt: ""
     }))
   }
