@@ -67,7 +67,16 @@ test("a file's anchor is not a heading's", async () => {
 test("headingAnchor: the page's own ids, footnotes' and already-prefixed ones are kept", () => {
   assert.equal(headingAnchor("kerning"), "heading_kerning")
   assert.equal(headingAnchor("heading_kerning"), "heading_kerning")
-  for (const id of ["content", "backlinks", "logo", "title", "copyright", "user-content-fn-1", "footnote-label"]) {
+  for (const id of ["content", "backlinks", "logo", "title", "copyright", "user-content-fn-1"]) {
     assert.equal(headingAnchor(id), id)
   }
+})
+
+test("footnotes have no heading: the section is labeled, and no reference points at a heading that isn't there", async () => {
+  await build({ "home.md": "# Home\n\nText.[^1]\n\n## Kerning\n\nMore.\n\n[^1]: A note.\n" }, async (page) => {
+    const home = await page("index.html")
+    assert.doesNotMatch(home, /footnote-label|>Footnotes</)
+    assert.match(home, /<section data-footnotes class=footnotes aria-label=Footnotes>|<section[^>]*aria-label=Footnotes[^>]*data-footnotes/)
+    assert.doesNotMatch(home, /aria-describedby/)
+  })
 })

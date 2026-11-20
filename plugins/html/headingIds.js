@@ -13,7 +13,7 @@
 
 export const HEADING_ID_PREFIX = "heading_"
 
-const PAGE_IDS = new Set(["content", "backlinks", "logo", "wordmark", "title", "copyright", "shoutout", "footnote-label", "vowel-source"])
+const PAGE_IDS = new Set(["content", "backlinks", "logo", "wordmark", "title", "copyright", "shoutout", "vowel-source"])
 
 /**
  * The anchor an author wrote, as the id it means.

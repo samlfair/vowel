@@ -185,6 +185,7 @@ function readFile(source, { api, config }) {
       if (node.type === "icon") return positioned(h("img.icon", { "data-icon": node.name, alt: node.name.split("/").at(-1) }))
     }
   })
+  withoutFootnoteHeading(hast)
 
   // The page carries its own source. It is what the in-page editor saves
   // from - frontmatter from the source, body from the editor - and what
@@ -537,6 +538,31 @@ const readMarkdown = {
 const vowelMarkdownPlugin = {
   name: "vowel",
   processors: [readMarkdown, mirrorStubs, mirrorWriter, llmsStubs]
+}
+
+/**
+ * GFM's footnotes without their heading (per Sam, Nov 7): toHast writes
+ * `<h2 class=sr-only id=footnote-label>Footnotes</h2>` into the
+ * section, and no Vowel sheet defines `sr-only`, so "Footnotes" showed
+ * on the page and in its contents. The section is labeled instead, and
+ * each reference loses the `aria-describedby` that pointed at the
+ * heading, which would point at nothing.
+ * @param {any} tree - toHast's result; changed in place
+ */
+function withoutFootnoteHeading(tree) {
+  const visit = (node) => {
+    if (node.type !== "element" && node.type !== "root") return
+    if (node.tagName === "section" && node.properties && "dataFootnotes" in node.properties) {
+      node.children = node.children.filter(child => !(child.tagName === "h2" && child.properties?.id === "footnote-label"))
+      node.properties.ariaLabel = "Footnotes"
+    }
+    if (node.tagName === "a" && node.properties?.ariaDescribedBy?.includes?.("footnote-label")) {
+      const { ariaDescribedBy, ...rest } = node.properties
+      node.properties = rest
+    }
+    for (const child of node.children ?? []) visit(child)
+  }
+  visit(tree)
 }
 
 export default vowelMarkdownPlugin
