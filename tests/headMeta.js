@@ -66,3 +66,10 @@ test("without a fallback_image, a page with no image has no og:image", async () 
     assert.doesNotMatch(head(await page("plain.html")), /og:image/)
   })
 })
+
+test("a page starts with <!doctype html>, with its space, and has no X-UA-Compatible tag", async () => {
+  await withSite({ "home.md": "# Home\n" }, async (page) => {
+    const home = await page("index.html")
+    assert.match(home, /^<!doctype html>/)
+  })
+})

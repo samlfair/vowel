@@ -813,7 +813,9 @@ function writeFile(target, { settings, api, config }) {
   // logged here, it was marked fresh, and the old page stayed up.
   const data = unified()
     .use(rehypePresetMinify)
-    .use(rehypeStringify)
+    // `<!doctype html>`: the minify preset turns on tightDoctype, and a
+    // doctype without its space is a parse error to a validator.
+    .use(rehypeStringify, { tightDoctype: false })
     .stringify(tree)
 
   return {
