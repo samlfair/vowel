@@ -158,16 +158,19 @@ function linkCount(node) {
 }
 
 /**
- * The nav, or null when it has fewer than two links: a nav is only
- * rendered when there is somewhere else to go (per Sam). A one-entry
- * menu, a trail that is only the home crumb, a table of contents with
- * one heading are left out of the page, rather than hidden with CSS.
- * Social links are exempt: one link is still a `rel="me"` verification.
+ * The nav, or null when it has fewer links than `minimum`: a nav is only
+ * rendered when there is somewhere else to go (per Sam). A trail that is
+ * only the home crumb, a table of contents with one heading, an aside
+ * with one page are left out of the page, rather than hidden with CSS.
+ * The header's menu needs one link (per Sam, Nov 17): a site's first
+ * page beside the homepage belongs in it. Social links are exempt: one
+ * link is still a `rel="me"` verification.
  * @param {any} nav - a hast element, or null
+ * @param {number} [minimum]
  */
-function navWithChoices(nav) {
+function navWithChoices(nav, minimum = 2) {
   if (!nav) return null
-  return linkCount(nav) > 1 ? nav : null
+  return linkCount(nav) >= minimum ? nav : null
 }
 
 /**
@@ -671,7 +674,7 @@ function writeFile(target, { settings, api, config }) {
   // beside shop/) takes that folder's chain, which ends in its own
   // list; otherwise its folder's. The first lookup may miss - votive
   // tracks the miss, so the page is rebuilt if that folder appears.
-  const treeNav = navWithChoices(navPartial ? withCurrent(navPartial.metadata.hast, metadata.prettyURL) : null)
+  const treeNav = navWithChoices(navPartial ? withCurrent(navPartial.metadata.hast, metadata.prettyURL) : null, 1)
 
   let treeBreadcrumbs = []
 
