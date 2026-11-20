@@ -22,7 +22,7 @@ import toc from "@jsdevtools/rehype-toc"
 import slug from "rehype-slug"
 import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
-import { pageRecordURI } from "../atproto/record.js"
+import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { STATUSES } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
@@ -529,11 +529,7 @@ function writeFile(target, { settings, api, config }) {
 
   const settingsDomain = settings.lastNonNull("fm_domain")
   if (settingsDomain) {
-    const domain = settingsDomain.startsWith("http")
-      ? settingsDomain
-      : "https://" + settingsDomain
-
-    const { href } = new URL(metadata.prettyURL, domain)
+    const { href } = new URL(metadata.prettyURL, siteOrigin(settingsDomain))
 
     treeHead.children.push(
       h("meta", {
@@ -579,7 +575,12 @@ function writeFile(target, { settings, api, config }) {
   // so a folder can have its own), so a link preview always has one.
   // The largest derivative of a png or jpeg (image.js): the original
   // is not published.
-  const ogImage = imageURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
+  // Absolute with a `domain`, as Open Graph requires and og:url is:
+  // most link-preview scrapers don't resolve a relative one.
+  const ogImagePath = imageURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
+  const ogImage = ogImagePath && settingsDomain && !testURL(ogImagePath)
+    ? new URL(ogImagePath, siteOrigin(settingsDomain)).href
+    : ogImagePath
   if (ogImage) {
     treeHead.children.push(h("meta", {
       property: "og:image",

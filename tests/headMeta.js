@@ -74,3 +74,15 @@ test("a page starts with <!doctype html>, with its space, and has no X-UA-Compat
     assert.doesNotMatch(home, /X-UA-Compatible/i)
   })
 })
+
+test("with a domain, og:image is absolute, as Open Graph requires; an external image is left as written", async () => {
+  await withSite({
+    "settings.md": "---\ndomain: example.com\nfallback_image: share.png\n---\n",
+    "home.md": "# Home\n",
+    "plain.md": "# Plain\n",
+    "external.md": "---\nimage: https://cdn.example.org/pic.png\n---\n# External\n"
+  }, async (page) => {
+    assert.match(head(await page("plain.html")), /<meta property=og:image content=https:\/\/example\.com\/share\.png>/)
+    assert.match(head(await page("external.html")), /<meta property=og:image content=https:\/\/cdn\.example\.org\/pic\.png>/)
+  })
+})
