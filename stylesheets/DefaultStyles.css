@@ -955,6 +955,12 @@
 		*/
 		main>[itemprop="slogan"] {
 			font-size: 4em;
+
+			/* half that on a phone, as the headings are (TypographyStyles.css) */
+			@supports (width: calc(progress(1px, 0px, 2px) * 1px)) {
+				font-size: calc(4em * (var(--fontsize-scale-narrow) + (1 - var(--fontsize-scale-narrow)) * progress(100cqi, 20rem, 32rem)));
+			}
+
 			font-weight: bold;
 			padding-block: 0.5lh;
 
