@@ -9,53 +9,43 @@
 // and the browser bundle (ingest side), so it must stay free of node
 // builtins.
 
-// Folder segments are joined with "_", so "_" inside a segment is escaped
-// to "--". A literal "--" in a folder name therefore collides with an
-// escaped "_"; that is rarer than a single hyphen, and single hyphens pass
-// through untouched, which keeps the common case ("my-blog" -> "_my-blog")
-// clean and styleable. Emit warns on the collision rather than mangling it.
-const SEGMENT_SEPARATOR = "_"
-const ESCAPED_UNDERSCORE = "--"
+// Class names follow one rule (per Sam): `_` joins Vowel's namespace to
+// what the author supplied (`folder_blog`, `count_5`, `tag_design`), and
+// `-` joins the words of Vowel's own names. A folder is spelled the same
+// way everywhere - a <body>, a card, a nav's <ul> and a listing - by
+// folderClasses: its segments joined with `_`, and `_` or a space inside
+// a segment turned into `-`. That isn't reversible, so the editor reads
+// `my_notes` back as `my-notes`; the published path of such a folder is
+// rare, and the editor is not part of 1.0.
 
-/** @param {string} segment */
-export function escapeSegment(segment) {
-  return segment.replaceAll(SEGMENT_SEPARATOR, ESCAPED_UNDERSCORE)
-}
-
-/** @param {string} segment */
-export function unescapeSegment(segment) {
-  return segment.replaceAll(ESCAPED_UNDERSCORE, SEGMENT_SEPARATOR)
-}
-
-/** @param {string} segment */
-export function segmentIsAmbiguous(segment) {
-  return segment.includes(ESCAPED_UNDERSCORE)
+/**
+ * A folder's segment as a class spells it.
+ * @param {string} segment
+ */
+export function classSegment(segment) {
+  return segment.replace(/[_\s]+/g, "-")
 }
 
 /**
- * Cumulative ancestor classes for a folder, so a stylesheet can target any
- * level: "a/b/c" -> ["_", "_a", "_a_b", "_a_b_c"].
- * @param {string} folder
+ * Cumulative classes for a folder, so a stylesheet can target any level:
+ * "a/b/c" -> ["folder_a", "folder_a_b", "folder_a_b_c"]; the root has none.
+ * @param {string | string[]} folder - a path, or its segments
  */
-export function dirClasses(folder) {
-  const segments = folder.split(/[\\/]/).filter(Boolean).map(escapeSegment)
-  const cumulative = segments.map((_, index) => {
-    return SEGMENT_SEPARATOR + segments.slice(0, index + 1).join(SEGMENT_SEPARATOR)
-  })
-  return [SEGMENT_SEPARATOR, ...cumulative]
+export function folderClasses(folder) {
+  const segments = (Array.isArray(folder) ? folder : folder.split(/[\\/]/)).filter(Boolean).map(classSegment)
+  return segments.map((_, index) => `folder_${segments.slice(0, index + 1).join("_")}`)
 }
 
-/** @param {string[]} classList */
+/**
+ * The folder a listing's classes name: its deepest `folder_` class, as a
+ * path, or "" for the root's.
+ * @param {string[]} classList
+ */
 export function folderFromClasses(classList) {
-  const dirClassList = classList.filter(name => name.startsWith(SEGMENT_SEPARATOR))
-  if (!dirClassList.length) return null
-
-  const deepest = dirClassList.reduce((longest, name) => {
-    return name.length > longest.length ? name : longest
-  }, "")
-
-  const segments = deepest.slice(1).split(SEGMENT_SEPARATOR).filter(Boolean)
-  return segments.map(unescapeSegment).join("/")
+  const deepest = classList
+    .filter(name => name.startsWith("folder_"))
+    .reduce((longest, name) => name.length > longest.length ? name : longest, "")
+  return deepest ? deepest.slice("folder_".length).split("_").join("/") : ""
 }
 
 // Values become part of a class token, so anything that would need CSS
@@ -63,67 +53,64 @@ export function folderFromClasses(classList) {
 // warn or drop the parameter.
 /** @param {string} value */
 export function valueIsSafe(value) {
-  return /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(value)
+  return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(String(value))
 }
 
 /**
- * `view` and `properties` are the table view's parameters
- * (`?view=table&properties=title,description`): one `view-<name>` token
- * and one `property-<name>` token per column, in column order - class
- * order is document order, so the list round-trips without a separator
- * that a property name could contain.
- * @param {{folder: string, recursive?: boolean, limit?: number|string, tag?: string, view?: string|null, properties?: string[]}} params
+ * A listing's classes: `listing`, its folder's classes, then one token
+ * per parameter - `recursive`, `count_5`, `tag_design`, `view_table`,
+ * one `property_<name>` per property in order (class order is document
+ * order, so the list round-trips without a separator a property name
+ * could contain), and `content_true`.
+ * @param {{folder: string, recursive?: boolean, count?: number|string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globClasses({ folder, recursive, limit, tag, view, properties = [] }) {
-  const classes = dirClasses(folder)
+export function globClasses({ folder, recursive, count, tag, view, properties = [], content }) {
   const recursiveClass = recursive ? ["recursive"] : []
-  const limitClass = limit ? [`limit-${limit}`] : []
-  const tagClass = tag && valueIsSafe(tag) ? [`tag-${tag}`] : []
-  const viewClass = view && valueIsSafe(view) ? [`view-${view}`] : []
-  const propertyClasses = properties.filter(valueIsSafe).map(name => `property-${name}`)
-  return [...classes, ...recursiveClass, ...limitClass, ...tagClass, ...viewClass, ...propertyClasses]
+  const countClass = count ? [`count_${count}`] : []
+  const tagClass = tag && valueIsSafe(tag) ? [`tag_${tag}`] : []
+  const viewClass = view && valueIsSafe(view) ? [`view_${view}`] : []
+  const propertyClasses = properties.filter(valueIsSafe).map(name => `property_${name}`)
+  const contentClass = content ? ["content_true"] : []
+  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...propertyClasses, ...contentClass]
 }
 
 /**
- * Inverse of globClasses. "limit" is the class spelling of the directive's
- * ?count= parameter.
+ * Inverse of globClasses, or null for an element that isn't a listing.
  * @param {string[]} classList
  */
 export function globParams(classList) {
-  const folder = folderFromClasses(classList)
-  if (folder === null) return null
-
-  const limitClass = classList.find(name => name.startsWith("limit-"))
-  const tagClass = classList.find(name => name.startsWith("tag-"))
-  const viewClass = classList.find(name => name.startsWith("view-"))
+  if (!classList.includes("listing")) return null
+  const valueOf = (prefix) => classList.find(name => name.startsWith(prefix))?.slice(prefix.length) ?? null
   const properties = classList
-    .filter(name => name.startsWith("property-"))
-    .map(name => name.slice("property-".length))
+    .filter(name => name.startsWith("property_"))
+    .map(name => name.slice("property_".length))
 
   return {
-    folder,
+    folder: folderFromClasses(classList),
     recursive: classList.includes("recursive"),
-    limit: limitClass ? limitClass.slice("limit-".length) : null,
-    tag: tagClass ? tagClass.slice("tag-".length) : null,
-    view: viewClass ? viewClass.slice("view-".length) : null,
-    properties
+    count: valueOf("count_"),
+    tag: valueOf("tag_"),
+    view: valueOf("view_"),
+    properties,
+    content: classList.includes("content_true")
   }
 }
 
 /**
  * Rebuilds the markdown directive a glob list expanded from.
- * @param {{folder: string, recursive: boolean, limit: string|null, tag: string|null}} params
+ * @param {{folder: string, recursive: boolean, count?: string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globDirective({ folder, recursive, limit, tag, view = null, properties = [] }) {
+export function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false }) {
   // Built with the URL constructor and searchParams, not by hand - the
   // convention for anything url-shaped. `thismessage://` is a base that
   // parses without a real domain (RFC 2557); only the pathname and search
   // are taken back out.
   const url = new URL("/" + [folder, recursive ? "**" : "*"].filter(Boolean).join("/"), "thismessage://")
-  if (limit) url.searchParams.set("count", limit)
+  if (count) url.searchParams.set("count", count)
   if (tag) url.searchParams.set("tag", tag)
   if (view) url.searchParams.set("view", view)
   if (properties.length) url.searchParams.set("properties", properties.join(","))
+  if (content) url.searchParams.set("content", "true")
   return decodeURIComponent(url.pathname + url.search)
 }
 

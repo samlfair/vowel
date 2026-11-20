@@ -57,7 +57,7 @@ function expansionDirective(element) {
     return expansionDirective(element.firstElementChild)
   }
 
-  if ((element.tagName === "UL" || element.tagName === "TABLE") && classes.some(name => name.startsWith("_"))) {
+  if ((element.tagName === "UL" || element.tagName === "TABLE") && classes.includes("listing")) {
     const params = globParams(classes)
     return params && globDirective(params)
   }

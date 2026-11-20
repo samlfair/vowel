@@ -470,7 +470,7 @@ const directive = {
       ? api.targets(listing).filter(page => (page.write !== false || isPageWithoutFile(page)) && page.extension === ".html" && page.metadata.fm_status !== "hidden")
       : showPages(api, listing)
 
-    const listClasses = globClasses({ folder, recursive, limit: count, tag, view, properties })
+    const listClasses = globClasses({ folder, recursive, count, tag, view, properties })
 
     return view === "table"
       ? makeTable(listClasses, properties.length ? properties : ["title"], targets, api)

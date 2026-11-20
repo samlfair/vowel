@@ -154,7 +154,7 @@ const RENDERED = `<!doctype html><html><body><main><h1>The Title</h1><section id
 <p><picture><source srcset="/pic-1920.avif 1920w"><img src=/pic-1920.png alt="alt text"></picture>
 <h2 id=part>Part</h2>
 <ul><li>one<li>two<ul><li>nested</ul></ul>
-<ul class="_ _blog"><li><a href=/blog/post><article><h1>First post</h1><time>March 4</time><p>Desc</article></a></ul>
+<ul class="listing folder_blog"><li><a href=/blog/post><article><h1>First post</h1><time>March 4</time><p>Desc</article></a></ul>
 <p>Last.<sup><a href=#user-content-fn-1 data-footnote-ref>1</a></sup>
 <section data-footnotes class=footnotes><h2 class=sr-only>Footnotes</h2><ol><li id=user-content-fn-1><p>A note. <a href=#user-content-fnref-1 data-footnote-backref>↩</a></ol></section>
 </section></main></body></html>`

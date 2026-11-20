@@ -20001,44 +20001,35 @@ ${fallback_html}`;
 		// Node selection rendering is now handled by the library's NodeSelectionMarkers.
 	}
 
-	const SEGMENT_SEPARATOR = "_";
-	const ESCAPED_UNDERSCORE = "--";
-	function unescapeSegment(segment) {
-	  return segment.replaceAll(ESCAPED_UNDERSCORE, SEGMENT_SEPARATOR)
-	}
 	function folderFromClasses(classList) {
-	  const dirClassList = classList.filter(name => name.startsWith(SEGMENT_SEPARATOR));
-	  if (!dirClassList.length) return null
-	  const deepest = dirClassList.reduce((longest, name) => {
-	    return name.length > longest.length ? name : longest
-	  }, "");
-	  const segments = deepest.slice(1).split(SEGMENT_SEPARATOR).filter(Boolean);
-	  return segments.map(unescapeSegment).join("/")
+	  const deepest = classList
+	    .filter(name => name.startsWith("folder_"))
+	    .reduce((longest, name) => name.length > longest.length ? name : longest, "");
+	  return deepest ? deepest.slice("folder_".length).split("_").join("/") : ""
 	}
 	function globParams(classList) {
-	  const folder = folderFromClasses(classList);
-	  if (folder === null) return null
-	  const limitClass = classList.find(name => name.startsWith("limit-"));
-	  const tagClass = classList.find(name => name.startsWith("tag-"));
-	  const viewClass = classList.find(name => name.startsWith("view-"));
+	  if (!classList.includes("listing")) return null
+	  const valueOf = (prefix) => classList.find(name => name.startsWith(prefix))?.slice(prefix.length) ?? null;
 	  const properties = classList
-	    .filter(name => name.startsWith("property-"))
-	    .map(name => name.slice("property-".length));
+	    .filter(name => name.startsWith("property_"))
+	    .map(name => name.slice("property_".length));
 	  return {
-	    folder,
+	    folder: folderFromClasses(classList),
 	    recursive: classList.includes("recursive"),
-	    limit: limitClass ? limitClass.slice("limit-".length) : null,
-	    tag: tagClass ? tagClass.slice("tag-".length) : null,
-	    view: viewClass ? viewClass.slice("view-".length) : null,
-	    properties
+	    count: valueOf("count_"),
+	    tag: valueOf("tag_"),
+	    view: valueOf("view_"),
+	    properties,
+	    content: classList.includes("content_true")
 	  }
 	}
-	function globDirective({ folder, recursive, limit, tag, view = null, properties = [] }) {
+	function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false }) {
 	  const url = new URL("/" + [folder, recursive ? "**" : "*"].filter(Boolean).join("/"), "thismessage://");
-	  if (limit) url.searchParams.set("count", limit);
+	  if (count) url.searchParams.set("count", count);
 	  if (tag) url.searchParams.set("tag", tag);
 	  if (view) url.searchParams.set("view", view);
 	  if (properties.length) url.searchParams.set("properties", properties.join(","));
+	  if (content) url.searchParams.set("content", "true");
 	  return decodeURIComponent(url.pathname + url.search)
 	}
 	function alertLabel(type) {
@@ -20075,7 +20066,7 @@ ${fallback_html}`;
 	  if (element.tagName === "FIGURE" && element.children.length === 1 && element.firstElementChild.tagName === "TABLE") {
 	    return expansionDirective(element.firstElementChild)
 	  }
-	  if ((element.tagName === "UL" || element.tagName === "TABLE") && classes.some(name => name.startsWith("_"))) {
+	  if ((element.tagName === "UL" || element.tagName === "TABLE") && classes.includes("listing")) {
 	    const params = globParams(classes);
 	    return params && globDirective(params)
 	  }

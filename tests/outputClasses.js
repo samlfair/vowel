@@ -56,7 +56,7 @@ test("a figure says what it holds: a table, a titled code block, a captioned ima
     assert.match(post, /<figure class=table><table>/)
     assert.match(post, /<figure class=code><figcaption>app\.js/)
     assert.match(post, /<figure class=image><picture/)
-    assert.match(await page("index.html"), /<figure class=table><table class="_ _blog view-table">/, "a listing's table too")
+    assert.match(await page("index.html"), /<figure class=table><table class="listing folder_blog view_table">/, "a listing's table too")
   })
 })
 

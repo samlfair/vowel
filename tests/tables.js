@@ -31,7 +31,7 @@ test("a markdown table and a table listing are each a table in a figure", async 
     const figures = content.match(/<figure class=table>\s*<table[\s\S]*?<\/table>\s*<\/figure>/g) ?? []
     assert.equal(figures.length, 2, content)
     assert.match(figures[0], /<th>a/, "the markdown table")
-    assert.match(figures[1], /<table class="_ _work view-table">/, "the listing, its directive's classes on the table")
+    assert.match(figures[1], /<table class="listing folder_work view_table">/, "the listing, its directive's classes on the table")
     assert.doesNotMatch(content.replace(/<figure class=table>\s*<table[\s\S]*?<\/table>\s*<\/figure>/g, ""), /<table/, "no table outside a figure")
   } finally {
     if (site) await site.close()

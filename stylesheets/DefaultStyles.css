@@ -634,7 +634,7 @@
 
 			/* page list */
 
-			&>ul._ {
+			&>ul.listing {
 				display: flex;
 				flex-direction: column;
 				list-style: none;

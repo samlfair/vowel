@@ -5,7 +5,7 @@ import { parseHTML } from "linkedom"
 import ingest from "../plugins/html/editor/ingest.js"
 import serialize from "../plugins/html/editor/serialize.js"
 import readFrontmatter from "../plugins/html/editor/frontmatter.js"
-import { globClasses, dirClasses, folderFromClasses, globParams, globDirective } from "../plugins/html/editor/directives.js"
+import { globClasses, folderClasses, folderFromClasses, globParams, globDirective } from "../plugins/html/editor/directives.js"
 
 /**
  * Ingests a #content fragment and serializes it straight back, which is
@@ -111,7 +111,7 @@ test("an image leaves the page read-only: its <picture> names only derivatives, 
 })
 
 test("a glob expansion collapses back to its directive", () => {
-  const classes = globClasses({ folder: "blog", recursive: true, limit: 5, tag: "design" }).join(" ")
+  const classes = globClasses({ folder: "blog", recursive: true, count: 5, tag: "design" }).join(" ")
   const { markdown } = roundtrip(
     `<ul class="${classes}"><li><article><a href="/blog/a"><h1>A</h1></a></article></li></ul>`
   )
@@ -156,17 +156,19 @@ test("a whole document", () => {
 })
 
 test("directive classes round trip", () => {
-  for (const folder of ["", "blog", "blog/travel", "a/b/c", "my_notes", "my-blog"]) {
-    assert.equal(folderFromClasses(dirClasses(folder)), folder, folder)
+  for (const folder of ["", "blog", "blog/travel", "a/b/c", "my-blog"]) {
+    assert.equal(folderFromClasses(folderClasses(folder)), folder, folder)
   }
+  assert.deepEqual(folderClasses("blog/travel"), ["folder_blog", "folder_blog_travel"], "as a <body> spells them")
+  assert.equal(folderFromClasses(folderClasses("my_notes")), "my-notes", "lossy for an underscore, by decision")
 })
 
 test("glob directives round trip", () => {
   const cases = [
-    { folder: "blog", recursive: false, limit: null, tag: null, view: null, properties: [] },
-    { folder: "blog/travel", recursive: true, limit: "5", tag: "design", view: null, properties: [] },
-    { folder: "", recursive: false, limit: "3", tag: null, view: null, properties: [] },
-    { folder: "ideas", recursive: true, limit: null, tag: null, view: "table", properties: ["title", "description"] }
+    { folder: "blog", recursive: false, count: null, tag: null, view: null, properties: [], content: false },
+    { folder: "blog/travel", recursive: true, count: "5", tag: "design", view: null, properties: [], content: false },
+    { folder: "", recursive: false, count: "3", tag: null, view: null, properties: [], content: true },
+    { folder: "ideas", recursive: true, count: null, tag: null, view: "table", properties: ["title", "status_note"], content: false }
   ]
 
   for (const params of cases) {

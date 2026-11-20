@@ -3,6 +3,7 @@ import {toHast} from 'mdast-util-to-hast'
 import path from "node:path"
 import { randomUUID } from "node:crypto"
 import { isSecretPath, displayPath } from "./secretPaths.js"
+import { classSegment, folderClasses } from "./plugins/html/editor/directives.js"
 
 export const imageSizes = [414, 768, 1440, 1920]
 export const imageExts = ["avif", "webp"]
@@ -66,10 +67,9 @@ export function pageClasses(prettyURL, source) {
   const named = typeof source === "string" ? displayPath(source).split(/[\\/]/) : []
   const segments = urlSegments
     .map((segment, index) => isSecretPath(sourceSegments[index] ?? "") ? path.parse(named[index]).name.toLowerCase() : segment)
-    .map(segment => segment.replace(/[_\s]+/g, "-"))
+    .map(classSegment)
   if (!segments.length) return ["page_home"]
-  const folders = segments.slice(0, -1).map((_, index) => `folder_${segments.slice(0, index + 1).join("_")}`)
-  return [...folders, `page_${segments.join("_")}`]
+  return [...folderClasses(segments.slice(0, -1)), `page_${segments.join("_")}`]
 }
 
 /**

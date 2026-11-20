@@ -56,7 +56,7 @@ test("a page without a file has none, and is a card that links nowhere", async (
   await withSite(site, async ({ page, exists }) => {
     assert.equal(await exists("work/ghost.html"), false)
     const home = content(await page("index.html"))
-    const listing = home.match(/<ul class="_ _work">[\s\S]*?<\/ul>/)[0]
+    const listing = home.match(/<ul class="listing folder_work">[\s\S]*?<\/ul>/)[0]
     assert.match(listing, /<li><article class="folder_work page_work_ghost"itemscope><h1>Ghost<\/h1>/, "in the listing, unlinked")
     assert.match(listing, /<a href=\/work\/real><article/, "the real page is linked as before")
     assert.doesNotMatch(home, /href=\/work\/ghost/, "nothing links to it")
