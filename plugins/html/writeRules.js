@@ -450,17 +450,7 @@ const directive = {
     const properties = (url.searchParams.get("properties") || "").split(",").map(name => name.trim()).filter(Boolean)
 
     if (!many) {
-      // A source file, by source: routing it would name it by its own
-      // extension (`hello-world.md`), which is not where it is served.
-      const source = relative && path.extname(pathPart) ? sourcePathOf(pathPart, target) : undefined
-      const bySource = source ? api.targetBySource(source) : undefined
-      if (bySource) return asReference(makeHeader(bySource.metadata, cardLink(bySource), api, config, bySource.source, properties))
-      if (source) return SKIP
-      const info = path.parse(url.pathname)
-      info.ext ||= ".html"
-      delete info.base
-      // Lowercased: every vowel target path is (config.js's router).
-      const found = api.target(path.relative("/", path.format(info)).toLowerCase())
+      const found = cardTarget(pathPart, url.pathname, target, api)
       if (!found) return SKIP
       return asReference(makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))
     }
@@ -486,6 +476,45 @@ const directive = {
       ? makeTable(listClasses, properties.length ? properties : ["title"], targets, api)
       : h("ul", { class: listClasses }, targets.map(found => h("li", makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))))
   }
+}
+
+/**
+ * The page a card's path names. A source path with an extension is found
+ * by source: routing it would name it by its own extension
+ * (`hello-world.md`), which is not where it is served. Any other path is
+ * the routed (or published) page, `.html` when it has no extension.
+ * @param {string} written - the path as written, without its query
+ * @param {string} routed - the published path it routes to
+ * @param {any} target - the page being written
+ * @param {any} api
+ */
+function cardTarget(written, routed, target, api) {
+  const relative = !written.startsWith("/")
+  const source = relative && path.extname(written) ? sourcePathOf(written, target) : undefined
+  if (source) return api.targetBySource(source)
+  const info = path.parse(routed)
+  info.ext ||= ".html"
+  delete info.base
+  // Lowercased: every vowel target path is (config.js's router).
+  return api.target(path.relative("/", path.format(info)).toLowerCase())
+}
+
+/**
+ * The page a frontmatter value names, when it is a card's path
+ * (`./post.md`, `~/blog/post.md`, `/blog/post`) and not a listing: the
+ * html write renders it as a card, the way a paragraph that is only the
+ * path is one. Undefined for any other value.
+ * @param {unknown} value
+ * @param {any} target - the page whose frontmatter it is
+ * @param {any} api
+ * @param {any} config
+ */
+function frontmatterCard(value, target, api, config) {
+  if (typeof value !== "string" || !DIRECTIVE_PATH.test(value) || value.includes("?") || /\*$/.test(value)) return undefined
+  const routed = value.startsWith("/") ? value : routeRelative(value, target, config)
+  if (routed === undefined) return undefined
+  const found = cardTarget(value, new URL(routed, "thismessage://").pathname, target, api)
+  return found?.extension === ".html" ? found : undefined
 }
 
 /**
@@ -647,4 +676,4 @@ const writeWalk = createVisitor({
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 
-export { writeWalk }
+export { writeWalk, frontmatterCard, cardLink, asReference }

@@ -29,8 +29,9 @@ async function withSite(files, run) {
       await writeFile(path.join(sourceFolder, file), text)
     }
     await (await site.build()).deferred
-    const content = async (file) => (await readFile(path.join(targetFolder, file), "utf-8")).match(/<section id=content>.*?<\/section>/s)[0]
-    await run({ content })
+    const page = (file) => readFile(path.join(targetFolder, file), "utf-8")
+    const content = async (file) => (await page(file)).match(/<section id=content>.*?<\/section>/s)[0]
+    await run({ content, page })
   } finally {
     await site.close()
     await rm(sourceFolder, { recursive: true, force: true })
@@ -90,5 +91,20 @@ test("a card shows the title, date, image and description, then the page's own f
     assert.match(cards[0], /^<h1>A Post<\/h1><time [^>]*>March 4, 2026<\/time><p itemprop=description>About the post\.<dl class=fm_client><dt>client<dd>Acme<\/dl><dl class=fm_status><dt>status<dd>growing<\/dl>$/, "the defaults, then the page's frontmatter in order")
     assert.match(cards[1], /^<dl class=fm_client><dt>client<dd>Acme<\/dl><h1>A Post<\/h1>$/, "?properties picks and orders")
     assert.match(cards[2], /^<time [^>]*>March 4, 2026<\/time>$/, "a single card takes ?properties too")
+  })
+})
+
+test("a frontmatter value that names a page renders as its card, on the page but not on the page's own card", async () => {
+  await withSite({
+    "home.md": "# Home\n\n/blog/*\n",
+    "about.md": "# About\n",
+    "blog/post.md": "---\nrelated: ../about.md\nsee_also:\n  - ~/about.md\n  - /about\nsource: ./notes.md\n---\n# A Post\n"
+  }, async ({ content, page }) => {
+    const post = (await page("blog/post.html")).match(/<main.*<\/main>/s)[0]
+    assert.match(post, /<dl class=fm_related><dt>related<dd><a href=\/about><article class="[^"]*reference"/)
+    assert.equal([...post.matchAll(/<li><a href=\/about><article/g)].length, 2, "each item of a list")
+    assert.match(post, /<dl class=fm_source><dt>source<dd>\.\/notes\.md<\/dl>/, "a path to nothing stays text")
+    const home = await content("index.html")
+    assert.match(home, /<dl class=fm_related><dt>related<dd>\.\.\/about\.md<\/dl>/, "a card's properties stay text")
   })
 })

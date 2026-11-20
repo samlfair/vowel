@@ -30,7 +30,7 @@ import { VOWEL_VERSION } from "../../version.js"
 import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
-import { writeWalk } from "./writeRules.js"
+import { writeWalk, frontmatterCard, cardLink, asReference } from "./writeRules.js"
 import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
@@ -200,21 +200,27 @@ function makeTime(date) {
  * and the editor can read it back without being told what it was.
  * @param {unknown} value
  */
-function makeValue(value) {
+function makeValue(value, page) {
   if (Array.isArray(value)) {
-    return h("ul", value.map(item => h("li", makeValue(item))))
+    return h("ul", value.map(item => h("li", makeValue(item, page))))
   }
 
   if (value instanceof Date) return makeTime(value)
 
   if (value && typeof value === "object") {
     const rows = Object.entries(value).flatMap(([key, nested]) => {
-      return [h("dt", key), h("dd", makeValue(nested))]
+      return [h("dt", key), h("dd", makeValue(nested, page))]
     })
     return h("dl", rows)
   }
 
   if (typeof value !== "string") return String(value)
+
+  // A card's path names a page (`related: ./post.md`), which renders as
+  // its card, as the same path alone in a paragraph does. Only on the
+  // page itself: a card's own properties stay text, so cards never nest.
+  const card = page && frontmatterCard(value, page.target, page.api, page.config)
+  if (card) return asReference(makeHeader(card.metadata, cardLink(card), page.api, page.config, card.source))
 
   // extractDate returns an Invalid Date for things that merely look
   // date-shaped (a version string, an ISBN), so the guard matters.
@@ -308,7 +314,15 @@ function genericKeys(metadata) {
   })
 }
 
-function makeFrontmatter(metadata, api, config, natural = []) {
+/**
+ * @param {any} metadata
+ * @param {import("votive").PluginAPI} api
+ * @param {Votive.VotiveConfig} config
+ * @param {any[]} [natural]
+ * @param {any} [target] - the page, to resolve a frontmatter card's path
+ */
+function makeFrontmatter(metadata, api, config, natural = [], target) {
+  const page = target ? { target, api, config } : undefined
   const properties = genericKeys(metadata)
 
   const known = []
@@ -327,7 +341,7 @@ function makeFrontmatter(metadata, api, config, natural = []) {
 
   const generic = properties.map(key => {
     const name = reservedProperties.includes(key) ? key : "fm_" + key
-    return h(`dl.fm_${key}`, [h("dt", key), h("dd", makeValue(metadata[name]))])
+    return h(`dl.fm_${key}`, [h("dt", key), h("dd", makeValue(metadata[name], page))])
   })
 
   return [...known, ...natural, ...generic]
@@ -746,7 +760,7 @@ function writeFile(target, { settings, api, config }) {
 
   // After the walk, so a natural image is already its <picture>.
   const natural = naturalMetadata(abstract)
-  const treeMainHead = makeFrontmatter(metadata, api, config, natural)
+  const treeMainHead = makeFrontmatter(metadata, api, config, natural, target)
 
   const tableOfContents = navWithChoices(treeTableOfContents)
   if (tableOfContents) treeMainHead.push(tableOfContents)
