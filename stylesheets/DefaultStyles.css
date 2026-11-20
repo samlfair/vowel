@@ -761,9 +761,24 @@
 		*/
 		[aria-label=Breadcrumbs],
 		[aria-label=Contents],
-		&>aside>nav,
-		&>main>h1 {
+		&>aside>nav {
 			display: none;
+		}
+
+		/*
+			The title is hidden from sight but not from screen readers: the
+			slogan is the visual hero, and the page still has its <h1>.
+		*/
+		&>main>h1 {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			margin: -1px;
+			padding: 0;
+			border: 0;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
 		}
 
 	}
