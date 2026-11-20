@@ -281,8 +281,15 @@
 		CONTENT SPACING
 	*/
 
+	/*
+		A nav of bare links (the breadcrumbs): each link is a box, so a
+		trail too long for its line breaks between links, and a link too
+		long for a line of its own wraps its own words. With text-wrap:
+		nowrap, and no space between the links, the trail was one line
+		that ran off a phone's screen.
+	*/
 	nav>a {
-		text-wrap: nowrap;
+		display: inline-block;
 	}
 
 	/* main */
