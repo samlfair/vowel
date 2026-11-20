@@ -15,7 +15,9 @@
 	}
 
 	body {
-		min-height: 100vh;
+		/* the small viewport: 100vh is taller than the screen while a
+		   phone's address bar shows */
+		min-height: 100svh;
 		overflow-x: clip;
 	}
 
