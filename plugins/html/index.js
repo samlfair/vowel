@@ -79,40 +79,53 @@ function siteName(settings, api) {
 
 
 /**
+ * What a card shows when its listing names no `properties`: the title,
+ * date, image and description, then every frontmatter property the page
+ * itself shows (genericKeys), in the order the author wrote them.
+ * @param {object} metadata
+ * @returns {string[]}
+ */
+function defaultCardProperties(metadata) {
+  return ["title", "date", "image", "description", ...genericKeys(metadata)]
+}
+
+/**
+ * One property of a card, or nothing for a property the page doesn't
+ * have. The four Vowel knows are their own elements, as on the page; any
+ * other is a single-item <dl> with the key as its class, as on the page.
+ * A name is looked up as written, then with the fm_ prefix.
+ * @param {string} name
+ * @param {any} metadata
+ * @param {import("votive").PluginAPI} api
+ */
+function cardProperty(name, metadata, api) {
+  if (name === "title") return metadata.title ? h("h1", metadata.title) : null
+  if (name === "date") return metadata.date ? makeTime(new Date(metadata.date)) : null
+  if (name === "image") {
+    const image = metadata.image || metadata.first_image
+    return image ? createDynamicImage(image, api, null, true) : null
+  }
+  if (name === "description") return metadata.description ? h("p", { itemprop: "description" }, metadata.description) : null
+  const value = metadata[name] ?? metadata["fm_" + name]
+  if (value === undefined || value === null || value === "") return null
+  return h(`dl.fm_${name}`, [h("dt", name), h("dd", makeValue(value))])
+}
+
+/**
+ * A page's card: its properties in an <article> carrying its classes,
+ * inside a link to it.
  * @param {object} metadata
  * @param {string} url
  * @param {import("votive").PluginAPI} api
  * @param {Votive.VotiveConfig} config
  * @param {string} [source] - the page's source path, for its classes
+ * @param {string[]} [properties] - what to show, in order; the listing's
+ *   `properties`, else defaultCardProperties
  */
-function makeHeader(metadata, url, api, config, source) {
-
-  const treeMainHead = []
-
-  if (metadata.title) treeMainHead.push(
-    h("h1", metadata.title)
-  )
-
-  if (metadata.date) {
-    const date = new Date(metadata.date)
-    treeMainHead.push(makeTime(date))
-  }
-
+function makeHeader(metadata, url, api, config, source, properties) {
+  const names = properties?.length ? properties : defaultCardProperties(metadata)
+  const treeMainHead = names.map(name => cardProperty(name, metadata, api)).filter(Boolean)
   const metaImage = metadata.image || metadata.first_image
-  if (metaImage) {
-    treeMainHead.push(
-      createDynamicImage(metaImage, api, null, true)
-    )
-  }
-
-  if (metadata.description) treeMainHead.push(
-    h("p",
-      {
-        itemprop: "description"
-      },
-      metadata.description
-    )
-  )
 
   // A card carries its page's classes, as the page's <body> does, and is
   // an item of its own: the itemprops inside it (date, description,
@@ -277,17 +290,26 @@ function naturalMetadata(tree) {
   })
 }
 
-function makeFrontmatter(metadata, api, config, natural = []) {
+/**
+ * The frontmatter keys a page shows as generic properties: every one the
+ * author declared except the five Vowel renders as its own elements.
+ * hiddenProperties never render: the editor takes frontmatter from the
+ * source file, so nothing is lost by leaving a key off the page.
+ * `status` is shown only when it's the author's own word ("evergreen");
+ * vowel's four (published, hidden, …) are instructions, not content.
+ * @param {any} metadata
+ * @returns {string[]}
+ */
+function genericKeys(metadata) {
   const handled = ["title", "slogan", "date", "image", "description"]
-
-  // hiddenProperties never render: the editor takes frontmatter from
-  // the source file, so nothing is lost by leaving a key off the page.
-  // `status` is shown only when it's the author's own word ("evergreen");
-  // vowel's four (published, hidden, …) are instructions, not content.
   const ownStatus = !STATUSES.includes(metadata.fm_status)
-  const properties = (metadata.frontmatter_keys || []).filter(key => {
+  return (metadata.frontmatter_keys || []).filter(key => {
     return !handled.includes(key) && !hiddenProperties.includes(key) && (key !== "status" || ownStatus)
   })
+}
+
+function makeFrontmatter(metadata, api, config, natural = []) {
+  const properties = genericKeys(metadata)
 
   const known = []
 

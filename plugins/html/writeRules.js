@@ -444,13 +444,17 @@ const directive = {
     const { dir, base } = path.parse(url.pathname)
     const recursive = base === "**"
     const many = base === "*" || base === "**"
+    // ?properties=title,description,image picks what each card shows, or
+    // a table's columns, in order. A name is looked up as written, then
+    // with the fm_ prefix.
+    const properties = (url.searchParams.get("properties") || "").split(",").map(name => name.trim()).filter(Boolean)
 
     if (!many) {
       // A source file, by source: routing it would name it by its own
       // extension (`hello-world.md`), which is not where it is served.
       const source = relative && path.extname(pathPart) ? sourcePathOf(pathPart, target) : undefined
       const bySource = source ? api.targetBySource(source) : undefined
-      if (bySource) return asReference(makeHeader(bySource.metadata, cardLink(bySource), api, config, bySource.source))
+      if (bySource) return asReference(makeHeader(bySource.metadata, cardLink(bySource), api, config, bySource.source, properties))
       if (source) return SKIP
       const info = path.parse(url.pathname)
       info.ext ||= ".html"
@@ -458,16 +462,13 @@ const directive = {
       // Lowercased: every vowel target path is (config.js's router).
       const found = api.target(path.relative("/", path.format(info)).toLowerCase())
       if (!found) return SKIP
-      return asReference(makeHeader(found.metadata, cardLink(found), api, config, found.source))
+      return asReference(makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))
     }
 
     const folder = path.relative("/", dir)
     const count = url.searchParams.get("count")
     const tag = url.searchParams.get("tag")
     const view = url.searchParams.get("view")
-    // ?properties=title,description,image picks the table's columns, in
-    // order. A name is looked up as written, then with the fm_ prefix.
-    const properties = (url.searchParams.get("properties") || "").split(",").map(name => name.trim()).filter(Boolean)
     const query = tag ? { tags: { "~": tag } } : {}
 
     // A relative glob is in source space, where the author named the
@@ -483,7 +484,7 @@ const directive = {
 
     return view === "table"
       ? makeTable(listClasses, properties.length ? properties : ["title"], targets, api)
-      : h("ul", { class: listClasses }, targets.map(found => h("li", makeHeader(found.metadata, cardLink(found), api, config, found.source))))
+      : h("ul", { class: listClasses }, targets.map(found => h("li", makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))))
   }
 }
 
