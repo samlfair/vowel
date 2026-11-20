@@ -236,7 +236,7 @@
 		LAYOUT
 	*/
 
-	@media (max-width: 140rch) {
+	@media (width < 140rch) {
 
 		body {
 			display: flex;
@@ -263,7 +263,7 @@
 		}
 	}
 
-	@media (min-width: 140rch) {
+	@media (width >= 140rch) {
 		body {
 			display: grid;
 			grid-template-columns: 1fr 20rch 60rch 20rch 1fr;
@@ -356,7 +356,7 @@
 			}
 
 
-			@media (min-width: 140rch) {
+			@media (width >= 140rch) {
 				grid-column-start: 3;
 				grid-column-end: 5;
 				justify-items: end;
@@ -843,7 +843,7 @@
 	}
 
 	/* homepage */
-	@media (min-width: 140rch) {
+	@media (width >= 140rch) {
 		body.page_home {
 			grid-template-columns: 1fr 15rch 70rch 15rch 1fr;
 		}
