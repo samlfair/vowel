@@ -8,7 +8,8 @@ import votive from "votive"
 import { createConfig } from "../config.js"
 
 /**
- * An image's derivatives (four widths × avif, webp, its own format) are
+ * An image's derivatives (up to four widths, none wider than the image,
+ * × avif, webp, its own format) are
  * the image's owned targets, so a warm start keeps them, a changed image
  * replaces them, and a deleted image removes them. They used to be loose
  * files the startup sweep deleted on the second launch.
@@ -42,13 +43,13 @@ test("derivatives survive a warm start, follow the image's content, and go with 
     // Cold.
     site = await build(sourceFolder, systemFolder)
     const first = await derivatives(targetFolder)
-    assert.equal(first.length, 12, `twelve derivatives: ${first}`)
+    assert.equal(first.length, 9, `414, 768 and its own 800, in three formats: ${first}`)
     const hash = first[0].match(/^pic-([0-9a-f]{8})-/)[1]
     const home = await readFile(path.join(targetFolder, "index.html"), "utf-8")
     assert.ok(home.includes(`/pic-${hash}-414.avif`), "the page's srcset names them")
     assert.ok(home.includes("width=800"), "and carries the measured size")
     const rows = site.database.raw.prepare("SELECT COUNT(*) AS n FROM targets WHERE path LIKE 'pic-%' AND source = 'pic.jpg'").get().n
-    assert.equal(rows, 12, "each derivative is a target owned by the image")
+    assert.equal(rows, 9, "each derivative is a target owned by the image")
     assert.equal(site.database.raw.prepare("SELECT COUNT(*) AS n FROM sources WHERE path LIKE 'pic%'").get().n, 1, "pic.jpg is a source; its derivatives are not")
     await site.close()
 
@@ -62,7 +63,7 @@ test("derivatives survive a warm start, follow the image's content, and go with 
     await sharp({ create: { width: 640, height: 400, channels: 3, background: "#a04060" } }).jpeg().toFile(path.join(sourceFolder, "pic.jpg"))
     site = await build(sourceFolder, systemFolder)
     const second = await derivatives(targetFolder)
-    assert.equal(second.length, 12)
+    assert.equal(second.length, 6, "414 and its own 640")
     assert.ok(!second.some(f => f.includes(hash)), "no derivative of the old bytes remains")
     assert.ok((await readFile(path.join(targetFolder, "index.html"), "utf-8")).includes(second[0].replace(/-\d+\.\w+$/, "")), "the page names the new set")
     const meta = await sharp(path.join(targetFolder, second.find(f => f.endsWith("-414.webp")))).metadata()
@@ -166,15 +167,15 @@ test("a png or jpeg is never published at full size: every link to it names a de
 
     const pic = site.database.target.get("pic.jpg")
     assert.equal(pic.write, false, "the original is a virtual target")
-    assert.deepEqual(pic.metadata.derivatives.map(entry => entry.format), [...Array(4).fill("avif"), ...Array(4).fill("webp"), ...Array(4).fill("jpg")], "grouped in <picture> order")
+    assert.deepEqual(pic.metadata.derivatives.map(entry => entry.format), [...Array(2).fill("avif"), ...Array(2).fill("webp"), ...Array(2).fill("jpg")], "grouped in <picture> order")
     for (const entry of pic.metadata.derivatives) assert.ok(files.includes(entry.path), `${entry.path} is published`)
 
     const home = await readFile(path.join(targetFolder, "index.html"), "utf-8")
     assert.doesNotMatch(home, /\/(pic\.jpg|logo\.png|badge\.png)\b/, "nothing names an original")
-    assert.match(home, /property="?og:image"? content="?\/pic-[0-9a-f]{8}-1920\.jpg/, "og:image is the largest derivative")
+    assert.match(home, /property="?og:image"? content="?\/pic-[0-9a-f]{8}-600\.jpg/, "og:image is the largest derivative, the image's own width")
     assert.match(home, /<img id=logo src=\/logo-[0-9a-f]{8}-414\.png/, "the logo is the smallest")
     assert.match(home, /<img src=\/badge-[0-9a-f]{8}-414\.png/, "so is a social link's icon")
-    assert.match(home, /href=\/pic-[0-9a-f]{8}-1920\.jpg>The full picture/, "a link to the image opens the largest")
+    assert.match(home, /href=\/pic-[0-9a-f]{8}-600\.jpg>The full picture/, "a link to the image opens the largest")
     assert.match(home, /rel=icon[^>]*href=\/favicon\.png|href=\/favicon\.png[^>]*rel=icon/, "the favicon is linked as it is")
   } finally {
     if (site) await site.close()
@@ -210,6 +211,35 @@ test("an image not read yet holds a 3:2 box, and gets its own size when it is re
     assert.doesNotMatch(after, /width=1500/)
   } finally {
     await site.close()
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+})
+
+test("an image is never enlarged: a small one has one derivative per format, at its own width", async () => {
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-small-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-small-sys-"))
+  const targetFolder = path.join(systemFolder, "output")
+  let site
+  try {
+    await writeFile(path.join(sourceFolder, "settings.md"), "---\nlogo: pic.jpg\n---\n")
+    await writeFile(path.join(sourceFolder, "home.md"), "---\nimage: pic.jpg\n---\n# Home\n\n![a picture](/pic.jpg)\n")
+    await sharp({ create: { width: 192, height: 128, channels: 3, background: "#406080" } }).jpeg().toFile(path.join(sourceFolder, "pic.jpg"))
+
+    site = await build(sourceFolder, systemFolder)
+    const made = await derivatives(targetFolder)
+    assert.equal(made.length, 3, `one per format: ${made}`)
+    for (const file of made) {
+      assert.match(file, /-192\.\w+$/, `${file} is at the image's own width`)
+      assert.equal((await sharp(path.join(targetFolder, file)).metadata()).width, 192)
+    }
+
+    const home = await readFile(path.join(targetFolder, "index.html"), "utf-8")
+    assert.match(home, /srcset="?\/pic-[0-9a-f]{8}-192\.avif 192w"?/, "the srcset offers only what exists")
+    assert.match(home, /property="?og:image"? content="?\/pic-[0-9a-f]{8}-192\.jpg/, "asking for the largest gets its own width")
+    assert.match(home, /<img id=logo src=\/pic-[0-9a-f]{8}-192\.jpg/, "so does asking for the smallest")
+  } finally {
+    if (site) await site.close()
     await rm(sourceFolder, { recursive: true, force: true })
     await rm(systemFolder, { recursive: true, force: true })
   }

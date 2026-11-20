@@ -19,16 +19,21 @@ function findImage(imagePath, api) {
 
 /**
  * The derivative to link where one file goes rather than a srcset: in
- * the image's own format, at `size` (one of imageSizes). Undefined for
- * an image without derivatives (plugins/images: a format that isn't
- * optimised, the root favicon.png, or an image not read yet).
+ * the image's own format, the narrowest at least `size` wide, else the
+ * widest there is. An image narrower than the largest of imageSizes has
+ * no derivative wider than itself (plugins/images), so asking for 1920
+ * gets its own width. Undefined for an image without derivatives
+ * (plugins/images: a format that isn't optimised, the root favicon.png,
+ * or an image not read yet).
  * @param {any} image - the image's target
  * @param {number} size
  */
 function derivativeURL(image, size) {
   const format = path.extname(image.path).slice(1)
-  const derivative = image.metadata?.derivatives?.find(entry => entry.format === format && entry.size === size)
-  if (!derivative) return
+  // Smallest first: the read lists each format's widths in order.
+  const ownFormat = image.metadata?.derivatives?.filter(entry => entry.format === format)
+  if (!ownFormat?.length) return
+  const derivative = ownFormat.find(entry => entry.size >= size) ?? ownFormat.at(-1)
   return "/" + derivative.path
 }
 

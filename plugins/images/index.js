@@ -9,15 +9,16 @@ import { createImagePath, imageSizes, imageExts } from "./../../utils.js"
 const EXTENSIONS = [".jpeg", ".jpg", ".png", ".webp", ".gif", ".avif"]
 
 /**
- * An image's derivatives - four widths in avif, webp and its own format
- * - are the image's **owned targets**: its read returns them (votive's
- * ReadHookResult.targets), each a recipe in metadata and nothing else.
+ * An image's derivatives - up to four widths (none wider than the image)
+ * in avif, webp and its own format - are the image's **owned targets**:
+ * its read returns them (votive's ReadHookResult.targets), each a
+ * recipe in metadata and nothing else.
  * Votive stores them with the image as their source, which is the whole
  * mechanism: at write, `target.buffer()` reads the owner's file, so a
  * derivative resizes from the original with nothing carried between
  * stages; and ownership decides their lifetime - a changed image (a new
  * hash, so new paths) replaces its set, a deleted image takes its
- * twelve with it, and a warm start finds rows for every file and does
+ * set with it, and a warm start finds rows for every file and does
  * nothing.
  *
  * They used to be written straight to disk by the original's write,
@@ -51,6 +52,20 @@ async function placeholderURI(image) {
 }
 
 /**
+ * The widths an image's derivatives are made at: each of imageSizes
+ * narrower than the image, then the image's own width in place of the
+ * rest, so nothing is enlarged. A 192-px logo was made at 1920 px, 70
+ * times its bytes, and a srcset offering `1920w` sent a wide screen the
+ * largest. An image at least as wide as the largest size gets them all.
+ * @param {number | undefined} width - measured at read
+ */
+function derivativeWidths(width) {
+  if (!width || width >= imageSizes.at(-1)) return imageSizes
+  const narrower = imageSizes.filter(size => size < width)
+  return [...narrower, width]
+}
+
+/**
  * Runs deferred, with the bytes (buffer format), so this is where an
  * image is looked at. Dimensions go on <img width height> so the browser
  * reserves the box before the bytes arrive; the dominant colour becomes
@@ -73,7 +88,8 @@ async function readImagePath(source) {
 
   const ext = path.extname(source.target)
   const formats = [...imageExts, ext.replace(/^\./, "")]
-  const targets = formats.flatMap(format => imageSizes.map(size => ({
+  const widths = derivativeWidths(width)
+  const targets = formats.flatMap(format => widths.map(size => ({
     path: createImagePath({ targetFilePath: source.target, size, ext: format, targetDirectory: "", uuid: hash }),
     metadata: { derivative: { size, format } }
   })))
