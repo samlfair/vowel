@@ -108,7 +108,8 @@ function cardProperty(name, metadata, api) {
   if (name === "description") return metadata.description ? h("p", { itemprop: "description" }, metadata.description) : null
   const value = metadata[name] ?? metadata["fm_" + name]
   if (value === undefined || value === null || value === "") return null
-  return h(`dl.fm_${name}`, [h("dt", name), h("dd", makeValue(value))])
+  // A card is a link, so nothing in it may be one: a url is text here.
+  return h(`dl.fm_${name}`, [h("dt", name), h("dd", makeValue(value, undefined, true))])
 }
 
 /**
@@ -199,17 +200,19 @@ function makeTime(date) {
  * objects nested description lists, so the shape survives into the HTML
  * and the editor can read it back without being told what it was.
  * @param {unknown} value
+ * @param {any} [page] - `{target, api, config}`, for a value that is a card
+ * @param {boolean} [plain] - no links: the value is inside a card
  */
-function makeValue(value, page) {
+function makeValue(value, page, plain = false) {
   if (Array.isArray(value)) {
-    return h("ul", value.map(item => h("li", makeValue(item, page))))
+    return h("ul", value.map(item => h("li", makeValue(item, page, plain))))
   }
 
   if (value instanceof Date) return makeTime(value)
 
   if (value && typeof value === "object") {
     const rows = Object.entries(value).flatMap(([key, nested]) => {
-      return [h("dt", key), h("dd", makeValue(nested, page))]
+      return [h("dt", key), h("dd", makeValue(nested, page, plain))]
     })
     return h("dl", rows)
   }
@@ -227,7 +230,7 @@ function makeValue(value, page) {
   const date = extractDate(value)
   if (date && !isNaN(date)) return makeTime(date)
 
-  if (testURL(value)) return h("a", { href: value }, value)
+  if (testURL(value)) return plain ? value : h("a", { href: value }, value)
 
   return value
 }

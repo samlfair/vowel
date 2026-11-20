@@ -83,12 +83,12 @@ test("a listing from the project's root: ~/blog/* is ./blog/* from anywhere", as
 test("a card shows the title, date, image and description, then the page's own frontmatter; ?properties picks and orders them", async () => {
   await withSite({
     "home.md": "# Home\n\n/blog/*\n\n/blog/*?properties=client,title\n\n/blog/post?properties=date\n",
-    "blog/post.md": "---\ndate: 2026-03-04\ndescription: About the post.\nclient: Acme\nstatus: growing\nstatus_note: \n---\n# A Post\n"
+    "blog/post.md": "---\ndate: 2026-03-04\ndescription: About the post.\nclient: Acme\nstatus: growing\nstatus_note: \nsite: https://example.org\n---\n# A Post\n"
   }, async ({ content }) => {
     const home = await content("index.html")
     const cards = [...home.matchAll(/<article[^>]*>(.*?)<\/article>/g)].map(match => match[1])
     assert.equal(cards.length, 3)
-    assert.match(cards[0], /^<h1>A Post<\/h1><time [^>]*>March 4, 2026<\/time><p itemprop=description>About the post\.<dl class=fm_client><dt>client<dd>Acme<\/dl><dl class=fm_status><dt>status<dd>growing<\/dl>$/, "the defaults, then the page's frontmatter in order")
+    assert.match(cards[0], /^<h1>A Post<\/h1><time [^>]*>March 4, 2026<\/time><p itemprop=description>About the post\.<dl class=fm_client><dt>client<dd>Acme<\/dl><dl class=fm_status><dt>status<dd>growing<\/dl><dl class=fm_site><dt>site<dd>https:\/\/example\.org<\/dl>$/, "the defaults, then the page's frontmatter in order; a url is text, since a card is a link")
     assert.match(cards[1], /^<dl class=fm_client><dt>client<dd>Acme<\/dl><h1>A Post<\/h1>$/, "?properties picks and orders")
     assert.match(cards[2], /^<time [^>]*>March 4, 2026<\/time>$/, "a single card takes ?properties too")
   })
