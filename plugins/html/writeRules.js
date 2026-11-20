@@ -3,7 +3,7 @@ import { h } from "hastscript"
 import { toText } from "hast-util-to-text"
 import GithubSlugger from "github-slugger"
 import { createVisitor, SKIP } from "../markdown/visitor.js"
-import { showPages, isPageWithoutFile, imageSizes, sourceLocation } from "../../utils.js"
+import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses } from "../../utils.js"
 import { globClasses, alertLabel } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
@@ -417,7 +417,8 @@ const image = {
 const directive = {
   name: "directive",
   test: (node) => DIRECTIVE_PATH.test(soleText(node) ?? ""),
-  transform: (node, index, parent, { target, api, config, makeHeader, makeTable }) => {
+  transform: (node, index, parent, context) => {
+    const { target, api, config, makeHeader, makeTable } = context
     const value = node.children[0].value
     const relative = !value.startsWith("/")
     const [pathPart, search = ""] = value.split("?")
@@ -459,23 +460,127 @@ const directive = {
     const count = url.searchParams.get("count")
     const tag = url.searchParams.get("tag")
     const view = url.searchParams.get("view")
+    // ?content shows each page's content under its card (per Sam): any
+    // value but false, 0, no or off, a bare `?content` included. One
+    // level deep: inside content shown this way, a listing is cards.
+    const content = isTruthyParam(url.searchParams.get("content")) && !context.embedded
     const query = tag ? { tags: { "~": tag } } : {}
 
     // A relative glob is in source space, where the author named the
     // folder salt and all, so it sees the hidden (secret) pages there;
     // a published-path glob never does. A page hidden on purpose
     // (`status: hidden`) is hidden from both.
-    const listing = { folder, recursive, query, orderBy: { property: "date", direction: "desc" }, limit: count ? Number(count) : undefined }
-    const targets = relative
+    const limit = count ? Number(count) : content ? CONTENT_LIMIT : undefined
+    const listing = { folder, recursive, query, orderBy: { property: "date", direction: "desc" }, limit }
+    const listed = relative
       ? api.targets(listing).filter(page => (page.write !== false || isPageWithoutFile(page)) && page.extension === ".html" && page.metadata.fm_status !== "hidden")
       : showPages(api, listing)
+    // A page never lists itself with its content, which would hold the
+    // listing that holds it.
+    const targets = content ? listed.filter(page => page.path !== target.path) : listed
 
-    const listClasses = globClasses({ folder, recursive, count, tag, view, properties })
+    const listClasses = globClasses({ folder, recursive, count, tag, view, properties, content })
+    const bodyOf = (found) => embeddedContent(found, context)
 
-    return view === "table"
-      ? makeTable(listClasses, properties.length ? properties : ["title"], targets, api)
-      : h("ul", { class: listClasses }, targets.map(found => h("li", makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))))
+    if (view === "table") {
+      const columns = [...(properties.length ? properties : ["title"]), ...(content ? ["content"] : [])]
+      return makeTable(listClasses, columns, targets, api, content ? bodyOf : undefined)
+    }
+    const item = (found) => content
+      ? withContent(makeHeader(found.metadata, null, api, config, found.source, properties), cardLink(found), bodyOf(found))
+      : makeHeader(found.metadata, cardLink(found), api, config, found.source, properties)
+    return h("ul", { class: listClasses }, targets.map(found => h("li", item(found))))
   }
+}
+
+/** How many pages a listing with ?content shows when it names no count. */
+const CONTENT_LIMIT = 100
+
+/**
+ * A query parameter as a boolean: absent is false, a bare `?content` is
+ * true, and so is any value but false, 0, no or off.
+ * @param {string | null} value
+ */
+function isTruthyParam(value) {
+  if (value === null) return false
+  return !/^(false|0|no|off)$/i.test(value.trim())
+}
+
+/**
+ * A card with the page's content in it. The card can't be inside a link
+ * any more, since the content has links of its own, so its title is the
+ * link: `<article><h1><a>Title</a></h1>…<section itemprop=articleBody>`.
+ * @param {any} article - makeHeader's result for no url: the <article>
+ * @param {string | null} url - where the page is, or null for none
+ * @param {any[]} body - embeddedContent's result
+ */
+function withContent(article, url, body) {
+  const linkTitle = (child) => url && child.tagName === "h1" ? { ...child, children: [h("a", { href: url }, child.children)] } : child
+  return { ...article, children: [...article.children.map(linkTitle), h("section", { itemprop: "articleBody" }, body)] }
+}
+
+/**
+ * A listed page's content, rendered for the listing: its read tree
+ * (`hastAbstract`, which only a read changes, so a listing never
+ * restales on another page's write), walked as that page - its relative
+ * links and images resolve from it - and marked as embedded, so a
+ * listing inside it is only cards. The date, image and description the
+ * text supplied are left out, since the card shows them, and footnote
+ * ids carry the page's class, so two posts' `[^1]` don't collide.
+ * @param {any} found - the listed page
+ * @param {any} context - the listing page's walk context
+ */
+function embeddedContent(found, context) {
+  const abstract = found.metadata.hastAbstract
+  if (!abstract?.children) return []
+  const tree = structuredClone(abstract)
+  const walked = { ...context, target: found, embedded: true, highlighted: false }
+  writeWalk(tree, walked)
+  if (walked.highlighted) context.highlighted = true
+  const prefix = pageClasses(found.metadata.prettyURL, found.source).at(-1)
+  const base = new URL(urlOf(found), "thismessage://")
+  return tree.children
+    .filter(node => !node.properties?.dataMetadata)
+    .map(node => withFootnotePrefix(node, prefix))
+    .map(node => withAbsoluteURLs(node, base))
+}
+
+/**
+ * Every relative url left in a page's content - a link the walk didn't
+ * rewrite, an SVG's src - made absolute from the page's own url, since a
+ * browser reading it on another page would resolve it from there.
+ * @param {any} node
+ * @param {URL} base - the page's url
+ */
+function withAbsoluteURLs(node, base) {
+  if (node.type !== "element") return node
+  const absolute = (value) => typeof value === "string" && value && !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(value)
+    ? (({ pathname, search, hash }) => pathname + search + hash)(new URL(value, base))
+    : value
+  const { href, src } = node.properties ?? {}
+  const properties = {
+    ...node.properties,
+    ...(href !== undefined ? { href: absolute(href) } : {}),
+    ...(src !== undefined ? { src: absolute(src) } : {})
+  }
+  return { ...node, properties, children: (node.children ?? []).map(child => withAbsoluteURLs(child, base)) }
+}
+
+/**
+ * GFM's footnote ids and the links to them, with a page's prefix:
+ * `user-content-fn-1` is `page_blog_post-user-content-fn-1`.
+ * @param {any} node
+ * @param {string} prefix
+ */
+function withFootnotePrefix(node, prefix) {
+  if (node.type !== "element") return node
+  const { id, href } = node.properties ?? {}
+  const properties = {
+    ...node.properties,
+    ...(typeof id === "string" && id.startsWith("user-content-") ? { id: `${prefix}-${id}` } : {}),
+    ...(typeof href === "string" && href.startsWith("#user-content-") ? { href: `#${prefix}-${href.slice(1)}` } : {})
+  }
+  return { ...node, properties, children: (node.children ?? []).map(child => withFootnotePrefix(child, prefix)) }
 }
 
 /**

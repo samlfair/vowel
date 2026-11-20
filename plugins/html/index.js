@@ -883,11 +883,14 @@ function writeFile(target, { settings, api, config }) {
  * @param {string[]} properties
  * @param {any[]} targets
  * @param {import("votive").PluginAPI} api
+ * @param {(target: any) => any[]} [contentOf] - a `content` column's
+ *   cell, under ?content
  */
-function makeTable(classes, properties, targets, api) {
+function makeTable(classes, properties, targets, api, contentOf) {
   const valueOf = (metadata, name) => metadata[name] ?? metadata["fm_" + name]
 
   const cell = (target, name) => {
+    if (name === "content" && contentOf) return h("td", contentOf(target))
     const value = valueOf(target.metadata, name)
     if (name === "title" && isPageWithoutFile(target)) return h("td", value ?? "")
     if (name === "title") return h("td", h("a", { href: target.metadata.prettyURL }, value ?? target.metadata.prettyURL))
