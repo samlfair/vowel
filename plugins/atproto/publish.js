@@ -10,6 +10,7 @@ import { contentSection } from "../xml/entryContent.js"
 import { PUBLICATION, siteOrigin, publicationURI, pageRecordURI } from "./record.js"
 import { createLexiconResolver, resolvePDS } from "./lexicons.js"
 import { mapRecord } from "./mapper.js"
+import { resolveMarkers, blobCIDs } from "./resolve.js"
 import { markdownBody, richTextBody } from "./body.js"
 import { imageURL } from "../html/image.js"
 import { imageSizes } from "../../utils.js"
@@ -314,7 +315,13 @@ async function collectPages(config) {
       const builtIcon = imageURL(iconPath, { target: (targetPath) => site.database.target.get(targetPath) }, imageSizes.at(-1))
       const icon = builtIcon ? await readIcon(path.join(scratch, "output"), builtIcon) : undefined
       const publication = { name, description: settings.description, iconPath, icon }
-      return { did, pds, domain, pages, publication }
+      // Where a page's file lives, by its url path: a blob field names a
+      // file the way frontmatter does (`/cover.png`), and an image's
+      // original is not in the output (plugins/images).
+      const sourceOf = new Map(site.database.target.getAll()
+        .filter(target => target.source)
+        .map(target => [`/${target.path.split(path.sep).join("/")}`.toLowerCase(), path.join(config.sourceFolder, target.source)]))
+      return { did, pds, domain, pages, publication, sourceOf }
     } finally {
       await site.close()
     }
@@ -396,7 +403,7 @@ async function publishToAtproto(payload, { config, notify }) {
   const log = config.log ?? ((level, message) => console.error(message))
 
   notify({ status: "progress", message: "Building..." })
-  const { did, pds: configuredPDS, domain, pages, publication } = await collectPages(config)
+  const { did, pds: configuredPDS, domain, pages, publication, sourceOf } = await collectPages(config)
 
   if ((typeof did !== "string" || !did) && payload?.optional) {
     notify({ status: "done", message: "No atproto_did in settings.md; nothing to publish to AT Protocol" })
@@ -430,9 +437,30 @@ async function publishToAtproto(payload, { config, notify }) {
     if ("ignored" in result) log("warn", `${page.path}: not published to AT Protocol: ${result.ignored}`)
     return { page, result }
   })
-  const local = mapped
-    .filter(({ result }) => "record" in result)
-    .map(({ page, result }) => ({ collection: page.collection, rkey: page.rkey, value: result.record }))
+  // Blobs and strongRefs, which the mapper only marks (resolve.js): a
+  // file read and fitted to its field, a post's url turned into its
+  // AT-URI and CID. Only the blobs a write sends are uploaded, below.
+  const network = { fetch: config.atprotoFetch ?? globalThis.fetch, resolveTxt: config.atprotoResolveTxt }
+  const readProjectFile = (urlPath) => {
+    const file = sourceOf.get(urlPath.toLowerCase())
+    if (!file) return Promise.reject(new Error("is not a file in the project"))
+    return readFile(file)
+  }
+  const resolved = await Promise.all(mapped.filter(({ result }) => "record" in result).map(async ({ page, result }) => {
+    const required = lexicons.get(page.collection)?.defs?.main?.record?.required ?? []
+    const outcome = await resolveMarkers(result.record, { required, readFile: readProjectFile, blobCID, ...network })
+    outcome.problems.forEach(problem => log("warn", `${page.path}: ${problem}`))
+    if (outcome.ignored) {
+      log("warn", `${page.path}: not published to AT Protocol: ${outcome.ignored}`)
+      result.ignored = outcome.ignored
+      return undefined
+    }
+    return { page, record: outcome.record, uploads: outcome.uploads }
+  }))
+  const blobs = new Map(resolved.filter(Boolean).flatMap(({ uploads }) => [...uploads]))
+  const local = resolved
+    .filter(Boolean)
+    .map(({ page, record }) => ({ collection: page.collection, rkey: page.rkey, value: record }))
   const deleted = pages.filter(page => page.deleted).map(({ collection, rkey }) => ({ collection, rkey }))
 
   const icon = standardSite && publication.icon ? await iconBlob(publication.icon, publication.iconPath) : undefined
@@ -485,6 +513,20 @@ async function publishToAtproto(payload, { config, notify }) {
     const uploaded = await xrpc(pds, "com.atproto.repo.uploadBlob", { bytes: icon.bytes, mimeType: icon.ref.mimeType, token: session.accessJwt })
     if (uploaded.blob?.ref?.$link !== icon.ref.ref.$link) {
       throw new Error(`atproto: the PDS gave the icon ${uploaded.blob?.ref?.$link}, not the ${icon.ref.ref.$link} computed for it; nothing was written`)
+    }
+  }
+
+  // A record's blobs, uploaded before the record that names them. Only
+  // those of the records being written: an unchanged record's blobs are
+  // on the PDS already, and the CID is computed here, so a changed file
+  // is a new CID and a changed record.
+  const sending = [...new Set(recordWrites.flatMap(write => write.action === "delete" ? [] : blobCIDs(write.value)))].filter(cid => blobs.has(cid))
+  for (const [index, cid] of sending.entries()) {
+    notify({ status: "progress", message: `Uploading file ${index + 1} of ${sending.length}...` })
+    const { bytes, mimeType } = blobs.get(cid)
+    const uploaded = await xrpc(pds, "com.atproto.repo.uploadBlob", { bytes, mimeType, token: session.accessJwt })
+    if (uploaded.blob?.ref?.$link !== cid) {
+      throw new Error(`atproto: the PDS gave a file ${uploaded.blob?.ref?.$link}, not the ${cid} computed for it; nothing was written`)
     }
   }
 

@@ -112,7 +112,9 @@ test("a required property with no value, or a wrong one, means no record, and th
   assert.equal(undated.ignored, "a com.example.article record needs publishedAt")
 
   const upload = await map("com.example.upload", page({ frontmatter: { file: "/photo.jpg" } }))
-  assert.match(upload.ignored, /com\.example\.upload record file is a file upload/)
+  assert.deepEqual(upload.record.file, { $vowelBlob: "/photo.jpg", accept: ["*/*"], maxSize: Infinity }, "a file in the project: publish reads and uploads it")
+  const remote = await map("com.example.upload", page({ frontmatter: { file: "https://example.com/photo.jpg" } }))
+  assert.match(remote.ignored, /com\.example\.upload record file needs a file in the project/)
 
   const optional = await map("com.example.event", page({ frontmatter: { attendees: "lots" } }))
   assert.equal(optional.record.attendees, undefined, "an optional property that fails is left out")

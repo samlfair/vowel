@@ -194,6 +194,13 @@ function fit(value, schema, from, env) {
   if (type === "object") return fitObject(value, schema, from, env)
 
   if (type === "ref") {
+    // A strongRef from a url (`subject: https://bsky.app/profile/…/post/…`):
+    // its CID is the record's now, so publish asks for it (resolve.js).
+    if (fullRef(schema.ref, from) === "com.atproto.repo.strongRef" && typeof value === "string") {
+      return /^(at:\/\/|https:\/\/bsky\.app\/profile\/)/.test(value.trim())
+        ? { ok: true, value: { $vowelStrongRef: value.trim() } }
+        : { ok: false, reason: `needs a record's url (at://… or a bsky.app post), got ${JSON.stringify(value)}` }
+    }
     const target = resolveDef(env.lexicons, schema.ref, from)
     // A lexicon that didn't resolve can't be checked: the author's value
     // goes as written.
@@ -219,7 +226,11 @@ function fit(value, schema, from, env) {
 
   if (type === "blob") {
     if (isPlainObject(value) && value.$type === "blob") return { ok: true, value }
-    return { ok: false, reason: "is a file upload, which vowel doesn't do yet" }
+    // A file in the project, by its path from the root (`image: /cover.png`):
+    // publish reads it, fits it to the lexicon's accept and maxSize, and
+    // uploads it (resolve.js). A url is not fetched.
+    if (typeof value === "string" && value.startsWith("/")) return { ok: true, value: { $vowelBlob: value, accept: schema.accept ?? ["*/*"], maxSize: schema.maxSize ?? Infinity } }
+    return { ok: false, reason: `needs a file in the project, got ${JSON.stringify(value)}` }
   }
 
   if (type === "cid-link") return isPlainObject(value) && "$link" in value ? { ok: true, value } : { ok: false, reason: "needs a CID link" }
