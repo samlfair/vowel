@@ -808,6 +808,56 @@
 			}
 		}
 
+		/*
+			The order buttons: two boxes like cards, the earlier page at the
+			start and the later at the end, each with its direction above
+			its title. The words are in the generated content, with
+			alternative text, so a screen reader hears "Previous: January".
+		*/
+		nav[aria-label=Sequential] {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1ch;
+			margin-block-start: 2lh;
+
+			a {
+				display: flex;
+				flex-direction: column;
+				flex: 1 1 20ch;
+				padding: 0.75lh 2ch;
+				border: 1px solid var(--color-border-panel);
+				border-radius: var(--borderradius-loose);
+				background: var(--color-background-panel);
+				color: var(--color-link-body);
+				transition: border-color 0.2s;
+
+				&:hover {
+					border-color: var(--color-border-hover-panel);
+					color: var(--color-link-hover-body);
+				}
+
+				&::before {
+					font-size: 0.8em;
+					color: var(--color-text-panel);
+				}
+			}
+
+			a[rel=prev]::before {
+				content: "← Previous";
+				content: "← Previous" / "Previous:";
+			}
+
+			a[rel=next] {
+				margin-inline-start: auto;
+				text-align: end;
+
+				&::before {
+					content: "Next →";
+					content: "Next →" / "Next:";
+				}
+			}
+		}
+
 		section#backlinks {
 			display: none;
 		}
