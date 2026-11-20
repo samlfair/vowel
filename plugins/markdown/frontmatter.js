@@ -94,6 +94,8 @@ const EXPECTED = {
   atproto_did: "string",
   atproto_lexicon: "string",
   atproto_content: "string",
+  atproto_responses: "strings",
+  atproto_hide: "strings",
   atproto_publication: "publication",
   cloudflare_project: "string",
   atproto_pds: "string"

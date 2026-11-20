@@ -1,5 +1,9 @@
 import { startServer } from "votive"
+import { readFile } from "node:fs/promises"
+import path from "node:path"
+import { styleText } from "node:util"
 import { createConfig } from "./config.js"
+import { fetchResponses } from "./plugins/atproto/responses.js"
 
 /**
  * @param {object} options
@@ -16,7 +20,24 @@ import { createConfig } from "./config.js"
 async function init(options = {}) {
   const { sourceFolder, ...overrides } = options
   const config = createConfig(sourceFolder, overrides)
-  return startServer(config)
+  const server = await startServer(config)
+  fetchResponsesInBackground(config)
+  return server
+}
+
+/**
+ * A site that collects AT Protocol responses (`atproto_responses:` in the
+ * root settings.md) fetches them once the preview is up, in the
+ * background, and logs each new one (per Sam, Nov 20): the author sees
+ * them before they are deployed. A site without the setting costs one
+ * file read.
+ * @param {import("votive").VotiveConfig} config
+ */
+async function fetchResponsesInBackground(config) {
+  const settings = await readFile(path.join(config.sourceFolder, "settings.md"), "utf-8").catch(() => "")
+  if (!/^atproto_responses:/m.test(settings)) return
+  const notify = ({ message }) => console.info(`${styleText("dim", "responses:")} ${message}`)
+  fetchResponses(undefined, { config, notify }).catch(error => console.error(`${styleText("dim", "responses:")} ${styleText("red", error.message)}`))
 }
 
 

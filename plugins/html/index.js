@@ -23,6 +23,7 @@ import slug from "rehype-slug"
 import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
+import { RESPONSES_KEY } from "../atproto/responses.js"
 import { STATUSES } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
@@ -140,6 +141,42 @@ function makeHeader(metadata, url, api, config, source, properties) {
     style: dominantStyle(metaImage, api)
   }, treeMainHead)
   return url ? h('a', { href: url }, article) : article
+}
+
+/**
+ * A page's AT Protocol responses: a count of each kind with no text
+ * (likes, reposts, by the last word of the collection's name), then
+ * each one with text, oldest first: its author's handle, its date and
+ * its text, which is never HTML. A Bluesky post links to itself on
+ * bsky.app; another app's record has no web address Vowel knows.
+ * Anything from a DID or at an AT-URI in `atproto_hide` is left out.
+ * @param {any[] | undefined} responses
+ * @param {unknown[]} hidden
+ */
+function makeResponses(responses, hidden = []) {
+  const shown = (responses ?? []).filter(response => !hidden.includes(response.did) && !hidden.includes(response.uri))
+  if (!shown.length) return null
+  const counted = shown.filter(response => !response.text)
+  const kinds = [...new Set(counted.map(response => response.collection))]
+  const counts = kinds.map(kind => {
+    const n = counted.filter(response => response.collection === kind).length
+    const word = kind.split(".").at(-1)
+    return `${n} ${word}${n === 1 ? "" : "s"}`
+  })
+  const replies = shown.filter(response => response.text)
+  const reply = (response) => {
+    const [, , did, collection, rkey] = response.uri.split("/")
+    const who = response.handle ? `@${response.handle}` : response.did
+    const author = collection === "app.bsky.feed.post"
+      ? h("a", externalProperties({ href: `https://bsky.app/profile/${did}/post/${rkey}` }), who)
+      : who
+    const date = response.createdAt && !isNaN(Date.parse(response.createdAt)) ? makeTime(new Date(response.createdAt)) : null
+    return h("li", h("article", { itemscope: true }, [h("p", [author]), date, h("p", response.text)].filter(Boolean)))
+  }
+  return h("section#responses", [
+    counts.length ? h("p", counts.join(", ")) : null,
+    replies.length ? h("ul", replies.map(reply)) : null
+  ].filter(Boolean))
 }
 
 /** The site's own links, prerendered on hover (moderate eagerness). */
@@ -801,6 +838,14 @@ function writeFile(target, { settings, api, config }) {
   const sequencePartial = target.source ? api.target(sequencePartialPath(target.path)) : undefined
   const treeSequence = sequencePartial ? sequencePartial.metadata.hast : null
 
+  // AT Protocol responses, when the site collects them: what `vowel
+  // --command fetch` wrote to the URL store (atproto/responses.js),
+  // read like a link preview. Never fetched by the build.
+  const responseCollections = settings.raw("fm_atproto_responses")?.[0]
+  const treeResponses = Array.isArray(responseCollections) && responseCollections.length && target.source
+    ? makeResponses(api.url(RESPONSES_KEY)?.pages?.[metadata.prettyURL], settings.flat("fm_atproto_hide"))
+    : null
+
   const treeMain = h('main',
     {
       itemscope: true,
@@ -820,7 +865,8 @@ function writeFile(target, { settings, api, config }) {
       treeMainHead,
       h('section#content', abstract),
       treeSequence,
-      treeBacklinks
+      treeBacklinks,
+      treeResponses
     ].filter(Boolean))
 
   // The aside tree is one partial, the same on every page. Without a

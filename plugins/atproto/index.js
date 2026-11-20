@@ -2,6 +2,7 @@ import path from "node:path"
 import { publicationURI, siteOrigin, validDID } from "./record.js"
 import { publishToAtproto } from "./publish.js"
 import { saveAppPassword } from "./password.js"
+import { fetchResponses } from "./responses.js"
 
 /** @import * as Votive from "votive" */
 
@@ -90,7 +91,8 @@ const vowelAtprotoPlugin = {
   processors: [wellKnownProcessor],
   commands: {
     "atproto-publish": publishToAtproto,
-    "atproto-password": saveAppPassword
+    "atproto-password": saveAppPassword,
+    fetch: fetchResponses
   }
 }
 
