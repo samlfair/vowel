@@ -175,6 +175,18 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         placeholder: "George Constanza"
       }))
 
+      box(`Your site links your accounts in its header and footer. Leave one empty to link Vowel's for now, and change it in settings.md later.`)
+
+      const bluesky = answer(await text({
+        message: "Bluesky handle (leave empty for a placeholder)",
+        placeholder: "you.bsky.social"
+      }))
+
+      const github = answer(await text({
+        message: "GitHub user name (leave empty for a placeholder)",
+        placeholder: "you"
+      }))
+
       box(`Markdown files are pages. Filenames are breadcrumbs. Folders are website sections. 'home.md' is your homepage.`)
 
       const homepage = answer(await confirm({
@@ -207,6 +219,8 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         theme,
         domain,
         author,
+        bluesky,
+        github,
         home: homepage,
         slogan,
         agents: agentsFile,
@@ -320,6 +334,8 @@ async function runInit(args) {
     theme: args.theme,
     domain: args.domain,
     author: args.author,
+    bluesky: args.bluesky,
+    github: args.github,
     slogan: args.slogan,
     home: !(args.home === false || args.home === "false"),
     agents: on(args.agents),

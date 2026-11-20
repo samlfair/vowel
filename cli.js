@@ -1,4 +1,5 @@
 import { copyFile, mkdir, writeFile, constants } from "node:fs/promises"
+import { PLACEHOLDER_SOCIAL_URLS } from "./plugins/markdown/placeholders.js"
 import path from "node:path"
 import yaml from "yaml"
 
@@ -91,11 +92,22 @@ export async function writeAgentFiles(folder, wanted) {
   return written.filter(file => file).map(file => path.relative(folder, file))
 }
 
+/**
+ * The social links' icons, copied from this package into the project's
+ * `icons/` folder, each only where there is none.
+ * @param {string} folder - the project
+ * @returns {Promise<string[]>} the files written, project-relative
+ */
+async function writeIcons(folder) {
+  const written = await Promise.all(SOCIAL_ACCOUNTS.map(({ icon }) => copyNew(path.join(import.meta.dirname, "templates", "icons", icon), path.join(folder, "icons", icon))))
+  return written.filter(file => file).map(file => path.relative(folder, file))
+}
+
 /** The themes the wizard and `vowel init --theme` offer. */
 export const THEMES = ["default", "typography", "reset"]
 
 /** `vowel init`'s flags: one per wizard question, and `--force`. */
-const INIT_FLAGS = ["name", "theme", "domain", "author", "home", "slogan", "agents", "skill", "force"]
+const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "home", "slogan", "agents", "skill", "force"]
 
 /**
  * What a new site starts with: the wizard's answers, or `vowel init`'s
@@ -105,6 +117,8 @@ const INIT_FLAGS = ["name", "theme", "domain", "author", "home", "slogan", "agen
  * @property {string} [theme] - one of THEMES
  * @property {string} [domain] - as typed or pasted; normalized here
  * @property {string} [author] - the feed's author
+ * @property {string} [bluesky] - a Bluesky handle or profile url
+ * @property {string} [github] - a GitHub user name or url
  * @property {boolean} [home] - write a home.md; true unless false
  * @property {string} [slogan] - the homepage's
  * @property {boolean} [agents] - write AGENTS.md
@@ -136,6 +150,43 @@ const EMPTY_KEY_HINTS = {
 }
 
 /**
+ * The social links a new site starts with (per Sam, Nov 20): Bluesky
+ * and GitHub, each the account given, else Vowel's own as a placeholder
+ * (`vowel check` lists it as a notice), with its icon, which writeSite
+ * copies into the project's `icons/` folder. A handle or a user name
+ * becomes the profile's url; a url is kept.
+ */
+const SOCIAL_ACCOUNTS = [
+  { key: "bluesky", label: "Bluesky", icon: "bluesky.svg", placeholder: PLACEHOLDER_SOCIAL_URLS[0], profile: (name) => `https://bsky.app/profile/${name}` },
+  { key: "github", label: "GitHub", icon: "github.svg", placeholder: PLACEHOLDER_SOCIAL_URLS[1], profile: (name) => `https://github.com/${name}` }
+]
+
+/**
+ * One account's url from what was typed: a url as it is, a handle or a
+ * user name (an `@` dropped) as its profile, nothing as undefined.
+ * @param {unknown} answer
+ * @param {(name: string) => string} profile
+ */
+function accountURL(answer, profile) {
+  const typed = answer === undefined || answer === null || answer === false ? "" : String(answer).trim()
+  if (!typed) return undefined
+  if (/^https?:\/\//i.test(typed)) return typed
+  return profile(typed.replace(/^@/, ""))
+}
+
+/**
+ * The social links for the answers: given accounts and placeholders.
+ * @param {SiteAnswers} answers
+ */
+function socialLinks(answers) {
+  return SOCIAL_ACCOUNTS.map(({ key, label, icon, placeholder, profile }) => ({
+    label,
+    url: accountURL(answers[key], profile) ?? placeholder,
+    icon: `icons/${icon}`
+  }))
+}
+
+/**
  * settings.md's frontmatter: a value as YAML, an empty key (null) with
  * its hint, nothing for undefined.
  * @param {Record<string, unknown>} values
@@ -162,13 +213,16 @@ export function siteFiles(answers) {
     name: text(answers.name) || DEFAULT_NAME,
     theme,
     domain: normalizeDomain(text(answers.domain)) || null,
-    author: text(answers.author) || null
+    author: text(answers.author) || null,
+    social_links: socialLinks(answers)
   })
   const slogan = text(answers.slogan)
   const home = `${slogan ? frontmatterBlock({ slogan }) : ""}# Home\n\nWelcome home!\n`
+  // A second page, so the menu has something in it from the start.
+  const about = "# About\n\nWhat this site is, and who makes it.\n"
   return [
     { path: "settings.md", text: settings },
-    ...(answers.home === false ? [] : [{ path: "home.md", text: home }])
+    ...(answers.home === false ? [] : [{ path: "home.md", text: home }, { path: "about.md", text: about }])
   ]
 }
 
@@ -186,8 +240,20 @@ export function defaultsNotes(answers, written) {
   const domain = normalizeDomain(String(answers.domain ?? "").trim())
   return [
     ...(named ? [] : [`Named the site "${DEFAULT_NAME}". Change \`name:\` in settings.md.`]),
-    ...(domain ? [] : ["Left `domain:` in settings.md empty. Set it to the site's domain for a feed and a sitemap, or remove it if the site has none."])
+    ...(domain ? [] : ["Left `domain:` in settings.md empty. Set it to the site's domain for a feed and a sitemap, or remove it if the site has none."]),
+    ...placeholderNote(answers)
   ]
+}
+
+/**
+ * Which social links are Vowel's placeholders, as a note to the person.
+ * @param {SiteAnswers} answers
+ * @returns {string[]}
+ */
+function placeholderNote(answers) {
+  const placeholders = SOCIAL_ACCOUNTS.filter(({ key, profile }) => !accountURL(answers[key], profile)).map(({ label }) => label)
+  if (!placeholders.length) return []
+  return [`Linked Vowel's ${placeholders.join(" and ")} as placeholders. Put your own accounts in \`social_links:\` in settings.md.`]
 }
 
 /**
@@ -235,10 +301,13 @@ async function writeNew(file, text) {
 export async function writeSite(folder, answers) {
   const files = siteFiles(answers)
   const wroteFiles = await Promise.all(files.map(file => writeNew(path.join(folder, file.path), file.text)))
+  // The social links' icons, beside the settings.md that names them.
+  const wroteSettings = wroteFiles[files.findIndex(file => file.path === "settings.md")]
+  const icons = wroteSettings ? await writeIcons(folder) : []
   const agents = await writeAgentFiles(folder, answers)
   const askedAgents = Object.entries(AGENT_FILES).filter(([key]) => answers[key]).map(([, { to }]) => to)
   return {
-    written: [...files.filter((_, index) => wroteFiles[index]).map(file => file.path), ...agents],
+    written: [...files.filter((_, index) => wroteFiles[index]).map(file => file.path), ...icons, ...agents],
     kept: [...files.filter((_, index) => !wroteFiles[index]).map(file => file.path), ...askedAgents.filter(file => !agents.includes(file))]
   }
 }

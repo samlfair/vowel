@@ -1,4 +1,5 @@
 import path from "node:path"
+import { PLACEHOLDER_SOCIAL_URLS } from "./placeholders.js"
 import { fromHtml } from 'hast-util-from-html'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { highlightMarkFromMarkdown } from "mdast-util-highlight-mark"
@@ -239,9 +240,6 @@ function withDeclaredTypes(metadata) {
   }
   return declared
 }
-
-/** Vowel's own accounts, which a new site gets as placeholder social links (cli.js). */
-export const PLACEHOLDER_SOCIAL_URLS = ["https://bsky.app/profile/vowel.cc", "https://github.com/samlfair/vowel"]
 
 /**
  * What a settings.md contributes to its folder: what the author declared,

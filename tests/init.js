@@ -31,15 +31,16 @@ const init = (folder, args) => run(process.execPath, [bin, "init", ...args], { c
 
 test("siteFiles: the answers as settings.md and home.md, quoted where YAML needs it", () => {
   assert.deepEqual(siteFiles({ name: "Sam: notes", theme: "Default", domain: "https://Example.com/", author: "Sam", slogan: "Notes on type" }), [
-    { path: "settings.md", text: "---\nname: \"Sam: notes\"\ntheme: default\ndomain: example.com\nauthor: Sam\n---\n" },
-    { path: "home.md", text: "---\nslogan: Notes on type\n---\n# Home\n\nWelcome home!\n" }
+    { path: "settings.md", text: "---\nname: \"Sam: notes\"\ntheme: default\ndomain: example.com\nauthor: Sam\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n" },
+    { path: "home.md", text: "---\nslogan: Notes on type\n---\n# Home\n\nWelcome home!\n" },
+    { path: "about.md", text: "# About\n\nWhat this site is, and who makes it.\n" }
   ])
-  assert.equal(siteFiles({ name: 2024, domain: "x.com", author: "A" })[0].text, "---\nname: \"2024\"\ntheme: default\ndomain: x.com\nauthor: A\n---\n", "a number from the command line stays text")
-  assert.equal(siteFiles({ theme: false, domain: "x.com", author: "A" })[0].text, "---\nname: Site Name\ndomain: x.com\nauthor: A\n---\n", "the wizard's None writes no theme")
+  assert.equal(siteFiles({ name: 2024, domain: "x.com", author: "A" })[0].text, "---\nname: \"2024\"\ntheme: default\ndomain: x.com\nauthor: A\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n", "a number from the command line stays text")
+  assert.equal(siteFiles({ theme: false, domain: "x.com", author: "A" })[0].text, "---\nname: Site Name\ndomain: x.com\nauthor: A\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n", "the wizard's None writes no theme")
 })
 
 test("siteFiles: what wasn't answered gets a default, and an empty key to fill in", () => {
-  const settings = "---\nname: Site Name\ntheme: default\ndomain: # like example.com, for the feed, the sitemap and llms.txt\nauthor: # your name, for the feed\n---\n"
+  const settings = "---\nname: Site Name\ntheme: default\ndomain: # like example.com, for the feed, the sitemap and llms.txt\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n"
   assert.deepEqual(siteFiles({ home: false }), [{ path: "settings.md", text: settings }])
   assert.equal(siteFiles({ name: "  ", domain: "", author: "" })[0].text, settings, "an empty answer is no answer")
 
@@ -49,16 +50,17 @@ test("siteFiles: what wasn't answered gets a default, and an empty key to fill i
   const node = { type: "yaml", value: settings.split("---\n")[1] }
   const read = parseFrontmatter(tree, node, "settings.md", message => errors.push(message))
   const values = coerce(read.values, "settings.md", "", message => errors.push(message))
-  assert.deepEqual(values, { name: "Site Name", theme: "default", domain: null, author: null })
+  assert.deepEqual(values, { name: "Site Name", theme: "default", domain: null, author: null, social_links: [{ label: "Bluesky", url: "https://bsky.app/profile/vowel.cc", icon: "/icons/bluesky.svg" }, { label: "GitHub", url: "https://github.com/samlfair/vowel", icon: "/icons/github.svg" }] })
   assert.deepEqual(errors, [])
 })
 
 test("defaultsNotes: the placeholder name and the empty domain, once settings.md is written", () => {
   assert.deepEqual(defaultsNotes({}, ["settings.md"]), [
     "Named the site \"Site Name\". Change `name:` in settings.md.",
-    "Left `domain:` in settings.md empty. Set it to the site's domain for a feed and a sitemap, or remove it if the site has none."
+    "Left `domain:` in settings.md empty. Set it to the site's domain for a feed and a sitemap, or remove it if the site has none.",
+    "Linked Vowel's Bluesky and GitHub as placeholders. Put your own accounts in `social_links:` in settings.md."
   ])
-  assert.deepEqual(defaultsNotes({ name: "Mine", domain: "https://x.com/" }, ["settings.md"]), [])
+  assert.deepEqual(defaultsNotes({ name: "Mine", domain: "https://x.com/", bluesky: "me.example", github: "me" }, ["settings.md"]), [])
   assert.deepEqual(defaultsNotes({}, ["home.md"]), [], "a settings.md that was kept got no defaults")
 })
 
@@ -74,9 +76,9 @@ test("writeSite: writes what's missing, keeps what exists, and says which", asyn
   await withFolder(async (folder) => {
     await writeFile(path.join(folder, "home.md"), "# Mine\n")
     const result = await writeSite(folder, { name: "Site", agents: true })
-    assert.deepEqual(result, { written: ["settings.md", "AGENTS.md"], kept: ["home.md"] })
+    assert.deepEqual(result, { written: ["settings.md", "about.md", "icons/bluesky.svg", "icons/github.svg", "AGENTS.md"], kept: ["home.md"] })
     assert.equal(await readFile(path.join(folder, "home.md"), "utf-8"), "# Mine\n")
-    assert.deepEqual(await writeSite(folder, { agents: true }), { written: [], kept: ["settings.md", "home.md", "AGENTS.md"] })
+    assert.deepEqual(await writeSite(folder, { agents: true }), { written: [], kept: ["settings.md", "home.md", "about.md", "AGENTS.md"] })
   })
 })
 
@@ -90,12 +92,12 @@ test("initProblem: a misspelled option or an unknown theme is an error", () => {
 
 test("vowel init sets up a site in one command and exits", async () => {
   await withFolder(async (folder) => {
-    const result = await init(folder, ["--name", "My Site", "--domain", "example.com", "--agents", "--skill", "--no-home"])
+    const result = await init(folder, ["--name", "My Site", "--domain", "example.com", "--bluesky", "me.example", "--github", "https://github.com/me", "--agents", "--skill", "--no-home"])
     assert.equal(result.code, 0, result.stderr)
-    assert.match(result.stdout, /^Wrote settings\.md, AGENTS\.md, \.claude\/skills\/vowel\/SKILL\.md\./)
-    assert.doesNotMatch(result.stdout, /Named the site|domain:/, "nothing was left to a default")
-    assert.deepEqual((await readdir(folder)).sort(), [".claude", "AGENTS.md", "settings.md"])
-    assert.equal(await readFile(path.join(folder, "settings.md"), "utf-8"), "---\nname: My Site\ntheme: default\ndomain: example.com\nauthor: # your name, for the feed\n---\n")
+    assert.match(result.stdout, /^Wrote settings\.md, icons\/bluesky\.svg, icons\/github\.svg, AGENTS\.md, \.claude\/skills\/vowel\/SKILL\.md\./)
+    assert.doesNotMatch(result.stdout, /Named the site|domain:|placeholder/, "nothing was left to a default")
+    assert.deepEqual((await readdir(folder)).sort(), [".claude", "AGENTS.md", "icons", "settings.md"])
+    assert.equal(await readFile(path.join(folder, "settings.md"), "utf-8"), "---\nname: My Site\ntheme: default\ndomain: example.com\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/me.example\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/me\n    icon: icons/github.svg\n---\n")
   })
 })
 
@@ -103,7 +105,7 @@ test("vowel init with no options, and no terminal, writes the defaults and says 
   await withFolder(async (folder) => {
     const result = await init(folder, [])
     assert.equal(result.code, 0, result.stderr)
-    assert.match(result.stdout, /^Wrote settings\.md, home\.md\.\nNamed the site "Site Name"\..*\nLeft `domain:` in settings\.md empty\./)
+    assert.match(result.stdout, /^Wrote settings\.md, home\.md, about\.md, icons\/bluesky\.svg, icons\/github\.svg\.\nNamed the site "Site Name"\..*\nLeft `domain:` in settings\.md empty\..*\nLinked Vowel's Bluesky and GitHub as placeholders/)
     assert.match(await readFile(path.join(folder, "settings.md"), "utf-8"), /^---\nname: Site Name\ntheme: default\ndomain: #/)
   })
 })
