@@ -576,7 +576,8 @@ function sourcePathOf(value, target) {
 }
 
 /**
- * A paragraph that is just a url is a link preview. api.url() both
+ * A paragraph that is just a url is a link preview, a card for another
+ * site's page. api.url() both
  * reads and asks: nothing fetched yet leaves the paragraph as written,
  * and the fetch landing restales this page.
  * @type {import("../markdown/visitor.js").BlockRule}
@@ -588,13 +589,16 @@ const preview = {
     const url = node.children[0].value
     const data = api.url(url)
     if (!data) return SKIP
-    return h("a.link-preview", { href: url, target: "_blank", rel: "noopener noreferrer" }, [
-      data.image ? h("img.link-preview-image", { src: data.image, alt: "" }) : null,
-      h("span.link-preview-body", [
-        h("span.link-preview-title", data.title || url),
-        data.description ? h("span.link-preview-description", data.description) : null
+    // A card, the same shape as a page's (per Sam): an <article> of the
+    // page's title, description and image, in a link to it, which opens
+    // in a new tab like any link to another site.
+    return h("a.link-preview", externalProperties({ href: url }), [
+      h("article", { itemscope: true }, [
+        h("h1", data.title || url),
+        data.description ? h("p", { itemprop: "description" }, data.description) : null,
+        data.image ? h("img", { src: data.image, alt: "", itemprop: "image", loading: "lazy" }) : null
       ].filter(Boolean))
-    ].filter(Boolean))
+    ])
   }
 }
 
