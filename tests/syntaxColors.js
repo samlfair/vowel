@@ -50,7 +50,8 @@ const themeShades = Object.fromEntries([...theme.matchAll(/(--color-[a-z-]+-pre)
 /** The background each foreground is read on. */
 const backgroundOf = (name) => name === "--color-inserted-pre" ? "--color-background-inserted-pre"
   : name === "--color-deleted-pre" ? "--color-background-deleted-pre"
-    : "--color-background-pre"
+    : name === "--color-text-caption-pre" ? "--color-background-caption-pre"
+      : "--color-background-pre"
 
 const foregrounds = Object.keys(themeShades).filter(name => !/^--color-(background|border)-/.test(name))
 
@@ -60,10 +61,10 @@ const palettes = {
   vowel: {}
 }
 
-// Skipped (per Sam, Nov 7): the colors are being tuned by eye first.
+// On again with the 12-shade ramp (Nov 20); it was skipped while the colors were tuned by eye.
 // tasks/1-proposed/MINOR-syntax-color-contrast.md
-test("the default theme's code colors are at least 4.5:1 on their background, with Vowel's own palette", { skip: "colors being tuned: tasks/1-proposed/MINOR-syntax-color-contrast.md" }, () => {
-  assert.equal(foregrounds.length, 11, "the text, comments and nine kinds of token")
+test("the default theme's code colors are at least 4.5:1 on their background, with Vowel's own palette", () => {
+  assert.equal(foregrounds.length, 12, "the text, comments, nine kinds of token and a code block's title")
   for (const [label, settings] of Object.entries(palettes)) {
     const palette = Object.fromEntries([...themeColorSchemeCSS(settings, error => { throw error }).matchAll(/--color-([a-z]+-\d\d): (#[0-9a-f]{6})/g)].map(match => [match[1], match[2]]))
     for (const mode of ["light", "dark"]) {

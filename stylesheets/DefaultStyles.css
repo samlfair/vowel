@@ -44,8 +44,8 @@
 		--color-background-body: light-dark(var(--color-primary-12), var(--color-primary-01));
 		--color-text-body: light-dark(var(--color-primary-01), var(--color-primary-12));
 		--color-heading-body: light-dark(var(--color-primary-01), var(--color-primary-11));
-		--color-link-body: light-dark(var(--color-secondary-06), var(--color-secondary-10));
-		--color-link-hover-body: light-dark(var(--color-secondary-08), var(--color-secondary-11));
+		--color-link-body: light-dark(var(--color-secondary-04), var(--color-secondary-10));
+		--color-link-hover-body: light-dark(var(--color-secondary-03), var(--color-secondary-11));
 		--color-border-body: light-dark(var(--color-primary-08), var(--color-primary-03));
 		--color-highlight-body: light-dark(var(--color-secondary-09), var(--color-secondary-03));
 
@@ -77,22 +77,22 @@
 		--color-background-pre: light-dark(var(--color-tertiary-12), var(--color-tertiary-02));
 		--color-border-pre: light-dark(var(--color-tertiary-10), var(--color-tertiary-02));
 		--color-text-pre: light-dark(var(--color-tertiary-05), var(--color-tertiary-10));
-		--color-comment-pre: light-dark(var(--color-accent-05), var(--color-accent-11));
-		--color-keyword-pre: light-dark(var(--color-primary-05), var(--color-primary-08));
-		--color-function-pre: light-dark(var(--color-secondary-05), var(--color-secondary-08));
-		--color-constant-pre: light-dark(var(--color-info-05), var(--color-info-08));
+		--color-comment-pre: light-dark(var(--color-accent-04), var(--color-accent-11));
+		--color-keyword-pre: light-dark(var(--color-primary-04), var(--color-primary-08));
+		--color-function-pre: light-dark(var(--color-secondary-04), var(--color-secondary-08));
+		--color-constant-pre: light-dark(var(--color-info-04), var(--color-info-08));
 		--color-string-pre: light-dark(var(--color-tertiary-05), var(--color-tertiary-10));
-		--color-builtin-pre: light-dark(var(--color-warning-05), var(--color-warning-08));
-		--color-tag-pre: light-dark(var(--color-success-06), var(--color-success-08));
-		--color-list-pre: light-dark(var(--color-warning-06), var(--color-warning-08));
-		--color-inserted-pre: light-dark(var(--color-success-06), var(--color-success-08));
-		--color-background-inserted-pre: light-dark(var(--color-success-08), var(--color-success-06));
-		--color-deleted-pre: light-dark(var(--color-danger-06), var(--color-danger-08));
-		--color-background-deleted-pre: light-dark(var(--color-danger-08), var(--color-danger-06));
+		--color-builtin-pre: light-dark(var(--color-warning-04), var(--color-warning-08));
+		--color-tag-pre: light-dark(var(--color-success-04), var(--color-success-08));
+		--color-list-pre: light-dark(var(--color-warning-04), var(--color-warning-08));
+		--color-inserted-pre: light-dark(var(--color-success-03), var(--color-success-11));
+		--color-background-inserted-pre: light-dark(var(--color-success-11), var(--color-success-02));
+		--color-deleted-pre: light-dark(var(--color-danger-03), var(--color-danger-11));
+		--color-background-deleted-pre: light-dark(var(--color-danger-11), var(--color-danger-02));
 
 		/* a code block's title (figure.code) */
-		--color-background-caption-pre: light-dark(var(--color-primary-11), var(--color-primary-05));
-		--color-text-caption-pre: light-dark(var(--color-accent-05), var(--color-accent-10));
+		--color-background-caption-pre: light-dark(var(--color-primary-11), var(--color-primary-03));
+		--color-text-caption-pre: light-dark(var(--color-accent-04), var(--color-accent-11));
 
 		/*
 			alert colors: --color-{element}-alert-{type} for the types the
@@ -212,8 +212,10 @@
 			color: var(--color-link-hover-body);
 		}
 
+		/* the separator: the links' own color, softer, so it shows in
+		   both schemes */
 		&:before {
-			color: var(--color-border-menu);
+			color: color-mix(in oklab, currentColor 55%, transparent);
 		}
 	}
 
@@ -508,7 +510,7 @@
 			font-size: 0.8em;
 			text-transform: uppercase;
 			letter-spacing: 0.05em;
-			color: color-mix(in oklab, currentColor 65%, transparent);
+			color: color-mix(in oklab, currentColor 75%, transparent);
 		}
 
 		dd {
@@ -603,7 +605,10 @@
 				box-decoration-break: clone;
 			}
 
+			/* the text's own color: the browser's is black, which a dark
+			   mode highlight made unreadable */
 			mark {
+				color: inherit;
 				background: var(--color-highlight-body);
 			}
 
