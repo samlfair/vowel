@@ -90,6 +90,10 @@
 		--color-deleted-pre: light-dark(var(--color-danger-05), var(--color-danger-07));
 		--color-background-deleted-pre: light-dark(var(--color-danger-07), var(--color-danger-05));
 
+		/* a code block's title (figure.code) */
+		--color-background-caption-pre: light-dark(var(--color-primary-09), var(--color-primary-04));
+		--color-text-caption-pre: light-dark(var(--color-accent-04), var(--color-accent-08));
+
 		/*
 			alert colors: --color-{element}-alert-{type} for the types the
 			theme colours, and --color-{element}-alert for any other type
@@ -136,6 +140,7 @@
 	html {
 		background: var(--color-background-body);
 		color: var(--color-text-body);
+		scrollbar-color: var(--color-border-body) var(--color-background-body);
 	}
 
 	header {
@@ -501,6 +506,47 @@
 			pre,
 			code {
 				background: var(--color-background-pre);
+			}
+
+			pre {
+				scrollbar-color: var(--color-border-pre) var(--color-background-pre);
+			}
+
+			/*
+				A code block with a title: one bordered box, the title a bar
+				across its top. In section#content, so it beats the pre
+				border above, which an id makes stronger than a class.
+			*/
+			figure.code {
+				gap: 0;
+				border: 1px solid var(--color-border-pre);
+				border-radius: var(--borderradius-tight);
+
+				figcaption {
+					padding: 0.5lh 2ch;
+					font-size: 0.8em;
+					font-weight: bold;
+					font-style: normal;
+					font-family: var(--fontfamily-monospace);
+					border-bottom: 1px solid var(--color-border-pre);
+					background: var(--color-background-caption-pre);
+					color: var(--color-text-caption-pre);
+				}
+
+				pre {
+					padding-inline: 2ch;
+					border: none;
+					border-top-left-radius: 0;
+					border-top-right-radius: 0;
+
+					code {
+						padding-block: 0.5lh;
+					}
+				}
+
+				code {
+					padding: 0;
+				}
 			}
 
 			/* a comment is the text's colour, a shade lighter: italics tell it apart */
