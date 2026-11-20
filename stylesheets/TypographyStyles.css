@@ -221,6 +221,11 @@
 
 	[rel=home] {
 		font-weight: bold;
+
+		/* the site's name: a hook for CSS, no heavier than the link */
+		&>b {
+			font-weight: inherit;
+		}
 	}
 
 	table {
