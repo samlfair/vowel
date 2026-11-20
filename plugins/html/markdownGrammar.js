@@ -94,10 +94,10 @@ export function extendMarkdown(refractor) {
         checkbox: { pattern: /\[[ xX]\]/, alias: "keyword" }
       }
     },
-    // A paragraph that is only a path: a listing (`/blog/*`, `./drafts/**`)
-    // or a reference to a page (`/blog/post`).
+    // A paragraph that is only a path: a listing (`/blog/*`, `./drafts/**`,
+    // `~/notes/*`) or a card (`/blog/post`, `./post.md`).
     directive: {
-      pattern: /(^|\n[ \t]*\n)(?:\/|\.\.?\/)\S*(?=[ \t]*(?:\n[ \t]*\n|\n?$))/,
+      pattern: /(^|\n[ \t]*\n)(?:\/|\.\.?\/|~\/)\S*(?=[ \t]*(?:\n[ \t]*\n|\n?$))/,
       lookbehind: true,
       alias: "function"
     }
