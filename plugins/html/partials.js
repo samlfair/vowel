@@ -274,7 +274,7 @@ function expandPartial({ params }) {
 
 /**
  * The header nav: one <ul> per level that has entries, root first.
- * Labelled "Local" and the aside "Global", after the settings that
+ * Labeled "Local" and the aside "Global", after the settings that
  * leave a page out of each (`local_nav_item`, `global_nav_item`), so a
  * screen reader can tell the page's navs apart. The labels are CSS
  * hooks too, like `nav[aria-label=Breadcrumbs]`: renaming one breaks

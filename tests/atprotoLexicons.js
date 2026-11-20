@@ -98,7 +98,7 @@ test("frontmatter fills properties by name: snake_case finds camelCase, the came
   assert.ok(!("ignored" in event), JSON.stringify(event))
   assert.equal(event.record.startsAt, "2026-10-14T19:00:00-04:00", "the author's time, offset kept, seconds added")
   assert.equal(event.record.mode, "com.example.event#inperson")
-  assert.deepEqual(event.record.theme, { $type: "com.example.event#colour", r: 12 }, "a union with one member gets its $type")
+  assert.deepEqual(event.record.theme, { $type: "com.example.event#color", r: 12 }, "a union with one member gets its $type")
   assert.equal(event.record.attendees, 40)
   assert.deepEqual(event.record.locations, [{ $type: "com.example.event#uri", uri: "https://maps.test/x" }], "an item without its $type is dropped")
   assert.ok(event.warnings.some(warning => /locations: an item needs a \$type/.test(warning)), event.warnings.join("\n"))

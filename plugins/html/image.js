@@ -23,7 +23,7 @@ function findImage(imagePath, api) {
  * widest there is. An image narrower than the largest of imageSizes has
  * no derivative wider than itself (plugins/images), so asking for 1920
  * gets its own width. Undefined for an image without derivatives
- * (plugins/images: a format that isn't optimised, the root favicon.png,
+ * (plugins/images: a format that isn't optimized, the root favicon.png,
  * or an image not read yet).
  * @param {any} image - the image's target
  * @param {number} size
@@ -55,7 +55,7 @@ function imageURL(imagePath, api, size) {
 }
 
 /**
- * The page image's dominant colour as a style for the element that
+ * The page image's dominant color as a style for the element that
  * holds it - a page's <main>, a card's <article> - so CSS outside the
  * image can use it (text that contrasts with it, say). The <picture>
  * carries it too, for its own placeholder. Nothing here decides that
@@ -152,7 +152,7 @@ function createDynamicImage(imagePath, api, alt, itemprop) {
   })
 
   // Two values for a stylesheet to show behind the image while it loads:
-  // its dominant colour, and a tiny blurry copy (plugins/images; none
+  // its dominant color, and a tiny blurry copy (plugins/images; none
   // for an image with transparency). Nothing here decides that it should.
   const style = [
     dominant && `--color-image-dominant: ${dominant}`,

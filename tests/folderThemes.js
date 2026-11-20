@@ -31,7 +31,7 @@ test("themeStylesheets: a theme other than the root's gets keyed generated sheet
   assert.notEqual(themeKey({ name: "default", colors: ["#222222", "#111111"] }), key)
 })
 
-test("a folder's theme gets its own colours; a folder with none inherits its ancestor's; the root keeps the plain names", async () => {
+test("a folder's theme gets its own colors; a folder with none inherits its ancestor's; the root keeps the plain names", async () => {
   const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-themes-"))
   const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-themes-sys-"))
   const targetFolder = path.join(systemFolder, "output")
@@ -71,7 +71,7 @@ test("a folder's theme gets its own colours; a folder with none inherits its anc
     assert.deepEqual(links(await page(path.join("shop", "hats.html"))), ["reset.css", "styles.css"])
     assert.deepEqual(links(await page(path.join("shop", "hats", "red.html"))), ["reset.css", "styles.css"], "reset at shop means reset below it, not default")
 
-    // Both colour files exist, each from its own palette, and no other generated sheet does.
+    // Both color files exist, each from its own palette, and no other generated sheet does.
     const root = await readdir(targetFolder)
     assert.deepEqual(root.filter(name => /^colors/.test(name)).sort(), ["colors.css", `colors-${blogKey}.css`].sort())
     const rootColors = await page("colors.css")

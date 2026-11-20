@@ -3,7 +3,7 @@
 // #content is the source of truth: this walks the rendered DOM and builds
 // the Svedit node graph from it. Nothing here parses markdown.
 //
-// The tag table is a closed allowlist. An element it does not recognise
+// The tag table is a closed allowlist. An element it does not recognize
 // fails the whole ingest rather than being guessed at, because a wrong
 // guess round-trips to markdown that silently replaces the author's
 // content on save.
@@ -174,7 +174,7 @@ function pictureIn(element) {
 /**
  * @param {Element} element
  * @param {object} context
- * @returns {string|null} the created node's id, or null if unrecognised
+ * @returns {string|null} the created node's id, or null if unrecognized
  */
 function blockFrom(element, context) {
   const directive = expansionDirective(element)
@@ -288,7 +288,7 @@ function blockFrom(element, context) {
     return imageFrom(context)
   }
 
-  context.unrecognised.push(tag.toLowerCase() + (element.className ? `.${element.className}` : ""))
+  context.unrecognized.push(tag.toLowerCase() + (element.className ? `.${element.className}` : ""))
   return null
 }
 
@@ -299,7 +299,7 @@ function blockFrom(element, context) {
  * could only guess it. It is reported, which leaves the page read-only.
  */
 function imageFrom(context) {
-  context.unrecognised.push("picture")
+  context.unrecognized.push("picture")
   return null
 }
 
@@ -308,14 +308,14 @@ function imageFrom(context) {
  *
  * @param {Element} contentElement
  * @param {() => string} generateId
- * @returns {{doc: object|null, unrecognised: string[]}}
+ * @returns {{doc: object|null, unrecognized: string[]}}
  */
 export default function ingest(contentElement, generateId) {
   const nodes = {}
-  const unrecognised = []
+  const unrecognized = []
 
   const context = {
-    unrecognised,
+    unrecognized,
     create(node) {
       const id = generateId()
       nodes[id] = { ...node, id }
@@ -331,7 +331,7 @@ export default function ingest(contentElement, generateId) {
 
   const body = [...contentElement.children].map(child => blockFrom(child, context))
 
-  if (unrecognised.length) return { doc: null, unrecognised }
+  if (unrecognized.length) return { doc: null, unrecognized }
 
   const pageId = generateId()
   nodes[pageId] = {
@@ -340,5 +340,5 @@ export default function ingest(contentElement, generateId) {
     body: { nodes: body.filter(Boolean), marks: [], annotations: [] }
   }
 
-  return { doc: { document_id: pageId, nodes }, unrecognised: [] }
+  return { doc: { document_id: pageId, nodes }, unrecognized: [] }
 }

@@ -15,7 +15,7 @@ openSocket()
 // document's source of truth (see ingest.js).
 const content = document.getElementById("content")
 
-const noFrontmatter = { title: null, properties: {}, unrecognised: [] }
+const noFrontmatter = { title: null, properties: {}, unrecognized: [] }
 
 /**
  * Swaps the server-rendered body for the editor. A previewed page runs
@@ -29,20 +29,20 @@ const noFrontmatter = { title: null, properties: {}, unrecognised: [] }
  * lands in a detached fragment - which leaves section#content empty with
  * no error anywhere.
  *
- * @returns {string[]} the elements ingest did not recognise - empty when
+ * @returns {string[]} the elements ingest did not recognize - empty when
  *   the editor started. A page holding one stays read-only rather than
  *   being guessed at, because a wrong guess round trips to markdown that
  *   silently replaces the author's content on save.
  */
 function startEditing() {
-  const { session, unrecognised } = createSession(content)
+  const { session, unrecognized } = createSession(content)
 
   if (!session) {
     console.warn(
       "[vowel] editor stayed read-only: #content holds elements the ingest allowlist " +
-      "does not recognise:", unrecognised
+      "does not recognize:", unrecognized
     )
-    return unrecognised
+    return unrecognized
   }
 
   // The title and frontmatter live in <main>, alongside section#content
@@ -50,9 +50,9 @@ function startEditing() {
   // them is what lets a save reproduce the whole file.
   const main = content.closest("main")
   const frontmatter = main ? readFrontmatter(main) : noFrontmatter
-  if (frontmatter.unrecognised.length) {
-    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognised)
-    return frontmatter.unrecognised
+  if (frontmatter.unrecognized.length) {
+    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognized)
+    return frontmatter.unrecognized
   }
 
   // Svedit renders the document itself rather than hydrating over the

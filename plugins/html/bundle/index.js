@@ -19613,7 +19613,7 @@ ${fallback_html}`;
 
 	const $$css$2 = {
 		hash: 'svelte-1g2xck',
-		code: '\n	/* Same surface as .editor-toolbar in Toolbar.svelte. Duplicated rather\n	   than shared: scoped styles don\'t cross components, and a global\n	   stylesheet injected into someone else\'s page is a collision waiting\n	   to happen. */.edit-launcher.svelte-1g2xck {position:fixed;bottom:max(var(--s-4, 16px), env(safe-area-inset-bottom, 0px));right:var(--s-4, 16px);z-index:50;display:flex;align-items:center;width:fit-content;padding:4px;color:var(--foreground, #111);background:var(--background, #fff);border:1px solid oklch(from var(--foreground, #111) l c h / 0.12);border-radius:9999px;box-shadow:0 1px 2px oklch(0% 0 0 / 0.12),\n			0 4px 16px oklch(0% 0 0 / 0.08);pointer-events:auto;}\n\n	/* Matches .toggle-editable, down to leaving font-family alone: the\n	   toolbar\'s Save button inherits the UA button font too, and the two\n	   sit in the same corner one after the other. */.edit.svelte-1g2xck {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;flex:none;padding:0 1rem;border:none;border-radius:9999px;background:transparent;color:var(--editing, #2563eb);font-size:0.875rem;font-weight:600;line-height:1;cursor:pointer;pointer-events:auto;transition:background 150ms,\n			transform 150ms;outline:1px solid transparent;}\n\n	@media (hover: hover) {.edit.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.08);}\n	}.edit.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.12);transform:translateY(1px) scale(0.97);}.edit.svelte-1g2xck:focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}\n\n	/* Separates the two actions inside the one pill, the same hairline\n	   Toolbar.svelte uses between tool groups. */.divider.svelte-1g2xck {flex:none;width:1px;height:20px;margin-inline:2px;background:oklch(from var(--foreground, #111) l c h / 0.15);}\n\n	/* Secondary next to Edit: the same pill, in the text colour rather\n	   than the accent, so Edit stays the one obvious action. */.settings.svelte-1g2xck {color:var(--foreground, #111);font-weight:500;}\n\n	@media (hover: hover) {.settings.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.settings.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.09);}.edit.svelte-1g2xck:disabled {color:oklch(from var(--foreground, #111) l c h / 0.4);cursor:not-allowed;}'
+		code: '\n	/* Same surface as .editor-toolbar in Toolbar.svelte. Duplicated rather\n	   than shared: scoped styles don\'t cross components, and a global\n	   stylesheet injected into someone else\'s page is a collision waiting\n	   to happen. */.edit-launcher.svelte-1g2xck {position:fixed;bottom:max(var(--s-4, 16px), env(safe-area-inset-bottom, 0px));right:var(--s-4, 16px);z-index:50;display:flex;align-items:center;width:fit-content;padding:4px;color:var(--foreground, #111);background:var(--background, #fff);border:1px solid oklch(from var(--foreground, #111) l c h / 0.12);border-radius:9999px;box-shadow:0 1px 2px oklch(0% 0 0 / 0.12),\n			0 4px 16px oklch(0% 0 0 / 0.08);pointer-events:auto;}\n\n	/* Matches .toggle-editable, down to leaving font-family alone: the\n	   toolbar\'s Save button inherits the UA button font too, and the two\n	   sit in the same corner one after the other. */.edit.svelte-1g2xck {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;flex:none;padding:0 1rem;border:none;border-radius:9999px;background:transparent;color:var(--editing, #2563eb);font-size:0.875rem;font-weight:600;line-height:1;cursor:pointer;pointer-events:auto;transition:background 150ms,\n			transform 150ms;outline:1px solid transparent;}\n\n	@media (hover: hover) {.edit.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.08);}\n	}.edit.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.12);transform:translateY(1px) scale(0.97);}.edit.svelte-1g2xck:focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}\n\n	/* Separates the two actions inside the one pill, the same hairline\n	   Toolbar.svelte uses between tool groups. */.divider.svelte-1g2xck {flex:none;width:1px;height:20px;margin-inline:2px;background:oklch(from var(--foreground, #111) l c h / 0.15);}\n\n	/* Secondary next to Edit: the same pill, in the text color rather\n	   than the accent, so Edit stays the one obvious action. */.settings.svelte-1g2xck {color:var(--foreground, #111);font-weight:500;}\n\n	@media (hover: hover) {.settings.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.settings.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.09);}.edit.svelte-1g2xck:disabled {color:oklch(from var(--foreground, #111) l c h / 0.4);cursor:not-allowed;}'
 	};
 
 	function EditButton($$anchor, $$props) {
@@ -19633,13 +19633,13 @@ ${fallback_html}`;
 		// Non-empty once a press found elements ingest could not read. The page
 		// can't be edited at all in that case (ingest fails whole-document),
 		// so the button stays put and says so instead of disappearing.
-		let unrecognised = state(proxy([]));
+		let unrecognized = state(proxy([]));
 
 		function start() {
 			const failed = $$props.onedit();
 
 			if (failed.length) {
-				set$1(unrecognised, failed, true);
+				set$1(unrecognized, failed, true);
 
 				return;
 			}
@@ -19659,13 +19659,13 @@ ${fallback_html}`;
 
 				template_effect(
 					($0) => {
-						button_1.disabled = get$1(unrecognised).length > 0;
+						button_1.disabled = get$1(unrecognized).length > 0;
 						set_attribute(button_1, 'title', $0);
-						set_text(text, get$1(unrecognised).length ? "Can't edit" : 'Edit');
+						set_text(text, get$1(unrecognized).length ? "Can't edit" : 'Edit');
 					},
 					[
-						() => get$1(unrecognised).length
-							? `This page can't be edited yet: ${get$1(unrecognised).join(', ')}`
+						() => get$1(unrecognized).length
+							? `This page can't be edited yet: ${get$1(unrecognized).join(', ')}`
 							: 'Edit this page'
 					]
 				);
@@ -19725,7 +19725,7 @@ ${fallback_html}`;
 	var root_2 = from_html(`<label class="field svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="text" class="svelte-14cc0vj"/></label>`);
 	var root_3 = from_html(`<label class="field color svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="color" class="svelte-14cc0vj"/> <input type="text" class="hex svelte-14cc0vj" spellcheck="false"/></label>`);
 	var root_4 = from_html(`<label class="slider svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="range" class="svelte-14cc0vj"/> <output class="svelte-14cc0vj"> </output></label>`);
-	var root_5 = from_html(`<section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Site</h3> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Colors</h3> <p class="note svelte-14cc0vj">Two seeds; every shade on the site is generated from them.</p> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Typography</h3> <p class="note svelte-14cc0vj">Previews as you drag. Colours apply on save. A font family is set in your own stylesheet.</p> <!></section>`, 1);
+	var root_5 = from_html(`<section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Site</h3> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Colors</h3> <p class="note svelte-14cc0vj">Two seeds; every shade on the site is generated from them.</p> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Typography</h3> <p class="note svelte-14cc0vj">Previews as you drag. Colors apply on save. A font family is set in your own stylesheet.</p> <!></section>`, 1);
 	var root_6 = from_html(`<p class="error svelte-14cc0vj"> </p>`);
 	var root_7 = from_html(`<aside class="settings-drawer svelte-14cc0vj" aria-label="Site settings" data-vowel-client=""><header class="svelte-14cc0vj"><h2 class="svelte-14cc0vj">Settings</h2> <button class="close svelte-14cc0vj" title="Close settings">&#10005;</button></header> <!> <!> <footer class="svelte-14cc0vj"><button class="save svelte-14cc0vj"> </button></footer></aside>`);
 
@@ -19818,7 +19818,7 @@ ${fallback_html}`;
 
 			for (const [name, value] of get$1(preview)) root.style.setProperty(name, value);
 
-			// The colour scheme needs a rebuild to see: the ramps are generated
+			// The color scheme needs a rebuild to see: the ramps are generated
 			// by colorhorse on the server.
 		});
 
@@ -20231,18 +20231,18 @@ ${fallback_html}`;
 	  if (tag === "PICTURE") {
 	    return imageFrom(context)
 	  }
-	  context.unrecognised.push(tag.toLowerCase() + (element.className ? `.${element.className}` : ""));
+	  context.unrecognized.push(tag.toLowerCase() + (element.className ? `.${element.className}` : ""));
 	  return null
 	}
 	function imageFrom(context) {
-	  context.unrecognised.push("picture");
+	  context.unrecognized.push("picture");
 	  return null
 	}
 	function ingest(contentElement, generateId) {
 	  const nodes = {};
-	  const unrecognised = [];
+	  const unrecognized = [];
 	  const context = {
-	    unrecognised,
+	    unrecognized,
 	    create(node) {
 	      const id = generateId();
 	      nodes[id] = { ...node, id };
@@ -20256,14 +20256,14 @@ ${fallback_html}`;
 	    }
 	  };
 	  const body = [...contentElement.children].map(child => blockFrom(child, context));
-	  if (unrecognised.length) return { doc: null, unrecognised }
+	  if (unrecognized.length) return { doc: null, unrecognized }
 	  const pageId = generateId();
 	  nodes[pageId] = {
 	    id: pageId,
 	    type: "page",
 	    body: { nodes: body.filter(Boolean), marks: [], annotations: [] }
 	  };
-	  return { doc: { document_id: pageId, nodes }, unrecognised: [] }
+	  return { doc: { document_id: pageId, nodes }, unrecognized: [] }
 	}
 
 	var root$b = from_html(`<div class="page"><!></div>`);
@@ -20938,10 +20938,10 @@ ${fallback_html}`;
 	  }
 	};
 	function create_session(element) {
-	  const { doc, unrecognised } = ingest(element, generate_id);
-	  if (!doc) return { session: null, unrecognised }
+	  const { doc, unrecognized } = ingest(element, generate_id);
+	  if (!doc) return { session: null, unrecognized }
 	  const filled = fill_document_defaults(doc, document_schema);
-	  return { session: new Session(document_schema, filled, session_config), unrecognised: [] }
+	  return { session: new Session(document_schema, filled, session_config), unrecognized: [] }
 	}
 
 	function scalarFrom(element) {
@@ -21010,7 +21010,7 @@ ${fallback_html}`;
 	  const natural = naturalChildren
 	    .map(naturalLine)
 	    .filter(Boolean);
-	  const unrecognised = naturalChildren
+	  const unrecognized = naturalChildren
 	    .filter(child => child.tagName === "PICTURE" || child.querySelector("picture"))
 	    .map(() => "picture");
 	  const known = {
@@ -21025,7 +21025,7 @@ ${fallback_html}`;
 	    titleDeclared: Boolean(heading?.classList.contains("fm_title")),
 	    properties: { ...known, ...generic },
 	    natural: natural.length ? `${natural.join("\n\n")}\n\n` : "",
-	    unrecognised
+	    unrecognized
 	  }
 	}
 
@@ -21160,21 +21160,21 @@ ${fallback_html}`;
 
 	openSocket();
 	const content = document.getElementById("content");
-	const noFrontmatter = { title: null, properties: {}, unrecognised: [] };
+	const noFrontmatter = { title: null, properties: {}, unrecognized: [] };
 	function startEditing() {
-	  const { session, unrecognised } = create_session(content);
+	  const { session, unrecognized } = create_session(content);
 	  if (!session) {
 	    console.warn(
 	      "[vowel] editor stayed read-only: #content holds elements the ingest allowlist " +
-	      "does not recognise:", unrecognised
+	      "does not recognize:", unrecognized
 	    );
-	    return unrecognised
+	    return unrecognized
 	  }
 	  const main = content.closest("main");
 	  const frontmatter = main ? readFrontmatter(main) : noFrontmatter;
-	  if (frontmatter.unrecognised.length) {
-	    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognised);
-	    return frontmatter.unrecognised
+	  if (frontmatter.unrecognized.length) {
+	    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognized);
+	    return frontmatter.unrecognized
 	  }
 	  content.replaceChildren();
 	  mount(Editor, { target: content, props: { session, frontmatter } });

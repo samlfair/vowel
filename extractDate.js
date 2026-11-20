@@ -103,7 +103,7 @@ function extractDate(text) {
   // date by a day in any timezone east of UTC and by an odd LMT offset
   // before standardization (Amsterdam in the year 1000 is +00:17:30). The
   // date an author writes has no timezone, so build it as UTC and only
-  // honour an offset when one was written explicitly.
+  // honor an offset when one was written explicitly.
   const year = Number(data.year)
   const month = monthIndex(data.month)
   const day = parseInt(data.day, 10)
@@ -112,7 +112,7 @@ function extractDate(text) {
   const minutes = data.minutes ? Number(data.minutes) : 0
   const seconds = data.seconds ? Number(data.seconds) : 0
 
-  // Date.UTC rolls out-of-range parts over into neighbouring months and
+  // Date.UTC rolls out-of-range parts over into neighboring months and
   // years, so an ISBN's segments would silently become a real date. The
   // string parse this replaced rejected them, and callers still rely on
   // that: the frontmatter renderer only treats a value as a date when the

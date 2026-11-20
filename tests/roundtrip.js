@@ -19,10 +19,10 @@ function roundtrip(html) {
   const counter = { value: 0 }
   const generateId = () => `n${counter.value++}`
 
-  const { doc, unrecognised } = ingest(content, generateId)
-  if (!doc) return { markdown: null, unrecognised }
+  const { doc, unrecognized } = ingest(content, generateId)
+  if (!doc) return { markdown: null, unrecognized }
 
-  return { markdown: serialize(doc).trim(), unrecognised }
+  return { markdown: serialize(doc).trim(), unrecognized }
 }
 
 test("paragraphs and inline marks", () => {
@@ -101,13 +101,13 @@ test("thematic break", () => {
 })
 
 test("an image leaves the page read-only: its <picture> names only derivatives, never the path the author wrote", () => {
-  const { markdown, unrecognised } = roundtrip(
+  const { markdown, unrecognized } = roundtrip(
     '<p><picture>' +
     '<source type="image/avif" srcset="/photo-abc-400.avif 400w">' +
     '<img src="/photo-abc-1600.jpg" alt="A photo"></picture></p>'
   )
   assert.equal(markdown, null)
-  assert.deepEqual(unrecognised, ["picture"])
+  assert.deepEqual(unrecognized, ["picture"])
 })
 
 test("a glob expansion collapses back to its directive", () => {
@@ -139,10 +139,10 @@ test("a link preview collapses back to its url", () => {
   assert.equal(markdown, "https://example.com")
 })
 
-test("unrecognised elements fail the whole ingest", () => {
-  const { markdown, unrecognised } = roundtrip("<p>fine</p><section class='mystery'>?</section>")
+test("unrecognized elements fail the whole ingest", () => {
+  const { markdown, unrecognized } = roundtrip("<p>fine</p><section class='mystery'>?</section>")
   assert.equal(markdown, null)
-  assert.deepEqual(unrecognised, ["section.mystery"])
+  assert.deepEqual(unrecognized, ["section.mystery"])
 })
 
 test("a whole document", () => {
@@ -231,7 +231,7 @@ test("a natural image that is a <picture> can't be written back, so it is report
   const { document } = parseHTML(`<main><h1>T</h1><picture itemprop="image"><img src="/pic-1.jpg" alt="Alt"></picture><section id="content"></section></main>`)
   const frontmatter = readFrontmatter(document.querySelector("main"))
   assert.equal(frontmatter.natural, "")
-  assert.deepEqual(frontmatter.unrecognised, ["picture"])
+  assert.deepEqual(frontmatter.unrecognized, ["picture"])
 })
 
 test("a captioned natural image comes back as the image and its caption on one line", () => {
@@ -269,9 +269,9 @@ test("a date left in the body survives as plain text", () => {
 
 test("a table listing in its <figure> is still the directive it came from", () => {
   const classes = globClasses({ folder: "work", recursive: false, view: "table" }).join(" ")
-  const { markdown, unrecognised } = roundtrip(
+  const { markdown, unrecognized } = roundtrip(
     `<p>Intro.</p><figure><table class="${classes}"><thead><tr><th>title</th></tr></thead><tbody><tr><td>One</td></tr></tbody></table></figure>`
   )
-  assert.deepEqual(unrecognised, [])
+  assert.deepEqual(unrecognized, [])
   assert.equal(markdown, "Intro.\n\n/work/*?view=table")
 })

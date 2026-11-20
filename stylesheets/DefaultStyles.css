@@ -72,7 +72,7 @@
 			token one shade in, so each stays above 4.5:1 on the
 			background for any ordinary palette (tests/syntaxColors.js).
 			Comments too, told apart by italics: a shade lighter fell to
-			4.2:1 on a palette from bright colours (#ffcc00, #66ff00).
+			4.2:1 on a palette from bright colors (#ffcc00, #66ff00).
 		*/
 		--color-background-pre: light-dark(var(--color-tertiary-10), var(--color-tertiary-02));
 		--color-border-pre: light-dark(var(--color-tertiary-08), var(--color-tertiary-02));
@@ -96,9 +96,9 @@
 
 		/*
 			alert colors: --color-{element}-alert-{type} for the types the
-			theme colours, and --color-{element}-alert for any other type
+			theme colors, and --color-{element}-alert for any other type
 			([!CARD] is .alert.card): set those inside .alert.card to
-			colour your own
+			color your own
 		*/
 		--color-text-alert: var(--color-text-body);
 		--color-heading-alert: var(--color-heading-body);
@@ -423,8 +423,8 @@
 
 	/*
 		A hack, on purpose, for social link icons only: each takes the
-		colour of the text around it. The <img>'s background is that
-		colour and its own url (--url-icon) is the mask; object-position
+		color of the text around it. The <img>'s background is that
+		color and its own url (--url-icon) is the mask; object-position
 		moves its own pixels out of its box, where the browser clips
 		them. It keeps its size and its alt. The logo and inline icons
 		carry their url the same way (--url-logo, --url-icon) for an
@@ -549,7 +549,7 @@
 				}
 			}
 
-			/* a comment is the text's colour, a shade lighter: italics tell it apart */
+			/* a comment is the text's color, a shade lighter: italics tell it apart */
 			.token.comment {
 				font-style: italic;
 			}
@@ -611,7 +611,7 @@
 
 			aside.alert {
 
-				/* GitHub's CAUTION and TIP share DANGER's and SUCCESS's colours */
+				/* GitHub's CAUTION and TIP share DANGER's and SUCCESS's colors */
 				&.danger,
 				&.caution {
 					--string-alert-icon: '⛔️';

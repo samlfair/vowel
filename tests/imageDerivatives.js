@@ -104,7 +104,7 @@ test("an opaque image gets an inlined placeholder behind it; one with transparen
     const tiny = await sharp(Buffer.from(uri.split(",")[1], "base64")).metadata()
     assert.equal(Math.max(tiny.width, tiny.height), 16, "16 px on its long side")
     assert.ok(uri.length < 400, `small enough to inline: ${uri.length} bytes`)
-    assert.match(opaque, /--color-image-dominant: #/, "the dominant colour is still there")
+    assert.match(opaque, /--color-image-dominant: #/, "the dominant color is still there")
 
     assert.doesNotMatch(clear, /--url-image-placeholder/, "nothing that would show through transparency")
   } finally {
@@ -114,7 +114,7 @@ test("an opaque image gets an inlined placeholder behind it; one with transparen
   }
 })
 
-test("a relative image is the page's, and is optimised like any other", async () => {
+test("a relative image is the page's, and is optimized like any other", async () => {
   const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-relative-"))
   const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-relative-sys-"))
   const targetFolder = path.join(systemFolder, "output")

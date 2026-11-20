@@ -35,7 +35,7 @@ import { shouldClear, wrongFolderWarning, writeSite, hasInitAnswers, initProblem
  */
 function answer(value) {
   if (!isCancel(value)) return /** @type {T} */ (value)
-  cancel("Setup cancelled. Nothing was written.")
+  cancel("Setup canceled. Nothing was written.")
   process.exit(0)
 }
 

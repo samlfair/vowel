@@ -95,7 +95,7 @@ function blobCID(bytes) {
 /**
  * The publication's icon: a 512px square PNG, the image contained in it
  * on transparency, and the blob reference a PDS will give it. An SVG is
- * rasterised at a density high enough to stay sharp at that size.
+ * rasterized at a density high enough to stay sharp at that size.
  * @param {Buffer} source
  * @param {string} iconPath - for the error message
  */

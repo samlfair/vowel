@@ -24,7 +24,7 @@ test("named months work at any year", () => {
   assert.equal(iso(extractDate("Sept 9, 1999")), "1999-09-09T00:00:00.000Z")
 })
 
-test("an explicit offset is honoured rather than overridden", () => {
+test("an explicit offset is honored rather than overridden", () => {
   assert.equal(iso(extractDate("2026-03-04T12:00Z")), "2026-03-04T12:00:00.000Z")
   assert.equal(iso(extractDate("2026-03-04T12:00+02:00")), "2026-03-04T10:00:00.000Z")
   // West of UTC too: a negative offset was once read as UTC.

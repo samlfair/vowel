@@ -23,7 +23,7 @@ const at = (node, target) => sourceLocation(target.source ?? target.path, node?.
 /**
  * The write walk: one pass over a page's hast for everything that
  * renders against other targets, settings or the url store - which is
- * why it is here and not at read (a read runs before its neighbours
+ * why it is here and not at read (a read runs before its neighbors
  * exist) or at transform (a transform runs once per read and never
  * again; a write re-runs whenever the page is stale, which is exactly
  * when a note, icon or preview it was waiting for has arrived).
@@ -140,7 +140,7 @@ const internalLink = {
     const { target, api, config } = context
     const href = node.properties.href
     const { pathname, suffix } = splitURL(href)
-    // A stub has a source path but no neighbours to resolve against.
+    // A stub has a source path but no neighbors to resolve against.
     const sourcePath = target.source && path.extname(pathname)
       ? path.normalize(pathname.startsWith("/") ? pathname.slice(1) : path.join(path.dirname(target.source), pathname))
       : null
@@ -374,7 +374,7 @@ const image = {
     // createDynamicImage reads a path from the root; a relative one
     // (`pic.jpg`, `./pic.jpg`, `../pic.jpg`) is the page's, so resolve it
     // first. It used to be looked up at the root, miss, and stay a
-    // plain <img>: shown, but never optimised.
+    // plain <img>: shown, but never optimized.
     const relative = isInternal(src) && !src.startsWith("/")
     const picture = createDynamicImage(relative ? fromPage(splitURL(src).pathname, target) : src, api, alt)
     if (!picture) {

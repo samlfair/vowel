@@ -58,7 +58,7 @@
 			if (!set.has(variable)) root.style.removeProperty(variable);
 		}
 		for (const [name, value] of preview) root.style.setProperty(name, value);
-		// The colour scheme needs a rebuild to see: the ramps are generated
+		// The color scheme needs a rebuild to see: the ramps are generated
 		// by colorhorse on the server.
 	});
 
@@ -157,7 +157,7 @@
 
 		<section>
 			<h3>Typography</h3>
-			<p class="note">Previews as you drag. Colours apply on save. A font family is set in your own stylesheet.</p>
+			<p class="note">Previews as you drag. Colors apply on save. A font family is set in your own stylesheet.</p>
 
 			{#each rampSettings as setting (setting.key)}
 				{@const current = Number(theme[setting.key] ?? setting.default)}

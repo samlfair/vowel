@@ -48,7 +48,7 @@ function segmentsDate(year, month, day) {
 /**
  * The date a source path spells, or undefined: a `YYYY-MM-DD` filename
  * prefix (`blog/2024/2024-11-03-sixty.md`), else a year, month and day in
- * neighbouring segments (`2023/04/07/hello-world.md`,
+ * neighboring segments (`2023/04/07/hello-world.md`,
  * `journal/2024/april/1.md`), the deepest run winning. A secret segment's
  * salt should already be stripped (displayPath).
  * @param {string} sourcePath - project-relative

@@ -68,7 +68,7 @@ function derivativeWidths(width) {
 /**
  * Runs deferred, with the bytes (buffer format), so this is where an
  * image is looked at. Dimensions go on <img width height> so the browser
- * reserves the box before the bytes arrive; the dominant colour becomes
+ * reserves the box before the bytes arrive; the dominant color becomes
  * a custom property on the <picture> for a placeholder that matches; the
  * content hash names the derivatives, so they change exactly when the
  * pixels do. sharp decodes the image once here, and the result - the

@@ -3,7 +3,7 @@ import { typographyCSS } from "../markdown/typography.js"
 
 /**
  * The themes vowel ships. A `theme` naming anything else gets no
- * stylesheets at all, which is the behaviour the folder pass had.
+ * stylesheets at all, which is the behavior the folder pass had.
  */
 const BUILT_IN_THEMES = ["reset", "typography", "default"]
 

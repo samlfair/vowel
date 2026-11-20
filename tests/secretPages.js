@@ -10,7 +10,7 @@ import { secretRouter } from "../secretPaths.js"
 
 /**
  * A project built with `overrides`; `lines` is what the build printed
- * with console.info, colour stripped.
+ * with console.info, color stripped.
  */
 async function withSite(files, overrides, run) {
   const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-secrets-"))

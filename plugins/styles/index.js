@@ -78,7 +78,7 @@ function expandStubs({ path: sourcePath, params }) {
 
   if (/^colors(-[0-9a-f]{8})?\.css$/.test(sourcePath)) {
     // Reports and falls back rather than throwing: a site with unusable
-    // colours should lose its palette, not its build.
+    // colors should lose its palette, not its build.
     return {
       text: themeColorSchemeCSS(params ?? {}, error => (
         console.warn(`${styleText("dim", "build: ")}${styleText("yellow", error.message)}`)

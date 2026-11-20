@@ -235,18 +235,18 @@ const session_config = {
 
 /**
  * Builds a session from the rendered page. #content is the source of truth;
- * an element the allowlist does not recognise fails the whole ingest rather
+ * an element the allowlist does not recognize fails the whole ingest rather
  * than being guessed at, so the editor stays read-only instead of silently
  * rewriting content it did not understand.
  *
  * @param {Element} element the #content section of the previewed page
- * @returns {{session: Session|null, unrecognised: string[]}}
+ * @returns {{session: Session|null, unrecognized: string[]}}
  */
 export default function create_session(element) {
-  const { doc, unrecognised } = ingest(element, generate_id)
+  const { doc, unrecognized } = ingest(element, generate_id)
 
-  if (!doc) return { session: null, unrecognised }
+  if (!doc) return { session: null, unrecognized }
 
   const filled = fill_document_defaults(doc, document_schema)
-  return { session: new Session(document_schema, filled, session_config), unrecognised: [] }
+  return { session: new Session(document_schema, filled, session_config), unrecognized: [] }
 }

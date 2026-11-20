@@ -14,13 +14,13 @@
 	// Non-empty once a press found elements ingest could not read. The page
 	// can't be edited at all in that case (ingest fails whole-document),
 	// so the button stays put and says so instead of disappearing.
-	let unrecognised = $state([]);
+	let unrecognized = $state([]);
 
 	function start() {
 		const failed = onedit();
 
 		if (failed.length) {
-			unrecognised = failed;
+			unrecognized = failed;
 			return;
 		}
 
@@ -41,12 +41,12 @@
 		<button
 			class="edit"
 			onclick={start}
-			disabled={unrecognised.length > 0}
-			title={unrecognised.length
-				? `This page can't be edited yet: ${unrecognised.join(', ')}`
+			disabled={unrecognized.length > 0}
+			title={unrecognized.length
+				? `This page can't be edited yet: ${unrecognized.join(', ')}`
 				: 'Edit this page'}
 		>
-			{unrecognised.length ? "Can't edit" : 'Edit'}
+			{unrecognized.length ? "Can't edit" : 'Edit'}
 		</button>
 	</div>
 {/if}
@@ -128,7 +128,7 @@
 		background: oklch(from var(--foreground, #111) l c h / 0.15);
 	}
 
-	/* Secondary next to Edit: the same pill, in the text colour rather
+	/* Secondary next to Edit: the same pill, in the text color rather
 	   than the accent, so Edit stays the one obvious action. */
 	.settings {
 		color: var(--foreground, #111);

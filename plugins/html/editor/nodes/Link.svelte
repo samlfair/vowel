@@ -9,7 +9,7 @@
 </script>
 
 <!-- A div while editing: an <a> inside contenteditable causes unexpected
-     selection behaviour (see svedit's README). -->
+     selection behavior (see svedit's README). -->
 {#if svedit.editable}
   <div class="link" data-node-id={node.id} data-href={node.href}>{content}</div>
 {:else}

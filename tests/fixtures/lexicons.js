@@ -40,13 +40,13 @@ const FIXTURES = {
       startsAt: { type: "string", format: "datetime" },
       mode: { type: "string", knownValues: ["com.example.event#inperson", "com.example.event#virtual"] },
       locations: { type: "array", items: { type: "union", refs: ["#address", "#uri"] } },
-      theme: { type: "union", refs: ["#colour"] },
+      theme: { type: "union", refs: ["#color"] },
       attendees: { type: "integer", minimum: 0 },
       createdAt: { type: "string", format: "datetime" }
     }, ["name", "createdAt"]),
     address: { type: "object", required: ["country"], properties: { country: { type: "string", minLength: 2, maxLength: 10 }, postalCode: { type: "string" } } },
     uri: { type: "object", required: ["uri"], properties: { uri: { type: "string", format: "uri" } } },
-    colour: { type: "object", required: ["r"], properties: { r: { type: "integer", minimum: 0, maximum: 255 } } },
+    color: { type: "object", required: ["r"], properties: { r: { type: "integer", minimum: 0, maximum: 255 } } },
     inperson: { type: "token" },
     virtual: { type: "token" }
   } },

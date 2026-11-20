@@ -119,7 +119,7 @@ function isNatural(child) {
 
 /**
  * @param {Element} main
- * @returns {{title: string|null, titleDeclared: boolean, properties: object, natural: string, unrecognised: string[]}}
+ * @returns {{title: string|null, titleDeclared: boolean, properties: object, natural: string, unrecognized: string[]}}
  */
 export default function readFrontmatter(main) {
   const children = [...main.children]
@@ -136,7 +136,7 @@ export default function readFrontmatter(main) {
   // A natural image that is a <picture> can't be written back
   // (naturalLine), so the page stays read-only rather than losing the
   // line on save.
-  const unrecognised = naturalChildren
+  const unrecognized = naturalChildren
     .filter(child => child.tagName === "PICTURE" || child.querySelector("picture"))
     .map(() => "picture")
 
@@ -157,6 +157,6 @@ export default function readFrontmatter(main) {
     titleDeclared: Boolean(heading?.classList.contains("fm_title")),
     properties: { ...known, ...generic },
     natural: natural.length ? `${natural.join("\n\n")}\n\n` : "",
-    unrecognised
+    unrecognized
   }
 }

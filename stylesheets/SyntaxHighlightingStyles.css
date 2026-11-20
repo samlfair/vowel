@@ -1,8 +1,8 @@
 /*
  * Syntax highlighting for code blocks, highlighted by Prism (refractor).
  *
- * Every colour is a variable, `--color-{role}-pre`, declared here with
- * GitHub's light and dark colours, light by default and dark under
+ * Every color is a variable, `--color-{role}-pre`, declared here with
+ * GitHub's light and dark colors, light by default and dark under
  * prefers-color-scheme (not light-dark(), which needs a color-scheme
  * this sheet has no business setting). The default theme redeclares
  * them from the site's palette, and a project's styles.css can set any

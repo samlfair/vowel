@@ -118,7 +118,7 @@ function makeHeader(metadata, url, api, config, source) {
   // an item of its own: the itemprops inside it (date, description,
   // image) describe that page, not the page it's listed on. A page with
   // no file (`html_file: false`) has no url, so its card links nowhere.
-  // Its image's dominant colour is the card's, for the card's own CSS.
+  // Its image's dominant color is the card's, for the card's own CSS.
   const article = h('article', {
     className: pageClasses(metadata.prettyURL, source),
     itemscope: true,
@@ -742,7 +742,7 @@ function writeFile(target, { settings, api, config }) {
   const treeMain = h('main',
     {
       itemscope: true,
-      // The page image's dominant colour, for anything in <main> to use.
+      // The page image's dominant color, for anything in <main> to use.
       style: dominantStyle(metadata.image, api)
     },
     [
