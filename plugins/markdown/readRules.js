@@ -116,10 +116,11 @@ const wikilink = {
 }
 
 /**
- * No slash: an emoji shortcode - the character itself, since a
- * shortcode is a way of typing one and the emoji is valid markdown on
- * its own; unknown is left as written, like GitHub. A slash: an icon in
- * the project, resolved at write.
+ * An emoji's name is the character itself, since a shortcode is a way
+ * of typing one and the emoji is valid markdown on its own. Anything
+ * else is an icon in the project, resolved at write: `:fa/surfer:` is
+ * `fa/surfer.svg`, and `:surfer:` is `surfer.svg` at the root. With no
+ * such file it is put back as written, like GitHub's unknown emoji.
  * @type {import("./visitor.js").InlineRule}
  */
 const shortcode = {
@@ -127,9 +128,9 @@ const shortcode = {
   pattern: SHORTCODE,
   resolve: (match) => {
     const [, name] = match
-    if (name.includes("/")) return { type: "icon", name }
-    const emoji = emojiFor(name)
-    return emoji ? { type: "text", value: emoji } : null
+    const emoji = name.includes("/") ? undefined : emojiFor(name)
+    if (emoji) return { type: "text", value: emoji }
+    return { type: "icon", name }
   }
 }
 

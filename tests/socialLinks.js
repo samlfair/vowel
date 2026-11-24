@@ -68,15 +68,15 @@ test("social links render in the header and the footer, with the icon's alt text
     const home = await readFile(path.join(targetFolder, "index.html"), "utf-8")
 
     // The output is minified: attributes are unquoted where they can be.
-    const navs = home.match(/<nav class=social-links aria-label="Social links">/g) ?? []
+    const navs = home.match(/<nav aria-label="Social links">/g) ?? []
     assert.equal(navs.length, 2, "one in the header, one in the footer")
-    assert.match(home, /<header>.*<nav class=social-links.*<\/header>/s)
-    assert.match(home, /<footer>.*<nav class=social-links.*<\/footer>/s)
+    assert.match(home, /<header>.*<nav aria-label="Social links".*<\/header>/s)
+    assert.match(home, /<footer>.*<nav aria-label="Social links".*<\/footer>/s)
 
     // With an icon: an image whose alt is the label, carrying its own url
-    // as --url-icon (like img#logo and --url-logo) for a stylesheet mask.
+    // as --url-source (like img#logo) for a stylesheet mask.
     // Lowercased, like every vowel path.
-    assert.match(home, /<a href=https:\/\/github.com\/sam rel="me external noopener noreferrer"\s?target=_blank><img src=\/icons\/github.svg alt=GitHub style='--url-icon: url\(&#34\/icons\/github.svg&#34\)'><\/a>/)
+    assert.match(home, /<a href=https:\/\/github.com\/sam rel="me external noopener noreferrer"\s?target=_blank><img src=\/icons\/github.svg alt=GitHub style='--url-source: url\(&#34\/icons\/github.svg&#34\)'><\/a>/)
     // Without: the label is the text.
     assert.match(home, /<a href=https:\/\/bsky.app\/profile\/sam rel="me external noopener noreferrer"\s?target=_blank>Bluesky<\/a>/)
 

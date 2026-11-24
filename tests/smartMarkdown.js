@@ -120,7 +120,29 @@ test("shortcodes: an emoji becomes the character, an icon becomes an image from 
     "post.md": "# Post\n\nHello :tada: and :fa/surfer: but :womp-womp: and :fa/missing: stay, `:tada:` too.\n"
   }, async ({ page }) => {
     const html = await page("post.html")
-    assert.match(html, /Hello 🎉 and <img class=icon data-icon=fa\/surfer alt=surfer src=\/fa\/surfer.svg style='--url-icon: url\(&#34\/fa\/surfer.svg&#34\)'> but :womp-womp: and :fa\/missing: stay, <code>:tada:<\/code> too\./)
+    assert.match(html, /Hello 🎉 and <img class=icon data-icon=fa\/surfer alt=surfer src=\/fa\/surfer.svg style='--url-source: url\(&#34\/fa\/surfer.svg&#34\)'> but :womp-womp: and :fa\/missing: stay, <code>:tada:<\/code> too\./)
+  })
+})
+
+test("shortcodes: a name that is no emoji is an icon at the root", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "vowel-mark.svg": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor'></svg>",
+    "post.md": "# Post\n\nHello :vowel-mark: and :tada: but :missing: stays, as does 10:30:00.\n"
+  }, async ({ page }) => {
+    const html = await page("post.html")
+    assert.match(html, /Hello <img class=icon data-icon=vowel-mark alt=vowel-mark src=\/vowel-mark.svg style='--url-source: url\(&#34\/vowel-mark.svg&#34\)'> and 🎉 but :missing: stays, as does 10:30:00\./)
+  })
+})
+
+test("an SVG image carries its url as --url-source, relative as written", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "blog/mark.svg": "<svg xmlns='http://www.w3.org/2000/svg' fill='currentColor'></svg>",
+    "blog/post.md": "# Post\n\nText first.\n\n![A mark](mark.svg)\n"
+  }, async ({ page }) => {
+    const html = await page("blog/post.html")
+    assert.match(html, /<img src=mark.svg alt="A mark"\s?style='--url-source: url\(&#34mark.svg&#34\)'>/)
   })
 })
 

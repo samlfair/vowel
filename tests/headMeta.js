@@ -96,8 +96,8 @@ test("the header's logo and wordmark are decorative beside the site's name, with
     "mark.svg": svg
   }, async (page) => {
     const header = (await page("index.html")).match(/<header>[\s\S]*?<\/header>/)[0]
-    assert.match(header, /<img id=logo src=\/logo\.svg style=[^>]*alt>/)
-    assert.match(header, /<img id=wordmark src=\/mark\.svg alt>/)
+    assert.match(header, /<img id=logo src=\/logo\.svg style='--url-source: url\(&#34\/logo\.svg&#34\)'\s?alt>/)
+    assert.match(header, /<img id=wordmark src=\/mark\.svg style='--url-source: url\(&#34\/mark\.svg&#34\)'\s?alt>/)
     assert.doesNotMatch(header, /aria-label=(Logo|Wordmark)/)
   })
 })

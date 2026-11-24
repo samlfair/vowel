@@ -285,7 +285,7 @@ const wikilink = {
 /**
  * `:fa/surfer:` is `fa/surfer.svg` in the project, read through
  * api.target() so a replaced icon restales the page. The same shape as
- * a#logo - an <img> plus --url-icon - so a monochrome SVG can be masked
+ * img#logo - an <img> plus --url-source - so a monochrome SVG can be masked
  * in currentColor. Missing: the shortcode is put back as written.
  * @type {import("../markdown/visitor.js").BlockRule}
  */
@@ -298,7 +298,7 @@ const icon = {
     if (!found) return { type: "text", value: `:${name}:` }
     const src = `/${found.path}`
     node.properties.src = src
-    node.properties.style = `--url-icon: url("${src}")`
+    node.properties.style = `--url-source: url("${src}")`
     return SKIP
   }
 }
@@ -377,7 +377,14 @@ const image = {
       // Left as an <img>. One whose file is read in the background may
       // only be not read yet; any other miss is a 404, said so.
       const { pathname } = isInternal(src) ? splitURL(src) : {}
-      if (!pathname || servedTarget(pathname, context)) return SKIP
+      if (!pathname) return SKIP
+      if (servedTarget(pathname, context)) {
+        // An SVG carries its own url, as an icon and the logo do, so a
+        // stylesheet can mask it in currentColor. Relative as written:
+        // the style resolves it against the page, as the src does.
+        if (path.extname(pathname).toLowerCase() === ".svg") node.properties.style = `--url-source: url("${src}")`
+        return SKIP
+      }
       if (!readInBackground(pathname, context.config)) {
         context.config.log?.("warn", `${at(node, context.target)}: image ${src} matches no file`)
         return SKIP

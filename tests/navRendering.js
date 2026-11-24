@@ -84,7 +84,7 @@ test("social links render with a single link: one is still a rel=me verification
     "settings.md": "---\nsocial_links:\n  - label: Mastodon\n    url: https://example.social/@me\n---\n",
     "home.md": "# Home\n"
   }, async (page) => {
-    assert.match(header(await page("index.html")), /<nav class=social-links aria-label="Social links">/)
+    assert.match(header(await page("index.html")), /<nav aria-label="Social links">/)
   })
 })
 

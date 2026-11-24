@@ -20,6 +20,11 @@
 @layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
 
 @layer default {
+
+	/*
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet (the alert colors also inside an alert).
+	*/
 	:root {
 
 		/* vertical space between main sections */
@@ -128,8 +133,10 @@
 		--color-icon-alert-danger: light-dark(var(--color-danger-05), var(--color-danger-08));
 		--color-background-alert-danger: light-dark(var(--color-danger-11), var(--color-danger-02));
 		--color-border-alert-danger: light-dark(var(--color-danger-08), var(--color-danger-05));
+	}
 
-		/* automatic dark mode */
+	/* automatic dark mode */
+	:root {
 		color-scheme: light dark;
 	}
 
@@ -268,7 +275,7 @@
 		}
 	}
 
-	@media (width >= 140rch) {
+	@media (width >=140rch) {
 		body {
 			display: grid;
 			grid-template-columns: 1fr 20rch 60rch 20rch 1fr;
@@ -365,7 +372,7 @@
 			}
 
 
-			@media (width >= 140rch) {
+			@media (width >=140rch) {
 				grid-column-start: 3;
 				grid-column-end: 5;
 				justify-items: end;
@@ -467,15 +474,15 @@
 	/*
 		A hack, on purpose, for social link icons only: each takes the
 		color of the text around it. The <img>'s background is that
-		color and its own url (--url-icon) is the mask; object-position
+		color and its own url (--url-source) is the mask; object-position
 		moves its own pixels out of its box, where the browser clips
-		them. It keeps its size and its alt. The logo and inline icons
-		carry their url the same way (--url-logo, --url-icon) for an
+		them. It keeps its size and its alt. The logo, the wordmark,
+		inline icons and SVG images carry their url the same way, for an
 		author who wants this.
 	*/
-	.social-links img {
+	nav[aria-label="Social links"] img {
 		background: currentColor;
-		mask: var(--url-icon) center / contain no-repeat;
+		mask: var(--url-source) center / contain no-repeat;
 		object-position: -100vmax 0;
 		/* forced colors would replace the background with Canvas, the
 		   page's own color, and the icon would vanish; it is drawn in the
@@ -941,7 +948,7 @@
 	}
 
 	/* homepage */
-	@media (width >= 140rch) {
+	@media (width >=140rch) {
 		body.page_home {
 			grid-template-columns: 1fr 15rch 70rch 15rch 1fr;
 		}
@@ -982,14 +989,7 @@
 		*/
 		&>main>h1 {
 			position: absolute;
-			width: 1px;
-			height: 1px;
-			margin: -1px;
-			padding: 0;
-			border: 0;
-			overflow: hidden;
 			clip-path: inset(50%);
-			white-space: nowrap;
 		}
 
 	}

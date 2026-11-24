@@ -753,7 +753,7 @@ function writeFile(target, { settings, api, config }) {
   if(logo) {
     identityElements.push(h("img#logo", {
       src: logo,
-      style: `--url-logo: url("${logo}")`,
+      style: `--url-source: url("${logo}")`,
       alt: ""
     }))
   }
@@ -761,6 +761,7 @@ function writeFile(target, { settings, api, config }) {
   if(wordmark) {
     identityElements.push(h("img#wordmark", {
       src: wordmark,
+      style: `--url-source: url("${wordmark}")`,
       alt: ""
     }))
   }
