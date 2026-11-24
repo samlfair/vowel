@@ -1,4 +1,5 @@
 import { copyFile, mkdir, writeFile, constants } from "node:fs/promises"
+import { readFileSync } from "node:fs"
 import { PLACEHOLDER_SOCIAL_URLS } from "./plugins/markdown/placeholders.js"
 import path from "node:path"
 import yaml from "yaml"
@@ -107,7 +108,54 @@ async function writeIcons(folder) {
 export const THEMES = ["default", "typography", "reset"]
 
 /** `vowel init`'s flags: one per wizard question, and `--force`. */
-const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "home", "slogan", "agents", "skill", "force"]
+const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "home", "slogan", "styles", "agents", "skill", "force"]
+
+/** Each theme's sheets that declare variables an author may set. */
+const THEME_VARIABLE_SHEETS = {
+  default: ["TypographyStyles.css", "DefaultStyles.css"],
+  typography: ["TypographyStyles.css"]
+}
+
+/**
+ * Whether a theme has variables to offer in a styles.css: `reset` and
+ * no theme have none.
+ * @param {unknown} theme
+ */
+export function themeHasVariables(theme) {
+  return typeof theme === "string" && theme.toLowerCase() in THEME_VARIABLE_SHEETS
+}
+
+/**
+ * A styles.css of the theme's settable variables, each commented out
+ * at its default, so an author changes one by uncommenting it. Read
+ * from the sheets themselves, whose first `:root` block is what an
+ * author may set (the calculations are in a later one), so it cannot
+ * drift from them. Undefined for a theme without variables.
+ * @param {string} theme
+ */
+export function stylesTemplate(theme) {
+  if (!themeHasVariables(theme)) return
+  const sheets = THEME_VARIABLE_SHEETS[theme.toLowerCase()]
+  const blocks = sheets.map(sheet => settableVariables(readFileSync(path.join(import.meta.dirname, "stylesheets", sheet), "utf-8")))
+  const intro = "/*\n\tThis stylesheet is linked from every page. Below are the theme's\n\tvariables, each commented out at its default: uncomment one and\n\tchange its value to change it. Your rules win over the theme's, so\n\tanything else you write here applies too.\n*/\n\n"
+  return `${intro}:root {\n${blocks.join("\n\n")}\n}\n`
+}
+
+/**
+ * The body of a sheet's first `:root` block, one indent shallower, with
+ * every declaration commented out and the sheet's comments kept.
+ * @param {string} css
+ */
+function settableVariables(css) {
+  const open = css.indexOf(":root {") + ":root {".length
+  // The block's end is the first `}` outside a comment: a comment may
+  // name a pattern like `--color-{element}-alert`.
+  const tokens = /\/\*[\s\S]*?\*\/|\}/g
+  const end = [...css.matchAll(tokens)].find(token => token.index >= open && token[0] === "}").index
+  const body = css.slice(open, end).replace(/^\s*\n|\s+$/g, "")
+  const commented = body.replace(/\/\*[\s\S]*?\*\/|(--[\w-]+\s*:[^;]*;)/g, (match, declaration) => declaration ? `/* ${declaration} */` : match)
+  return commented.replace(/^\t/gm, "")
+}
 
 /**
  * What a new site starts with: the wizard's answers, or `vowel init`'s
@@ -121,6 +169,7 @@ const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "h
  * @property {string} [github] - a GitHub user name or url
  * @property {boolean} [home] - write a home.md; true unless false
  * @property {string} [slogan] - the homepage's
+ * @property {boolean} [styles] - write a styles.css of the theme's variables
  * @property {boolean} [agents] - write AGENTS.md
  * @property {boolean} [skill] - copy the Vowel skill into .claude/skills
  */
@@ -220,9 +269,11 @@ export function siteFiles(answers) {
   const home = `${slogan ? frontmatterBlock({ slogan }) : ""}# Home\n\nWelcome home!\n`
   // A second page, so the menu has something in it from the start.
   const about = "# About\n\nWhat this site is, and who makes it.\n"
+  const styles = answers.styles ? stylesTemplate(theme) : undefined
   return [
     { path: "settings.md", text: settings },
-    ...(answers.home === false ? [] : [{ path: "home.md", text: home }, { path: "about.md", text: about }])
+    ...(answers.home === false ? [] : [{ path: "home.md", text: home }, { path: "about.md", text: about }]),
+    ...(styles ? [{ path: "styles.css", text: styles }] : [])
   ]
 }
 

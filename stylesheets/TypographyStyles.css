@@ -4,21 +4,19 @@
 
 
 	/*
-		FONT FAMILIES
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet. The calculations are in the next block.
 	*/
 	:root {
 		/*
-			these variables declare a stack with system fallbacks
-			declare brand fonts with `--fontfamily-x-brand` to keep stack intact
+			brand fonts, each placed ahead of its system stack below, so
+			the stack stays as the fallback
 		*/
-		--fontfamily-serif: var(--fontfamily-serif-brand), var(--fontfamily-serif-system);
-		--fontfamily-sans: var(--fontfamily-sans-brand), var(--fontfamily-sans-system);
-		--fontfamily-monospace: var(--fontfamily-monospace-brand), var(--fontfamily-monospace-system);
-
 		--fontfamily-serif-brand: "Declare a brand serif font with this variable";
 		--fontfamily-sans-brand: "Declare a brand sans-serif font with this variable";
 		--fontfamily-monospace-brand: "Declare a brand monospace font with this variable";
 
+		/* the system fonts behind each brand font */
 		--fontfamily-sans-system:
 			-apple-system,
 			BlinkMacSystemFont,
@@ -67,15 +65,12 @@
 			of it: 1.5 makes h1 2.5 times the size of body text; increase
 			or decrease this number for larger or smaller headings
 
-			the heading sizes are computed here, on :root, once: set
-			this and the variables below on :root (in a stylesheet linked
-			from one page or folder, for those pages), since setting them
-			on another element changes nothing
+			the heading sizes are computed on :root, once: set this and
+			the variables below on :root (in a stylesheet linked from one
+			page or folder, for those pages), since setting them on
+			another element changes nothing
 		*/
 		--fontsize-scale: 1.5;
-
-		/* the same difference as a length, which the sizes are computed from */
-		--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root));
 
 		/*
 			how much of that difference headings keep in a narrow column:
@@ -110,27 +105,6 @@
 		--fontweight-decay: 2;
 
 		/*
-			*do not edit or overwrite*: calculations to impute
-			font sizes, weights, and spacing between h1 and h6
-		*/
-		--fontsize-h1: calc(var(--fontsize-root) + var(--fontsize-delta));
-		--fontsize-h2: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(5 / 6, var(--fontsize-decay))));
-		--fontsize-h3: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(4 / 6, var(--fontsize-decay))));
-		--fontsize-h4: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(3 / 6, var(--fontsize-decay))));
-		--fontsize-h5: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(2 / 6, var(--fontsize-decay))));
-		--fontsize-h6: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(1 / 6, var(--fontsize-decay))));
-		--_letterspacing-delta: calc(var(--letterspacing-h1) - var(--letterspacing-h6));
-		--letterspacing-h2: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(5 / 6, var(--letterspacing-decay))));
-		--letterspacing-h3: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(4 / 6, var(--letterspacing-decay))));
-		--letterspacing-h4: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(3 / 6, var(--letterspacing-decay))));
-		--letterspacing-h5: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(2 / 6, var(--letterspacing-decay))));
-		--_fontweight-delta: calc(var(--fontweight-h1) - var(--fontweight-h6));
-		--fontweight-h2: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(5 / 6, var(--fontweight-decay))));
-		--fontweight-h3: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(4 / 6, var(--fontweight-decay))));
-		--fontweight-h4: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(3 / 6, var(--fontweight-decay))));
-		--fontweight-h5: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(2 / 6, var(--fontweight-decay))));
-
-		/*
 			heading sizes by context, for the contexts that differ: in
 			main, a heading inside a listing card (article), an aside or a
 			blockquote is set a step or two down the ramp. Set one of
@@ -157,6 +131,37 @@
 		--fontsize-name-header: var(--fontsize-h3);
 		--fontweight-name-header: var(--fontweight-h1);
 		--letterspacing-name-header: var(--letterspacing-h1);
+	}
+
+	/*
+		CALCULATED: *do not edit or overwrite*. These impute the font
+		stacks and the sizes, weights and spacing between h1 and h6 from
+		the variables above; set those instead.
+	*/
+	:root {
+		--fontfamily-serif: var(--fontfamily-serif-brand), var(--fontfamily-serif-system);
+		--fontfamily-sans: var(--fontfamily-sans-brand), var(--fontfamily-sans-system);
+		--fontfamily-monospace: var(--fontfamily-monospace-brand), var(--fontfamily-monospace-system);
+
+		/* the same difference as a length, which the sizes are computed from */
+		--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root));
+
+		--fontsize-h1: calc(var(--fontsize-root) + var(--fontsize-delta));
+		--fontsize-h2: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(5 / 6, var(--fontsize-decay))));
+		--fontsize-h3: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(4 / 6, var(--fontsize-decay))));
+		--fontsize-h4: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(3 / 6, var(--fontsize-decay))));
+		--fontsize-h5: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(2 / 6, var(--fontsize-decay))));
+		--fontsize-h6: calc(var(--fontsize-root) + calc(var(--fontsize-delta) * pow(1 / 6, var(--fontsize-decay))));
+		--_letterspacing-delta: calc(var(--letterspacing-h1) - var(--letterspacing-h6));
+		--letterspacing-h2: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(5 / 6, var(--letterspacing-decay))));
+		--letterspacing-h3: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(4 / 6, var(--letterspacing-decay))));
+		--letterspacing-h4: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(3 / 6, var(--letterspacing-decay))));
+		--letterspacing-h5: calc(var(--letterspacing-h6) + calc(var(--_letterspacing-delta) * pow(2 / 6, var(--letterspacing-decay))));
+		--_fontweight-delta: calc(var(--fontweight-h1) - var(--fontweight-h6));
+		--fontweight-h2: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(5 / 6, var(--fontweight-decay))));
+		--fontweight-h3: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(4 / 6, var(--fontweight-decay))));
+		--fontweight-h4: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(3 / 6, var(--fontweight-decay))));
+		--fontweight-h5: calc(var(--fontweight-h6) + calc(var(--_fontweight-delta) * pow(2 / 6, var(--fontweight-decay))));
 	}
 
 	/*

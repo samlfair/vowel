@@ -21,7 +21,7 @@ function wait(ms) {
 }
 
 import init from "./index.js"
-import { shouldClear, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder } from "./cli.js"
+import { shouldClear, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
 
 /**
  * A prompt's answer - or, when the author pressed Ctrl-C or Escape, a
@@ -161,6 +161,11 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         ]
       }))
 
+      // Only a theme with variables to change has a styles.css to offer.
+      const styles = themeHasVariables(theme) ? answer(await confirm({
+        message: "Write styles.css with the theme's variables, to change them"
+      })) : false
+
       box(`To publish a sitemap and RSS feed, provide the domain that you plan to use.`)
 
       const domain = answer(await text({
@@ -223,6 +228,7 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         github,
         home: homepage,
         slogan,
+        styles,
         agents: agentsFile,
         skill
       }
@@ -338,6 +344,7 @@ async function runInit(args) {
     github: args.github,
     slogan: args.slogan,
     home: !(args.home === false || args.home === "false"),
+    styles: on(args.styles),
     agents: on(args.agents),
     skill: on(args.skill)
   }

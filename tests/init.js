@@ -1,11 +1,12 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { mkdtemp, writeFile, readFile, rm, readdir } from "node:fs/promises"
+import { readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
-import { siteFiles, writeSite, initProblem, hasInitAnswers, defaultsNotes, nameFromFolder } from "../cli.js"
+import { siteFiles, writeSite, initProblem, hasInitAnswers, defaultsNotes, nameFromFolder, stylesTemplate } from "../cli.js"
 import { parseFrontmatter, coerce } from "../plugins/markdown/frontmatter.js"
 
 /**
@@ -82,10 +83,30 @@ test("writeSite: writes what's missing, keeps what exists, and says which", asyn
   })
 })
 
+test("stylesTemplate: every settable variable of the theme's sheets, commented out at its default", () => {
+  const sheet = (name) => readFileSync(path.join(import.meta.dirname, "..", "stylesheets", name), "utf-8")
+  // A sheet's first :root block is what an author may set; the second is calculated.
+  const settable = (css) => css.slice(css.indexOf(":root {"), css.indexOf(":root {", css.indexOf(":root {") + 1)).match(/^\s*--[\w-]+/gm).map(name => name.trim())
+  const typography = settable(sheet("TypographyStyles.css"))
+  const theme = settable(sheet("DefaultStyles.css"))
+  const commented = (css) => [...css.matchAll(/\/\* (--[\w-]+):/g)].map(match => match[1])
+
+  const defaults = stylesTemplate("default")
+  assert.deepEqual(commented(defaults), [...typography, ...theme])
+  assert.ok(theme.includes("--color-text-body") && theme.includes("--gap-large"), "the color roles and the layout variables")
+  assert.ok(!commented(defaults).some(name => /^--color-[a-z]+-\d\d$/.test(name)), "no ramp: colorhorse generates it")
+  assert.ok(!commented(defaults).includes("--fontsize-h2") && !commented(defaults).includes("--fontsize-delta"), "nothing calculated")
+  assert.doesNotMatch(defaults.replace(/\/\*[\s\S]*?\*\//g, ""), /--/, "every declaration is commented out")
+  assert.deepEqual(commented(stylesTemplate("typography")), typography)
+  assert.equal(stylesTemplate("reset"), undefined)
+  assert.equal(siteFiles({ theme: "reset", styles: true }).some(file => file.path === "styles.css"), false)
+  assert.equal(siteFiles({ styles: true }).find(file => file.path === "styles.css").text, defaults, "the default theme's, when none is given")
+})
+
 test("initProblem: a misspelled option or an unknown theme is an error", () => {
   assert.match(initProblem({ _: ["init"], titel: "x" }), /unknown option --titel/)
   assert.match(initProblem({ _: ["init"], theme: "fancy" }), /--theme must be default, typography, reset/)
-  assert.equal(initProblem({ _: ["init"], name: "X", theme: "Reset", agents: true, logging: "verbose" }), undefined)
+  assert.equal(initProblem({ _: ["init"], name: "X", theme: "Reset", agents: true, styles: true, logging: "verbose" }), undefined)
   assert.equal(hasInitAnswers({ _: ["init"], force: true }), false, "--force alone answers nothing")
   assert.equal(hasInitAnswers({ _: ["init"], home: false }), true)
 })
