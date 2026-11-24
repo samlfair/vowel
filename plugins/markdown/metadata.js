@@ -89,8 +89,8 @@ export const reservedProperties = [
 
 /**
  * A "#" heading is the page title only in first position (frontmatter
- * aside). Anywhere else it is an ordinary heading and gets demoted to h2
- * by normalizeHeadingLevels.
+ * aside). Anywhere else it is an ordinary heading, demoted by
+ * normalizeHeadingLevels.
  * @param {object} tree
  */
 export function findTitleNode(tree) {
@@ -100,18 +100,36 @@ export function findTitleNode(tree) {
   return first
 }
 
+/** The block containers a heading can sit in: a heading is never inside a paragraph. */
+const HEADING_CONTAINERS = new Set(["root", "blockquote", "list", "listItem", "footnoteDefinition"])
+
 /**
- * Replaces mdast-normalize-headings, which shifts every heading to
- * guarantee a single h1 - a different rule that would fight this one.
+ * Every heading in a tree, in a blockquote, a list or a footnote too.
+ * @param {object} node
+ * @returns {object[]}
+ */
+function headingsIn(node) {
+  if (node.type === "heading") return [node]
+  if (!HEADING_CONTAINERS.has(node.type)) return []
+  return node.children.flatMap(headingsIn)
+}
+
+/**
+ * One h1 per page, the title. When any other heading is an h1, every
+ * heading but the title moves down a level, so the outline keeps its
+ * shape: a `#` then a `##` is an h2 then an h3. An h6 stays an h6. It
+ * replaced mdast-normalize-headings, which shifted every heading to
+ * make the first one the h1, a different rule that would fight this one;
+ * the first version here demoted only the h1s and flattened what
+ * followed them.
  * @param {object} tree
  */
 export function normalizeHeadingLevels(tree) {
   const titleNode = findTitleNode(tree)
-
-  for (const child of tree.children) {
-    if (child.type !== "heading") continue
-    if (child === titleNode) continue
-    if (child.depth === 1) child.depth = 2
+  const headings = headingsIn(tree).filter(heading => heading !== titleNode)
+  if (!headings.some(heading => heading.depth === 1)) return
+  for (const heading of headings) {
+    heading.depth = Math.min(heading.depth + 1, 6)
   }
 }
 

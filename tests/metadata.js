@@ -43,6 +43,21 @@ test("a # that is not in first position is demoted to h2 and stays put", () => {
   assert.equal(metadata.title, "Post")
 })
 
+test("demoting a # demotes every heading but the title, so the outline keeps its shape", () => {
+  const depths = (markdown) => {
+    const tree = parse(markdown)
+    normalizeHeadingLevels(tree)
+    const found = []
+    const walk = (node) => node.type === "heading" ? found.push(node.depth) : node.children?.forEach(walk)
+    walk(tree)
+    return found
+  }
+  assert.deepEqual(depths("# Title\n\n# Section\n\n## Sub\n\n###### Six\n"), [1, 2, 3, 6], "the title stays, an h6 stays")
+  assert.deepEqual(depths("Body.\n\n# Section\n\n## Sub\n\n### Deeper\n"), [2, 3, 4], "no title: every heading moves")
+  assert.deepEqual(depths("# Title\n\n## Section\n\n### Sub\n"), [1, 2, 3], "no stray h1: nothing moves")
+  assert.deepEqual(depths("# Title\n\n## Section\n\n> # Quoted\n\n- ## In a list\n"), [1, 3, 2, 3], "a # in a blockquote counts, and a list's heading moves with it")
+})
+
 test("frontmatter still counts as first position for the title", () => {
   const { metadata, blocks } = read("---\nlayout: page\n---\n\n# The Title\n\nBody.\n")
   assert.equal(metadata.title, "The Title")
