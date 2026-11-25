@@ -79,14 +79,14 @@ logo: logo.svg
 ---
 ```
 
-The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme`, `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
+The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme`, `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only), `preview_images` (a stylesheet that draws every page's link preview image, in a browser on the machine; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
 
 A project's `styles.css` is linked on every page and overrides the theme. Change the look there, not in the theme.
 
 ## Things to get right
 
 - **Secret pages aren't private.** A `##` in a file or folder name (`notes##purple-moon.md`) hides the page at a hashed URL, but anyone who sees the files or a build log can find it. Never use one for anything sensitive. A link to it must include the `##` part.
-- **Settings that only work at the root** (`name`, `markdown_mirror`) do nothing in a subfolder's `settings.md`, and `vowel check` says so.
+- **Settings that only work at the root** (`name`, `markdown_mirror`, `preview_images`) do nothing in a subfolder's `settings.md`, and `vowel check` says so.
 - **A folder's name in menus** comes from its index page's title or `breadcrumb`, not from `settings.md`. To rename `blog/`, give `blog.md` a title.
 
 ## More

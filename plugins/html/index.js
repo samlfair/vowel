@@ -31,6 +31,7 @@ import { VOWEL_VERSION } from "../../version.js"
 import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
+import { previewImagePath } from "../preview-images/index.js"
 import { writeWalk, frontmatterCard, cardLink, asReference } from "./writeRules.js"
 import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
@@ -661,13 +662,23 @@ function writeFile(target, { settings, api, config }) {
     }))
   }
 
-  // The page's own image, else the site's `fallback_image` (a setting,
-  // so a folder can have its own), so a link preview always has one.
-  // The largest derivative of a png or jpeg (image.js): the original
-  // is not published.
+  // The page's preview image (plugins/preview-images), when the root
+  // settings.md has `preview_images:` and the image has been drawn: it
+  // wins over the page's own. Versioned by its content's hash, since a
+  // network caches a preview by its url. A tracked read, so the page is
+  // rewritten when the image is drawn again.
+  // Else the page's own image, else the site's `fallback_image` (a
+  // setting, so a folder can have its own), so a link preview always
+  // has one: the largest derivative of a png or jpeg (image.js), since
+  // the original is not published.
   // Absolute with a `domain`, as Open Graph requires and og:url is:
   // most link-preview scrapers don't resolve a relative one.
-  const ogImagePath = imageURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
+  const previewsOn = typeof settings.raw("fm_preview_images")?.[0]?.at(-1) === "string" && target.write !== false
+  const preview = previewsOn ? api.target(previewImagePath(target.path)) : undefined
+  const previewHash = preview?.metadata?.hash
+  const ogImagePath = previewHash
+    ? `/${String(preview.path).split(path.sep).join("/")}?${previewHash}`
+    : imageURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
   const ogImage = ogImagePath && settingsDomain && !testURL(ogImagePath)
     ? new URL(ogImagePath, siteOrigin(settingsDomain)).href
     : ogImagePath
@@ -676,6 +687,13 @@ function writeFile(target, { settings, api, config }) {
       property: "og:image",
       content: ogImage
     }))
+  }
+  if (previewHash) {
+    treeHead.children.push(
+      h("meta", { property: "og:image:width", content: "1200" }),
+      h("meta", { property: "og:image:height", content: "630" }),
+      h("meta", { name: "twitter:card", content: "summary_large_image" })
+    )
   }
 
 

@@ -76,6 +76,7 @@ const EXPECTED = {
   wordmark: "path",
   icon: "path",
   fallback_image: "path",
+  preview_images: "path",
   styles: "paths",
   tags: "strings",
   aliases: "strings",

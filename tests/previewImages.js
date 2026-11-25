@@ -1,0 +1,172 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdtemp, mkdir, writeFile, readFile, rm, stat } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import sharp from "sharp"
+import votive from "votive"
+import { createConfig } from "../config.js"
+import { frontmatterVariables, settingsVariables, previewPage } from "../plugins/preview-images/page.js"
+import { findBrowser } from "../plugins/preview-images/browser.js"
+
+/**
+ * Preview images (plugins/preview-images): with `preview_images:` in the
+ * root settings.md, every written page gets `<page>.preview.png`, drawn
+ * from the page's own <main> in a browser on the machine, and its
+ * og:image names it. The drawing needs a browser; those tests are
+ * skipped without one.
+ */
+
+const exists = (file) => stat(file).then(() => true, () => false)
+
+/** A settings view with fixed values, as lastNonNull would give them. */
+const settingsOf = (values) => ({ lastNonNull: (label) => values[label] })
+/** An api with no targets: imageURL leaves a path as it is. */
+const noTargets = { target: () => undefined }
+
+test("preview images: the page's metadata is typed CSS - text quoted, numbers bare, booleans 1/0, paths and links url(), dates as the page shows them", () => {
+  const page = {
+    metadata: {
+      title: 'Say "hi" </style>',
+      date: "2026-01-02T00:00:00.000Z",
+      description: "About it",
+      image: "/pic.png",
+      fm_count: 3,
+      fm_draft: true,
+      fm_tags: ["a", "b"],
+      fm_homepage: "https://example.com",
+      fm_place: { city: "Paris" },
+      fm_slogan: "Warm heads",
+      "fm_odd key": "skipped",
+      frontmatter_keys: ["title", "count", "draft", "tags", "homepage", "place", "slogan", "odd key"]
+    },
+    types: { date: "date", fm_count: "integer", fm_draft: "true", fm_tags: "array" }
+  }
+  assert.deepEqual(frontmatterVariables(page, noTargets), [
+    '--frontmatter-title: "Say \\"hi\\" \\3C /style>";',
+    '--frontmatter-date: "January 2, 2026";',
+    '--frontmatter-description: "About it";',
+    '--frontmatter-image: url("/pic.png");',
+    "--frontmatter-count: 3;",
+    "--frontmatter-draft: 1;",
+    '--frontmatter-tags: "a, b";',
+    '--frontmatter-homepage: url("https://example.com");',
+    '--frontmatter-slogan: "Warm heads";'
+  ])
+  assert.deepEqual(settingsVariables(settingsOf({ fm_name: "Site", logo: "/logo.svg", fm_icon: null }), noTargets), [
+    '--settings-name: "Site";',
+    '--settings-logo: url("/logo.svg");'
+  ])
+})
+
+test("preview images: the drawing's page is the page's <main>, under its stylesheets and then the preview stylesheet", () => {
+  const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=icon href=/f.png></head>'
+    + '<body class="folder_blog page_blog_post"><header>Site</header><main itemscope><h1>Post</h1></main><footer>©</footer></body></html>'
+  const page = previewPage(html, "/card.css?2", ["--frontmatter-title: \"Post\";"])
+  assert.match(page, /<html lang="en" class="preview-image">/)
+  assert.match(page, /<style>:root \{\n {2}--frontmatter-title: "Post";\n\}<\/style><link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/card.css\?2">/)
+  assert.match(page, /<body class="folder_blog page_blog_post"><main itemscope><h1>Post<\/h1><\/main><\/body>/)
+  assert.doesNotMatch(page, /<header>|<footer>|f\.png/, "only <main>, and no favicon")
+  assert.equal(previewPage("<p>not rendered yet</p>", "/card.css", []), undefined)
+})
+
+/** A site in temporary folders; `run` gets helpers to build and read it. */
+async function withSite(files, run) {
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-sys-"))
+  const targetFolder = path.join(systemFolder, "output")
+  const logged = []
+  const site = await votive(createConfig(sourceFolder, {
+    targetFolder,
+    databasePath: path.join(systemFolder, ".votive.db"),
+    cacheDirectory: path.join(systemFolder, ".cache"),
+    logging: "silent",
+    log: (level, message) => logged.push([level, message])
+  }))
+  try {
+    await Promise.all(Object.entries(files).map(async ([name, text]) => {
+      await mkdir(path.dirname(path.join(sourceFolder, name)), { recursive: true })
+      await writeFile(path.join(sourceFolder, name), text)
+    }))
+    const out = (name) => path.join(targetFolder, name)
+    await run({ site, sourceFolder, out, logged })
+  } finally {
+    await site.close()
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+}
+
+/** The color of one pixel of a PNG, as #rrggbb. */
+async function pixel(file, x, y) {
+  const { data } = await sharp(file).extract({ left: x, top: y, width: 1, height: 1 }).raw().toBuffer({ resolveWithObject: true })
+  return "#" + [...data.subarray(0, 3)].map(channel => channel.toString(16).padStart(2, "0")).join("")
+}
+
+const SITE = {
+  "settings.md": "---\nname: Test Site\ndomain: example.com\npreview_images: card.css\n---\n",
+  "card.css": "html.preview-image body { background: rgb(255, 0, 0); margin: 0 }\nhtml.preview-image main { display: block }",
+  "home.md": "# Home\n\nWelcome.\n",
+  "about.md": "# About\n\nHello.\n"
+}
+
+test("preview images: every written page gets one, 1200 by 630, in the preview stylesheet, and its og:image names it by hash", { skip: !findBrowser() && "no browser installed" }, async () => {
+  await withSite(SITE, async ({ site, out, logged }) => {
+    await (await site.build()).deferred
+
+    assert.equal(await exists(out("about.preview.png")), true)
+    assert.equal(await exists(out("index.preview.png")), true, "the homepage too")
+    const { width, height } = await sharp(out("about.preview.png")).metadata()
+    assert.deepEqual([width, height], [1200, 630])
+    assert.equal(await pixel(out("about.preview.png"), 2, 600), "#ff0000", "drawn with card.css")
+
+    const about = await readFile(out("about.html"), "utf-8")
+    const hash = site.database.target.get("about.preview.png").metadata.hash
+    assert.match(hash, /^[0-9a-f]{8}$/)
+    assert.match(about, new RegExp(`<meta property=og:image content="?https://example.com/about.preview.png\\?${hash}"?>`))
+    assert.match(about, /<meta property=og:image:width content=1200><meta property=og:image:height content=630><meta name=twitter:card content=summary_large_image>/)
+    assert.deepEqual(logged.filter(([level]) => level === "error" || level === "warn"), [])
+  })
+})
+
+test("preview images: a changed page is drawn again under a new hash; an unchanged one isn't", { skip: !findBrowser() && "no browser installed" }, async () => {
+  await withSite(SITE, async ({ site, sourceFolder, out }) => {
+    await (await site.build()).deferred
+    const first = site.database.target.get("about.preview.png").metadata.hash
+    const home = site.database.target.get("index.preview.png").metadata.hash
+
+    await writeFile(path.join(sourceFolder, "about.md"), "# About us\n\nHello.\n")
+    await (await site.build({ changed: ["about.md"] })).deferred
+    const second = site.database.target.get("about.preview.png").metadata.hash
+    assert.notEqual(second, first)
+    assert.match(await readFile(out("about.html"), "utf-8"), new RegExp(`about.preview.png\\?${second}`))
+    assert.equal(site.database.target.get("index.preview.png").metadata.hash, home)
+
+    await (await site.build({ changed: [] })).deferred
+    assert.equal(site.database.target.get("about.preview.png").metadata.hash, second, "settled")
+    assert.deepEqual(site.database.target.getStale().map(target => target.path), [])
+  })
+})
+
+test("preview images: off without the setting; a subfolder's preview_images warns, and a missing stylesheet is said once", async () => {
+  await withSite({
+    "settings.md": "---\nname: Test Site\n---\n",
+    "home.md": "# Home\n",
+    "blog.md": "# Blog\n",
+    "blog/settings.md": "---\npreview_images: card.css\n---\n"
+  }, async ({ site, out, logged }) => {
+    await (await site.build()).deferred
+    assert.equal(await exists(out("index.preview.png")), false)
+    assert.doesNotMatch(await readFile(out("index.html"), "utf-8"), /preview\.png|twitter:card/)
+    assert.ok(logged.some(([level, message]) => level === "warn" && /blog\/settings\.md.*preview_images:.*only in the root settings\.md/.test(message)), JSON.stringify(logged))
+  })
+  await withSite({
+    "settings.md": "---\nname: Test Site\npreview_images: missing.css\n---\n",
+    "home.md": "# Home\n"
+  }, async ({ site, out, logged }) => {
+    await (await site.build()).deferred
+    await (await site.build({ changed: [] })).deferred
+    assert.equal(await exists(out("index.preview.png")), false)
+    assert.equal(logged.filter(([, message]) => /preview_images names \/missing\.css, which isn't in the project/.test(message)).length, 1)
+  })
+})

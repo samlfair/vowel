@@ -4,6 +4,7 @@ import { systemDirectoryFor } from "./systemPaths.js"
 import { secretRouter } from "./secretPaths.js"
 import { VOWEL_VERSION } from "./version.js"
 import vowelImagesPlugin from "./plugins/images/index.js"
+import vowelPreviewImagesPlugin from "./plugins/preview-images/index.js"
 import vowelStylesPlugin from "./plugins/styles/index.js"
 import vowelReadMarkdownPlugin from "./plugins/markdown/index.js"
 import vowelWriteRobotsPlugin from "./plugins/robots/index.js"
@@ -40,6 +41,7 @@ function vowelRouter(sourcePath) {
 const defaultPlugins = [
   vowelReadMarkdownPlugin,
   vowelImagesPlugin,
+  vowelPreviewImagesPlugin,
   vowelStylesPlugin,
   vowelWriteRobotsPlugin,
   vowelWriteXMLPlugin,

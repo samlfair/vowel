@@ -1,0 +1,163 @@
+import { fromHtml } from "hast-util-from-html"
+import { toHtml } from "hast-util-to-html"
+import { h } from "hastscript"
+import { EXPECTED } from "../markdown/frontmatter.js"
+import { reservedProperties } from "../markdown/metadata.js"
+import { imageURL } from "../html/image.js"
+import { imageSizes } from "../../utils.js"
+
+/** @import * as Votive from "votive" */
+
+/**
+ * A page's preview image is drawn from a page of its own: the page's
+ * rendered `<main>`, exactly as the page shows it, under the stylesheets
+ * the page links and then the one `preview_images` names. The page's
+ * metadata is also there as typed CSS variables, `--frontmatter-*`,
+ * and the site's name, logo, icon and wordmark as `--settings-*`, so a
+ * stylesheet can place anything with `content: var(--frontmatter-title)`
+ * or `background: var(--settings-logo)`.
+ *
+ * Taken from the page's rendered HTML (its `data` after its write), as
+ * the feed and the markdown mirror take its content, rather than built a
+ * second time: what the card shows can't differ from what the page does.
+ */
+
+/** A CSS string, safe inside a <style>: `</style>` in a title can't end it. */
+function cssString(text) {
+  return `"${String(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\A ").replace(/</g, "\\3C ")}"`
+}
+
+/** @param {string} url */
+const cssURL = (url) => `url(${cssString(url)})`
+
+/** A custom property's name from a key, or undefined for a key CSS can't spell. @param {string} prefix @param {string} key */
+function variableName(prefix, key) {
+  return /^[A-Za-z0-9_-]+$/.test(key) ? `--${prefix}-${key}` : undefined
+}
+
+/**
+ * A long date in English, as the page shows it, read in UTC: a date is
+ * stored as UTC midnight.
+ * @param {unknown} value
+ */
+function longDate(value) {
+  const date = new Date(String(value))
+  if (isNaN(Number(date))) return undefined
+  return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+}
+
+/**
+ * A url for a path or link: a project image as one of its published
+ * copies (a png or jpeg isn't published at full size), anything else as
+ * it is.
+ * @param {string} value
+ * @param {Votive.PluginAPI} api
+ */
+function urlFor(value, api) {
+  return imageURL(value, api, imageSizes.at(-1)) ?? value
+}
+
+/**
+ * One value as CSS, by its type: a path or a link is a `url()`, a
+ * number is bare, a boolean is 1 or 0, a date and anything else that is
+ * text is a string, a list of scalars is one string, comma-joined. An
+ * object has no CSS form and is left out (undefined).
+ * @param {unknown} value
+ * @param {{ type?: string, shape?: string }} kind - votive's recorded type, and frontmatter.js's shape
+ * @param {Votive.PluginAPI} api
+ */
+function cssValue(value, { type, shape }, api) {
+  if (value === null || value === undefined) return undefined
+  if (shape === "path" && typeof value === "string") return cssURL(urlFor(value, api))
+  if (type === "date") {
+    const formatted = longDate(value)
+    return formatted ? cssString(formatted) : undefined
+  }
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : undefined
+  if (typeof value === "boolean") return value ? "1" : "0"
+  if (typeof value === "string") return /^https?:\/\//i.test(value) ? cssURL(value) : cssString(value)
+  if (Array.isArray(value) && value.every(item => ["string", "number", "boolean"].includes(typeof item))) return cssString(value.join(", "))
+  return undefined
+}
+
+/** The metadata Vowel resolves for every page, whatever its frontmatter says. */
+const RESOLVED = ["title", "date", "description", "image"]
+
+/**
+ * The page's `--frontmatter-*` declarations: what Vowel resolved for it
+ * (its title, date, description and image, from the frontmatter or the
+ * text), then every key its frontmatter declared. Each read is tracked,
+ * so the image is drawn again when any of them changes.
+ * @param {Votive.TargetOutput} page
+ * @param {Votive.PluginAPI} api
+ * @returns {string[]}
+ */
+export function frontmatterVariables(page, api) {
+  const declared = (page.metadata.frontmatter_keys ?? []).filter(key => !RESOLVED.includes(key))
+  const resolved = RESOLVED.map(key => [key, key])
+  const fromFrontmatter = declared.map(key => [key, reservedProperties.includes(key) ? key : `fm_${key}`])
+  return [...resolved, ...fromFrontmatter].flatMap(([key, label]) => {
+    const name = variableName("frontmatter", key)
+    if (!name) return []
+    const value = cssValue(page.metadata[label], { type: page.types?.[label], shape: EXPECTED[key] }, api)
+    return value === undefined ? [] : [`${name}: ${value};`]
+  })
+}
+
+/**
+ * The site's `--settings-*` declarations: its name, and the logo, icon
+ * and wordmark as urls. Each is the nearest value set (lastNonNull).
+ * @param {any} settings - the folder-scoped view
+ * @param {Votive.PluginAPI} api
+ * @returns {string[]}
+ */
+export function settingsVariables(settings, api) {
+  const entries = [
+    ["name", settings.lastNonNull("fm_name"), "string"],
+    ["logo", settings.lastNonNull("logo"), "path"],
+    ["icon", settings.lastNonNull("fm_icon"), "path"],
+    ["wordmark", settings.lastNonNull("wordmark"), "path"]
+  ]
+  return entries.flatMap(([key, value, shape]) => {
+    const css = cssValue(value, { shape }, api)
+    return css === undefined ? [] : [`--settings-${key}: ${css};`]
+  })
+}
+
+/** Every element of a kind in a tree, in order. */
+function elements(node, tagName) {
+  if (!node || typeof node !== "object") return []
+  const own = node.type === "element" && node.tagName === tagName ? [node] : []
+  return [...own, ...(node.children ?? []).flatMap(child => elements(child, tagName))]
+}
+
+/**
+ * The preview image's page, or undefined when the page has no rendered
+ * `<main>` yet (its write hasn't run since it was read).
+ * @param {string} pageHTML - the page's `data` after its write
+ * @param {string} stylesheet - the preview stylesheet's url
+ * @param {string[]} declarations - its CSS variables
+ * @returns {string | undefined}
+ */
+export function previewPage(pageHTML, stylesheet, declarations) {
+  const tree = fromHtml(pageHTML)
+  const [main] = elements(tree, "main")
+  if (!main) return undefined
+  const [body] = elements(tree, "body")
+  const links = elements(tree, "link").filter(link => [link.properties?.rel].flat().includes("stylesheet"))
+  const document = h(null, [
+    { type: "doctype" },
+    h("html", { lang: "en", className: ["preview-image"] }, [
+      h("head", [
+        h("meta", { charset: "utf-8" }),
+        // No favicon request.
+        h("link", { rel: "icon", href: "data:," }),
+        h("style", `:root {\n${declarations.map(line => `  ${line}`).join("\n")}\n}`),
+        ...links.map(link => h("link", { rel: "stylesheet", href: link.properties.href })),
+        h("link", { rel: "stylesheet", href: stylesheet })
+      ]),
+      h("body", { className: body?.properties?.className }, [main])
+    ])
+  ])
+  return toHtml(document)
+}

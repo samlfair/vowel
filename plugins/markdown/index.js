@@ -282,6 +282,11 @@ function settingsContribution(metadata, filePath, log, yamlNode) {
   if (metadata.markdown_mirror != null && filePath !== "settings.md") {
     log?.("warn", `${at("markdown_mirror")}: \`markdown_mirror:\` works only in the root settings.md or in a page's frontmatter`)
   }
+  // Preview images are declared by an enumerator too, and only the
+  // root's settings say whether there are any (per Sam).
+  if (metadata.fm_preview_images != null && filePath !== "settings.md") {
+    log?.("warn", `${at("preview_images")}: \`preview_images:\` works only in the root settings.md`)
+  }
   // An empty `domain:` is a placeholder (`vowel init` writes one): a key
   // the author has yet to fill. No key at all, or `domain: false`, is a
   // site without a domain, and says nothing. In a subfolder an empty key

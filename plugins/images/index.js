@@ -138,6 +138,9 @@ function writeImage(target) {
   // The favicons are stubs read as base64 text; their bytes are their data.
   if (target.metadata?.favicon) return { data: Buffer.from(target.data, "base64") }
   if (target.metadata?.derivatives) return
+  // A preview image (plugins/preview-images) is drawn by a transform;
+  // until it has been, there is nothing to write.
+  if (target.metadata?.preview_image_of && !target.bytes) return
   return { data: target.buffer() }
 }
 

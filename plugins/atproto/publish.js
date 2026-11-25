@@ -39,7 +39,7 @@ import { imageSizes } from "../../utils.js"
  *
  * The build uses a throwaway database, so every page is read and every
  * transform runs against current settings. A transform only re-runs when
- * its source is re-read (tasks/1-proposed/transform-reruns-on-stale.md),
+ * its source is re-read (tasks/3-in-review/transform-reruns-on-stale.md),
  * so a warm database could hold records built from old settings.
  *
  * **The publication goes first**, when any page publishes to

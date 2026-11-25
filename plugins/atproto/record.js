@@ -14,7 +14,7 @@ import { validNSID } from "./lexicons.js"
  * At write, not in a transform: a transform runs only when its page is
  * read, so adding `atproto_did` or a lexicon to a settings.md changed
  * nothing for pages already built - not even after a restart, since the
- * database persists (tasks/1-proposed/transform-reruns-on-stale.md).
+ * database persists (tasks/3-in-review/transform-reruns-on-stale.md).
  * Settings read at write are tracked, so a change re-renders the pages
  * it reaches.
  *
