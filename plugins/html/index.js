@@ -24,7 +24,7 @@ import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { RESPONSES_KEY } from "../atproto/responses.js"
-import { STATUSES } from "../markdown/frontmatter.js"
+import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
 import { VOWEL_VERSION } from "../../version.js"
@@ -347,20 +347,26 @@ function naturalMetadata(tree) {
 }
 
 /**
- * The frontmatter keys a page shows as generic properties: every one the
- * author declared except the five Vowel renders as its own elements.
- * hiddenProperties never render: the editor takes frontmatter from the
- * source file, so nothing is lost by leaving a key off the page.
- * `status` is shown only when it's the author's own word ("evergreen");
- * vowel's four (published, hidden, …) are instructions, not content.
+ * The frontmatter keys a page shows as generic properties: the author's
+ * own, the keys Vowel doesn't read. A key Vowel reads is an instruction
+ * (`styles`, `tags`, `html_file`, `position`, `atproto_lexicon`) or is
+ * drawn as its own element (title, slogan, date, image, description),
+ * and a `<dl>` of it repeated it as content: `styles: home.css` showed
+ * on the page. hiddenProperties never render. Nothing is lost by
+ * leaving a key off the page: the editor takes frontmatter from the
+ * source file. Two keys Vowel reads are shown: `tags`, as links to
+ * their tag pages, and `status`, only when it's the author's own word
+ * ("evergreen"); Vowel's four (published, hidden, …) are instructions.
  * @param {any} metadata
  * @returns {string[]}
  */
 function genericKeys(metadata) {
-  const handled = ["title", "slogan", "date", "image", "image_alt", "description"]
   const ownStatus = !STATUSES.includes(metadata.fm_status)
   return (metadata.frontmatter_keys || []).filter(key => {
-    return !handled.includes(key) && !hiddenProperties.includes(key) && (key !== "status" || ownStatus)
+    if (hiddenProperties.includes(key)) return false
+    if (key === "status") return ownStatus
+    if (key === "tags") return true
+    return !(key in EXPECTED)
   })
 }
 
@@ -391,10 +397,26 @@ function makeFrontmatter(metadata, api, config, natural = [], target) {
 
   const generic = properties.map(key => {
     const name = reservedProperties.includes(key) ? key : "fm_" + key
-    return h(`dl.fm_${key}`, [h("dt", key), h("dd", makeValue(metadata[name], page))])
+    const value = key === "tags" ? tagLinks(metadata.fm_tags) : makeValue(metadata[name], page)
+    return h(`dl.fm_${key}`, [h("dt", key), h("dd", value)])
   })
 
   return [...known, ...natural, ...generic]
+}
+
+/**
+ * A page's frontmatter `tags` as a list of links to their tag pages,
+ * each the tag's name as written (per Sam: no "#" and no class; an
+ * author who wants a "#" adds it in CSS). A leading "#" in the
+ * frontmatter is the author's habit, not part of the name. Tag pages
+ * are served at lowercased urls, as every url is.
+ * @param {unknown} tags
+ */
+function tagLinks(tags) {
+  const names = [tags].flat()
+    .map(tag => String(tag ?? "").trim().replace(/^#/, ""))
+    .filter(Boolean)
+  return h("ul", names.map(name => h("li", h("a", { href: `/tags/${name.toLowerCase()}` }, name))))
 }
 
 /** @type {Votive.ProcessorWrite} */

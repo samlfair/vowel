@@ -109,3 +109,17 @@ test("every page prerenders the site's own links on hover, with speculation rule
     assert.deepEqual(JSON.parse(script[1]), { prerender: [{ where: { href_matches: "/*" }, eagerness: "moderate" }] })
   })
 })
+
+test("a page shows the author's own frontmatter keys, never one Vowel reads as an instruction", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "extra.css": "p { color: red }",
+    "post.md": "---\nstyles: extra.css\ntags: [News]\naliases: [update]\nposition: 2\nhtml_file: true\nrss_item: false\nclient: Acme\nstatus: evergreen\n---\n\n# Post\n\nText.\n"
+  }, async (read) => {
+    const post = await read("post.html")
+    const shown = [...post.matchAll(/<dl class=fm_([a-z_]+)>/g)].map(match => match[1])
+    assert.deepEqual(shown, ["tags", "client", "status"], "tags, the author's own key, and a status in the author's own words")
+    assert.match(post, /<dl class=fm_tags><dt>tags<dd><ul><li><a href=\/tags\/news>News<\/a><\/ul><\/dl>/, "tags as links to their pages, as written, with no # and no class, at lowercased urls")
+    assert.match(post, /<link rel=stylesheet href=\/extra.css\?/, "styles still does its job")
+  })
+})
