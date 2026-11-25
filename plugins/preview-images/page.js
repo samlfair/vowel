@@ -10,8 +10,13 @@ import { imageSizes } from "../../utils.js"
 
 /**
  * A page's preview image is drawn from a page of its own: the page's
- * rendered `<main>`, exactly as the page shows it, under the stylesheets
- * the page links and then the one `preview_images` names. The page's
+ * metadata as its rendered `<main>` shows it - the title, and every
+ * element that is a property (`itemprop`: the slogan, the date, the
+ * description, the image) or a frontmatter key (`.fm_*`) - under the
+ * stylesheets the page links and then the one `preview_images` names.
+ * Not the content, nor what `<main>` holds around it (the breadcrumbs,
+ * the contents, backlinks): an image is about the page, and a long
+ * page's text only ran off its bottom edge. The page's
  * metadata is also there as typed CSS variables, `--frontmatter-*`,
  * and the site's name, logo, icon and wordmark as `--settings-*`, so a
  * stylesheet can place anything with `content: var(--frontmatter-title)`
@@ -131,6 +136,13 @@ function elements(node, tagName) {
   return [...own, ...(node.children ?? []).flatMap(child => elements(child, tagName))]
 }
 
+/** Whether an element in `<main>` is the page's metadata. @param {any} node */
+function isMetadata(node) {
+  if (node.type !== "element") return false
+  if (node.tagName === "h1" || node.properties?.itemProp !== undefined) return true
+  return [node.properties?.className ?? []].flat().some(name => String(name).startsWith("fm_"))
+}
+
 /**
  * The preview image's page, or undefined when the page has no rendered
  * `<main>` yet (its write hasn't run since it was read).
@@ -156,7 +168,7 @@ export function previewPage(pageHTML, stylesheet, declarations) {
         ...links.map(link => h("link", { rel: "stylesheet", href: link.properties.href })),
         h("link", { rel: "stylesheet", href: stylesheet })
       ]),
-      h("body", { className: body?.properties?.className }, [main])
+      h("body", { className: body?.properties?.className }, [{ ...main, children: main.children.filter(isMetadata) }])
     ])
   ])
   return toHtml(document)

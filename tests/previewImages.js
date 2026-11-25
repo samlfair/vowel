@@ -59,14 +59,18 @@ test("preview images: the page's metadata is typed CSS - text quoted, numbers ba
   ])
 })
 
-test("preview images: the drawing's page is the page's <main>, under its stylesheets and then the preview stylesheet", () => {
+test("preview images: the drawing's page is the metadata in the page's <main>, not its content, under its stylesheets and then the preview stylesheet", () => {
   const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=icon href=/f.png></head>'
-    + '<body class="folder_blog page_blog_post"><header>Site</header><main itemscope><h1>Post</h1></main><footer>©</footer></body></html>'
+    + '<body class="folder_blog page_blog_post"><header>Site</header><main itemscope><h1>Post</h1>'
+    + '<p class=fm_slogan itemprop=slogan>Warm</p><nav aria-label=Breadcrumbs><a href=/>Home</a></nav>'
+    + '<time itemprop=date datetime=2026-01-02>January 2, 2026</time><dl class=fm_client><dt>client<dd>Acme</dl>'
+    + '<nav aria-label=Contents><ol></ol></nav><section id=content><p>The whole text.</section><section id=backlinks>Linked</section>'
+    + '</main><footer>©</footer></body></html>'
   const page = previewPage(html, "/card.css?2", ["--frontmatter-title: \"Post\";"])
   assert.match(page, /<html lang="en" class="preview-image">/)
   assert.match(page, /<style>:root \{\n {2}--frontmatter-title: "Post";\n\}<\/style><link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/card.css\?2">/)
-  assert.match(page, /<body class="folder_blog page_blog_post"><main itemscope><h1>Post<\/h1><\/main><\/body>/)
-  assert.doesNotMatch(page, /<header>|<footer>|f\.png/, "only <main>, and no favicon")
+  assert.match(page, /<body class="folder_blog page_blog_post"><main itemscope><h1>Post<\/h1><p class="fm_slogan" itemprop="slogan">Warm<\/p><time itemprop="date" datetime="2026-01-02">January 2, 2026<\/time><dl class="fm_client"><dt>client<\/dt><dd>Acme<\/dd><\/dl><\/main><\/body>/)
+  assert.doesNotMatch(page, /<header>|<footer>|f\.png|<nav|whole text|Linked/, "only <main>'s metadata, and no favicon")
   assert.equal(previewPage("<p>not rendered yet</p>", "/card.css", []), undefined)
 })
 
