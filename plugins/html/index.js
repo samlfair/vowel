@@ -695,7 +695,8 @@ function writeFile(target, { settings, api, config }) {
   // the original is not published.
   // Absolute with a `domain`, as Open Graph requires and og:url is:
   // most link-preview scrapers don't resolve a relative one.
-  const previewsOn = typeof settings.raw("fm_preview_images")?.[0]?.at(-1) === "string" && target.write !== false
+  const previewSetting = settings.raw("fm_preview_images")?.[0]?.at(-1)
+  const previewsOn = (previewSetting === true || typeof previewSetting === "string") && target.write !== false
   const preview = previewsOn ? api.target(previewImagePath(target.path)) : undefined
   const previewHash = preview?.metadata?.hash
   const ogImagePath = previewHash

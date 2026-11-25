@@ -44,7 +44,7 @@ import { sourceLocation } from "../../utils.js"
  */
 
 /**
- * @typedef {"string" | "date" | "path" | "paths" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status"} Shape
+ * @typedef {"string" | "date" | "path" | "paths" | "path or true" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status"} Shape
  */
 
 /**
@@ -76,7 +76,7 @@ const EXPECTED = {
   wordmark: "path",
   icon: "path",
   fallback_image: "path",
-  preview_images: "path",
+  preview_images: "path or true",
   styles: "paths",
   tags: "strings",
   aliases: "strings",
@@ -160,6 +160,13 @@ function coerceOne(shape, value, folder) {
     const iso = toISODate(value)
     if (iso !== undefined) return { value: iso }
     return { value: undefined, problem: `expected a date, got ${JSON.stringify(value)}` }
+  }
+  // `preview_images`: `true` is Vowel's own style, a path the author's.
+  if (shape === "path or true") {
+    if (value === true) return { value: true }
+    if (value === false) return { value: null }
+    if (typeof value === "string" && value.trim()) return { value: resolvePath(value, folder) }
+    return { value: undefined, problem: `expected true or a path, got ${JSON.stringify(value)}` }
   }
   if (shape === "path") {
     if (typeof value === "string" && value.trim()) return { value: resolvePath(value, folder) }

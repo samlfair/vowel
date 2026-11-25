@@ -1,0 +1,138 @@
+/*
+	Vowel's preview image, for `preview_images: true` (plugins/
+	preview-images): the page's title large, its slogan (or else its
+	description) beneath it, its date above it, and the site's logo and
+	name at the bottom. Everything comes from the theme - the palette
+	(--color-*-NN), the font stack and the heading ramp - so it follows
+	the site's theme. Drawn under the theme's sheets only: `true` means
+	the author isn't styling these, so their own stylesheets stay out.
+
+	The page is 1200 x 630. Some services crop it to 2:1 (1200 x 600),
+	15 px off the top and the bottom, so nothing sits within the outer
+	72 px vertically, and the accent runs down the left edge, which no
+	vertical crop removes.
+
+	The <html> element has the class
+	preview-image; its <body> holds only the page's <main>, with the
+	title (h1), every [itemprop] element and each .fm_<key> property.
+*/
+
+html.preview-image {
+	/* the palette's light end, whatever the viewer's color scheme */
+	color-scheme: light;
+	/* a page keeps room for a scrollbar; an image has none */
+	scrollbar-gutter: auto;
+	overflow: hidden;
+
+	--_padding: 72px;
+	--_accent: var(--color-secondary-07);
+}
+
+html.preview-image body {
+	box-sizing: border-box;
+	width: 1200px;
+	height: 630px;
+	margin: 0;
+	padding: var(--_padding) calc(var(--_padding) + 8px);
+	overflow: hidden;
+
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-rows: 1fr auto;
+	grid-template-areas:
+		"main main"
+		"logo name";
+	column-gap: 16px;
+	align-items: end;
+
+	background:
+		linear-gradient(var(--_accent), var(--_accent)) left / 16px 100% no-repeat,
+		var(--color-primary-12);
+	color: var(--color-primary-02);
+	font-family: var(--fontfamily-sans);
+}
+
+/* the page: title, slogan or description, date */
+
+html.preview-image main {
+	grid-area: main;
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	margin: 0;
+	padding: 0;
+	max-width: 1000px;
+
+	&>* {
+		display: none;
+		margin: 0;
+	}
+
+	/* the theme hides the homepage's title behind its slogan; here it shows */
+	&>h1 {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		overflow: hidden;
+		position: static;
+		clip-path: none;
+		order: 2;
+
+		font-size: calc(var(--fontsize-h1) * 1.7);
+		font-weight: var(--fontweight-h1);
+		letter-spacing: var(--letterspacing-h1);
+		line-height: 1.1;
+		/* the theme trims a heading's box to its letters; clamped, that
+		   cut off descenders */
+		text-box: normal;
+		color: var(--color-primary-01);
+	}
+
+	&>[itemprop=date] {
+		display: block;
+		order: 1;
+		font-size: var(--fontsize-h5);
+		font-weight: var(--fontweight-h5);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--color-secondary-05);
+	}
+
+	&>[itemprop=slogan],
+	&:not(:has(>[itemprop=slogan]))>[itemprop=description] {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		order: 3;
+
+		font-size: var(--fontsize-h3);
+		font-weight: normal;
+		line-height: 1.3;
+		color: var(--color-primary-05);
+	}
+}
+
+/* the site: its logo, if it has one, then its name */
+
+html.preview-image body::before {
+	content: "";
+	grid-area: logo;
+	align-self: center;
+	/* a square for a square logo; a tall one sits at its left edge */
+	width: 56px;
+	height: 56px;
+	background: var(--settings-logo, none) left center / contain no-repeat;
+}
+
+html.preview-image body::after {
+	content: var(--settings-name, "");
+	grid-area: name;
+	align-self: center;
+
+	font-size: var(--fontsize-h4);
+	font-weight: var(--fontweight-h3);
+	letter-spacing: var(--letterspacing-h3);
+	color: var(--color-primary-03);
+}

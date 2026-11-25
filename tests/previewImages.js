@@ -74,6 +74,14 @@ test("preview images: the drawing's page is the metadata in the page's <main>, n
   assert.equal(previewPage("<p>not rendered yet</p>", "/card.css", []), undefined)
 })
 
+test("preview images: with true, Vowel's own style is inlined after the theme's sheets, and the author's sheets stay out", () => {
+  const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=stylesheet href="/colors.css?2">'
+    + '<link rel=stylesheet href="/styles.css?3"><link rel=stylesheet href="/home.css?4"></head><body><main><h1>Home</h1></main></body></html>'
+  const page = previewPage(html, undefined, [])
+  assert.match(page, /<link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/colors.css\?2"><style>\/\*\n\tVowel's preview image/)
+  assert.doesNotMatch(page, /styles\.css|home\.css/)
+})
+
 /** A site in temporary folders; `run` gets helpers to build and read it. */
 async function withSite(files, run) {
   const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-"))
@@ -172,5 +180,22 @@ test("preview images: off without the setting; a subfolder's preview_images warn
     await (await site.build({ changed: [] })).deferred
     assert.equal(await exists(out("index.preview.png")), false)
     assert.equal(logged.filter(([, message]) => /preview_images names \/missing\.css, which isn't in the project/.test(message)).length, 1)
+  })
+})
+
+test("preview images: true draws every page in Vowel's own style, which the author's styles.css doesn't touch", { skip: !findBrowser() && "no browser installed" }, async () => {
+  await withSite({
+    "settings.md": "---\nname: Test Site\ndomain: example.com\npreview_images: true\n---\n",
+    "styles.css": "html.preview-image body { background: rgb(255, 0, 0) !important }",
+    "home.md": "# Home\n",
+    "about.md": "# About\n\nHello.\n"
+  }, async ({ site, out, logged }) => {
+    await (await site.build()).deferred
+    assert.equal(await exists(out("about.preview.png")), true)
+    const background = await pixel(out("about.preview.png"), 600, 400)
+    assert.notEqual(background, "#ff0000", "styles.css stays out")
+    assert.notEqual(await pixel(out("about.preview.png"), 4, 300), background, "the accent down the left edge")
+    assert.match(await readFile(out("about.html"), "utf-8"), /og:image content="?https:\/\/example.com\/about.preview.png\?[0-9a-f]{8}/)
+    assert.deepEqual(logged.filter(([level]) => level === "error" || level === "warn"), [])
   })
 })

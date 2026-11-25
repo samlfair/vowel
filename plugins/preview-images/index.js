@@ -11,10 +11,12 @@ import { previewPage, frontmatterVariables, settingsVariables } from "./page.js"
  * (`og:image`), drawn from the page itself in a browser already on the
  * machine (browser.js), with the author's own CSS.
  *
- * Off unless the root settings.md names a stylesheet, `preview_images:
- * card.css`; then every written HTML page has one, generated pages
- * included, at `<page>.preview.png` beside it. Root only, by decision:
- * the enumerator sees the root's settings.
+ * Off unless the root settings.md asks: `preview_images: true` draws
+ * them in Vowel's own style (stylesheets/PreviewImageStyles.css), and
+ * `preview_images: card.css` in the author's. Then every written HTML
+ * page has one, generated pages included, at `<page>.preview.png`
+ * beside it. Root only, by decision: the enumerator sees the root's
+ * settings.
  *
  * Each is a stub of its own source type, `.previewimage`, declared by
  * page. Its read only records which page it is for. Its `transformFile`
@@ -59,16 +61,16 @@ function warnOnce(config, message) {
 
 /**
  * One preview image per written HTML page, while the root settings.md
- * names a stylesheet that exists and a browser is installed to draw
- * them. Without a browser there are none, and pages keep their own
- * `image:`; that is said once.
+ * says `true` or names a stylesheet that exists, and a browser is
+ * installed to draw them. Without a browser there are none, and pages
+ * keep their own `image:`; that is said once.
  * @type {Votive.ProcessorStubs}
  */
 function createStubs({ api, settings, config }) {
   const setting = settings.lastNonNull("fm_preview_images")
-  const stylesheet = stylesheetPath(setting)
-  if (!stylesheet) return []
-  if (!api.target(stylesheet)) {
+  const stylesheet = setting === true ? null : stylesheetPath(setting)
+  if (stylesheet === undefined) return []
+  if (stylesheet && !api.target(stylesheet)) {
     warnOnce(config, `settings.md: preview_images names ${setting}, which isn't in the project`)
     return []
   }
@@ -162,9 +164,10 @@ async function drawPreview(target, { api, settings, config }) {
   if (!pagePath) return undefined
   const page = api.target(pagePath)
   if (!page || typeof page.data !== "string") return undefined
+  // No stylesheet is `preview_images: true`: Vowel's own (page.js).
   const stylesheet = target.metadata.preview_image_stylesheet
-  const sheet = api.target(stylesheet)
-  const href = `/${String(stylesheet).split(path.sep).join("/")}${sheet?.metadata?.hash ? `?${sheet.metadata.hash}` : ""}`
+  const sheet = stylesheet ? api.target(stylesheet) : undefined
+  const href = stylesheet ? `/${String(stylesheet).split(path.sep).join("/")}${sheet?.metadata?.hash ? `?${sheet.metadata.hash}` : ""}` : undefined
   const declarations = [...frontmatterVariables(page, api), ...settingsVariables(settings, api)]
   const html = previewPage(page.data, href, declarations)
   if (!html) return undefined

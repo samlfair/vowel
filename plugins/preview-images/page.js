@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { fromHtml } from "hast-util-from-html"
 import { toHtml } from "hast-util-to-html"
 import { h } from "hastscript"
@@ -5,6 +6,7 @@ import { EXPECTED } from "../markdown/frontmatter.js"
 import { reservedProperties } from "../markdown/metadata.js"
 import { imageURL } from "../html/image.js"
 import { imageSizes } from "../../utils.js"
+import { isVowelStylesheet } from "../styles/theme.js"
 
 /** @import * as Votive from "votive" */
 
@@ -34,6 +36,9 @@ function cssString(text) {
 
 /** @param {string} url */
 const cssURL = (url) => `url(${cssString(url)})`
+
+/** The style `preview_images: true` draws with. */
+export const DEFAULT_STYLE = readFileSync(new URL("../../stylesheets/PreviewImageStyles.css", import.meta.url), "utf-8")
 
 /** A custom property's name from a key, or undefined for a key CSS can't spell. @param {string} prefix @param {string} key */
 function variableName(prefix, key) {
@@ -143,11 +148,18 @@ function isMetadata(node) {
   return [node.properties?.className ?? []].flat().some(name => String(name).startsWith("fm_"))
 }
 
+/** A stylesheet link's target path, without its leading "/" or its cache buster. @param {any} link */
+const linkedSheet = (link) => String(link.properties?.href ?? "").replace(/^\/+/, "").replace(/[?#].*$/, "")
+
 /**
  * The preview image's page, or undefined when the page has no rendered
- * `<main>` yet (its write hasn't run since it was read).
+ * `<main>` yet (its write hasn't run since it was read). With the
+ * author's stylesheet (`stylesheet`), it comes after every sheet the
+ * page links. Without one, `preview_images: true`, it is Vowel's own
+ * style, inlined, after the theme's sheets only: the theme defines the
+ * variables it draws with, and the author's own sheets stay out.
  * @param {string} pageHTML - the page's `data` after its write
- * @param {string} stylesheet - the preview stylesheet's url
+ * @param {string | undefined} stylesheet - the author's preview stylesheet's url
  * @param {string[]} declarations - its CSS variables
  * @returns {string | undefined}
  */
@@ -156,7 +168,8 @@ export function previewPage(pageHTML, stylesheet, declarations) {
   const [main] = elements(tree, "main")
   if (!main) return undefined
   const [body] = elements(tree, "body")
-  const links = elements(tree, "link").filter(link => [link.properties?.rel].flat().includes("stylesheet"))
+  const linked = elements(tree, "link").filter(link => [link.properties?.rel].flat().includes("stylesheet"))
+  const links = stylesheet ? linked : linked.filter(link => isVowelStylesheet(linkedSheet(link)))
   const document = h(null, [
     { type: "doctype" },
     h("html", { lang: "en", className: ["preview-image"] }, [
@@ -166,7 +179,7 @@ export function previewPage(pageHTML, stylesheet, declarations) {
         h("link", { rel: "icon", href: "data:," }),
         h("style", `:root {\n${declarations.map(line => `  ${line}`).join("\n")}\n}`),
         ...links.map(link => h("link", { rel: "stylesheet", href: link.properties.href })),
-        h("link", { rel: "stylesheet", href: stylesheet })
+        stylesheet ? h("link", { rel: "stylesheet", href: stylesheet }) : h("style", DEFAULT_STYLE)
       ]),
       h("body", { className: body?.properties?.className }, [{ ...main, children: main.children.filter(isMetadata) }])
     ])
