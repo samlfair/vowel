@@ -11,15 +11,14 @@ const EXTENSIONS = [".jpeg", ".jpg", ".png", ".webp", ".gif", ".avif"]
 /**
  * An image's derivatives - up to four widths (none wider than the image)
  * in avif, webp and its own format - are the image's **owned targets**:
- * its read returns them (votive's ReadHookResult.targets), each a
- * recipe in metadata and nothing else.
- * Votive stores them with the image as their source, which is the whole
- * mechanism: at write, `target.buffer()` reads the owner's file, so a
- * derivative resizes from the original with nothing carried between
- * stages; and ownership decides their lifetime - a changed image (a new
- * hash, so new paths) replaces its set, a deleted image takes its
- * set with it, and a warm start finds rows for every file and does
- * nothing.
+ * its read returns them (votive's ReadHookResult.targets), each with
+ * its recipe in metadata and its bytes as `data`, resized and converted
+ * right there. The read is deferred (buffer format), so resizing never
+ * holds up a build's writes; votive keeps the bytes on disk, and a
+ * derivative's write publishes them (`target.buffer()`). Ownership
+ * decides their lifetime: a changed image (a new hash, so new paths)
+ * replaces its set, a deleted image takes its set with it, and a warm
+ * start finds rows for every file and does nothing.
  *
  * They used to be written straight to disk by the original's write,
  * which only worked while every launch was a cold build: the startup
@@ -89,18 +88,20 @@ async function readImagePath(source) {
   const ext = path.extname(source.target)
   const formats = [...imageExts, ext.replace(/^\./, "")]
   const widths = derivativeWidths(width)
-  const targets = formats.flatMap(format => widths.map(size => ({
+  const recipes = formats.flatMap(format => widths.map(size => ({
     path: createImagePath({ targetFilePath: source.target, size, ext: format, targetDirectory: "", uuid: hash }),
     metadata: { derivative: { size, format } }
   })))
+  const targets = await Promise.all(recipes.map(async recipe => ({ ...recipe, data: await resize(image, recipe.metadata.derivative) })))
   const metadata = { hash, width, height, dominant: dominantColor, placeholder }
 
-  if (!isOptimized(source)) return { metadata, targets }
+  // Copied through as it is: its own bytes are what is written.
+  if (!isOptimized(source)) return { data: buffer, metadata, targets }
 
   // Grouped by format in <picture> order (avif, webp, its own), each
   // smallest first. This list is the one place a derivative's path is
   // decided: plugins/html/image.js links what it names.
-  const derivatives = targets.map(({ path, metadata }) => ({ path, ...metadata.derivative }))
+  const derivatives = recipes.map(({ path, metadata }) => ({ path, ...metadata.derivative }))
   return { metadata: { ...metadata, derivatives }, targets, write: false }
 }
 
@@ -118,24 +119,26 @@ function isOptimized(source) {
 }
 
 /**
- * A derivative is resized and converted from its owner's bytes - which
- * is what target.buffer() reads, because votive stored the owner as the
- * derivative's source. An original with derivatives is virtual and
- * writes nothing; any other original is copied through.
+ * One derivative's bytes: the image resized to `size` wide and
+ * converted to `format`.
+ * @param {import("sharp").Sharp} image
+ * @param {{ size: number, format: string }} recipe
+ */
+function resize(image, { size, format }) {
+  return image.clone().resize(size).toFormat(format === "jpg" ? "jpeg" : format).toBuffer()
+}
+
+/**
+ * Publishes the bytes the read made: a derivative's, or an original
+ * that is copied through. An original with derivatives is virtual and
+ * writes nothing.
  * @type {Votive.ProcessorWrite}
  */
-async function writeImage(target) {
-  // The placeholder favicon has no file to read; its bytes are its data.
+function writeImage(target) {
+  // The favicons are stubs read as base64 text; their bytes are their data.
   if (target.metadata?.favicon) return { data: Buffer.from(target.data, "base64") }
   if (target.metadata?.derivatives) return
-
-  const bytes = target.buffer()
-  const recipe = target.metadata?.derivative
-  if (!recipe) return { data: bytes }
-
-  const format = recipe.format === "jpg" ? "jpeg" : recipe.format
-  const data = await sharp(bytes).resize(recipe.size).toFormat(format).toBuffer()
-  return { data }
+  return { data: target.buffer() }
 }
 
 /** @type {Votive.VotiveProcessor} */

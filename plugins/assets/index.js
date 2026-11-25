@@ -9,10 +9,11 @@ import path from "node:path"
  * font - with one rule: **a file over the size limit is not published.**
  * Cloudflare Pages refuses any single file over 25 MiB, and a deploy
  * that fails on one video is worse than a build that says so up front.
- * The read (deferred, like every buffer read) stats the source rather
- * than reading it, logs one error naming the file and its size, and
- * makes the target virtual, so nothing lands on disk and nothing links
- * to it as though it were there. The limit is `config.assetSizeLimit`
+ * The read (deferred, like every buffer read) stats the source first:
+ * a file within the limit is returned as its bytes, which is what the
+ * write publishes; one over it isn't read at all, and the target is
+ * virtual, so nothing lands on disk and nothing links to it as though
+ * it were there. Its error is said at write (below). The limit is `config.assetSizeLimit`
  * in bytes for a host that allows more.
  *
  * Per Sam (Sept 19): copy through mp4 and csv, with a reasonable file
@@ -36,7 +37,7 @@ const sizeLimit = (config) => Number(config.assetSizeLimit) || DEFAULT_SIZE_LIMI
  */
 function readAsset(source, { config }) {
   const { size } = statSync(path.join(config.sourceFolder, source.path))
-  if (size <= sizeLimit(config)) return { metadata: { size } }
+  if (size <= sizeLimit(config)) return { data: source.buffer(), metadata: { size } }
   return { metadata: { size, oversized: true }, write: false }
 }
 
