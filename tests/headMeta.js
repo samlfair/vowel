@@ -114,7 +114,7 @@ test("a page shows the author's own frontmatter keys, never one Vowel reads as a
   await withSite({
     "home.md": "# Home\n",
     "extra.css": "p { color: red }",
-    "post.md": "---\nstyles: extra.css\ntags: [News]\naliases: [update]\nposition: 2\nhtml_file: true\nrss_item: false\nclient: Acme\nstatus: evergreen\n---\n\n# Post\n\nText.\n"
+    "post.md": "---\nstyles: extra.css\ntags: [News]\naliases: [update]\nposition: 2\nhtml_file: true\nrss_item: false\npublished: true\nclient: Acme\nstatus: evergreen\n---\n\n# Post\n\nText.\n"
   }, async (read) => {
     const post = await read("post.html")
     const shown = [...post.matchAll(/<dl class=fm_([a-z_]+)>/g)].map(match => match[1])

@@ -68,12 +68,12 @@ export function imageFromPage(url, folder) {
 /**
  * Frontmatter keys that never render into the page.
  *
- * Empty, and deliberately kept: `secret_key` was the only entry and
- * secrecy is a path property now (see secretPaths.js), but the mechanism
- * costs one filter call and the next key that must not be displayed will
- * want it. See tasks/1-proposed/post-stubs-vowel-followups.md.
+ * `published` is the old spelling of `status` (`published: false` was
+ * a draft); Vowel no longer reads it, and a page that still has it
+ * shouldn't show it (per Sam). `secret_key` was the first entry, gone
+ * now that secrecy is a path property (see secretPaths.js).
  */
-export const hiddenProperties = []
+export const hiddenProperties = ["published"]
 
 export const reservedProperties = [
   "rss_item",
