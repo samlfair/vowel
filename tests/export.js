@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, readdir } from "node:fs/promises"
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink, readdir, realpath } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createConfig } from "../config.js"
@@ -9,7 +9,9 @@ import { normalizeDomain, wrongFolderWarning } from "../cli.js"
 
 /** A small project, its build kept in a system folder of its own. */
 async function withProject(run) {
-  const root = await mkdtemp(path.join(tmpdir(), "vowel-export-"))
+  // The real temporary folder: on macOS tmpdir() is a symlink
+  // (/var/folders -> /private/var/folders), and export resolves paths.
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), "vowel-export-")))
   const sourceFolder = path.join(root, "site")
   const systemFolder = path.join(root, "system")
   await mkdir(sourceFolder)

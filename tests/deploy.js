@@ -22,12 +22,22 @@ test("the deploy command is registered, builds the whole site first, and hands t
 
     await assert.rejects(() => runCommand(config, "deploy", undefined), /project name/)
 
-    // No wrangler here: the command builds, then fails to spawn it, and
-    // says how to install it. The build is the part vowel owns.
-    await assert.rejects(
-      () => runCommand(config, "deploy", { projectName: "my-site" }, message => messages.push(message)),
-      /wrangler isn't installed[\s\S]*npm install -g wrangler/
-    )
+    // No wrangler: the command builds, then fails to spawn it, and says
+    // how to install it. The build is the part vowel owns. PATH names an
+    // empty folder, so a machine that has wrangler can't run the real
+    // one and deploy this test site.
+    const emptyPath = await mkdtemp(path.join(tmpdir(), "vowel-deploy-path-"))
+    const savedPath = process.env.PATH
+    process.env.PATH = emptyPath
+    try {
+      await assert.rejects(
+        () => runCommand(config, "deploy", { projectName: "my-site" }, message => messages.push(message)),
+        /wrangler isn't installed[\s\S]*npm install -g wrangler/
+      )
+    } finally {
+      process.env.PATH = savedPath
+      await rm(emptyPath, { recursive: true, force: true })
+    }
     await stat(path.join(targetFolder, "index.html"))
     assert.ok(messages.some(m => /Building/.test(m.message)))
     assert.ok(messages.some(m => /Publishing .* to Cloudflare Pages/.test(m.message)))
