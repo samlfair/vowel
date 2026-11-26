@@ -23,7 +23,7 @@ import slug from "rehype-slug"
 import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
-import { RESPONSES_KEY } from "../atproto/responses.js"
+import { INTERACTIONS_KEY } from "../atproto/interactions.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
@@ -145,39 +145,104 @@ function makeHeader(metadata, url, api, config, source, properties) {
 }
 
 /**
- * A page's AT Protocol responses: a count of each kind with no text
- * (likes, reposts, by the last word of the collection's name), then
- * each one with text, oldest first: its author's handle, its date and
- * its text, which is never HTML. A Bluesky post links to itself on
- * bsky.app; another app's record has no web address Vowel knows.
- * Anything from a DID or at an AT-URI in `atproto_hide` is left out.
- * @param {any[] | undefined} responses
+ * A collection's name as a class, by the convention for what Vowel
+ * didn't name: `collection_` and its segments joined by `_`, as a page's
+ * folders are (pageClasses), so `app.bsky.feed.like` is
+ * `collection_app_bsky_feed_like` and CSS needs no escaped dots.
+ * @param {string} collection - an NSID
+ */
+function collectionClass(collection) {
+  return `collection_${collection.split(".").map(segment => segment.replaceAll("_", "-")).join("_")}`
+}
+
+/**
+ * A kind of record as the page names it: its NSID's last word, counted
+ * ("1 like", "3 likes", "2 replies"). A fallback for a page that shows
+ * it; a stylesheet can say anything else instead.
+ * @param {string} collection
+ * @param {number} count
+ */
+function kindLabel(collection, count) {
+  const word = collection.split(".").at(-1) ?? collection
+  if (count === 1) return word
+  if (/(s|x|z|ch|sh)$/.test(word)) return `${word}es`
+  if (/[^aeiou]y$/.test(word)) return `${word.slice(0, -1)}ies`
+  return `${word}s`
+}
+
+/**
+ * Where a record can be read on the web, when Vowel knows: a Bluesky
+ * post on bsky.app. Any other record has no web address Vowel knows,
+ * and is named by its AT-URI alone.
+ * @param {{ uri: string }} interaction
+ */
+function recordWebURL({ uri }) {
+  const [, , did, collection, rkey] = uri.split("/")
+  if (collection === "app.bsky.feed.post") return `https://bsky.app/profile/${did}/post/${rkey}`
+  return undefined
+}
+
+/**
+ * A record's words as paragraphs, plain text (never HTML): a blank line
+ * starts a paragraph, a single line break is a <br>.
+ * @param {string} text
+ */
+function textParagraphs(text) {
+  return text.split(/\n\s*\n/).map(paragraph => h("p", paragraph.split("\n").flatMap((line, index) => index ? [h("br"), line] : [line])))
+}
+
+/**
+ * One interaction. Each is an item of its own (itemscope), so its
+ * author and date are its properties, not the page's. A mark (a like, a
+ * bookmark: a record with no words) is who and when. A message (a record
+ * with a title or a text) is an <article>: who and when in its
+ * <header>, its title a heading, its words a <blockquote> citing the
+ * record, since they are a quotation from another source. Who is a
+ * <data>: the handle to read, the DID as its value. When is a <time>,
+ * linked to the record where it can be read on the web.
+ * @param {any} interaction
+ */
+function makeInteraction(interaction) {
+  const author = h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did)
+  const date = interaction.createdAt && !isNaN(Date.parse(interaction.createdAt)) ? makeTime(new Date(interaction.createdAt)) : null
+  const webURL = recordWebURL(interaction)
+  const when = date && webURL ? h("a", externalProperties({ href: webURL }), date) : date
+  const isMessage = interaction.title || interaction.text
+  if (!isMessage) return h("li", { itemscope: true }, [author, when].filter(Boolean))
+  return h("li", h("article", { itemscope: true }, [
+    h("header", [author, when].filter(Boolean)),
+    interaction.title ? h("h3", { itemprop: "name" }, interaction.title) : null,
+    interaction.text ? h("blockquote", { cite: interaction.uri, itemprop: "text" }, textParagraphs(interaction.text)) : null
+  ].filter(Boolean)))
+}
+
+/**
+ * A page's AT Protocol interactions: one group per collection, in the
+ * order `atproto_interactions:` lists them, each a <section> with the
+ * collection's class, a heading that counts it, and a list of its
+ * records, oldest first. Nested by collection because a collection is a
+ * kind of record with its own meaning - a like is not a reply - and
+ * Vowel can't know what kinds a site will collect (a recipe's suggested
+ * additions, a song's remixes, a paper's citations). Anything from a
+ * DID or at an AT-URI in `atproto_hide` is left out.
+ * @param {any[] | undefined} interactions
+ * @param {unknown[]} collections - the setting's order
  * @param {unknown[]} hidden
  */
-function makeResponses(responses, hidden = []) {
-  const shown = (responses ?? []).filter(response => !hidden.includes(response.did) && !hidden.includes(response.uri))
+function makeInteractions(interactions, collections = [], hidden = []) {
+  const shown = (interactions ?? []).filter(interaction => !hidden.includes(interaction.did) && !hidden.includes(interaction.uri))
   if (!shown.length) return null
-  const counted = shown.filter(response => !response.text)
-  const kinds = [...new Set(counted.map(response => response.collection))]
-  const counts = kinds.map(kind => {
-    const n = counted.filter(response => response.collection === kind).length
-    const word = kind.split(".").at(-1)
-    return `${n} ${word}${n === 1 ? "" : "s"}`
+  const kinds = [...new Set([...collections, ...shown.map(interaction => interaction.collection)])]
+  const groups = kinds.flatMap(collection => {
+    const records = shown.filter(interaction => interaction.collection === collection)
+    if (!records.length) return []
+    const count = String(records.length)
+    return [h("section", { className: [collectionClass(String(collection))] }, [
+      h("h2", [h("data", { value: count }, count), ` ${kindLabel(String(collection), records.length)}`]),
+      h("ul", records.map(makeInteraction))
+    ])]
   })
-  const replies = shown.filter(response => response.text)
-  const reply = (response) => {
-    const [, , did, collection, rkey] = response.uri.split("/")
-    const who = response.handle ? `@${response.handle}` : response.did
-    const author = collection === "app.bsky.feed.post"
-      ? h("a", externalProperties({ href: `https://bsky.app/profile/${did}/post/${rkey}` }), who)
-      : who
-    const date = response.createdAt && !isNaN(Date.parse(response.createdAt)) ? makeTime(new Date(response.createdAt)) : null
-    return h("li", h("article", { itemscope: true }, [h("p", [author]), date, h("p", response.text)].filter(Boolean)))
-  }
-  return h("section#responses", [
-    counts.length ? h("p", counts.join(", ")) : null,
-    replies.length ? h("ul", replies.map(reply)) : null
-  ].filter(Boolean))
+  return h("section#interactions", { "aria-label": "Interactions" }, groups)
 }
 
 /** The site's own links, prerendered on hover (moderate eagerness). */
@@ -883,12 +948,12 @@ function writeFile(target, { settings, api, config }) {
   const sequencePartial = target.source ? api.target(sequencePartialPath(target.path)) : undefined
   const treeSequence = sequencePartial ? sequencePartial.metadata.hast : null
 
-  // AT Protocol responses, when the site collects them: what `vowel
-  // --command fetch` wrote to the URL store (atproto/responses.js),
+  // AT Protocol interactions, when the site collects them: what `vowel
+  // --command fetch` wrote to the URL store (atproto/interactions.js),
   // read like a link preview. Never fetched by the build.
-  const responseCollections = settings.raw("fm_atproto_responses")?.[0]
-  const treeResponses = Array.isArray(responseCollections) && responseCollections.length && target.source
-    ? makeResponses(api.url(RESPONSES_KEY)?.pages?.[metadata.prettyURL], settings.flat("fm_atproto_hide"))
+  const interactionCollections = settings.raw("fm_atproto_interactions")?.[0]
+  const treeInteractions = Array.isArray(interactionCollections) && interactionCollections.length && target.source
+    ? makeInteractions(api.url(INTERACTIONS_KEY)?.pages?.[metadata.prettyURL], interactionCollections, settings.flat("fm_atproto_hide"))
     : null
 
   const treeMain = h('main',
@@ -911,7 +976,7 @@ function writeFile(target, { settings, api, config }) {
       h('section#content', abstract),
       treeSequence,
       treeBacklinks,
-      treeResponses
+      treeInteractions
     ].filter(Boolean))
 
   // The aside tree is one partial, the same on every page. Without a

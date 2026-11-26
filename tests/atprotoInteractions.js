@@ -1,0 +1,184 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { mkdtemp, writeFile, readFile, mkdir, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import path from "node:path"
+import votive from "votive"
+import { createConfig } from "../config.js"
+import { fetchInteractions, limiter } from "../plugins/atproto/interactions.js"
+
+/**
+ * AT Protocol interactions (per Sam, Nov 20 and 26): found through
+ * Constellation, fetched from each author's PDS, written to the URL
+ * store, shown on the page. The network is a stub, answering in the
+ * shapes the live index gave (tasks/3-in-review/atproto-responses.md).
+ */
+
+const page = "https://example.com/blog/post"
+const reply = { did: "did:plc:reply", collection: "app.bsky.feed.post", rkey: "3reply" }
+const share = { did: "did:plc:sharer", collection: "app.bsky.feed.post", rkey: "3share" }
+const bookmark = { did: "did:plc:reader", collection: "community.lexicon.bookmarks.bookmark", rkey: "3bookmark" }
+const hidden = { did: "did:plc:troll", collection: "app.bsky.feed.post", rkey: "3troll" }
+
+const RECORDS = {
+  "3reply": { text: "Lovely post!\n\nSecond thought.", createdAt: "2026-03-05T10:00:00Z" },
+  "3share": { text: "Worth reading", createdAt: "2026-03-04T10:00:00Z" },
+  "3troll": { text: "Spam.", createdAt: "2026-03-06T10:00:00Z" },
+  "3bookmark": { subject: page, createdAt: "2026-03-07T10:00:00Z" }
+}
+
+/**
+ * The network, as Constellation, plc.directory and a PDS answer.
+ * `options.busy` makes the index answer 429 that many times first;
+ * `options.down` makes it answer 500 for every query about the page;
+ * `asked` records every index query's target or subject.
+ */
+function stubNetwork({ busy = 0, down = false } = {}) {
+  const asked = []
+  const state = { busy }
+  const json = (body) => ({ ok: true, status: 200, headers: new Headers(), json: async () => body })
+  const network = async (input) => {
+    const url = new URL(String(input))
+    if (url.host === "constellation.microcosm.blue") {
+      asked.push(url.searchParams.get("target") ?? url.searchParams.get("subject"))
+      if (state.busy > 0) {
+        state.busy--
+        return { ok: false, status: 429, headers: new Headers({ "Retry-After": "0" }), json: async () => ({}) }
+      }
+      if (down) return { ok: false, status: 500, headers: new Headers(), json: async () => ({}) }
+    }
+    if (url.host === "constellation.microcosm.blue" && url.pathname === "/links/all") {
+      return json(url.searchParams.get("target") === page
+        ? { links: {
+          "app.bsky.feed.post": { ".embed.external.uri": { records: 3, distinct_dids: 3 }, ".facets[].features[app.bsky.richtext.facet#link].uri": { records: 1, distinct_dids: 1 } },
+          "community.lexicon.bookmarks.bookmark": { ".subject": { records: 1, distinct_dids: 1 } },
+          "app.bsky.feed.repost": { ".subject.uri": { records: 1, distinct_dids: 1 } }
+        } }
+        : { links: {} })
+    }
+    if (url.pathname === "/xrpc/blue.microcosm.links.getBacklinks") {
+      const source = url.searchParams.get("source")
+      if (source === "app.bsky.feed.post:embed.external.uri") return json({ total: 3, records: [reply, share, hidden], cursor: null })
+      // The same post, linking the page a second time from its text.
+      if (source.startsWith("app.bsky.feed.post:facets")) return json({ total: 1, records: [share], cursor: null })
+      if (source === "community.lexicon.bookmarks.bookmark:subject") return json({ total: 1, records: [bookmark], cursor: null })
+      return json({ total: 0, records: [], cursor: null })
+    }
+    if (url.host === "plc.directory") {
+      const did = url.pathname.slice(1)
+      return json({ alsoKnownAs: [`at://${did.slice(8)}.example`], service: [{ id: "#atproto_pds", serviceEndpoint: "https://pds.example" }] })
+    }
+    if (url.host === "pds.example") {
+      const record = RECORDS[url.searchParams.get("rkey")]
+      if (record) return json({ value: record })
+    }
+    return { ok: false, status: 404, headers: new Headers(), json: async () => ({}) }
+  }
+  return { network, asked }
+}
+
+const SETTINGS = "---\nname: Site\ndomain: example.com\natproto_interactions:\n  - app.bsky.feed.post\n  - community.lexicon.bookmarks.bookmark\natproto_hide:\n  - did:plc:troll\n---\n"
+
+/** A small site, and a config whose network is `network`. */
+async function withSite(network, run) {
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-interactions-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-interactions-sys-"))
+  const files = {
+    "settings.md": SETTINGS,
+    "home.md": "# Home\n",
+    "blog/post.md": "---\ntags: [news]\n---\n\n# Post\n\nText.\n"
+  }
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(path.dirname(path.join(sourceFolder, file)), { recursive: true })
+    await writeFile(path.join(sourceFolder, file), text)
+  }
+  const configFor = (atprotoFetch) => createConfig(sourceFolder, { targetFolder: path.join(systemFolder, "out"), databasePath: path.join(systemFolder, "db"), cacheDirectory: path.join(systemFolder, "c"), logging: "silent", atprotoFetch })
+  try {
+    await run({ sourceFolder, systemFolder, configFor, config: configFor(network) })
+  } finally {
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+}
+
+test("fetch writes a page's interactions to the URL store, logs the new ones, and asks only about the author's own pages", async () => {
+  const { network, asked } = stubNetwork()
+  await withSite(network, async ({ sourceFolder, config }) => {
+    const messages = []
+    const result = await fetchInteractions(undefined, { config, notify: ({ message }) => messages.push(message) })
+    assert.deepEqual(result, { total: 4, fresh: 4, unchecked: 0 }, "the reply, the share (once, though it links twice), the bookmark and the hidden one; reposts aren't collected")
+    assert.ok(messages.some(message => message === "new  /blog/post: app.bsky.feed.post from reply.example: Lovely post!\n\nSecond thought."), messages.join("\n"))
+    const stored = await readFile(path.join(sourceFolder, "$links", "vowel-atproto-interactions.yaml"), "utf-8")
+    assert.match(stored, /^url: vowel:atproto-interactions\n/)
+    assert.ok(!asked.some(subject => /\/tags/.test(subject)), `no tag page is asked about: ${asked.join(", ")}`)
+    assert.ok(asked.includes("https://example.com/blog/post"))
+
+    const again = await fetchInteractions(undefined, { config, notify: () => {} })
+    assert.equal(again.fresh, 0, "nothing new the second time")
+  })
+})
+
+test("a busy index is asked again, as Retry-After says", async () => {
+  const { network } = stubNetwork({ busy: 3 })
+  await withSite(network, async ({ config }) => {
+    const result = await fetchInteractions(undefined, { config, notify: () => {} })
+    assert.equal(result.unchecked, 0)
+    assert.equal(result.total, 4)
+  })
+})
+
+test("a page that couldn't be checked keeps what the last fetch found", async () => {
+  const { network } = stubNetwork()
+  await withSite(network, async ({ sourceFolder, configFor }) => {
+    await fetchInteractions(undefined, { config: configFor(network), notify: () => {} })
+    const messages = []
+    const { network: refusing } = stubNetwork({ down: true })
+    const result = await fetchInteractions(undefined, { config: configFor(refusing), notify: ({ message }) => messages.push(message) })
+    assert.deepEqual(result, { total: 4, fresh: 0, unchecked: 2 }, "both pages unchecked, the post's four kept")
+    assert.ok(messages.some(message => /^warning {2}2 of 2 pages couldn't be checked .*answered 500\); what the last fetch found for them is kept$/.test(message)), messages.join("\n"))
+    assert.match(await readFile(path.join(sourceFolder, "$links", "vowel-atproto-interactions.yaml"), "utf-8"), /Lovely post/)
+  })
+})
+
+test("the page shows its interactions, a group per collection, marks apart from messages, leaving out what atproto_hide names", async () => {
+  const { network } = stubNetwork()
+  await withSite(network, async ({ systemFolder, config }) => {
+    await fetchInteractions(undefined, { config, notify: () => {} })
+    const site = await votive(config)
+    try {
+      await (await site.build()).deferred
+      const html = await readFile(path.join(systemFolder, "out", "blog", "post.html"), "utf-8")
+      const section = html.match(/<section id=interactions[\s\S]*?<\/section><\/section>/)?.[0] ?? ""
+      assert.match(section, /^<section id=interactions aria-label=Interactions>/)
+      // Posts first, as the setting lists them: two messages, oldest first.
+      assert.match(section, /<section class=collection_app_bsky_feed_post><h2><data value=2>2<\/data> posts<\/h2><ul>/)
+      assert.match(section, /<li><article itemscope><header><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text><p>Worth reading<\/blockquote><\/article>/)
+      assert.match(section, /<blockquote [^>]*><p>Lovely post!<p>Second thought\.<\/blockquote>/, "a blank line is a paragraph")
+      assert.ok(section.indexOf("sharer.example") < section.indexOf("reply.example"), "oldest first")
+      // A bookmark has no words: a mark, who and when.
+      assert.match(section, /<section class=collection_community_lexicon_bookmarks_bookmark><h2><data value=1>1<\/data> bookmark<\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/)
+      assert.doesNotMatch(html, /Spam|troll/, "atproto_hide")
+      assert.doesNotMatch(html, /<div|<span|@reply/, "no divs, no spans, no @ added to a handle")
+      assert.doesNotMatch(await readFile(path.join(systemFolder, "out", "index.html"), "utf-8"), /id=interactions/, "a page with none has no section")
+    } finally {
+      await site.close()
+    }
+  })
+})
+
+test("limiter runs at most its number of tasks at once, in order", async () => {
+  const limit = limiter(2)
+  const state = { running: 0, most: 0 }
+  const order = []
+  const task = (n) => async () => {
+    state.running++
+    state.most = Math.max(state.most, state.running)
+    await new Promise(resolve => setTimeout(resolve, 5))
+    order.push(n)
+    state.running--
+    return n
+  }
+  const results = await Promise.all([1, 2, 3, 4, 5].map(n => limit(task(n))))
+  assert.deepEqual(results, [1, 2, 3, 4, 5])
+  assert.equal(state.most, 2)
+})

@@ -877,15 +877,23 @@
 		}
 
 		/*
-			AT Protocol responses: the counts, then each reply as a quiet
-			box, its author and date on one line above its text.
+			AT Protocol interactions: a group per collection, its heading
+			the count. A message (a record with words) is a quiet box, who
+			and when on one line above them; a mark (a like, a bookmark)
+			is just who, in a row with the others.
 		*/
-		section#responses {
+		section#interactions {
 			margin-block-start: 2lh;
+			row-gap: 1.5lh;
 
-			&>p {
-				font-size: 0.9em;
-				color: color-mix(in oklab, currentColor 75%, transparent);
+			&>section {
+				row-gap: 0.5lh;
+			}
+
+			h2 {
+				font-size: var(--fontsize-h5);
+				font-weight: var(--fontweight-h5);
+				letter-spacing: var(--letterspacing-h5);
 			}
 
 			ul {
@@ -896,15 +904,41 @@
 				gap: 1lh;
 			}
 
+			/* marks: who, in a row; when is there for a reader that asks */
+			ul:not(:has(article)) {
+				flex-direction: row;
+				flex-wrap: wrap;
+				gap: 0.25lh 1.5ch;
+				font-size: 0.9em;
+
+				time {
+					display: none;
+				}
+			}
+
 			article {
 				gap: 0.25lh;
 				padding: 0.75lh 2ch;
 				border-inline-start: 2px solid var(--color-border-panel);
+			}
 
-				&>p:first-child,
-				&>time {
-					font-size: 0.85em;
-				}
+			/* an article's header, not the site's: the theme's header rules
+			   (padding, the heading color) are for body>header */
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0 1.5ch;
+				padding-block: 0;
+				font-size: 0.85em;
+				color: color-mix(in oklab, var(--color-text-body) 75%, transparent);
+			}
+
+			h3 {
+				font-size: var(--fontsize-h6);
+			}
+
+			blockquote {
+				padding: 0;
 			}
 
 			a {

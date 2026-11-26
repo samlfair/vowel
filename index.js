@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { styleText } from "node:util"
 import { createConfig } from "./config.js"
-import { fetchResponses } from "./plugins/atproto/responses.js"
+import { fetchInteractions } from "./plugins/atproto/interactions.js"
 
 /**
  * @param {object} options
@@ -21,23 +21,23 @@ async function init(options = {}) {
   const { sourceFolder, ...overrides } = options
   const config = createConfig(sourceFolder, overrides)
   const server = await startServer(config)
-  fetchResponsesInBackground(config)
+  fetchInteractionsInBackground(config)
   return server
 }
 
 /**
- * A site that collects AT Protocol responses (`atproto_responses:` in the
- * root settings.md) fetches them once the preview is up, in the
+ * A site that collects AT Protocol interactions (`atproto_interactions:`
+ * in the root settings.md) fetches them once the preview is up, in the
  * background, and logs each new one (per Sam, Nov 20): the author sees
  * them before they are deployed. A site without the setting costs one
  * file read.
  * @param {import("votive").VotiveConfig} config
  */
-async function fetchResponsesInBackground(config) {
+async function fetchInteractionsInBackground(config) {
   const settings = await readFile(path.join(config.sourceFolder, "settings.md"), "utf-8").catch(() => "")
-  if (!/^atproto_responses:/m.test(settings)) return
-  const notify = ({ message }) => console.info(`${styleText("dim", "responses:")} ${message}`)
-  fetchResponses(undefined, { config, notify }).catch(error => console.error(`${styleText("dim", "responses:")} ${styleText("red", error.message)}`))
+  if (!/^atproto_interactions:/m.test(settings)) return
+  const notify = ({ message }) => console.info(`${styleText("dim", "interactions:")} ${message}`)
+  fetchInteractions(undefined, { config, notify }).catch(error => console.error(`${styleText("dim", "interactions:")} ${styleText("red", error.message)}`))
 }
 
 
