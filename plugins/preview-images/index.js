@@ -2,7 +2,8 @@ import { hash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { findBrowser, renderPNG, BROWSER_NAMES } from "./browser.js"
-import { previewPage, frontmatterVariables, settingsVariables } from "./page.js"
+import { previewPage, frontmatterVariables, settingsVariables, themeVariables } from "./page.js"
+import { isVowelStylesheet } from "../styles/theme.js"
 
 /** @import * as Votive from "votive" */
 
@@ -129,7 +130,8 @@ const BINARY_TYPES = {
 /**
  * Answers a request the preview page makes, from the site as it is
  * built: a text target's `data` (after its write, the written CSS or
- * SVG), anything else its file in the output folder. Every lookup goes
+ * SVG), anything else its file in the output folder. One of the
+ * theme's sheets is served with its variables only (page.js). Every lookup goes
  * through the tracked api, so a changed stylesheet, font or image
  * draws the preview again. Undefined for a path the site doesn't have,
  * which is a 404.
@@ -143,7 +145,8 @@ async function respond(pathname, api, config) {
   const target = api.target(relative.split("/").join(path.sep))
   if (!target) return undefined
   if (TEXT_TYPES[extension] && typeof target.data === "string") {
-    return { status: 200, type: `${TEXT_TYPES[extension]}; charset=utf-8`, body: Buffer.from(target.data) }
+    const text = extension === ".css" && isVowelStylesheet(relative) ? themeVariables(target.data) : target.data
+    return { status: 200, type: `${TEXT_TYPES[extension]}; charset=utf-8`, body: Buffer.from(text) }
   }
   const outputFolder = path.resolve(config.targetFolder)
   const file = path.resolve(outputFolder, String(target.path))

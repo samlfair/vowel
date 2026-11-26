@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs"
+import { transform } from "lightningcss"
 import { fromHtml } from "hast-util-from-html"
 import { toHtml } from "hast-util-to-html"
 import { h } from "hastscript"
@@ -14,8 +15,13 @@ import { isVowelStylesheet } from "../styles/theme.js"
  * A page's preview image is drawn from a page of its own: the page's
  * metadata as its rendered `<main>` shows it - the title, and every
  * element that is a property (`itemprop`: the slogan, the date, the
- * description, the image) or a frontmatter key (`.fm_*`) - under the
- * stylesheets the page links and then the one `preview_images` names.
+ * description, the image) or a frontmatter key (`.fm_*`) - in one
+ * stylesheet: the one `preview_images` names, or Vowel's own for
+ * `true`. It inherits none of the page's (per Sam: an image is a
+ * different medium, and a page's rules had unexpected effects there).
+ * Only the theme's variables come through - its sheets are served with
+ * just their `:root` rules (themeVariables) - so the palette, the font
+ * stack and the heading ramp are there to draw with.
  * Not the content, nor what `<main>` holds around it (the breadcrumbs,
  * the contents, backlinks): an image is about the page, and a long
  * page's text only ran off its bottom edge. The page's
@@ -148,16 +154,42 @@ function isMetadata(node) {
   return [node.properties?.className ?? []].flat().some(name => String(name).startsWith("fm_"))
 }
 
+/** Whether a style rule is `:root` and nothing else. @param {any} rule */
+const isRootRule = (rule) => rule.value.selectors.every(selector => selector.length === 1 && selector[0].type === "pseudo-class" && selector[0].kind === "root")
+
+/** themeVariables' results, by the sheet's text: a handful of sheets, asked for by every image. */
+const variablesOf = new Map()
+
+/**
+ * A stylesheet with only its `:root` rules: its variables, wherever they
+ * are (in a layer, under @supports), and none of its rules for pages.
+ * @param {string} css
+ * @returns {string}
+ */
+export function themeVariables(css) {
+  if (variablesOf.has(css)) return variablesOf.get(css)
+  const { code } = transform({
+    filename: "theme.css",
+    code: Buffer.from(css),
+    minify: true,
+    // Undefined keeps a rule as it is; an empty list removes it.
+    visitor: { Rule: { style: (rule) => isRootRule(rule) ? undefined : [] } }
+  })
+  const variables = code.toString()
+  if (variablesOf.size > 50) variablesOf.clear()
+  variablesOf.set(css, variables)
+  return variables
+}
+
 /** A stylesheet link's target path, without its leading "/" or its cache buster. @param {any} link */
 const linkedSheet = (link) => String(link.properties?.href ?? "").replace(/^\/+/, "").replace(/[?#].*$/, "")
 
 /**
  * The preview image's page, or undefined when the page has no rendered
- * `<main>` yet (its write hasn't run since it was read). With the
- * author's stylesheet (`stylesheet`), it comes after every sheet the
- * page links. Without one, `preview_images: true`, it is Vowel's own
- * style, inlined, after the theme's sheets only: the theme defines the
- * variables it draws with, and the author's own sheets stay out.
+ * `<main>` yet (its write hasn't run since it was read). It links the
+ * theme's sheets the page links (whose variables alone are served:
+ * index.js), then the author's preview stylesheet, or Vowel's own,
+ * inlined, for `true`. The author's other sheets stay out.
  * @param {string} pageHTML - the page's `data` after its write
  * @param {string | undefined} stylesheet - the author's preview stylesheet's url
  * @param {string[]} declarations - its CSS variables
@@ -168,11 +200,12 @@ export function previewPage(pageHTML, stylesheet, declarations) {
   const [main] = elements(tree, "main")
   if (!main) return undefined
   const [body] = elements(tree, "body")
-  const linked = elements(tree, "link").filter(link => [link.properties?.rel].flat().includes("stylesheet"))
-  const links = stylesheet ? linked : linked.filter(link => isVowelStylesheet(linkedSheet(link)))
+  const links = elements(tree, "link")
+    .filter(link => [link.properties?.rel].flat().includes("stylesheet"))
+    .filter(link => isVowelStylesheet(linkedSheet(link)))
   const document = h(null, [
     { type: "doctype" },
-    h("html", { lang: "en", className: ["preview-image"] }, [
+    h("html", { lang: "en" }, [
       h("head", [
         h("meta", { charset: "utf-8" }),
         // No favicon request.

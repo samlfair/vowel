@@ -6,7 +6,7 @@ import path from "node:path"
 import sharp from "sharp"
 import votive from "votive"
 import { createConfig } from "../config.js"
-import { frontmatterVariables, settingsVariables, previewPage } from "../plugins/preview-images/page.js"
+import { frontmatterVariables, settingsVariables, previewPage, themeVariables } from "../plugins/preview-images/page.js"
 import { findBrowser } from "../plugins/preview-images/browser.js"
 
 /**
@@ -59,18 +59,19 @@ test("preview images: the page's metadata is typed CSS - text quoted, numbers ba
   ])
 })
 
-test("preview images: the drawing's page is the metadata in the page's <main>, not its content, under its stylesheets and then the preview stylesheet", () => {
-  const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=icon href=/f.png></head>'
+test("preview images: the drawing's page is the metadata in the page's <main>, not its content, under the theme's sheets and then the preview stylesheet", () => {
+  const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=stylesheet href="/styles.css?5"><link rel=icon href=/f.png></head>'
     + '<body class="folder_blog page_blog_post"><header>Site</header><main itemscope><h1>Post</h1>'
     + '<p class=fm_slogan itemprop=slogan>Warm</p><nav aria-label=Breadcrumbs><a href=/>Home</a></nav>'
     + '<time itemprop=date datetime=2026-01-02>January 2, 2026</time><dl class=fm_client><dt>client<dd>Acme</dl>'
     + '<nav aria-label=Contents><ol></ol></nav><section id=content><p>The whole text.</section><section id=backlinks>Linked</section>'
     + '</main><footer>©</footer></body></html>'
   const page = previewPage(html, "/card.css?2", ["--frontmatter-title: \"Post\";"])
-  assert.match(page, /<html lang="en" class="preview-image">/)
+  assert.match(page, /<html lang="en">/)
   assert.match(page, /<style>:root \{\n {2}--frontmatter-title: "Post";\n\}<\/style><link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/card.css\?2">/)
+  assert.doesNotMatch(page, /styles\.css/, "the author's own sheets stay out")
   assert.match(page, /<body class="folder_blog page_blog_post"><main itemscope><h1>Post<\/h1><p class="fm_slogan" itemprop="slogan">Warm<\/p><time itemprop="date" datetime="2026-01-02">January 2, 2026<\/time><dl class="fm_client"><dt>client<\/dt><dd>Acme<\/dd><\/dl><\/main><\/body>/)
-  assert.doesNotMatch(page, /<header>|<footer>|f\.png|<nav|whole text|Linked/, "only <main>'s metadata, and no favicon")
+  assert.doesNotMatch(page, /<header>|<footer>|f\.png|<nav|whole text|Linked|class="preview/, "only <main>'s metadata, no favicon, no class of Vowel's")
   assert.equal(previewPage("<p>not rendered yet</p>", "/card.css", []), undefined)
 })
 
@@ -80,6 +81,14 @@ test("preview images: with true, Vowel's own style is inlined after the theme's 
   const page = previewPage(html, undefined, [])
   assert.match(page, /<link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/colors.css\?2"><style>\/\*\n\tVowel's preview image/)
   assert.doesNotMatch(page, /styles\.css|home\.css/)
+})
+
+test("preview images: a theme sheet comes through as its variables alone, wherever they are", () => {
+  const css = "@layer typography{:root{--a:1}body{margin:3em}@supports (x:y){:root{--b:2}main h1{color:red}}}h1{color:blue}:root,body{--c:3}"
+  const kept = themeVariables(css)
+  assert.match(kept, /:root\{--a:1\}/)
+  assert.match(kept, /:root\{--b:2\}/)
+  assert.doesNotMatch(kept, /margin|color|--c/, "page rules go, and a rule for :root and something else too")
 })
 
 /** A site in temporary folders; `run` gets helpers to build and read it. */
@@ -117,7 +126,9 @@ async function pixel(file, x, y) {
 
 const SITE = {
   "settings.md": "---\nname: Test Site\ndomain: example.com\npreview_images: card.css\n---\n",
-  "card.css": "html.preview-image body { background: rgb(255, 0, 0); margin: 0 }\nhtml.preview-image main { display: block }",
+  "card.css": "body { background: rgb(255, 0, 0); margin: 0 }\nmain { display: block }",
+  // A page's own stylesheet: nothing of it reaches the image.
+  "styles.css": "body { background: rgb(0, 0, 255) !important }",
   "home.md": "# Home\n\nWelcome.\n",
   "about.md": "# About\n\nHello.\n"
 }
@@ -186,7 +197,7 @@ test("preview images: off without the setting; a subfolder's preview_images warn
 test("preview images: true draws every page in Vowel's own style, which the author's styles.css doesn't touch", { skip: !findBrowser() && "no browser installed" }, async () => {
   await withSite({
     "settings.md": "---\nname: Test Site\ndomain: example.com\npreview_images: true\n---\n",
-    "styles.css": "html.preview-image body { background: rgb(255, 0, 0) !important }",
+    "styles.css": "body { background: rgb(255, 0, 0) !important }",
     "home.md": "# Home\n",
     "about.md": "# About\n\nHello.\n"
   }, async ({ site, out, logged }) => {

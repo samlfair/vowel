@@ -4,31 +4,28 @@
 	description) beneath it, its date above it, and the site's logo and
 	name at the bottom. Everything comes from the theme - the palette
 	(--color-*-NN), the font stack and the heading ramp - so it follows
-	the site's theme. Drawn under the theme's sheets only: `true` means
-	the author isn't styling these, so their own stylesheets stay out.
+	the site's theme. It is the image's only stylesheet: an image
+	inherits none of the page's, only the theme's variables.
 
 	The page is 1200 x 630. Some services crop it to 2:1 (1200 x 600),
 	15 px off the top and the bottom, so nothing sits within the outer
 	72 px vertically, and the accent runs down the left edge, which no
 	vertical crop removes.
 
-	The <html> element has the class
-	preview-image; its <body> holds only the page's <main>, with the
-	title (h1), every [itemprop] element and each .fm_<key> property.
+	Its <body> holds only the page's <main>, with the title (h1), every
+	[itemprop] element and each .fm_<key> property.
 */
 
-html.preview-image {
+html {
 	/* the palette's light end, whatever the viewer's color scheme */
 	color-scheme: light;
-	/* a page keeps room for a scrollbar; an image has none */
-	scrollbar-gutter: auto;
 	overflow: hidden;
 
 	--_padding: 72px;
 	--_accent: var(--color-secondary-07);
 }
 
-html.preview-image body {
+body {
 	box-sizing: border-box;
 	width: 1200px;
 	height: 630px;
@@ -54,7 +51,7 @@ html.preview-image body {
 
 /* the page: title, slogan or description, date */
 
-html.preview-image main {
+main {
 	grid-area: main;
 	align-self: start;
 	display: flex;
@@ -69,23 +66,17 @@ html.preview-image main {
 		margin: 0;
 	}
 
-	/* the theme hides the homepage's title behind its slogan; here it shows */
 	&>h1 {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
 		overflow: hidden;
-		position: static;
-		clip-path: none;
 		order: 2;
 
 		font-size: calc(var(--fontsize-h1) * 1.7);
 		font-weight: var(--fontweight-h1);
 		letter-spacing: var(--letterspacing-h1);
 		line-height: 1.1;
-		/* the theme trims a heading's box to its letters; clamped, that
-		   cut off descenders */
-		text-box: normal;
 		color: var(--color-primary-01);
 	}
 
@@ -116,7 +107,7 @@ html.preview-image main {
 
 /* the site: its logo, if it has one, then its name */
 
-html.preview-image body::before {
+body::before {
 	content: "";
 	grid-area: logo;
 	align-self: center;
@@ -126,7 +117,7 @@ html.preview-image body::before {
 	background: var(--settings-logo, none) left center / contain no-repeat;
 }
 
-html.preview-image body::after {
+body::after {
 	content: var(--settings-name, "");
 	grid-area: name;
 	align-self: center;
