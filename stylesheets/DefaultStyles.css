@@ -743,6 +743,17 @@
 				}
 			}
 
+			/*
+				a link preview's image is the linked page's og:image, at
+				whatever size it was published: shown at Open Graph's own
+				1.91:1, cropped from the middle
+			*/
+			a.link-preview img {
+				width: 100%;
+				aspect-ratio: 1.91 / 1;
+				object-fit: cover;
+			}
+
 
 			/* alerts */
 
