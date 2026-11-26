@@ -234,10 +234,13 @@ function makeTime(date) {
       datetime: date.toISOString(),
       itemprop: "date"
     },
+    // In UTC, as a date is stored: at UTC midnight, local time west of
+    // UTC is still the day before, and every date showed a day early.
     date.toLocaleDateString("en-US", {
       year: "numeric",
       month: "long",
-      day: "numeric"
+      day: "numeric",
+      timeZone: "UTC"
     })
   )
 }
