@@ -2,6 +2,7 @@ import { promises as dns } from "node:dns"
 import path from "node:path"
 import sharp from "sharp"
 import { resolvePDS } from "./lexicons.js"
+import { recordFromWebURL } from "./appURLs.js"
 
 /**
  * What the mapper can't do on its own, done at publish (per Sam, Nov 20):
@@ -16,19 +17,20 @@ import { resolvePDS } from "./lexicons.js"
 
 const TIMEOUT = 10_000
 
-/** A record url Vowel can read: at:// with a DID or a handle, or a bsky.app post. */
-const BSKY_POST = /^https:\/\/bsky\.app\/profile\/([^/]+)\/post\/([^/?#]+)/
+/** A record url Vowel can read: at:// with a DID or a handle. A web url is the app table's (appURLs.js). */
 const AT_URI = /^at:\/\/([^/]+)\/([^/]+)\/([^/?#]+)$/
 
 /**
- * The repo, collection and record key a written url names, or undefined.
+ * The repo, collection and record key a written url names, or undefined:
+ * an AT-URI, or a web url one of the hard-coded app conventions knows
+ * (a bsky.app post).
  * @param {string} written - `at://…` or `https://bsky.app/profile/…/post/…`
  * @returns {{ repo: string, collection: string, rkey: string } | undefined}
  */
 function parseRecordURL(written) {
   const value = written.trim()
-  const post = value.match(BSKY_POST)
-  if (post) return { repo: decodeURIComponent(post[1]), collection: "app.bsky.feed.post", rkey: post[2] }
+  const fromApp = recordFromWebURL(value)
+  if (fromApp) return fromApp
   const at = value.match(AT_URI)
   if (at) return { repo: at[1], collection: at[2], rkey: at[3] }
   return undefined

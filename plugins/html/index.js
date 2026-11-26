@@ -24,6 +24,7 @@ import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { INTERACTIONS_KEY } from "../atproto/interactions.js"
+import { recordWebURL } from "../atproto/appURLs.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
@@ -156,33 +157,6 @@ function collectionClass(collection) {
 }
 
 /**
- * A kind of record as the page names it: its NSID's last word, counted
- * ("1 like", "3 likes", "2 replies"). A fallback for a page that shows
- * it; a stylesheet can say anything else instead.
- * @param {string} collection
- * @param {number} count
- */
-function kindLabel(collection, count) {
-  const word = collection.split(".").at(-1) ?? collection
-  if (count === 1) return word
-  if (/(s|x|z|ch|sh)$/.test(word)) return `${word}es`
-  if (/[^aeiou]y$/.test(word)) return `${word.slice(0, -1)}ies`
-  return `${word}s`
-}
-
-/**
- * Where a record can be read on the web, when Vowel knows: a Bluesky
- * post on bsky.app. Any other record has no web address Vowel knows,
- * and is named by its AT-URI alone.
- * @param {{ uri: string }} interaction
- */
-function recordWebURL({ uri }) {
-  const [, , did, collection, rkey] = uri.split("/")
-  if (collection === "app.bsky.feed.post") return `https://bsky.app/profile/${did}/post/${rkey}`
-  return undefined
-}
-
-/**
  * A record's words as paragraphs, plain text (never HTML): a blank line
  * starts a paragraph, a single line break is a <br>.
  * @param {string} text
@@ -205,7 +179,7 @@ function textParagraphs(text) {
 function makeInteraction(interaction) {
   const author = h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did)
   const date = interaction.createdAt && !isNaN(Date.parse(interaction.createdAt)) ? makeTime(new Date(interaction.createdAt)) : null
-  const webURL = recordWebURL(interaction)
+  const webURL = recordWebURL(interaction.uri)
   const when = date && webURL ? h("a", externalProperties({ href: webURL }), date) : date
   const isMessage = interaction.title || interaction.text
   if (!isMessage) return h("li", { itemscope: true }, [author, when].filter(Boolean))
@@ -237,8 +211,11 @@ function makeInteractions(interactions, collections = [], hidden = []) {
     const records = shown.filter(interaction => interaction.collection === collection)
     if (!records.length) return []
     const count = String(records.length)
+    // The count alone: a noun ("post", "posts") would be Vowel's guess
+    // from the NSID, and English. A stylesheet names each kind, with
+    // the collection's class and the count's value (DefaultStyles.css).
     return [h("section", { className: [collectionClass(String(collection))] }, [
-      h("h2", [h("data", { value: count }, count), ` ${kindLabel(String(collection), records.length)}`]),
+      h("h2", h("data", { value: count }, count)),
       h("ul", records.map(makeInteraction))
     ])]
   })

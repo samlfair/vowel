@@ -34,8 +34,13 @@ const INTERACTIONS_FILE = "vowel-atproto-interactions.yaml"
 
 const INDEX = "https://constellation.microcosm.blue"
 const TIMEOUT = 10_000
-/** At most this many linking records per page and source, so a viral page can't stall a fetch. */
-const MAX_PER_SOURCE = 300
+/**
+ * At most this many records of one collection per page (per Sam, Nov 26:
+ * the feature is experimental). It bounds the work a popular page can
+ * make - every record is then fetched from its author's server - and
+ * the page shows at most this many of each kind.
+ */
+const MAX_PER_COLLECTION = 20
 
 /**
  * Requests to the index at once. Constellation is one small public
@@ -110,33 +115,49 @@ async function askIndex(pathname, { fetchImpl, index }) {
   return attempt(0)
 }
 
+/** A record's key, for telling the same record apart from another. */
+const refKey = (ref) => `${ref.did}/${ref.collection}/${ref.rkey}`
+
 /**
- * Every record in the named collections that links `subject`, as
- * `{did, collection, rkey}`: `/links/all` says which collections and
- * paths link it, and `getBacklinks` lists each, page by page. A record
- * that links the page twice (its text and its card) is listed twice.
+ * The records in the named collections that link `subject`, as
+ * `{did, collection, rkey}`, at most MAX_PER_COLLECTION of each:
+ * `/links/all` says which collections and paths link it, and
+ * `getBacklinks` lists each path, following the cursor. A record that
+ * links the page twice (its text and its card) counts once, and a
+ * collection's paths are asked in turn until it has enough.
  * @param {string} subject - a url or an AT-URI
  * @param {string[]} collections
  * @param {{ fetchImpl: typeof fetch, index: ReturnType<typeof limiter> }} context
  */
 async function linkingRecords(subject, collections, context) {
   const all = await askIndex(`/links/all?target=${encodeURIComponent(subject)}`, context)
-  const sources = Object.entries(all?.links ?? {})
+  const linked = Object.entries(all?.links ?? {})
     .filter(([collection]) => collections.includes(collection))
-    .flatMap(([collection, paths]) => Object.entries(paths)
-      .filter(([, count]) => count?.records > 0)
-      .map(([linkPath]) => `${collection}:${linkPath.replace(/^\./, "")}`))
+    .map(([collection, paths]) => ({
+      collection,
+      sources: Object.entries(paths)
+        .filter(([, count]) => count?.records > 0)
+        .map(([linkPath]) => `${collection}:${linkPath.replace(/^\./, "")}`)
+    }))
 
-  /** One source's records, following the cursor. */
-  const listed = async (source, cursor = null, found = []) => {
-    const query = new URLSearchParams({ subject, source, limit: "100", ...(cursor ? { cursor } : {}) })
+  /** One source's records added to `found` (keyed), following the cursor until the collection has enough. */
+  const listed = async (source, found, cursor = null) => {
+    const query = new URLSearchParams({ subject, source, limit: String(MAX_PER_COLLECTION), ...(cursor ? { cursor } : {}) })
     const page = await askIndex(`/xrpc/blue.microcosm.links.getBacklinks?${query}`, context)
-    const records = [...found, ...(page?.records ?? [])]
-    if (!page?.cursor || records.length >= MAX_PER_SOURCE) return records
-    return listed(source, page.cursor, records)
+    const more = (page?.records ?? []).filter(ref => !found.has(refKey(ref)))
+    const grown = new Map([...found, ...more.map(ref => [refKey(ref), ref])].slice(0, MAX_PER_COLLECTION))
+    if (!page?.cursor || grown.size >= MAX_PER_COLLECTION) return grown
+    return listed(source, grown, page.cursor)
   }
-  const lists = await Promise.all(sources.map(source => listed(source)))
-  return lists.flat()
+
+  /** A collection's records: its paths in turn, each adding to what the last found. */
+  const ofCollection = ({ sources }) => sources.reduce(async (previous, source) => {
+    const found = await previous
+    return found.size >= MAX_PER_COLLECTION ? found : listed(source, found)
+  }, Promise.resolve(new Map()))
+
+  const lists = await Promise.all(linked.map(ofCollection))
+  return lists.flatMap(found => [...found.values()])
 }
 
 /**
@@ -272,8 +293,11 @@ async function fetchInteractions(payload, { config, notify }) {
     )))
     const failed = lookups.find(lookup => lookup.error)
     if (failed) return { url: page.url, error: failed.error }
+    // The url and the AT-URI can both find a record; it counts once,
+    // and the two together still give at most MAX_PER_COLLECTION of a kind.
     const refs = lookups.flatMap(lookup => lookup.records)
-    const unique = [...new Map(refs.map(ref => [`${ref.did}/${ref.collection}/${ref.rkey}`, ref])).values()]
+    const deduplicated = [...new Map(refs.map(ref => [refKey(ref), ref])).values()]
+    const unique = deduplicated.filter((ref, index) => deduplicated.slice(0, index).filter(other => other.collection === ref.collection).length < MAX_PER_COLLECTION)
     const found = await Promise.all(unique.map(recordOf))
     const interactions = found.filter(Boolean).sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")))
     return { url: page.url, interactions }

@@ -6,6 +6,7 @@ import path from "node:path"
 import votive from "votive"
 import { createConfig } from "../config.js"
 import { fetchInteractions, limiter } from "../plugins/atproto/interactions.js"
+import { recordWebURL, recordFromWebURL } from "../plugins/atproto/appURLs.js"
 
 /**
  * AT Protocol interactions (per Sam, Nov 20 and 26): found through
@@ -33,7 +34,7 @@ const RECORDS = {
  * `options.down` makes it answer 500 for every query about the page;
  * `asked` records every index query's target or subject.
  */
-function stubNetwork({ busy = 0, down = false } = {}) {
+function stubNetwork({ busy = 0, down = false, many = 0 } = {}) {
   const asked = []
   const state = { busy }
   const json = (body) => ({ ok: true, status: 200, headers: new Headers(), json: async () => body })
@@ -58,6 +59,13 @@ function stubNetwork({ busy = 0, down = false } = {}) {
     }
     if (url.pathname === "/xrpc/blue.microcosm.links.getBacklinks") {
       const source = url.searchParams.get("source")
+      if (many && source === "app.bsky.feed.post:embed.external.uri") {
+        // `many` posts, served in pages of the limit asked for.
+        const from = Number(url.searchParams.get("cursor") ?? 0)
+        const limit = Number(url.searchParams.get("limit"))
+        const records = Array.from({ length: Math.min(limit, many - from) }, (_, index) => ({ did: `did:plc:fan${from + index}`, collection: "app.bsky.feed.post", rkey: `3fan${from + index}` }))
+        return json({ total: many, records, cursor: from + limit < many ? String(from + limit) : null })
+      }
       if (source === "app.bsky.feed.post:embed.external.uri") return json({ total: 3, records: [reply, share, hidden], cursor: null })
       // The same post, linking the page a second time from its text.
       if (source.startsWith("app.bsky.feed.post:facets")) return json({ total: 1, records: [share], cursor: null })
@@ -69,7 +77,9 @@ function stubNetwork({ busy = 0, down = false } = {}) {
       return json({ alsoKnownAs: [`at://${did.slice(8)}.example`], service: [{ id: "#atproto_pds", serviceEndpoint: "https://pds.example" }] })
     }
     if (url.host === "pds.example") {
-      const record = RECORDS[url.searchParams.get("rkey")]
+      const rkey = url.searchParams.get("rkey")
+      if (rkey.startsWith("3fan")) return json({ value: { text: `Fan ${rkey}`, createdAt: "2026-03-08T10:00:00Z" } })
+      const record = RECORDS[rkey]
       if (record) return json({ value: record })
     }
     return { ok: false, status: 404, headers: new Headers(), json: async () => ({}) }
@@ -151,12 +161,12 @@ test("the page shows its interactions, a group per collection, marks apart from 
       const section = html.match(/<section id=interactions[\s\S]*?<\/section><\/section>/)?.[0] ?? ""
       assert.match(section, /^<section id=interactions aria-label=Interactions>/)
       // Posts first, as the setting lists them: two messages, oldest first.
-      assert.match(section, /<section class=collection_app_bsky_feed_post><h2><data value=2>2<\/data> posts<\/h2><ul>/)
+      assert.match(section, /<section class=collection_app_bsky_feed_post><h2><data value=2>2<\/data><\/h2><ul>/, "the count alone: the noun is the stylesheet's")
       assert.match(section, /<li><article itemscope><header><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text><p>Worth reading<\/blockquote><\/article>/)
       assert.match(section, /<blockquote [^>]*><p>Lovely post!<p>Second thought\.<\/blockquote>/, "a blank line is a paragraph")
       assert.ok(section.indexOf("sharer.example") < section.indexOf("reply.example"), "oldest first")
       // A bookmark has no words: a mark, who and when.
-      assert.match(section, /<section class=collection_community_lexicon_bookmarks_bookmark><h2><data value=1>1<\/data> bookmark<\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/)
+      assert.match(section, /<section class=collection_community_lexicon_bookmarks_bookmark><h2><data value=1>1<\/data><\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/)
       assert.doesNotMatch(html, /Spam|troll/, "atproto_hide")
       assert.doesNotMatch(html, /<div|<span|@reply/, "no divs, no spans, no @ added to a handle")
       assert.doesNotMatch(await readFile(path.join(systemFolder, "out", "index.html"), "utf-8"), /id=interactions/, "a page with none has no section")
@@ -181,4 +191,26 @@ test("limiter runs at most its number of tasks at once, in order", async () => {
   const results = await Promise.all([1, 2, 3, 4, 5].map(n => limit(task(n))))
   assert.deepEqual(results, [1, 2, 3, 4, 5])
   assert.equal(state.most, 2)
+})
+
+test("at most 20 records of a kind per page, though the index has more", async () => {
+  const { network } = stubNetwork({ many: 45 })
+  await withSite(network, async ({ sourceFolder, config }) => {
+    const result = await fetchInteractions(undefined, { config, notify: () => {} })
+    const stored = await readFile(path.join(sourceFolder, "$links", "vowel-atproto-interactions.yaml"), "utf-8")
+    const posts = stored.match(/collection: app\.bsky\.feed\.post/g) ?? []
+    const bookmarks = stored.match(/collection: community\.lexicon\.bookmarks\.bookmark/g) ?? []
+    // 45 posts link the page through their cards; 20 are kept, and the
+    // page's other path for posts isn't asked once there are enough.
+    assert.equal(posts.length, 20)
+    assert.equal(bookmarks.length, 1, "each kind has its own 20")
+    assert.equal(result.total, 21)
+  })
+})
+
+test("app urls: one table, both ways - a Bluesky post's url, and the record a url names", () => {
+  assert.equal(recordWebURL("at://did:plc:abc/app.bsky.feed.post/3xyz"), "https://bsky.app/profile/did:plc:abc/post/3xyz")
+  assert.equal(recordWebURL("at://did:plc:abc/community.lexicon.bookmarks.bookmark/3xyz"), undefined, "no convention, no url")
+  assert.deepEqual(recordFromWebURL("https://bsky.app/profile/someone.bsky.social/post/3xyz?ref=1"), { repo: "someone.bsky.social", collection: "app.bsky.feed.post", rkey: "3xyz" })
+  assert.equal(recordFromWebURL("https://example.com/post/3xyz"), undefined)
 })
