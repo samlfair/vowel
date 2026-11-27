@@ -48,6 +48,16 @@ function authorityName(nsid) {
  * @param {string} did
  * @param {{ plcDirectory?: string, fetch?: typeof fetch }} [options]
  */
+/**
+ * Why a fetch didn't reach its server, in a word: the system's error code
+ * (`ENOTFOUND`, `ECONNREFUSED`, a timeout) rather than fetch's own
+ * "fetch failed", which says nothing about where.
+ * @param {any} error
+ */
+function unreachable(error) {
+  return error?.cause?.code ?? error?.name ?? error?.message ?? "no answer"
+}
+
 async function resolvePDS(did, { plcDirectory = "https://plc.directory", fetch = globalThis.fetch } = {}) {
   const documentURL = did.startsWith("did:plc:")
     // A leading slash: a bare `did:plc:…` would parse as its own scheme.
@@ -57,7 +67,9 @@ async function resolvePDS(did, { plcDirectory = "https://plc.directory", fetch =
       : undefined
   if (!documentURL) throw new Error(`atproto: can't resolve ${did}; set atproto_pds in settings.md`)
 
-  const response = await fetch(documentURL, { signal: AbortSignal.timeout(TIMEOUT) })
+  const response = await fetch(documentURL, { signal: AbortSignal.timeout(TIMEOUT) }).catch(error => {
+    throw new Error(`atproto: resolving ${did}: couldn't reach ${new URL(documentURL).host} (${unreachable(error)})`)
+  })
   if (!response.ok) throw new Error(`atproto: resolving ${did} failed: ${response.status}`)
   const document = await response.json()
   const service = (document.service ?? []).find(entry => entry.id === "#atproto_pds" || entry.id === `${did}#atproto_pds`)
@@ -122,7 +134,9 @@ function createLexiconResolver({ resolveTxt = dns.resolveTxt, plcDirectory, fetc
     const pds = await resolvePDS(did, { plcDirectory, fetch })
     const url = new URL("/xrpc/com.atproto.repo.getRecord", pds)
     url.search = new URLSearchParams({ repo: did, collection: SCHEMA_COLLECTION, rkey: nsid }).toString()
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) })
+    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT) }).catch(error => {
+      throw new Error(`couldn't reach ${url.host}, where ${did} keeps its lexicons (${unreachable(error)})`)
+    })
     if (!response.ok) return { doc: null, error: `${nsid} is not published (${did} has no schema for it: ${response.status})` }
     const doc = (await response.json()).value
     if (doc?.id !== nsid || !doc.defs) return { doc: null, error: `${nsid}: the schema ${did} publishes is not a lexicon for it` }
