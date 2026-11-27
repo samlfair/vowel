@@ -879,13 +879,15 @@
 		/*
 			AT Protocol interactions: a group per collection, named by its
 			heading (its count is the section's data-count). A message (a
-			record with words) is a quiet box, who and when on one line
-			above them; a mark (a like, a bookmark) is just who, in a row
-			with the others. A record's other properties are small, under
-			what it says.
+			record with words) is a panel, who and when on one line above
+			them; a mark (a like, a bookmark) is who, a chip in a row with
+			the others. A record's other properties are small, under what
+			it says.
 		*/
 		section#interactions {
 			margin-block-start: 2lh;
+			padding-block-start: 1.5lh;
+			border-block-start: 1px solid var(--color-border-panel);
 			row-gap: 1.5lh;
 
 			&>section {
@@ -893,9 +895,10 @@
 			}
 
 			h2 {
-				font-size: var(--fontsize-h5);
-				font-weight: var(--fontweight-h5);
-				letter-spacing: var(--letterspacing-h5);
+				font-size: var(--fontsize-h6);
+				font-weight: var(--fontweight-h6);
+				letter-spacing: var(--letterspacing-h6);
+				color: var(--color-text-panel);
 			}
 
 			/*
@@ -962,15 +965,33 @@
 				padding: 0;
 				display: flex;
 				flex-direction: column;
-				gap: 1lh;
+				gap: 0.75lh;
 			}
 
-			/* marks: who, in a row; when is there for a reader that asks */
+			/* who and when, small and quiet; when only for a message */
+			header,
+			li:not(:has(article)) {
+				font-size: 0.85em;
+				color: var(--color-text-panel);
+			}
+
+			time {
+				display: inline;
+				font-weight: normal;
+			}
+
+			/* marks: chips in a row */
 			ul:not(:has(article)) {
 				flex-direction: row;
 				flex-wrap: wrap;
-				gap: 0.25lh 1.5ch;
-				font-size: 0.9em;
+				gap: 0.5ch;
+
+				li {
+					padding: 0.2lh 1.25ch;
+					border: 1px solid var(--color-border-panel);
+					border-radius: 1lh;
+					background: var(--color-background-panel);
+				}
 
 				time {
 					display: none;
@@ -980,18 +1001,24 @@
 			article {
 				gap: 0.25lh;
 				padding: 0.75lh 2ch;
-				border-inline-start: 2px solid var(--color-border-panel);
+				border: 1px solid var(--color-border-panel);
+				border-radius: var(--borderradius-loose);
+				background: var(--color-background-panel);
 			}
 
 			/* an article's header, not the site's: the theme's header rules
-			   (padding, the heading color) are for body>header */
+			   (padding) are for body>header */
 			header {
 				display: flex;
 				flex-wrap: wrap;
-				gap: 0 1.5ch;
+				gap: 0 1ch;
 				padding-block: 0;
-				font-size: 0.85em;
-				color: color-mix(in oklab, var(--color-text-body) 75%, transparent);
+
+				&>a+a::before {
+					content: "·";
+					display: inline-block;
+					margin-inline-end: 1ch;
+				}
 			}
 
 			h3 {
