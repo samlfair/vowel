@@ -23,8 +23,9 @@ import slug from "rehype-slug"
 import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
-import { INTERACTIONS_KEY } from "../atproto/interactions.js"
-import { recordWebURL } from "../atproto/appURLs.js"
+import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
+import { recordWebURL, accountWebURL } from "../atproto/appURLs.js"
+import { richText } from "../atproto/facets.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
@@ -146,77 +147,126 @@ function makeHeader(metadata, url, api, config, source, properties) {
 }
 
 /**
- * A collection's name as a class, by the convention for what Vowel
- * didn't name: `collection_` and its segments joined by `_`, as a page's
- * folders are (pageClasses), so `app.bsky.feed.like` is
- * `collection_app_bsky_feed_like` and CSS needs no escaped dots.
+ * A collection's classes, by the convention for what Vowel didn't name,
+ * one for each level of its NSID as a page has one for each folder
+ * (pageClasses), plus the bare `collection` (per Sam): `app.bsky.feed.post`
+ * is `collection collection_app collection_app_bsky collection_app_bsky_feed
+ * collection_app_bsky_feed_post`. Segments are joined by `_`, which an
+ * NSID never contains, so CSS needs no escaped dots.
  * @param {string} collection - an NSID
+ * @returns {string[]}
  */
-function collectionClass(collection) {
-  return `collection_${collection.split(".").map(segment => segment.replaceAll("_", "-")).join("_")}`
+function collectionClasses(collection) {
+  const segments = collection.split(".")
+  return ["collection", ...segments.map((_, index) => `collection_${segments.slice(0, index + 1).join("_")}`)]
 }
 
 /**
- * A record's words as paragraphs, plain text (never HTML): a blank line
- * starts a paragraph, a single line break is a <br>.
- * @param {string} text
+ * A collection's name for a person: its NSID's last segment, camelCase
+ * read as words and sentence-cased (`post` is "Post", `quoteRepost` is
+ * "Quote repost"). The NSID itself is the heading's value.
+ * @param {string} collection
  */
-function textParagraphs(text) {
-  return text.split(/\n\s*\n/).map(paragraph => h("p", paragraph.split("\n").flatMap((line, index) => index ? [h("br"), line] : [line])))
+function collectionName(collection) {
+  const last = collection.split(".").at(-1) ?? collection
+  return labelFromName(last.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase())
+}
+
+/**
+ * A record property's class: `property_` and its name as written, an
+ * `_` in it read as `-`, as in every Vowel class (pageClasses).
+ * @param {string} name
+ */
+const propertyClass = (name) => `property_${name.replaceAll("_", "-")}`
+
+/** A property's value as the page shows it: a web url a link, a list a list, anything else its text. */
+function propertyValue(value) {
+  if (Array.isArray(value)) return h("ul", value.map(item => h("li", propertyValue(item))))
+  if (typeof value === "string" && /^https?:\/\//i.test(value)) return h("a", externalProperties({ href: value }), value)
+  return String(value)
+}
+
+/** Whether a value is a scalar, or a list of scalars: what a record's properties show. */
+const isShowable = (value) => {
+  const scalar = (item) => ["string", "number", "boolean"].includes(typeof item)
+  return scalar(value) || (Array.isArray(value) && value.length > 0 && value.every(scalar))
+}
+
+/**
+ * A record's other properties, each a <dl> with its name as its <dt>
+ * and its class: what isn't its words (recordWords), its `$type`, a
+ * structure (an embed, a reply's references, a blob) or the page itself
+ * - a bookmark's `subject` is this page, which every interaction here
+ * points to.
+ * @param {any} record
+ * @param {Set<string>} self - this page's url and AT-URI
+ */
+function recordProperties(record, self) {
+  const words = ["title", "name", "text", "content", "facets", "createdAt", "publishedAt", "langs", "$type"]
+  return Object.entries(record ?? {})
+    .filter(([name, value]) => !words.includes(name) && isShowable(value) && !self.has(String(value)))
+    .map(([name, value]) => h("dl", { className: [propertyClass(name)] }, [h("dt", name), h("dd", propertyValue(value))]))
 }
 
 /**
  * One interaction. Each is an item of its own (itemscope), so its
- * author and date are its properties, not the page's. A mark (a like, a
- * bookmark: a record with no words) is who and when. A message (a record
- * with a title or a text) is an <article>: who and when in its
- * <header>, its title a heading, its words a <blockquote> citing the
- * record, since they are a quotation from another source. Who is a
- * <data>: the handle to read, the DID as its value. When is a <time>,
- * linked to the record where it can be read on the web.
+ * author and date are its properties, not the page's. Who is a <data>:
+ * the handle to read, the DID as its value, linked to the account's
+ * page and when to the record's, where an app convention knows them
+ * (appURLs.js). A mark (a record with no words: a like, a bookmark) is
+ * who, when and its properties. A message (a title or a text) is an
+ * <article>: who and when in its <header>, its title a heading, its
+ * text a <blockquote> citing the record - a quotation from another
+ * source - in the record's language, with its facets as links when
+ * every one is reliable (facets.js), and then its properties.
  * @param {any} interaction
+ * @param {Set<string>} self - this page's url and AT-URI
  */
-function makeInteraction(interaction) {
-  const author = h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did)
-  const date = interaction.createdAt && !isNaN(Date.parse(interaction.createdAt)) ? makeTime(new Date(interaction.createdAt)) : null
+function makeInteraction(interaction, self) {
+  const record = interaction.record ?? {}
+  const { title, text, facets, date, langs } = recordWords(record)
+  const handle = h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did)
+  const profile = accountWebURL(interaction.did, interaction.collection)
+  const author = profile ? h("a", externalProperties({ href: profile }), handle) : handle
+  const time = date ? makeTime(new Date(date)) : null
   const webURL = recordWebURL(interaction.uri)
-  const when = date && webURL ? h("a", externalProperties({ href: webURL }), date) : date
-  const isMessage = interaction.title || interaction.text
-  if (!isMessage) return h("li", { itemscope: true }, [author, when].filter(Boolean))
+  const when = time && webURL ? h("a", externalProperties({ href: webURL }), time) : time
+  const properties = recordProperties(record, self)
+  if (!title && !text) return h("li", { itemscope: true }, [author, when, ...properties].filter(Boolean))
   return h("li", h("article", { itemscope: true }, [
     h("header", [author, when].filter(Boolean)),
-    interaction.title ? h("h3", { itemprop: "name" }, interaction.title) : null,
-    interaction.text ? h("blockquote", { cite: interaction.uri, itemprop: "text" }, textParagraphs(interaction.text)) : null
+    title ? h("h3", { itemprop: "name" }, title) : null,
+    text ? h("blockquote", { cite: interaction.uri, itemprop: "text", lang: langs[0] }, richText(text, facets).nodes) : null,
+    ...properties
   ].filter(Boolean)))
 }
 
 /**
  * A page's AT Protocol interactions: one group per collection, in the
  * order `atproto_interactions:` lists them, each a <section> with the
- * collection's class, a heading that counts it, and a list of its
- * records, oldest first. Nested by collection because a collection is a
- * kind of record with its own meaning - a like is not a reply - and
- * Vowel can't know what kinds a site will collect (a recipe's suggested
- * additions, a song's remixes, a paper's citations). Anything from a
- * DID or at an AT-URI in `atproto_hide` is left out.
+ * collection's classes and its count (`data-count`), a heading naming
+ * it - its name for a person, its NSID as the value - and a list of its
+ * records, oldest first (a screen reader announces the list's length).
+ * Nested by collection because a collection is a kind of record with
+ * its own meaning - a like is not a reply - and Vowel can't know what
+ * kinds a site will collect (a recipe's suggested additions, a song's
+ * remixes, a paper's citations). Anything from a DID or at an AT-URI in
+ * `atproto_hide` is left out.
  * @param {any[] | undefined} interactions
  * @param {unknown[]} collections - the setting's order
  * @param {unknown[]} hidden
+ * @param {Set<string>} self - this page's url and AT-URI
  */
-function makeInteractions(interactions, collections = [], hidden = []) {
+function makeInteractions(interactions, collections = [], hidden = [], self = new Set()) {
   const shown = (interactions ?? []).filter(interaction => !hidden.includes(interaction.did) && !hidden.includes(interaction.uri))
   if (!shown.length) return null
-  const kinds = [...new Set([...collections, ...shown.map(interaction => interaction.collection)])]
+  const kinds = [...new Set([...collections, ...shown.map(interaction => interaction.collection)])].map(String)
   const groups = kinds.flatMap(collection => {
     const records = shown.filter(interaction => interaction.collection === collection)
     if (!records.length) return []
-    const count = String(records.length)
-    // The count alone: a noun ("post", "posts") would be Vowel's guess
-    // from the NSID, and English. A stylesheet names each kind, with
-    // the collection's class and the count's value (DefaultStyles.css).
-    return [h("section", { className: [collectionClass(String(collection))] }, [
-      h("h2", h("data", { value: count }, count)),
-      h("ul", records.map(makeInteraction))
+    return [h("section", { className: collectionClasses(collection), dataCount: String(records.length) }, [
+      h("h2", h("data", { value: collection }, collectionName(collection))),
+      h("ul", records.map(interaction => makeInteraction(interaction, self)))
     ])]
   })
   return h("section#interactions", { "aria-label": "Interactions" }, groups)
@@ -929,8 +979,13 @@ function writeFile(target, { settings, api, config }) {
   // --command fetch` wrote to the URL store (atproto/interactions.js),
   // read like a link preview. Never fetched by the build.
   const interactionCollections = settings.raw("fm_atproto_interactions")?.[0]
+  // What the page is to AT Protocol: a property naming it is left out.
+  const interactionSelf = new Set([
+    settingsDomain ? new URL(metadata.prettyURL, siteOrigin(settingsDomain)).href : undefined,
+    pageRecordURI(target, settings).uri
+  ].filter(Boolean))
   const treeInteractions = Array.isArray(interactionCollections) && interactionCollections.length && target.source
-    ? makeInteractions(api.url(INTERACTIONS_KEY)?.pages?.[metadata.prettyURL], interactionCollections, settings.flat("fm_atproto_hide"))
+    ? makeInteractions(api.url(INTERACTIONS_KEY)?.pages?.[metadata.prettyURL], interactionCollections, settings.flat("fm_atproto_hide"), interactionSelf)
     : null
 
   const treeMain = h('main',

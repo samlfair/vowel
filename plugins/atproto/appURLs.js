@@ -1,5 +1,5 @@
 /**
- * Every web address Vowel knows for an AT Protocol record, in one table,
+ * Every web address Vowel knows for an AT Protocol record or account, in one table,
  * by decision (per Sam, Nov 26).
  *
  * The protocol gives a record an AT-URI and nothing else. Whether a web
@@ -7,9 +7,15 @@
  * nothing in the protocol says which app or at what url. So each entry
  * here is a hard-coded convention of one app, and every place Vowel
  * turns a record into a url, or a url into a record, goes through this
- * table: an interaction's link (plugins/html/index.js) and a strongRef
- * written as a url (resolve.js). There is no other copy. Listed in
- * CLAUDE.md ("Hard-coded app URLs"), so the table stays in sight.
+ * table: an interaction's links (plugins/html/index.js), a mention in a
+ * record's text (facets.js), and a strongRef written as a url
+ * (resolve.js). There is no other copy. Listed in CLAUDE.md
+ * ("Hard-coded app URLs"), so the table stays in sight.
+ *
+ * Two kinds: a record's page (APP_URLS, by collection) and an account's
+ * page (ACCOUNT_URLS, by the namespace of the record or facet that
+ * names the account: a Bluesky post's author, a mention in a Bluesky
+ * post's text).
  *
  * Add an entry only when a feature needs that url, and keep each one to
  * what the app actually serves.
@@ -60,4 +66,33 @@ export function recordFromWebURL(url) {
   return { repo: decodeURIComponent(found.match[1]), collection: found.entry.collection, rkey: found.match[2] }
 }
 
-export { APP_URLS }
+/**
+ * @typedef {object} AccountURL
+ * @property {string} namespace - an NSID prefix: what names the account
+ * @property {string} app
+ * @property {(did: string) => string} toURL
+ */
+
+/** @type {AccountURL[]} */
+const ACCOUNT_URLS = [
+  {
+    namespace: "app.bsky.",
+    app: "Bluesky (bsky.app)",
+    toURL: (did) => `https://bsky.app/profile/${did}`
+  }
+]
+
+/**
+ * Where an account can be seen on the web, when Vowel knows: by the
+ * namespace of the record (its collection) or the facet (its `$type`)
+ * that names it. Undefined for any other.
+ * @param {string} did
+ * @param {string} nsid - a collection, or a facet feature's `$type`
+ * @returns {string | undefined}
+ */
+export function accountWebURL(did, nsid) {
+  const convention = ACCOUNT_URLS.find(entry => String(nsid).startsWith(entry.namespace))
+  return convention && did ? convention.toURL(did) : undefined
+}
+
+export { APP_URLS, ACCOUNT_URLS }

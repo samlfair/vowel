@@ -877,10 +877,12 @@
 		}
 
 		/*
-			AT Protocol interactions: a group per collection, its heading
-			the count. A message (a record with words) is a quiet box, who
-			and when on one line above them; a mark (a like, a bookmark)
-			is just who, in a row with the others.
+			AT Protocol interactions: a group per collection, named by its
+			heading (its count is the section's data-count). A message (a
+			record with words) is a quiet box, who and when on one line
+			above them; a mark (a like, a bookmark) is just who, in a row
+			with the others. A record's other properties are small, under
+			what it says.
 		*/
 		section#interactions {
 			margin-block-start: 2lh;
@@ -894,45 +896,6 @@
 				font-size: var(--fontsize-h5);
 				font-weight: var(--fontweight-h5);
 				letter-spacing: var(--letterspacing-h5);
-			}
-
-			/*
-				Each kind's noun. Vowel's heading is the count alone: a
-				noun would be a guess from the collection's name, and in
-				English. These name the common kinds, singular for a count
-				of 1; any other collection is named the same way, by its
-				class and its count's value.
-			*/
-			.collection_app_bsky_feed_post>h2::after {
-				content: " posts";
-			}
-
-			.collection_app_bsky_feed_post>h2:has(data[value="1"])::after {
-				content: " post";
-			}
-
-			.collection_app_bsky_feed_like>h2::after {
-				content: " likes";
-			}
-
-			.collection_app_bsky_feed_like>h2:has(data[value="1"])::after {
-				content: " like";
-			}
-
-			.collection_app_bsky_feed_repost>h2::after {
-				content: " reposts";
-			}
-
-			.collection_app_bsky_feed_repost>h2:has(data[value="1"])::after {
-				content: " repost";
-			}
-
-			.collection_community_lexicon_bookmarks_bookmark>h2::after {
-				content: " bookmarks";
-			}
-
-			.collection_community_lexicon_bookmarks_bookmark>h2:has(data[value="1"])::after {
-				content: " bookmark";
 			}
 
 			ul {
@@ -978,6 +941,26 @@
 
 			blockquote {
 				padding: 0;
+			}
+
+			dl {
+				display: flex;
+				gap: 1ch;
+				margin: 0;
+				font-size: 0.85em;
+
+				dt::after {
+					content: ":";
+				}
+
+				dd {
+					margin: 0;
+				}
+
+				ul {
+					flex-direction: row;
+					gap: 1ch;
+				}
 			}
 
 			a {

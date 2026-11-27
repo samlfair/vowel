@@ -21,9 +21,17 @@ const share = { did: "did:plc:sharer", collection: "app.bsky.feed.post", rkey: "
 const bookmark = { did: "did:plc:reader", collection: "community.lexicon.bookmarks.bookmark", rkey: "3bookmark" }
 const hidden = { did: "did:plc:troll", collection: "app.bsky.feed.post", rkey: "3troll" }
 
+const shareText = "Worth reading: example.com/blog/post"
+const linkStart = Buffer.byteLength("Worth reading: ")
 const RECORDS = {
-  "3reply": { text: "Lovely post!\n\nSecond thought.", createdAt: "2026-03-05T10:00:00Z" },
-  "3share": { text: "Worth reading", createdAt: "2026-03-04T10:00:00Z" },
+  "3reply": { $type: "app.bsky.feed.post", text: "Lovely post!\n\nSecond thought.", createdAt: "2026-03-05T10:00:00Z", tags: ["design", "type"], rating: 5, embed: { $type: "app.bsky.embed.record", record: { uri: "at://x" } } },
+  "3share": {
+    $type: "app.bsky.feed.post",
+    text: shareText,
+    langs: ["fr"],
+    facets: [{ index: { byteStart: linkStart, byteEnd: Buffer.byteLength(shareText) }, features: [{ $type: "app.bsky.richtext.facet#link", uri: "https://example.com/blog/post" }] }],
+    createdAt: "2026-03-04T10:00:00Z"
+  },
   "3troll": { text: "Spam.", createdAt: "2026-03-06T10:00:00Z" },
   "3bookmark": { subject: page, createdAt: "2026-03-07T10:00:00Z" }
 }
@@ -119,6 +127,7 @@ test("fetch writes a page's interactions to the URL store, logs the new ones, an
     assert.deepEqual(result, { total: 4, fresh: 4, unchecked: 0 }, "the reply, the share (once, though it links twice), the bookmark and the hidden one; reposts aren't collected")
     assert.ok(messages.some(message => message === "new  /blog/post: app.bsky.feed.post from reply.example: Lovely post!\n\nSecond thought."), messages.join("\n"))
     const stored = await readFile(path.join(sourceFolder, "$links", "vowel-atproto-interactions.yaml"), "utf-8")
+    assert.match(stored, /record:\n {10}\$type: app\.bsky\.feed\.post\n {10}text: "?Worth reading/, "the whole record is stored")
     assert.match(stored, /^url: vowel:atproto-interactions\n/)
     assert.ok(!asked.some(subject => /\/tags/.test(subject)), `no tag page is asked about: ${asked.join(", ")}`)
     assert.ok(asked.includes("https://example.com/blog/post"))
@@ -160,13 +169,19 @@ test("the page shows its interactions, a group per collection, marks apart from 
       const html = await readFile(path.join(systemFolder, "out", "blog", "post.html"), "utf-8")
       const section = html.match(/<section id=interactions[\s\S]*?<\/section><\/section>/)?.[0] ?? ""
       assert.match(section, /^<section id=interactions aria-label=Interactions>/)
-      // Posts first, as the setting lists them: two messages, oldest first.
-      assert.match(section, /<section class=collection_app_bsky_feed_post><h2><data value=2>2<\/data><\/h2><ul>/, "the count alone: the noun is the stylesheet's")
-      assert.match(section, /<li><article itemscope><header><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text><p>Worth reading<\/blockquote><\/article>/)
+      // Posts first, as the setting lists them: every level of the NSID a
+      // class, the count on the section, the name in the heading.
+      assert.match(section, /<section class="collection collection_app collection_app_bsky collection_app_bsky_feed collection_app_bsky_feed_post"\s?data-count=2><h2><data value=app\.bsky\.feed\.post>Post<\/data><\/h2><ul>/)
+      // Who links to the account, when to the record; the text in its
+      // language, its facet a link.
+      assert.match(section, /<li><article itemscope><header><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer [^>]*><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><\/a><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text lang=fr><p>Worth reading: <a href=https:\/\/example\.com\/blog\/post [^>]*>example\.com\/blog\/post<\/a><\/blockquote><\/article>/)
       assert.match(section, /<blockquote [^>]*><p>Lovely post!<p>Second thought\.<\/blockquote>/, "a blank line is a paragraph")
+      // Scalars and lists of them are properties; a structure (the embed) isn't.
+      assert.match(section, /<dl class=property_tags><dt>tags<dd><ul><li>design<li>type<\/ul><\/dl><dl class=property_rating><dt>rating<dd>5<\/dl><\/article>/)
+      assert.doesNotMatch(section, /property_embed|property_\$type|property_text|property_createdAt/)
       assert.ok(section.indexOf("sharer.example") < section.indexOf("reply.example"), "oldest first")
-      // A bookmark has no words: a mark, who and when.
-      assert.match(section, /<section class=collection_community_lexicon_bookmarks_bookmark><h2><data value=1>1<\/data><\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/)
+      // A bookmark has no words: a mark. Its subject is this page, so it isn't a property.
+      assert.match(section, /<section class="collection collection_community collection_community_lexicon collection_community_lexicon_bookmarks collection_community_lexicon_bookmarks_bookmark"\s?data-count=1><h2><data value=community\.lexicon\.bookmarks\.bookmark>Bookmark<\/data><\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/, "no account link: the bookmark isn't a Bluesky record")
       assert.doesNotMatch(html, /Spam|troll/, "atproto_hide")
       assert.doesNotMatch(html, /<div|<span|@reply/, "no divs, no spans, no @ added to a handle")
       assert.doesNotMatch(await readFile(path.join(systemFolder, "out", "index.html"), "utf-8"), /id=interactions/, "a page with none has no section")

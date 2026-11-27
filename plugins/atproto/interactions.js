@@ -179,30 +179,67 @@ async function identity(did, fetchImpl) {
   return { pds, handle }
 }
 
-/** The first of a record's properties that is non-empty text. */
-const textOf = (value, names) => names.map(name => value?.[name]).find(candidate => typeof candidate === "string" && candidate.trim())?.trim()
+/** The first of a record's properties that is text with something in it, as written. */
+const textOf = (value, names) => names.map(name => value?.[name]).find(candidate => typeof candidate === "string" && candidate.trim())
+
+/** A property's size as JSON. */
+const sizeOf = (value) => JSON.stringify(value)?.length ?? 0
 
 /**
- * One interaction as the page shows it: who, when, and what it says,
- * from the record's own common names. A record with words - a title or
- * a text - is a message; one with neither (a like, a repost, a
- * bookmark) is a mark, and the page says only who and when.
+ * Properties larger than this as JSON are left out of the stored record,
+ * "within reason" (per Sam): a long-form body or a large embed would
+ * fill `$links` for a page that shows a few lines.
+ */
+const MAX_PROPERTY = 4096
+
+/** What a record's words are, which are kept whatever their size. */
+const WORDS = ["title", "name", "text", "content", "facets", "createdAt", "publishedAt", "langs"]
+
+/**
+ * A record as stored: every property, except one too large to be worth
+ * keeping, while its words are always kept.
+ * @param {any} value
+ */
+function storedRecord(value) {
+  if (!value || typeof value !== "object") return {}
+  return Object.fromEntries(Object.entries(value).filter(([name, property]) => WORDS.includes(name) || sizeOf(property) <= MAX_PROPERTY))
+}
+
+/**
+ * What a record says, by its own common names: a title (`title` or
+ * `name`), a text (`text` or `content`, a string) with its `facets`, a
+ * date (`createdAt` or `publishedAt`) and its languages (`langs`). A
+ * record with a title or a text is a message; one with neither (a like,
+ * a bookmark) is a mark. The text is as written, untrimmed: facets count
+ * bytes from its first.
+ * @param {any} record
+ */
+function recordWords(record) {
+  const date = textOf(record, ["createdAt", "publishedAt"])
+  const langs = Array.isArray(record?.langs) ? record.langs.filter(lang => typeof lang === "string") : []
+  return {
+    title: textOf(record, ["title", "name"])?.trim(),
+    text: textOf(record, ["text", "content"]),
+    facets: record?.facets,
+    date: date && !isNaN(Date.parse(date)) ? date : undefined,
+    langs
+  }
+}
+
+/**
+ * One interaction as stored: who, the record's collection, and the
+ * record itself (storedRecord), from which the page draws what it says.
  * @param {{ did: string, collection: string, rkey: string }} ref
  * @param {any} value - the record
  * @param {string | undefined} handle
  */
 function interactionOf(ref, value, handle) {
-  const title = textOf(value, ["title", "name"])
-  const text = textOf(value, ["text", "content"])
-  const date = textOf(value, ["createdAt", "publishedAt"])
   return {
     uri: `at://${ref.did}/${ref.collection}/${ref.rkey}`,
     did: ref.did,
     ...(handle ? { handle } : {}),
     collection: ref.collection,
-    ...(date ? { createdAt: date } : {}),
-    ...(title ? { title } : {}),
-    ...(text ? { text } : {})
+    record: storedRecord(value)
   }
 }
 
@@ -299,7 +336,8 @@ async function fetchInteractions(payload, { config, notify }) {
     const deduplicated = [...new Map(refs.map(ref => [refKey(ref), ref])).values()]
     const unique = deduplicated.filter((ref, index) => deduplicated.slice(0, index).filter(other => other.collection === ref.collection).length < MAX_PER_COLLECTION)
     const found = await Promise.all(unique.map(recordOf))
-    const interactions = found.filter(Boolean).sort((a, b) => String(a.createdAt ?? "").localeCompare(String(b.createdAt ?? "")))
+    const dateOf = (interaction) => recordWords(interaction.record).date ?? ""
+    const interactions = found.filter(Boolean).sort((a, b) => dateOf(a).localeCompare(dateOf(b)))
     return { url: page.url, interactions }
   }))
 
@@ -313,7 +351,8 @@ async function fetchInteractions(payload, { config, notify }) {
   const known = new Set(Object.values(before).flat().map(interaction => interaction.uri))
   const fresh = byPage.flatMap(([url, interactions]) => interactions.filter(interaction => !known.has(interaction.uri)).map(interaction => ({ url, interaction })))
   fresh.forEach(({ url, interaction }) => {
-    const words = interaction.title ?? interaction.text
+    const { title, text } = recordWords(interaction.record ?? {})
+    const words = title ?? text?.trim()
     notify({ status: "progress", message: `new  ${url}: ${interaction.collection} from ${interaction.handle ?? interaction.did}${words ? `: ${words.slice(0, 80)}` : ""}` })
   })
 
@@ -324,4 +363,4 @@ async function fetchInteractions(payload, { config, notify }) {
   return { total, fresh: fresh.length, unchecked: unchecked.length }
 }
 
-export { fetchInteractions, linkingRecords, interactionOf, limiter, INTERACTIONS_KEY, INTERACTIONS_FILE }
+export { fetchInteractions, linkingRecords, interactionOf, recordWords, limiter, INTERACTIONS_KEY, INTERACTIONS_FILE }
