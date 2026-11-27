@@ -62,3 +62,21 @@ test("a bare URL paragraph becomes a link preview once its fetch has landed", as
     await rm(systemFolder, { recursive: true, force: true })
   }
 })
+
+/** A fetched page, as votive hands it to readURL. */
+function fetched(html, url, redirect) {
+  return { url: new URL(url), status: 200, redirect, text: async () => html }
+}
+
+test("a relative og:image is resolved against where the page was served", async () => {
+  const page = (image) => `<head><meta property="og:image" content="${image}"></head>`
+  const { parseLinkPreview } = await import("../plugins/urls/index.js")
+  const image = async (...args) => (await parseLinkPreview(fetched(...args))).data.image
+  assert.equal(await image(page("/cover.png"), "https://example.com/blog/post"), "https://example.com/cover.png")
+  assert.equal(await image(page("cover.png"), "https://example.com/blog/post"), "https://example.com/blog/cover.png")
+  assert.equal(await image(page("//cdn.example/a.png"), "https://example.com/post"), "https://cdn.example/a.png")
+  assert.equal(await image(page("/cover.png"), "http://example.com/old", "https://www.example.com/new"), "https://www.example.com/cover.png", "after a redirect, against the final url")
+  assert.equal(await image(page("https://img.example/a.png"), "https://example.com/post"), "https://img.example/a.png", "an absolute url is unchanged")
+  assert.equal(await image(page("javascript:alert(1)"), "https://example.com/post"), undefined, "only a web address is kept")
+  assert.equal(await image("<head></head>", "https://example.com/post"), undefined)
+})

@@ -33,6 +33,21 @@ function previewPath(url) {
 }
 
 /**
+ * An image's address as a browser would load it from the fetched page:
+ * a relative `og:image` (`/cover.png`, which the protocol says shouldn't
+ * happen and some sites write anyway) is resolved against where the page
+ * was finally served, after any redirect. Only an http(s) url is kept.
+ * @param {string | undefined} image
+ * @param {string} base
+ */
+function absoluteImage(image, base) {
+  if (!image) return undefined
+  const resolved = URL.parse(image, base)
+  if (!resolved || !["http:", "https:"].includes(resolved.protocol)) return undefined
+  return resolved.href
+}
+
+/**
  * Parses a fetched page into the flat shape link-preview rendering
  * wants, preferring OpenGraph, then standard meta tags, then Twitter
  * Card, for each field independently, and says where to file it.
@@ -42,12 +57,13 @@ function previewPath(url) {
  */
 async function parseLinkPreview(response) {
   const meta = parseURLMetadata(await response.text())
+  const base = response.redirect ?? response.url.href
   return {
     path: previewPath(response.url),
     data: {
       title: meta.openGraph.title || meta.title || meta.twitterCard.title || "",
       description: meta.openGraph.description || meta.description || meta.twitterCard.description || "",
-      image: meta.openGraph.image || meta.twitterCard.image || undefined
+      image: absoluteImage(meta.openGraph.image || meta.twitterCard.image, base)
     }
   }
 }
