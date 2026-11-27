@@ -992,11 +992,9 @@
 					display: flex;
 				}
 
-				/* trimmed to the ascenders and descenders, not the cap height and
-				   the baseline, so the padding looks even all the way around */
 				li>a {
 					padding: 0.75em;
-					text-box-edge: text;
+					text-box-edge: cap alphabetic;
 					border: 1px solid var(--color-border-panel);
 					border-radius: 1lh;
 					background: var(--color-background-panel);
