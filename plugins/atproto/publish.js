@@ -428,6 +428,11 @@ async function publishToAtproto(payload, { config, notify }) {
   const resolver = config.atprotoLexicons ?? defaultResolver
   const roots = [...new Set(live.flatMap(page => [page.collection, page.context.contentLexicon]))]
   const { lexicons, errors } = await resolver.load(roots)
+  // A content lexicon fills an open-union `content`; one that didn't load
+  // leaves every such body out, and the page's own warning ("no shape
+  // vowel can put markdown in") can't say why. Said once, with the reason.
+  const contentLexicons = [...new Set(live.map(page => page.context.contentLexicon))]
+  contentLexicons.filter(nsid => errors.has(nsid)).forEach(nsid => log("warn", `atproto: the content lexicon couldn't be loaded, so open-union bodies are left out: ${errors.get(nsid)}`))
 
   const mapped = live.map(page => {
     const context = { ...page.context, publication: publicationURL }
