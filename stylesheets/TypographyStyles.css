@@ -166,17 +166,18 @@
 
 	/*
 		Fluid headings (per Sam, Nov 20): the difference between a heading
-		and body text scales with the width of the text column, from
-		--fontsize-scale-narrow of it at 20rem to all of it at 32rem.
-		Custom properties are substituted where they are used, so 100cqi
-		here is the width of section#content at each heading in it (the
-		viewport's for a heading outside it). A browser without progress()
+		and body text scales with the width of the viewport, from
+		--fontsize-scale-narrow of it at 20rem to all of it at 32rem: phone
+		widths, where the text column is the viewport less its padding.
+		Not the column's own width (cqi): that needs a container, and size
+		containment collapses a column a grid sizes to its content. A
+		browser without progress()
 		keeps the fixed difference above. Every heading stays well within
 		2.5 times its narrowest size, so zooming to 200% still enlarges it.
 	*/
 	@supports (width: calc(progress(1px, 0px, 2px) * 1px)) {
 		:root {
-			--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root) * (var(--fontsize-scale-narrow) + (1 - var(--fontsize-scale-narrow)) * progress(100cqi, 20rem, 32rem)));
+			--fontsize-delta: calc(var(--fontsize-scale) * var(--fontsize-root) * (var(--fontsize-scale-narrow) + (1 - var(--fontsize-scale-narrow)) * progress(100vi, 20rem, 32rem)));
 		}
 	}
 
@@ -324,17 +325,6 @@
 
 	/* main */
 	main {
-		/*
-			the container fluid headings are measured against: the text
-			column, not <main>, which is a subgrid in the default theme's
-			wide layout, and a container can't be one. The page's title,
-			just outside it, is measured against the viewport instead,
-			which on a phone is the same width.
-		*/
-		section#content {
-			container-type: inline-size;
-		}
-
 		time {
 			display: block;
 		}
