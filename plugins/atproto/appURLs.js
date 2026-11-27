@@ -13,9 +13,8 @@
  * ("Hard-coded app URLs"), so the table stays in sight.
  *
  * Two kinds: a record's page (APP_URLS, by collection) and an account's
- * page (ACCOUNT_URLS, by the namespace of the record or facet that
- * names the account: a Bluesky post's author, a mention in a Bluesky
- * post's text).
+ * page (ACCOUNT_URL, one for every account: an interaction's author, a
+ * mention in a record's text).
  *
  * Add an entry only when a feature needs that url, and keep each one to
  * what the app actually serves.
@@ -67,32 +66,26 @@ export function recordFromWebURL(url) {
 }
 
 /**
- * @typedef {object} AccountURL
- * @property {string} namespace - an NSID prefix: what names the account
- * @property {string} app
- * @property {(did: string) => string} toURL
+ * Where every account is shown: Bluesky's profile page, for now (per
+ * Sam, Nov 27). bsky.app shows any AT Protocol account, whatever app it
+ * uses, and its urls are stable. An account's own community (Blacksky,
+ * Eurosky, Northsky) may be the better page; a map from an account's
+ * PDS to its community's profile url is
+ * tasks/1-proposed/atproto-community-profiles.md.
  */
-
-/** @type {AccountURL[]} */
-const ACCOUNT_URLS = [
-  {
-    namespace: "app.bsky.",
-    app: "Bluesky (bsky.app)",
-    toURL: (did) => `https://bsky.app/profile/${did}`
-  }
-]
-
-/**
- * Where an account can be seen on the web, when Vowel knows: by the
- * namespace of the record (its collection) or the facet (its `$type`)
- * that names it. Undefined for any other.
- * @param {string} did
- * @param {string} nsid - a collection, or a facet feature's `$type`
- * @returns {string | undefined}
- */
-export function accountWebURL(did, nsid) {
-  const convention = ACCOUNT_URLS.find(entry => String(nsid).startsWith(entry.namespace))
-  return convention && did ? convention.toURL(did) : undefined
+const ACCOUNT_URL = {
+  app: "Bluesky (bsky.app)",
+  toURL: (/** @type {string} */ did) => `https://bsky.app/profile/${did}`
 }
 
-export { APP_URLS, ACCOUNT_URLS }
+/**
+ * Where an account can be seen on the web: by its DID, which a handle
+ * change doesn't break.
+ * @param {string} did
+ * @returns {string | undefined}
+ */
+export function accountWebURL(did) {
+  return did ? ACCOUNT_URL.toURL(did) : undefined
+}
+
+export { APP_URLS, ACCOUNT_URL }

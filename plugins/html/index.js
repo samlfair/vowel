@@ -24,7 +24,7 @@ import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
-import { recordWebURL } from "../atproto/appURLs.js"
+import { accountWebURL, recordWebURL } from "../atproto/appURLs.js"
 import { richText } from "../atproto/facets.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
@@ -225,10 +225,9 @@ function recordProperties(record, self) {
 function makeInteraction(interaction, self) {
   const record = interaction.record ?? {}
   const { title, text, facets, date, langs } = recordWords(record)
-  const webURL = recordWebURL(interaction.uri)
-  const linked = (node) => node && webURL ? h("a", externalProperties({ href: webURL }), node) : node
-  const author = linked(h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did))
-  const when = linked(date ? makeTime(new Date(date)) : null)
+  const linked = (href, node) => node && href ? h("a", externalProperties({ href }), node) : node
+  const author = linked(accountWebURL(interaction.did), h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did))
+  const when = linked(recordWebURL(interaction.uri), date ? makeTime(new Date(date)) : null)
   const properties = recordProperties(record, self)
   if (!title && !text) return h("li", { itemscope: true }, [author, when, ...properties].filter(Boolean))
   return h("li", h("article", { itemscope: true }, [

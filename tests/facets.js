@@ -32,7 +32,7 @@ test("facets: offsets are bytes, so text after an emoji or an accented letter is
   assert.equal(html(result), '<p>Café 🎉 at <a href="https://example.com" target="_blank" rel="external noopener noreferrer">example.com</a>, ✓</p>')
 })
 
-test("facets: a feature is read by its name, in any lexicon; a mention links an account only where an app convention knows one", () => {
+test("facets: a feature is read by its name, in any lexicon; a mention links the account, from any lexicon", () => {
   const text = "Hi @someone and @other, see notes #design"
   const result = richText(text, [
     facetOver(text, "@someone", { $type: "app.bsky.richtext.facet#mention", did: "did:plc:someone" }),
@@ -40,7 +40,7 @@ test("facets: a feature is read by its name, in any lexicon; a mention links an 
     facetOver(text, "notes", link("https://notes.example", "pub.leaflet.richtext.facet#link")),
     facetOver(text, "#design", { $type: "app.bsky.richtext.facet#tag", tag: "design" })
   ])
-  assert.equal(html(result), '<p>Hi <a href="https://bsky.app/profile/did:plc:someone" target="_blank" rel="external noopener noreferrer">@someone</a> and @other, see <a href="https://notes.example" target="_blank" rel="external noopener noreferrer">notes</a> #design</p>')
+  assert.equal(html(result), '<p>Hi <a href="https://bsky.app/profile/did:plc:someone" target="_blank" rel="external noopener noreferrer">@someone</a> and <a href="https://bsky.app/profile/did:plc:other" target="_blank" rel="external noopener noreferrer">@other</a>, see <a href="https://notes.example" target="_blank" rel="external noopener noreferrer">notes</a> #design</p>')
 })
 
 test("facets: only a web address is linked", () => {

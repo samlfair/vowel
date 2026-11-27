@@ -70,7 +70,7 @@ function facetNode(text, features) {
   const link = features.find(feature => fragmentOf(feature) === "link" && isWebURL(feature.uri))
   if (link) return h("a", externalProperties({ href: link.uri }), text)
   const mention = features.find(feature => fragmentOf(feature) === "mention" && typeof feature.did === "string")
-  const profile = mention ? accountWebURL(mention.did, String(mention.$type)) : undefined
+  const profile = mention ? accountWebURL(mention.did) : undefined
   if (profile) return h("a", externalProperties({ href: profile }), text)
   return { type: "text", value: text }
 }
