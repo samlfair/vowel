@@ -898,6 +898,65 @@
 				letter-spacing: var(--letterspacing-h5);
 			}
 
+			/*
+				The count, from the section's data-count, into a variable its
+				heading reads. attr() in a custom property is new CSS
+				(Chromium 133+): a browser without it keeps the heading Vowel
+				wrote, its kind's name, rather than show a noun with no number.
+				The kinds named here read "2 posts", "1 post"; any other shows
+				its name and its count, "Remix 3". Name another the same way:
+				its class, --noun-one and --noun-other, and the list below.
+			*/
+			@supports (width: attr(data-width type(<length>), 1px)) {
+				&>section {
+					--count: attr(data-count);
+					--noun: var(--noun-other);
+
+					&[data-count="1"] {
+						--noun: var(--noun-one);
+					}
+
+					&>h2::after {
+						content: " " var(--count);
+					}
+				}
+
+				&>section:is(.collection_app_bsky_feed_post, .collection_app_bsky_feed_like, .collection_app_bsky_feed_repost, .collection_community_lexicon_bookmarks_bookmark, .collection_site_standard_graph_recommend)>h2 {
+					&>data {
+						display: none;
+					}
+
+					&::after {
+						content: var(--count) " " var(--noun);
+					}
+				}
+			}
+
+			.collection_app_bsky_feed_post {
+				--noun-one: "post";
+				--noun-other: "posts";
+			}
+
+			.collection_app_bsky_feed_like {
+				--noun-one: "like";
+				--noun-other: "likes";
+			}
+
+			.collection_app_bsky_feed_repost {
+				--noun-one: "repost";
+				--noun-other: "reposts";
+			}
+
+			.collection_community_lexicon_bookmarks_bookmark {
+				--noun-one: "bookmark";
+				--noun-other: "bookmarks";
+			}
+
+			.collection_site_standard_graph_recommend {
+				--noun-one: "recommendation";
+				--noun-other: "recommendations";
+			}
+
 			ul {
 				list-style: none;
 				padding: 0;

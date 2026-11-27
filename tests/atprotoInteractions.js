@@ -172,16 +172,16 @@ test("the page shows its interactions, a group per collection, marks apart from 
       // Posts first, as the setting lists them: every level of the NSID a
       // class, the count on the section, the name in the heading.
       assert.match(section, /<section class="collection collection_app collection_app_bsky collection_app_bsky_feed collection_app_bsky_feed_post"\s?data-count=2><h2><data value=app\.bsky\.feed\.post>Post<\/data><\/h2><ul>/)
-      // Who links to the account, when to the record; the text in its
-      // language, its facet a link.
-      assert.match(section, /<li><article itemscope><header><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer [^>]*><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><\/a><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text lang=fr><p>Worth reading: <a href=https:\/\/example\.com\/blog\/post [^>]*>example\.com\/blog\/post<\/a><\/blockquote><\/article>/)
+      // Who and when both link to the record; the text in its language,
+      // its facet a link.
+      assert.match(section, /<li><article itemscope><header><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><data itemprop=author value=did:plc:sharer>sharer\.example<\/data><\/a><a href=https:\/\/bsky\.app\/profile\/did:plc:sharer\/post\/3share [^>]*><time [^>]*>March 4, 2026<\/time><\/a><\/header><blockquote cite=at:\/\/did:plc:sharer\/app\.bsky\.feed\.post\/3share itemprop=text lang=fr><p>Worth reading: <a href=https:\/\/example\.com\/blog\/post [^>]*>example\.com\/blog\/post<\/a><\/blockquote><\/article>/)
       assert.match(section, /<blockquote [^>]*><p>Lovely post!<p>Second thought\.<\/blockquote>/, "a blank line is a paragraph")
       // Scalars and lists of them are properties; a structure (the embed) isn't.
       assert.match(section, /<dl class=property_tags><dt>tags<dd><ul><li>design<li>type<\/ul><\/dl><dl class=property_rating><dt>rating<dd>5<\/dl><\/article>/)
       assert.doesNotMatch(section, /property_embed|property_\$type|property_text|property_createdAt/)
       assert.ok(section.indexOf("sharer.example") < section.indexOf("reply.example"), "oldest first")
       // A bookmark has no words: a mark. Its subject is this page, so it isn't a property.
-      assert.match(section, /<section class="collection collection_community collection_community_lexicon collection_community_lexicon_bookmarks collection_community_lexicon_bookmarks_bookmark"\s?data-count=1><h2><data value=community\.lexicon\.bookmarks\.bookmark>Bookmark<\/data><\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/, "no account link: the bookmark isn't a Bluesky record")
+      assert.match(section, /<section class="collection collection_community collection_community_lexicon collection_community_lexicon_bookmarks collection_community_lexicon_bookmarks_bookmark"\s?data-count=1><h2><data value=community\.lexicon\.bookmarks\.bookmark>Bookmark<\/data><\/h2><ul><li itemscope><data itemprop=author value=did:plc:reader>reader\.example<\/data><time [^>]*>March 7, 2026<\/time><\/ul><\/section>/, "no link: Vowel knows no web page for a bookmark")
       assert.doesNotMatch(html, /Spam|troll/, "atproto_hide")
       assert.doesNotMatch(html, /<div|<span|@reply/, "no divs, no spans, no @ added to a handle")
       assert.doesNotMatch(await readFile(path.join(systemFolder, "out", "index.html"), "utf-8"), /id=interactions/, "a page with none has no section")

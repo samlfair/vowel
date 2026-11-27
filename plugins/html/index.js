@@ -24,7 +24,7 @@ import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
-import { recordWebURL, accountWebURL } from "../atproto/appURLs.js"
+import { recordWebURL } from "../atproto/appURLs.js"
 import { richText } from "../atproto/facets.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
@@ -211,9 +211,9 @@ function recordProperties(record, self) {
 /**
  * One interaction. Each is an item of its own (itemscope), so its
  * author and date are its properties, not the page's. Who is a <data>:
- * the handle to read, the DID as its value, linked to the account's
- * page and when to the record's, where an app convention knows them
- * (appURLs.js). A mark (a record with no words: a like, a bookmark) is
+ * the handle to read, the DID as its value. Who and when both link to
+ * the record (per Sam), where an app convention knows its page
+ * (appURLs.js), so a record with no date is still linked. A mark (a record with no words: a like, a bookmark) is
  * who, when and its properties. A message (a title or a text) is an
  * <article>: who and when in its <header>, its title a heading, its
  * text a <blockquote> citing the record - a quotation from another
@@ -225,12 +225,10 @@ function recordProperties(record, self) {
 function makeInteraction(interaction, self) {
   const record = interaction.record ?? {}
   const { title, text, facets, date, langs } = recordWords(record)
-  const handle = h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did)
-  const profile = accountWebURL(interaction.did, interaction.collection)
-  const author = profile ? h("a", externalProperties({ href: profile }), handle) : handle
-  const time = date ? makeTime(new Date(date)) : null
   const webURL = recordWebURL(interaction.uri)
-  const when = time && webURL ? h("a", externalProperties({ href: webURL }), time) : time
+  const linked = (node) => node && webURL ? h("a", externalProperties({ href: webURL }), node) : node
+  const author = linked(h("data", { itemprop: "author", value: interaction.did }, interaction.handle ?? interaction.did))
+  const when = linked(date ? makeTime(new Date(date)) : null)
   const properties = recordProperties(record, self)
   if (!title && !text) return h("li", { itemscope: true }, [author, when, ...properties].filter(Boolean))
   return h("li", h("article", { itemscope: true }, [
