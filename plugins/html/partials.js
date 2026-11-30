@@ -262,10 +262,13 @@ function createPartialStubs(api) {
   }
   const sortedLists = new Map([...lists].map(([folder, list]) => [folder, navOrder(list)]))
 
-  // A nav partial for every folder any page lives in, and every ancestor
-  // of it - a folder of dated posts still shows its ancestors' lists.
+  // A nav partial for every folder any written page lives in, and every
+  // ancestor of it - a folder of dated posts still shows its ancestors'
+  // lists, and a folder of hidden pages does too, with the project's
+  // stylesheets the partial also carries. The partials are virtual, so
+  // a hidden folder's path is never published by one.
   const folders = new Set([""])
-  for (const page of pages) for (const folder of chain(page.dir)) folders.add(folder)
+  for (const page of linkable) for (const folder of chain(page.dir)) folders.add(folder)
 
   // The project's stylesheets by folder: a `styles.css` the author wrote
   // (has a source, is not one vowel generates), with the hash its read

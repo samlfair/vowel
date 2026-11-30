@@ -140,3 +140,20 @@ test("a nav's <li> carries its page's page class and a <ul> its folder's class, 
     assert.match(header(guide), /<ul class=folder_blog><li class=page_blog_guide><a href=\/blog\/guide aria-current=page>Guide<\/a>/)
   })
 })
+
+test("a folder of hidden pages still gets the header nav and the project's stylesheet", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "about.md": "# About\n",
+    "styles.css": "body { color: red }\n",
+    "notes.md": "---\nstatus: hidden\n---\n# Notes\n",
+    "notes/first.md": "---\nstatus: hidden\n---\n# First\n"
+  }, async (page) => {
+    const index = await page("notes.html")
+    const child = await page("notes/first.html")
+    assert.match(header(index), /<a href=\/about>About<\/a>/)
+    assert.match(header(child), /<a href=\/about>About<\/a>/, "the child of a hidden folder has the root's nav")
+    assert.match(child, /href=\/styles\.css/, "and the project's stylesheet")
+    assert.doesNotMatch(header(child), /First|Notes/, "hidden pages are still listed nowhere")
+  })
+})
