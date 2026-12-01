@@ -582,7 +582,8 @@
 				the descenders, which turns solid on hover. A card or a link
 				preview is a box, and isn't.
 			*/
-			a:not(:has(>article), .link-preview) {
+			a:not(:has(>article), .link-preview),
+			section[data-footnotes] a.link-preview {
 				text-decoration-line: underline;
 				text-decoration-thickness: 0.15em;
 				text-underline-offset: 0.2em;
@@ -754,6 +755,26 @@
 				width: 100%;
 				aspect-ratio: 1.91 / 1;
 				object-fit: cover;
+			}
+
+			/* in a footnote, a link preview is its title alone, in the line */
+			section[data-footnotes] a.link-preview {
+				article {
+					display: contents;
+					color: inherit;
+				}
+
+				h1 {
+					display: inline;
+					font: inherit;
+					letter-spacing: inherit;
+					color: inherit;
+				}
+
+				p,
+				img {
+					display: none;
+				}
 			}
 
 

@@ -45,6 +45,22 @@ const soleText = (node) => isElement(node) && node.tagName === "p" && node.child
   ? node.children[0].value
   : null
 
+/** A footnote's link back to where it was referenced, which GFM puts at the end of its last paragraph. */
+const isBackLink = (node) => isElement(node) && node.tagName === "a" && "dataFootnoteBackref" in (node.properties ?? {})
+
+/**
+ * The text of a paragraph that could be a link preview: its one text
+ * node, or, in a footnote, its one text node before the back-links.
+ * @param {any} node
+ */
+function previewText(node) {
+  if (!isElement(node) || node.tagName !== "p") return null
+  const [first, ...rest] = node.children ?? []
+  if (typeof first?.value !== "string") return null
+  const onlyBackLinks = rest.every(child => isBackLink(child) || (child.type === "text" && !child.value.trim()))
+  return onlyBackLinks && (rest.length === 0 || rest.some(isBackLink)) ? first.value.trim() : null
+}
+
 /** A url this site would serve: not another site, not an anchor, not mailto: and the like. */
 const isInternal = (url) => typeof url === "string"
   && url !== ""
@@ -706,21 +722,25 @@ function sourcePathOf(value, target) {
  */
 const preview = {
   name: "preview",
-  test: (node) => /^https?:\/\/\S+$/.test(soleText(node) ?? ""),
+  test: (node) => /^https?:\/\/\S+$/.test(previewText(node) ?? ""),
   transform: (node, index, parent, { api }) => {
-    const url = node.children[0].value
+    const url = previewText(node)
     const data = api.url(url)
     if (!data) return SKIP
+    // A footnote's back-links follow its card, which a theme shows as
+    // its title alone, in the line.
+    const backLinks = node.children.slice(1).filter(isBackLink).flatMap(link => [{ type: "text", value: " " }, link])
     // A card, the same shape as a page's (per Sam): an <article> of the
     // page's title, description and image, in a link to it, which opens
     // in a new tab like any link to another site.
-    return h("a.link-preview", externalProperties({ href: url }), [
+    const card = h("a.link-preview", externalProperties({ href: url }), [
       h("article", { itemscope: true }, [
         h("h1", data.title || url),
         data.description ? h("p", { itemprop: "description" }, data.description) : null,
         data.image ? h("img", { src: data.image, alt: "", itemprop: "image", loading: "lazy" }) : null
       ].filter(Boolean))
     ])
+    return backLinks.length ? [card, ...backLinks] : card
   }
 }
 

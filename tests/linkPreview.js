@@ -80,3 +80,36 @@ test("a relative og:image is resolved against where the page was served", async 
   assert.equal(await image(page("javascript:alert(1)"), "https://example.com/post"), undefined, "only a web address is kept")
   assert.equal(await image("<head></head>", "https://example.com/post"), undefined)
 })
+
+test("a footnote that is only a url is a link preview too, its back-links after it; a url in a footnote's sentence is not", async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html" })
+    res.end(`<head><meta property="og:title" content="Fetched Title"></head>`)
+  })
+  await new Promise(resolve => server.listen(0, resolve))
+  const url = `http://127.0.0.1:${server.address().port}/article`
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-sys-"))
+  let site
+  try {
+    await writeFile(path.join(sourceFolder, "settings.md"), "---\nname: T\n---\n")
+    await writeFile(path.join(sourceFolder, "post.md"), `# Post\n\nA claim.[^1] Again.[^1] Other.[^2]\n\n[^1]: ${url}\n[^2]: See ${url} here.\n`)
+    const targetFolder = path.join(systemFolder, "output")
+    site = await votive(createConfig(sourceFolder, {
+      targetFolder,
+      databasePath: path.join(systemFolder, ".votive.db"),
+      cacheDirectory: path.join(systemFolder, ".cache"),
+      logging: "silent"
+    }))
+    await (await site.build()).deferred
+    const html = await readFile(path.join(targetFolder, "post.html"), "utf-8")
+    const escaped = url.replace(/[.]/g, "\\.")
+    assert.match(html, new RegExp(`<li id=user-content-fn-1>\\s*<a class=link-preview href=${escaped}[^>]*><article itemscope><h1>Fetched Title</h1></article></a> <a href=#user-content-fnref-1 data-footnote-backref aria-label="Back to reference 1">↩</a> <a href=#user-content-fnref-1-2 data-footnote-backref`))
+    assert.match(html, new RegExp(`<li id=user-content-fn-2>\\s*<p>See ${escaped} here\\. <a href=#user-content-fnref-2 data-footnote-backref aria-label="Back to reference 2">↩</a>`), "a url in a sentence is left as it was, and no back-link has a class")
+  } finally {
+    if (site) await site.close()
+    await new Promise(resolve => server.close(resolve))
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+})
