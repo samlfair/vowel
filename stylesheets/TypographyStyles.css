@@ -308,6 +308,11 @@
 		top: -0.5em;
 	}
 
+	/* a footnote's ↩, as text: some systems draw it as an emoji */
+	[data-footnote-backref] {
+		font-variant-emoji: text;
+	}
+
 	/*
 		CONTENT SPACING
 	*/

@@ -558,7 +558,9 @@ const vowelMarkdownPlugin = {
  * section, and no Vowel sheet defines `sr-only`, so "Footnotes" showed
  * on the page and in its contents. The section is labeled instead, and
  * each reference loses the `aria-describedby` that pointed at the
- * heading, which would point at nothing.
+ * heading, which would point at nothing. A back-link loses its class,
+ * `data-footnote-backref`, which only repeats its attribute of the
+ * same name (per Sam, Dec 1).
  * @param {any} tree - toHast's result; changed in place
  */
 function withoutFootnoteHeading(tree) {
@@ -570,6 +572,10 @@ function withoutFootnoteHeading(tree) {
     }
     if (node.tagName === "a" && node.properties?.ariaDescribedBy?.includes?.("footnote-label")) {
       const { ariaDescribedBy, ...rest } = node.properties
+      node.properties = rest
+    }
+    if (node.tagName === "a" && node.properties && "dataFootnoteBackref" in node.properties) {
+      const { className, ...rest } = node.properties
       node.properties = rest
     }
     for (const child of node.children ?? []) visit(child)
