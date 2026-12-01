@@ -260,7 +260,12 @@ function createPartialStubs(api) {
     if (!lists.has(page.dir)) lists.set(page.dir, [])
     lists.get(page.dir).push(page)
   }
+  // The home page heads the root's list, as it heads the aside (per Sam,
+  // Dec 1), so a site's second page makes a menu of two; an author takes
+  // it out with `local_nav_item: false`.
+  const home = pages.find(page => page.path === "index.html" && isOn(page.metadata.local_nav_item))
   const sortedLists = new Map([...lists].map(([folder, list]) => [folder, navOrder(list)]))
+  if (home) sortedLists.set("", [home, ...(sortedLists.get("") ?? [])])
 
   // A nav partial for every folder any written page lives in, and every
   // ancestor of it - a folder of dated posts still shows its ancestors'

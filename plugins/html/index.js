@@ -290,8 +290,8 @@ function linkCount(node) {
  * rendered when there is somewhere else to go (per Sam). A trail that is
  * only the home crumb, a table of contents with one heading, an aside
  * with one page are left out of the page, rather than hidden with CSS.
- * The header's menu needs one link (per Sam, Nov 17): a site's first
- * page beside the homepage belongs in it. Social links are exempt: one
+ * The header's menu is no exception: it starts with the home page (per
+ * Sam, Dec 1), so a site's second page makes two. Social links are exempt: one
  * link is still a `rel="me"` verification.
  * @param {any} nav - a hast element, or null
  * @param {number} [minimum]
@@ -845,7 +845,7 @@ function writeFile(target, { settings, api, config }) {
   // beside shop/) takes that folder's chain, which ends in its own
   // list; otherwise its folder's. The first lookup may miss - votive
   // tracks the miss, so the page is rebuilt if that folder appears.
-  const treeNav = navWithChoices(navPartial ? withCurrent(navPartial.metadata.hast, metadata.prettyURL) : null, 1)
+  const treeNav = navWithChoices(navPartial ? withCurrent(navPartial.metadata.hast, metadata.prettyURL) : null)
 
   let treeBreadcrumbs = []
 

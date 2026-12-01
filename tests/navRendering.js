@@ -63,19 +63,20 @@ test("the table of contents renders from two entries, at any depth", async () =>
   })
 })
 
-test("the header nav renders from one entry, and the aside from two", async () => {
+test("the header nav starts with the home page, and renders from two entries like the aside", async () => {
   await withSite({ "home.md": "# Home\n", "about.md": "# About\n" }, async (page) => {
     const home = await page("index.html")
-    assert.match(header(home), /<nav aria-label=Local><ul><li class=page_about><a href=\/about>About<\/a><\/ul><\/nav>/, "a site's first page is in the menu")
+    assert.match(header(home), /<nav aria-label=Local><ul><li class=page_home><a href=\/ aria-current=page>Home<\/a><li class=page_about><a href=\/about>About<\/a><\/ul><\/nav>/, "a site's second page makes a menu of two")
+    assert.match(header(await page("about.html")), /<li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a>/, "home is not marked as an ancestor")
     assert.match(home, /<aside><nav aria-label=Global>/, "the aside lists Home and About")
   })
   await withSite({ "home.md": "# Home\n" }, async (page) => {
     const home = await page("index.html")
     assert.doesNotMatch(home, /<aside>/, "an aside of the homepage alone is no aside")
-    assert.doesNotMatch(header(home), /aria-label=Local/, "nor is a menu with nothing in it")
+    assert.doesNotMatch(header(home), /aria-label=Local/, "nor is a menu of the homepage alone")
   })
-  await withSite({ "home.md": "# Home\n", "about.md": "# About\n", "contact.md": "# Contact\n" }, async (page) => {
-    assert.match(header(await page("index.html")), /<nav aria-label=Local><ul><li class=page_about><a href=\/about>About<\/a><li class=page_contact><a href=\/contact>Contact<\/a><\/ul><\/nav>/)
+  await withSite({ "home.md": "---\nlocal_nav_item: false\n---\n# Home\n", "about.md": "# About\n", "contact.md": "# Contact\n" }, async (page) => {
+    assert.match(header(await page("index.html")), /<nav aria-label=Local><ul><li class=page_about><a href=\/about>About<\/a><li class=page_contact><a href=\/contact>Contact<\/a><\/ul><\/nav>/, "local_nav_item: false takes the home page out")
   })
 })
 
