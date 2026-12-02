@@ -1,5 +1,5 @@
 import { testURL, imageSizes, imageExts } from "./../../utils.js"
-import { faviconPath } from "../images/index.js"
+import { faviconPath, rasterPath } from "../images/index.js"
 import path from "node:path"
 import { h } from 'hastscript'
 import * as unpic from "unpic"
@@ -52,6 +52,38 @@ function faviconURL(imagePath, api) {
   const square = image?.metadata?.hash ? api.target(faviconPath(image.metadata.hash)) : undefined
   if (square) return "/" + square.path
   return imageURL(imagePath, api, imageSizes[0])
+}
+
+/**
+ * The square PNG copy the images plugin makes of an icon or a logo
+ * (`favicon-<hash>.png`), for `apple-touch-icon`: iOS and Safari's
+ * fallbacks want a PNG, whatever the icon is. Undefined for anything
+ * without one: an external url, a format that gets no copy, an image
+ * not read yet. A tracked read, so it is linked once it exists.
+ * @param {string | undefined} imagePath - from the root
+ * @param {import("votive").PluginAPI} api
+ */
+function touchIconURL(imagePath, api) {
+  if (!imagePath || testURL(imagePath) || !/\.(png|jpe?g|svg)$/i.test(imagePath)) return undefined
+  const image = findImage(imagePath, api)
+  const square = image?.metadata?.hash ? api.target(faviconPath(image.metadata.hash)) : undefined
+  return square ? "/" + square.path : undefined
+}
+
+/**
+ * The url to put where an image must be a raster: `og:image`, which
+ * link previews don't draw as SVG. An SVG is its PNG copy
+ * (plugins/images), or the SVG itself until the copy has been drawn,
+ * which rewrites the page; anything else is imageURL's.
+ * @param {string | undefined} imagePath - from the root
+ * @param {import("votive").PluginAPI} api
+ * @param {number} size - one of imageSizes
+ */
+function rasterURL(imagePath, api, size) {
+  if (!imagePath || testURL(imagePath) || !/\.svg$/i.test(imagePath)) return imageURL(imagePath, api, size)
+  const copy = rasterPath(findImage(imagePath, api))
+  const raster = copy ? api.target(copy) : undefined
+  return raster ? "/" + raster.path : imagePath
 }
 
 /**
@@ -184,5 +216,5 @@ function createDynamicImage(imagePath, api, alt, itemprop) {
   }, sources)
 }
 
-export { dominantStyle, imageURL, derivativeURL, faviconURL }
+export { dominantStyle, imageURL, derivativeURL, faviconURL, rasterURL, touchIconURL }
 export default createDynamicImage

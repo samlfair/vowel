@@ -20,7 +20,7 @@ import { toString as hastToString } from 'hast-util-to-string'
 import { unified } from "unified"
 import toc from "@jsdevtools/rehype-toc"
 import slug from "rehype-slug"
-import createDynamicImage, { dominantStyle, imageURL, faviconURL } from "./image.js"
+import createDynamicImage, { dominantStyle, imageURL, faviconURL, rasterURL, touchIconURL } from "./image.js"
 import { listPages } from "./../../utils.js"
 import { pageRecordURI, siteOrigin } from "../atproto/record.js"
 import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
@@ -784,7 +784,8 @@ function writeFile(target, { settings, api, config }) {
   // Else the page's own image, else the site's `fallback_image` (a
   // setting, so a folder can have its own), so a link preview always
   // has one: the largest derivative of a png or jpeg (image.js), since
-  // the original is not published.
+  // the original is not published, and an SVG's PNG copy, since link
+  // previews don't draw SVG.
   // Absolute with a `domain`, as Open Graph requires and og:url is:
   // most link-preview scrapers don't resolve a relative one.
   const previewSetting = settings.raw("fm_preview_images")?.[0]?.at(-1)
@@ -793,7 +794,7 @@ function writeFile(target, { settings, api, config }) {
   const previewHash = preview?.metadata?.hash
   const ogImagePath = previewHash
     ? `/${String(preview.path).split(path.sep).join("/")}?${previewHash}`
-    : imageURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
+    : rasterURL(metadata.image || settings.lastNonNull("fm_fallback_image"), api, imageSizes.at(-1))
   const ogImage = ogImagePath && settingsDomain && !testURL(ogImagePath)
     ? new URL(ogImagePath, siteOrigin(settingsDomain)).href
     : ogImagePath
@@ -838,6 +839,12 @@ function writeFile(target, { settings, api, config }) {
     rel: "icon",
     type: iconType(icon)
   }))
+  // The same icon as a square PNG, for iOS's home screen and Safari's
+  // fallbacks, which take neither an SVG nor a page's favicon list:
+  // the copy the images plugin makes of a png, jpeg or SVG icon or logo.
+  const touchIcon = touchIconURL(settings.lastNonNull("fm_icon"), api)
+    ?? (ownFavicon ? undefined : touchIconURL(settings.lastNonNull("logo"), api))
+  if (touchIcon) treeHead.children.push(h("link", { href: touchIcon, rel: "apple-touch-icon" }))
 
   // The header nav is a partial: the lists for this page's folder chain,
   // computed once per pass by createPartialStubs and rendered once by

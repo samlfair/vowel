@@ -189,8 +189,10 @@ export function faviconPath(hash) {
 
 /**
  * A square favicon for the root's `icon` and `logo`, when either is a
- * png or jpeg: the image's own derivatives are its width and not square,
- * and a favicon is drawn in a square. Declared once the image has been
+ * png, a jpeg or an SVG: the image's own derivatives are its width and
+ * not square, and a favicon is drawn in a square. An SVG is linked as
+ * the icon as it is, and its square copy as the `apple-touch-icon`,
+ * which iOS and Safari's fallbacks need as a PNG. Declared once the image has been
  * read, since its name is the image's hash; until then the page links
  * a derivative.
  * @param {any} api - the enumerator api
@@ -199,9 +201,9 @@ export function faviconPath(hash) {
 function iconStubs(api, settings) {
   const candidates = [settings?.lastNonNull?.("fm_icon"), settings?.lastNonNull?.("logo")]
   const images = candidates
-    .filter(imagePath => typeof imagePath === "string" && /^\/?[^:]+\.(png|jpe?g)$/i.test(imagePath))
+    .filter(imagePath => typeof imagePath === "string" && /^\/?[^:]+\.(png|jpe?g|svg)$/i.test(imagePath))
     .map(imagePath => api.target(imagePath.replace(/^\//, "").toLowerCase()))
-    .filter(image => image?.source && image.metadata?.hash)
+    .filter(image => image?.source && image.metadata?.hash && image.metadata.sized !== false)
   const stubs = images.map(image => ({
     path: faviconPath(image.metadata.hash).replace(/\.png$/, ".favicon"),
     params: { source: image.source }
@@ -218,17 +220,97 @@ function iconStubs(api, settings) {
 async function expandFavicon(stub, { config }) {
   if (!stub.params?.source) return { text: readFileSync(path.join(import.meta.dirname, "favicon.png")).toString("base64") }
   const original = readFileSync(path.join(config.sourceFolder, stub.params.source))
-  const square = await sharp(original)
+  const image = /\.svg$/i.test(stub.params.source) ? await vector(original, FAVICON_SIZE, "longest") : sharp(original)
+  const square = await image
     .resize(FAVICON_SIZE, FAVICON_SIZE, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png()
     .toBuffer()
   return { text: square.toString("base64") }
 }
 
+/**
+ * An SVG, opened with sharp at the density that draws it `size` px
+ * wide (or, with "longest", `size` px on its longer side). sharp draws
+ * an SVG at 72 dpi by default and a resize would enlarge those pixels,
+ * so a 64-px icon made a blurry favicon; a vector is drawn at the size
+ * it is wanted. librsvg runs no scripts and, from a buffer, loads no
+ * other files.
+ * @param {Buffer} buffer
+ * @param {number} size
+ * @param {"width" | "longest"} [measure]
+ */
+async function vector(buffer, size, measure = "width") {
+  const { width = size, height = size } = await sharp(buffer).metadata()
+  const drawn = measure === "longest" ? Math.max(width, height) : width
+  const density = Math.min(Math.max(72 * size / drawn, 1), 100000)
+  return sharp(buffer, { density })
+}
+
+/** How wide an SVG's PNG copy is: Open Graph's recommended width. */
+const RASTER_WIDTH = 1200
+
+/**
+ * The PNG copy of an SVG, where a page needs a raster: `og:image`,
+ * since link previews (Bluesky, Mastodon, Slack, iMessage) don't draw
+ * SVG. `images/drawing.svg` is `images/drawing-<hash>.png`, named by
+ * the SVG's content (its read's `hash`), so a changed SVG is a new file.
+ * Undefined until the SVG has been read.
+ * @param {any} svg - the SVG's target
+ */
+export function rasterPath(svg) {
+  if (!svg?.metadata?.hash) return undefined
+  return String(svg.path).replace(/\.svg$/i, `-${svg.metadata.hash}.png`)
+}
+
+/**
+ * One raster per SVG that is a page's `image` or a folder's
+ * `fallback_image`: the two that become `og:image`. Not every SVG: an
+ * icon or a logo is drawn by the browser, and a copy of each would be
+ * published for nothing. The icon's and logo's favicons are their own
+ * stubs (iconStubs).
+ * @type {Votive.ProcessorStubs}
+ */
+function rasterStubs({ api }) {
+  const named = [...api.metadataValues("image"), ...api.settingValues("fm_fallback_image")]
+  const svgs = [...new Set(named.filter(value => typeof value === "string" && /^\/?[^:]+\.svg$/i.test(value)))]
+    .map(value => api.target(value.replace(/^\//, "").toLowerCase()))
+    .filter(svg => svg?.source && svg.metadata?.hash && svg.metadata.sized)
+  return svgs.map(svg => ({
+    path: rasterPath(svg).replace(/\.png$/, ".svgraster"),
+    params: { source: svg.source }
+  }))
+}
+
+/**
+ * Draws the raster, in the background (buffer format), from the SVG's
+ * file. The path carries the SVG's hash, so the buffer cache's replay
+ * of a read is always of the same SVG.
+ * @param {{ buffer: () => Buffer }} source
+ * @param {{ config: Votive.VotiveConfig }} context
+ */
+async function readRaster(source, { config }) {
+  const { source: svgSource } = JSON.parse(source.buffer().toString())
+  const original = readFileSync(path.join(config.sourceFolder, svgSource))
+  const image = await vector(original, RASTER_WIDTH)
+  const png = await image.resize(RASTER_WIDTH).png().toBuffer()
+  const { width, height } = await sharp(png).metadata()
+  return { data: png, metadata: { raster_of: svgSource, width, height } }
+}
+
+/** @type {Votive.VotiveProcessor} */
+const rasterProcessor = {
+  extensions: [".svgraster"],
+  format: "buffer",
+  router: ({ name, dir }) => ({ name, dir, ext: ".png" }),
+  createStubs: rasterStubs,
+  expandStubs: ({ params }) => ({ buffer: Buffer.from(JSON.stringify(params)) }),
+  readFile: readRaster
+}
+
 /** @type {Votive.VotivePlugin} */
 const vowelImagesPlugin = {
   name: "vowel-images",
-  processors: [imagesProcessor, faviconProcessor]
+  processors: [imagesProcessor, faviconProcessor, rasterProcessor]
 }
 
 export default vowelImagesPlugin
