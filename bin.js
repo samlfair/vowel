@@ -363,7 +363,8 @@ async function main() {
     return
   }
 
-  // `vowel export <folder>`, `vowel check` and `vowel init`: commands
+  // `vowel export <folder>`, `vowel check`, `vowel previewimage [page]`
+  // and `vowel init`: commands
   // spelled as words rather than --command/--payload. Any other word is a mistake,
   // said so: it used to be ignored and start the preview, which never
   // exits - under CI, a job that hung until it timed out.
@@ -376,12 +377,16 @@ async function main() {
     await runCLICommand("check")
     return
   }
+  if (word === "previewimage") {
+    await runCLICommand("previewimage", JSON.stringify({ page: args._[1] }))
+    return
+  }
   if (word === "init") {
     await runInit(args)
     return
   }
   if (word !== undefined) {
-    console.error(`vowel: unknown command "${word}". The words are \`vowel init\`, \`vowel export <folder>\` and \`vowel check\`; any other command is \`vowel --command <name>\`.`)
+    console.error(`vowel: unknown command "${word}". The words are \`vowel init\`, \`vowel export <folder>\`, \`vowel check\` and \`vowel previewimage [page]\`; any other command is \`vowel --command <name>\`.`)
     process.exitCode = 1
     return
   }

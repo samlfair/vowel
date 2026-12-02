@@ -4,6 +4,7 @@ import path from "node:path"
 import { findBrowser, renderPNG, BROWSER_NAMES } from "./browser.js"
 import { previewPage, frontmatterVariables, settingsVariables, themeVariables } from "./page.js"
 import { isVowelStylesheet } from "../styles/theme.js"
+import { previewImage } from "./dev.js"
 
 /** @import * as Votive from "votive" */
 
@@ -197,7 +198,11 @@ const previewImages = {
 /** @type {Votive.VotivePlugin} */
 const vowelPreviewImagesPlugin = {
   name: "vowel-preview-images",
-  processors: [previewImages]
+  processors: [previewImages],
+  // `vowel previewimage [page]`: a live view of one page's image, for
+  // designing the stylesheet (dev.js).
+  commands: { previewimage: previewImage }
 }
 
 export default vowelPreviewImagesPlugin
+export { respond }
