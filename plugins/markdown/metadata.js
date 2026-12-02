@@ -231,6 +231,26 @@ function recognizeData(block, metadata, folder) {
 }
 
 /**
+ * The index of the rule that ends a description, when only data (a
+ * date, an image) stands between it and the paragraph at `from - 1`;
+ * else -1. A trial run: nothing is recognized into the page's metadata
+ * or its blocks.
+ * @param {object[]} blocks
+ * @param {number} from
+ * @param {object} metadata
+ * @param {string} folder
+ */
+function ruleAfterData(blocks, from, metadata, folder) {
+  const trial = { ...metadata }
+  for (const [offset, block] of blocks.slice(from).entries()) {
+    if (block.type === "thematicBreak") return from + offset
+    const recognized = recognizeData(structuredClone(block), trial, folder)
+    if (recognized !== "image" && recognized !== "date") return -1
+  }
+  return -1
+}
+
+/**
  * Marks a block as natural metadata - written in the text, not the
  * frontmatter - for the html plugin to lift out of the content
  * (`data-metadata`, which it removes): "date", "image", "description",
@@ -317,11 +337,16 @@ function getMetadata(tree, filePath, targetPath, report = () => {}) {
     // frontmatter it is an ordinary paragraph, and the rule an ordinary
     // rule. (`text` then `---` on the next line is a heading in
     // markdown, not a paragraph and a rule; it takes a blank line.)
-    const next = blocks[index + 1]
-    if (!metadata.fm_description && block.type === "paragraph" && next?.type === "thematicBreak") {
+    // The rule may come after more data: a paragraph, an image and the
+    // rule is the same metadata as an image, a paragraph and the rule
+    // (per Sam, Dec 2). That data is recognized here, after the
+    // paragraph.
+    const rule = !metadata.fm_description && block.type === "paragraph" ? ruleAfterData(blocks, index + 1, metadata, folder) : -1
+    if (rule !== -1) {
       metadata.declared_description = metadataText(block).trim()
       markAsNatural(block, "description")
-      markAsNatural(next, "end")
+      for (const data of blocks.slice(index + 1, rule)) markAsNatural(data, recognizeData(data, metadata, folder))
+      markAsNatural(blocks[rule], "end")
       break
     }
 

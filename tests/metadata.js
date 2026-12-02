@@ -207,6 +207,22 @@ test("a paragraph above a rule outranks a slogan; frontmatter's description outr
   assert.equal(paragraph.data?.hProperties?.itemprop, undefined)
 })
 
+test("data may stand between a description and its rule: a paragraph, an image and a rule is the image, a paragraph and a rule", () => {
+  const marks = (tree) => tree.children.filter(child => child.data?.hProperties?.dataMetadata).map(child => child.data.hProperties.dataMetadata)
+  const before = read("# Title\n\nThe description.\n\n![Alt](/pic.jpg)\n\n---\n\nBody.\n")
+  assert.equal(before.metadata.declared_description, "The description.")
+  assert.equal(before.metadata.image, "/pic.jpg")
+  assert.deepEqual(marks(before.tree), ["description", "image", "end"])
+  const dated = read("# Title\n\nThe description.\n\nMay 28, 2026\n\n![Alt](/pic.jpg)\n\n---\n")
+  assert.equal(dated.metadata.date, "2026-05-28T00:00:00.000Z")
+  assert.deepEqual(marks(dated.tree), ["description", "date", "image", "end"])
+  const unended = read("# Title\n\nA paragraph.\n\n![Alt](/pic.jpg)\n\nBody.\n")
+  assert.equal(unended.metadata.image, undefined, "without the rule, the paragraph begins the content")
+  assert.deepEqual(marks(unended.tree), [])
+  const second = read("# Title\n\nA paragraph.\n\n![A](/a.jpg)\n\n![B](/b.jpg)\n\n---\n")
+  assert.equal(second.metadata.declared_description, undefined, "a second image is content, so it isn't only data before the rule")
+})
+
 test("text then --- on the next line is a heading, not a description and a rule", () => {
   const { metadata, tree } = read("# Title\n\nNot a description\n---\n\nBody.\n")
   assert.equal(metadata.declared_description, undefined)
