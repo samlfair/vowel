@@ -113,3 +113,39 @@ test("a footnote that is only a url is a link preview too, its back-links after 
     await rm(systemFolder, { recursive: true, force: true })
   }
 })
+
+test("a url in the frontmatter is a link preview too, once fetched; a url to the site itself stays a link", async () => {
+  const server = http.createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html" })
+    res.end(`<html><head><meta property="og:title" content="Their Page"></head><body></body></html>`)
+  })
+  await new Promise(resolve => server.listen(0, resolve))
+  const url = `http://127.0.0.1:${server.address().port}/page`
+  const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-"))
+  const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-preview-sys-"))
+  let site
+  try {
+    await writeFile(path.join(sourceFolder, "settings.md"), "---\nname: T\ndomain: own.example\n---\n")
+    await writeFile(path.join(sourceFolder, "post.md"), `---\nsource: ${url}\nsources:\n  - ${url}\nown: https://own.example/about\n---\n# Post\n`)
+    const targetFolder = path.join(systemFolder, "output")
+    site = await votive(createConfig(sourceFolder, {
+      targetFolder,
+      databasePath: path.join(systemFolder, ".votive.db"),
+      cacheDirectory: path.join(systemFolder, ".cache"),
+      logging: "silent"
+    }))
+    const { deferred } = await site.build()
+    const before = await readFile(path.join(targetFolder, "post.html"), "utf-8")
+    assert.ok(before.includes(`<dl class=fm_source><dt>source<dd><a href=${url}>`), "a link until the fetch lands")
+    await deferred
+    const after = await readFile(path.join(targetFolder, "post.html"), "utf-8")
+    assert.match(after, /<dl class=fm_source><dt>source<dd><a class=link-preview [^>]*><article itemscope><h1>Their Page<\/h1><\/article><\/a><\/dl>/)
+    assert.match(after, /<dl class=fm_sources><dt>sources<dd><ul><li><a class=link-preview /, "each url in a list")
+    assert.match(after, /<dl class=fm_own><dt>own<dd><a href=https:\/\/own\.example\/about>/, "the site's own url is not fetched")
+  } finally {
+    if (site) await site.close()
+    await new Promise(resolve => server.close(resolve))
+    await rm(sourceFolder, { recursive: true, force: true })
+    await rm(systemFolder, { recursive: true, force: true })
+  }
+})

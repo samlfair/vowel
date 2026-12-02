@@ -34,7 +34,7 @@ import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
-import { writeWalk, frontmatterCard, cardLink, asReference } from "./writeRules.js"
+import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview } from "./writeRules.js"
 import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
@@ -339,7 +339,7 @@ function makeTime(date) {
  * objects nested description lists, so the shape survives into the HTML
  * and the editor can read it back without being told what it was.
  * @param {unknown} value
- * @param {any} [page] - `{target, api, config}`, for a value that is a card
+ * @param {any} [page] - `{target, api, config, domain}`, for a value that is a card or a link preview
  * @param {boolean} [plain] - no links: the value is inside a card
  */
 function makeValue(value, page, plain = false) {
@@ -369,7 +369,14 @@ function makeValue(value, page, plain = false) {
   const date = extractDate(value)
   if (date && !isNaN(date)) return makeTime(date)
 
-  if (testURL(value)) return plain ? value : h("a", { href: value }, value)
+  if (!testURL(value) || plain) return value
+
+  // A url to another site is its link preview, as the url alone in a
+  // paragraph is; a link until the page has been fetched, and a link to
+  // this site always, since a path to one of its pages is the card.
+  const fetched = page && /^https?:\/\//i.test(value) && isExternalURL(value, page.domain) ? page.api.url(value) : undefined
+  if (fetched) return linkPreview(value, fetched)
+  return h("a", { href: value }, value)
 
   return value
 }
@@ -468,9 +475,10 @@ function genericKeys(metadata) {
  * @param {Votive.VotiveConfig} config
  * @param {any[]} [natural]
  * @param {any} [target] - the page, to resolve a frontmatter card's path
+ * @param {unknown} [domain] - the site's, so a url to it isn't a link preview
  */
-function makeFrontmatter(metadata, api, config, natural = [], target) {
-  const page = target ? { target, api, config } : undefined
+function makeFrontmatter(metadata, api, config, natural = [], target, domain) {
+  const page = target ? { target, api, config, domain } : undefined
   const properties = genericKeys(metadata)
 
   const known = []
@@ -955,7 +963,7 @@ function writeFile(target, { settings, api, config }) {
 
   // After the walk, so a natural image is already its <picture>.
   const natural = naturalMetadata(abstract)
-  const treeMainHead = makeFrontmatter(metadata, api, config, natural, target)
+  const treeMainHead = makeFrontmatter(metadata, api, config, natural, target, settings.lastNonNull("fm_domain"))
 
   const tableOfContents = navWithChoices(treeTableOfContents)
   if (tableOfContents) treeMainHead.push(tableOfContents)

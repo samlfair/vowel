@@ -714,6 +714,23 @@ function sourcePathOf(value, target) {
 }
 
 /**
+ * A link preview: a card, the same shape as a page's (per Sam), an
+ * <article> of the linked page's title, description and image, in a
+ * link to it, which opens in a new tab like any link to another site.
+ * A paragraph that is a url is one, and so is a frontmatter value.
+ * @param {string} url
+ * @param {{title?: string, description?: string, image?: string}} data - what api.url() fetched
+ */
+function linkPreview(url, data) {
+  const article = h("article", { itemscope: true }, [
+    h("h1", data.title || url),
+    data.description ? h("p", { itemprop: "description" }, data.description) : null,
+    data.image ? h("img", { src: data.image, alt: "", itemprop: "image", loading: "lazy" }) : null
+  ].filter(Boolean))
+  return h("a.link-preview", externalProperties({ href: url }), [article])
+}
+
+/**
  * A paragraph that is just a url is a link preview, a card for another
  * site's page. api.url() both
  * reads and asks: nothing fetched yet leaves the paragraph as written,
@@ -730,16 +747,7 @@ const preview = {
     // A footnote's back-links follow its card, which a theme shows as
     // its title alone, in the line.
     const backLinks = node.children.slice(1).filter(isBackLink).flatMap(link => [{ type: "text", value: " " }, link])
-    // A card, the same shape as a page's (per Sam): an <article> of the
-    // page's title, description and image, in a link to it, which opens
-    // in a new tab like any link to another site.
-    const card = h("a.link-preview", externalProperties({ href: url }), [
-      h("article", { itemscope: true }, [
-        h("h1", data.title || url),
-        data.description ? h("p", { itemprop: "description" }, data.description) : null,
-        data.image ? h("img", { src: data.image, alt: "", itemprop: "image", loading: "lazy" }) : null
-      ].filter(Boolean))
-    ])
+    const card = linkPreview(url, data)
     return backLinks.length ? [card, ...backLinks] : card
   }
 }
@@ -822,4 +830,4 @@ const writeWalk = createVisitor({
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 
-export { writeWalk, frontmatterCard, cardLink, asReference }
+export { writeWalk, frontmatterCard, cardLink, asReference, linkPreview }
