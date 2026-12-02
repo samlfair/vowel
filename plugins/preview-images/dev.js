@@ -190,7 +190,6 @@ async function startPreviewImage(payload, { config, notify }) {
   const listeners = new Set()
   const send = (event) => listeners.forEach(response => response.write(`event: ${event}\ndata: \n\n`))
   const sendStyle = coalesced(() => send("style"))
-  const sendStale = coalesced(() => send("stale"))
 
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost")
@@ -223,15 +222,32 @@ async function startPreviewImage(payload, { config, notify }) {
     response.end(answer?.body ?? "")
   })
 
-  // The stylesheet alone is watched for real. Anything else in the
-  // project is only noticed: a rebuild is `vowel`'s.
-  const styleWatcher = fs.watch(stylesheet, sendStyle)
+  // The stylesheet alone is watched for real, through its folder: an
+  // editor that saves by writing a temporary file and renaming it over
+  // the stylesheet replaces the file, and a watch on the file itself
+  // ends with the file it watched. Anything else in the project is only
+  // noticed, since a rebuild is `vowel`'s, and only if it is a file now
+  // or was one the site read: the temporary file is neither by the
+  // time the burst has settled.
+  const styleName = path.basename(stylesheet)
+  const styleWatcher = fs.watch(path.dirname(stylesheet), (event, file) => {
+    if (file === styleName) sendStyle()
+  })
   const outputFolder = path.resolve(config.targetFolder)
+  /** @type {Set<string>} */
+  const changes = new Set()
+  const settle = coalesced(() => {
+    const changed = [...changes]
+    changes.clear()
+    const real = changed.filter(file => fs.existsSync(path.join(config.sourceFolder, file)) || site.database.source.get(file.split(path.sep).join("/")))
+    if (real.length) send("stale")
+  })
   const projectWatcher = fs.watch(config.sourceFolder, { recursive: true }, (event, file) => {
     if (!file) return
     const changed = path.join(config.sourceFolder, file)
     if (changed === stylesheet || changed.startsWith(outputFolder) || file.split(path.sep).some(segment => segment.startsWith("."))) return
-    sendStale()
+    changes.add(file)
+    settle()
   })
 
   const port = await listen(server, payload?.port ?? 4400)

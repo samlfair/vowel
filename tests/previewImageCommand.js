@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import http from "node:http"
-import { mkdtemp, writeFile, rm } from "node:fs/promises"
+import { mkdtemp, writeFile, rename, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { createConfig } from "../config.js"
@@ -24,6 +24,20 @@ function nextEvent(port, name, trigger) {
       response.on("data", (chunk) => {
         if (chunk.includes(": connected")) trigger()
         if (chunk.includes(`event: ${name}`)) { clearTimeout(timer); request.destroy(); resolve(name) }
+      })
+    })
+  })
+}
+
+/** Every event on the server's event stream in the `ms` after `trigger`. */
+function eventsDuring(port, trigger, ms) {
+  return new Promise((resolve) => {
+    const events = []
+    const request = http.get(`http://127.0.0.1:${port}/__vowel/events`, (response) => {
+      response.setEncoding("utf8")
+      response.on("data", (chunk) => {
+        if (chunk.includes(": connected")) trigger().then(() => setTimeout(() => { request.destroy(); resolve(events) }, ms))
+        events.push(...[...chunk.matchAll(/event: (\w+)/g)].map(match => match[1]))
       })
     })
   })
@@ -65,6 +79,15 @@ test("previewimage: a page's image document, its stylesheet from the file, a rel
     assert.equal((await get(`${base}/__vowel/preview-style.css`)).text, "h1 { color: red }\n")
     await nextEvent(server.port, "style", () => writeFile(path.join(sourceFolder, "card.css"), "h1 { color: blue }\n"))
     assert.equal((await get(`${base}/__vowel/preview-style.css`)).text, "h1 { color: blue }\n", "served from the file, with no build")
+
+    const atomic = await eventsDuring(server.port, async () => {
+      await writeFile(path.join(sourceFolder, "card.css.tmp"), "h1 { color: green }\n")
+      await rename(path.join(sourceFolder, "card.css.tmp"), path.join(sourceFolder, "card.css"))
+    }, 300)
+    assert.ok(atomic.includes("style"), "a save through a temporary file reloads the stylesheet")
+    assert.ok(!atomic.includes("stale"), "and the temporary file is not a change to the site")
+    const again = await eventsDuring(server.port, () => writeFile(path.join(sourceFolder, "card.css"), "h1 { color: blue }\n"), 300)
+    assert.deepEqual(again, ["style"], "the stylesheet is still watched after it was replaced")
 
     await nextEvent(server.port, "stale", () => writeFile(path.join(sourceFolder, "post.md"), "# A Post, edited\n"))
     assert.match((await get(`${base}/__vowel/image?page=post.html`)).text, /<h1[^>]*>A Post<\/h1>/, "nothing is rebuilt: the page is only told")
