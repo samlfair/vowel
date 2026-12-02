@@ -362,6 +362,12 @@
 					margin-bottom: 1lh;
 				}
 			}
+
+			/* a loose item's paragraphs, a footnote's too, are apart (a
+			   nested list has its own padding) */
+			&>p+:not(ul, ol) {
+				margin-top: 1lh;
+			}
 		}
 
 
@@ -397,6 +403,12 @@
 		}
 	}
 
+	/* block spacing: in the content, and a card in a frontmatter value */
+	:is(main, section) :is(aside, blockquote, article) {
+		gap: 1lh;
+		padding: clamp(1lh, 3vh, 1.5lh) clamp(2ch, 2vw, 3ch);
+	}
+
 	/* content */
 	section {
 
@@ -410,14 +422,6 @@
 			ol {
 				padding-top: 1lh;
 			}
-		}
-
-		/* block spacing */
-		aside,
-		blockquote,
-		article {
-			gap: 1lh;
-			padding: clamp(1lh, 3vh, 1.5lh) clamp(2ch, 2vw, 3ch);
 		}
 
 		/* code spacing */

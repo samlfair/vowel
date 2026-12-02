@@ -526,12 +526,18 @@
 			margin: 0;
 		}
 
+		/* a value that is a card, or a list of them, is a row under its key */
+		dd:has(article) {
+			flex-basis: 100%;
+		}
+
 		a {
 			color: var(--color-link-body);
 		}
 
-		/* a list's items run on, with commas between them */
-		dd>ul {
+		/* a list's items run on, with commas between them, a list in a
+		   list too */
+		dd ul {
 			display: inline;
 			margin: 0;
 			padding: 0;
@@ -543,6 +549,17 @@
 			li+li::before {
 				content: ", ";
 				content: ", " / "";
+			}
+		}
+
+		/* a list of cards is a column of them */
+		dd>ul:has(article) {
+			display: flex;
+			flex-direction: column;
+			gap: 1lh;
+
+			li+li::before {
+				content: none;
 			}
 		}
 	}
@@ -570,6 +587,38 @@
 		/* the page's own image, beside its title, as well as the content's */
 		img {
 			border-radius: var(--borderradius-tight);
+		}
+
+		/* a card, in the content or a frontmatter value */
+		article {
+			color: var(--color-text-panel);
+			border: 1px solid var(--color-border-panel);
+			background: var(--color-background-panel);
+			transition-property: border-color, box-shadow, color;
+			transition-duration: 0.2s;
+			border-radius: var(--borderradius-loose);
+
+			a &:hover {
+				border-color: var(--color-border-hover-panel);
+				/* transform: translateY(-1px); */
+				box-shadow: 0px 2px 3px rgba(0, 0, 0, 0.01), 0px 2px 5px rgba(0, 0, 0, 0.02);
+				color: var(--color-text-hover-panel);
+			}
+
+			img {
+				order: -1;
+			}
+		}
+
+		/*
+			a link preview's image is the linked page's og:image, at
+			whatever size it was published: shown at Open Graph's own
+			1.91:1, cropped from the middle
+		*/
+		a.link-preview img {
+			width: 100%;
+			aspect-ratio: 1.91 / 1;
+			object-fit: cover;
 		}
 
 		/* content */
@@ -724,37 +773,6 @@
 					   ring is outside it */
 					overflow-clip-margin: 6px;
 				}
-			}
-
-			article {
-				color: var(--color-text-panel);
-				border: 1px solid var(--color-border-panel);
-				background: var(--color-background-panel);
-				transition-property: border-color, box-shadow, color;
-				transition-duration: 0.2s;
-				border-radius: var(--borderradius-loose);
-
-				a &:hover {
-					border-color: var(--color-border-hover-panel);
-					/* transform: translateY(-1px); */
-					box-shadow: 0px 2px 3px rgba(0, 0, 0, 0.01), 0px 2px 5px rgba(0, 0, 0, 0.02);
-					color: var(--color-text-hover-panel);
-				}
-
-				img {
-					order: -1;
-				}
-			}
-
-			/*
-				a link preview's image is the linked page's og:image, at
-				whatever size it was published: shown at Open Graph's own
-				1.91:1, cropped from the middle
-			*/
-			a.link-preview img {
-				width: 100%;
-				aspect-ratio: 1.91 / 1;
-				object-fit: cover;
 			}
 
 			/* in a footnote, a link preview is its title alone, in the line */
