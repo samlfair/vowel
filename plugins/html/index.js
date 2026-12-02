@@ -488,7 +488,7 @@ function makeFrontmatter(metadata, api, config, natural = [], target, domain) {
   }
 
   if (metadata.fm_image) {
-    known.push(withClass(createDynamicImage(metadata.fm_image, api, metadata.fm_image_alt ?? "", true), "fm_image"))
+    known.push(withClass(createDynamicImage(metadata.fm_image, api, metadata.fm_image_alt ?? "", true) ?? plainImage(metadata.fm_image, metadata.fm_image_alt ?? ""), "fm_image"))
   }
 
   if (metadata.fm_description) {
@@ -502,6 +502,18 @@ function makeFrontmatter(metadata, api, config, natural = [], target, domain) {
   })
 
   return [...known, ...natural, ...generic]
+}
+
+/**
+ * An image Vowel doesn't resize (an SVG, a webp, a gif, another site's)
+ * as the page's hero: an <img>, an SVG carrying its own url as every
+ * SVG Vowel places does, so a stylesheet can mask it.
+ * @param {string} src
+ * @param {string} alt
+ */
+function plainImage(src, alt) {
+  const svg = path.extname(String(src).split(/[?#]/)[0]).toLowerCase() === ".svg"
+  return h("img", { src, alt, itemprop: "image", style: svg ? `--url-source: url("${src}")` : undefined })
 }
 
 /**
@@ -784,21 +796,21 @@ function writeFile(target, { settings, api, config }) {
     }))
   }
 
-  // The page's preview image (plugins/preview-images), when the root
-  // settings.md has `preview_images:` and the image has been drawn: it
-  // wins over the page's own. Versioned by its content's hash, since a
-  // network caches a preview by its url. A tracked read, so the page is
-  // rewritten when the image is drawn again.
-  // Else the page's own image, else the site's `fallback_image` (a
-  // setting, so a folder can have its own), so a link preview always
-  // has one: the largest derivative of a png or jpeg (image.js), since
-  // the original is not published, and an SVG's PNG copy, since link
-  // previews don't draw SVG.
+  // The page's own image (`image:`, or one at the top of its text)
+  // wins (per Sam, Dec 2); else its preview image (plugins/preview-
+  // images), when the root settings.md has `preview_images:` and the
+  // image has been drawn, versioned by its content's hash, since a
+  // network caches a preview by its url (a tracked read, so the page is
+  // rewritten when the image is drawn again); else the site's
+  // `fallback_image` (a setting, so a folder can have its own), so a
+  // link preview always has one. An image is the largest derivative of
+  // a png or jpeg (image.js), since the original is not published, and
+  // an SVG's PNG copy, since link previews don't draw SVG.
   // Absolute with a `domain`, as Open Graph requires and og:url is:
   // most link-preview scrapers don't resolve a relative one.
   const previewSetting = settings.raw("fm_preview_images")?.[0]?.at(-1)
   const previewsOn = (previewSetting === true || typeof previewSetting === "string") && target.write !== false
-  const preview = previewsOn ? api.target(previewImagePath(target.path)) : undefined
+  const preview = previewsOn && !metadata.image ? api.target(previewImagePath(target.path)) : undefined
   const previewHash = preview?.metadata?.hash
   const ogImagePath = previewHash
     ? `/${String(preview.path).split(path.sep).join("/")}?${previewHash}`

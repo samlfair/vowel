@@ -62,7 +62,9 @@ function warnOnce(config, message) {
 }
 
 /**
- * One preview image per written HTML page, while the root settings.md
+ * One preview image per written HTML page that has no image of its own
+ * (an `image:`, or an image at the top of its text: per Sam, Dec 2, that
+ * is the page's link preview), while the root settings.md
  * says `true` or names a stylesheet that exists, and a browser is
  * installed to draw them. Without a browser there are none, and pages
  * keep their own `image:`; that is said once.
@@ -81,7 +83,7 @@ function createStubs({ api, settings, config }) {
     return []
   }
   const pages = api.targets({ folder: "", recursive: true })
-    .filter(page => String(page.path).endsWith(".html") && page.write !== false)
+    .filter(page => String(page.path).endsWith(".html") && page.write !== false && !page.metadata.image)
   return pages.map(page => ({
     path: String(page.path).replace(/\.html$/, SOURCE_EXTENSION),
     params: { page: page.path, stylesheet }

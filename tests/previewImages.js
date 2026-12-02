@@ -152,6 +152,28 @@ test("preview images: every written page gets one, 1200 by 630, in the preview s
   })
 })
 
+test("preview images: a page with its own image is shared with it, and gets no preview image; one that gains an image loses it", { skip: !findBrowser() && "no browser installed" }, async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"><rect width="30" height="20" fill="#5119ff"/></svg>'
+  await withSite({
+    ...SITE,
+    "pic.svg": svg,
+    "cover.md": "---\nimage: /pic.svg\n---\n# Cover\n",
+    "inline.md": "# Inline\n\nThe description.\n\n![A picture](/pic.svg)\n\n---\n\nBody.\n"
+  }, async ({ site, sourceFolder, out }) => {
+    await (await site.build()).deferred
+    for (const page of ["cover", "inline"]) {
+      assert.equal(await exists(out(`${page}.preview.png`)), false, `${page} has no preview image`)
+      assert.match(await readFile(out(`${page}.html`), "utf-8"), /<meta property=og:image content=https:\/\/example.com\/pic-[0-9a-f]{8}\.png>/, `${page} is shared with its own image's PNG copy`)
+    }
+    assert.match(await readFile(out("cover.html"), "utf-8"), /<img src=\/pic\.svg alt itemprop=image[^>]*class=fm_image>/, "an SVG image: is the page's hero")
+
+    await writeFile(path.join(sourceFolder, "about.md"), "---\nimage: /pic.svg\n---\n# About\n\nHello.\n")
+    await (await site.build({ changed: ["about.md"] })).deferred
+    assert.equal(await exists(out("about.preview.png")), false, "the preview image a page no longer needs is removed")
+    assert.doesNotMatch(await readFile(out("about.html"), "utf-8"), /preview\.png/)
+  })
+})
+
 test("preview images: a changed page is drawn again under a new hash; an unchanged one isn't", { skip: !findBrowser() && "no browser installed" }, async () => {
   await withSite(SITE, async ({ site, sourceFolder, out }) => {
     await (await site.build()).deferred
