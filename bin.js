@@ -21,7 +21,7 @@ function wait(ms) {
 }
 
 import init from "./index.js"
-import { shouldClear, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
+import { shouldClear, removeDatabaseFiles, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
 
 /**
  * A prompt's answer - or, when the author pressed Ctrl-C or Escape, a
@@ -48,12 +48,24 @@ function answer(value) {
  * @param {boolean} verbose
  */
 async function removeDatabase(verbose) {
-  try {
-    await fs.rm(config.databasePath)
-    if (verbose) console.info(`${styleText("dim", "loading:")} ${styleText("green", "database cleared")}`)
-  } catch (e) {
-    if (verbose) console.info(`${styleText("dim", "loading:")} ${styleText("green", "no database found")}`)
-  }
+  const cleared = await removeDatabaseFiles(config.databasePath)
+  if (verbose) console.info(`${styleText("dim", "loading:")} ${styleText("green", cleared ? "database cleared" : "no database found")}`)
+}
+
+/**
+ * `--reset` (or `--clear`): the database, the buffer cache and the
+ * output go, so the build starts cold. Honored by the preview and by
+ * every command that builds; it used to be checked only on the way to
+ * the preview, so `vowel export out --reset` built on the warm database
+ * without a word.
+ * @param {Record<string, unknown>} args
+ */
+async function resetIfAsked(args) {
+  if (!shouldClear(args)) return
+  const verbose = args.logging === "verbose"
+  await removeDatabase(verbose)
+  await removeBufferCache(verbose)
+  await removeOutput(verbose)
 }
 
 /**
@@ -358,6 +370,8 @@ async function runInit(args) {
 async function main() {
   const args = parse(process.argv.slice(2))
 
+  if (args.command || ["export", "check", "previewimage"].includes(args._?.[0])) await resetIfAsked(args)
+
   if (args.command) {
     await runCLICommand(args.command, args.payload)
     return
@@ -408,11 +422,7 @@ async function main() {
     }
   }
 
-  if (shouldClear(args)) {
-    await removeDatabase(args.logging === "verbose")
-    await removeBufferCache(args.logging === "verbose")
-    await removeOutput(args.logging === "verbose")
-  }
+  await resetIfAsked(args)
   await fs.mkdir(config.targetFolder, { recursive: true })
 
   // The wizard runs for a new site only; --clear doesn't change that - a

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile, constants } from "node:fs/promises"
+import { copyFile, mkdir, writeFile, rm, stat, constants } from "node:fs/promises"
 import { readFileSync } from "node:fs"
 import { PLACEHOLDER_SOCIAL_URLS } from "./plugins/markdown/placeholders.js"
 import path from "node:path"
@@ -18,6 +18,21 @@ import yaml from "yaml"
  */
 export function shouldClear(args) {
   return Boolean(args?.clear || args?.reset)
+}
+
+/**
+ * Removes the database and the files SQLite keeps beside it: in WAL
+ * mode `-wal` and `-shm`, outside it `-journal`. Removing the database
+ * alone left its write-ahead log for the next one, which SQLite can
+ * read as its own and fail with "disk I/O error". Returns whether any
+ * existed.
+ * @param {string} databasePath
+ */
+export async function removeDatabaseFiles(databasePath) {
+  const files = ["", "-wal", "-shm", "-journal"].map(suffix => databasePath + suffix)
+  const existed = await Promise.all(files.map(file => stat(file).then(() => true, () => false)))
+  await Promise.all(files.map(file => rm(file, { force: true })))
+  return existed.some(Boolean)
 }
 
 /**
