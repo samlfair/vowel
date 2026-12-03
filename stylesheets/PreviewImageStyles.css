@@ -39,7 +39,6 @@ body {
 	grid-template-areas:
 		"main main"
 		"logo name";
-	column-gap: 16px;
 	align-items: end;
 
 	background:
@@ -114,7 +113,17 @@ body::before {
 	/* a square for a square logo; a tall one sits at its left edge */
 	width: 56px;
 	height: 56px;
+	margin-inline-end: 16px;
 	background: var(--settings-logo, none) left center / contain no-repeat;
+}
+
+/* no logo, no slot: the name starts at the edge. --settings-logo is
+   declared only for a site with a logo. A browser without style
+   queries keeps the slot, empty. */
+@container not style(--settings-logo) {
+	body::before {
+		content: none;
+	}
 }
 
 body::after {
