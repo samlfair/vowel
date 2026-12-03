@@ -1,8 +1,8 @@
 /*
 	Vowel's preview image, for `preview_images: true` (plugins/
-	preview-images): the page's title large, its slogan (or else its
-	description) beneath it, its date above it, and the site's logo and
-	name at the bottom. Everything comes from the theme - the palette
+	preview-images): the page's title large, its date beneath it, then
+	its slogan (or else its description), and the site's logo and name
+	at the bottom. No eyebrow: nothing sits above the title. Everything comes from the theme - the palette
 	(--color-*-NN), the font stack and the heading ramp - so it follows
 	the site's theme. It is the image's only stylesheet: an image
 	inherits none of the page's, only the theme's variables.
@@ -49,7 +49,7 @@ body {
 	font-family: var(--fontfamily-sans);
 }
 
-/* the page: title, slogan or description, date */
+/* the page: title, date, slogan or description */
 
 main {
 	grid-area: main;
@@ -71,7 +71,7 @@ main {
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 3;
 		overflow: hidden;
-		order: 2;
+		order: 1;
 
 		font-size: calc(var(--fontsize-h1) * 1.7);
 		font-weight: var(--fontweight-h1);
@@ -82,7 +82,7 @@ main {
 
 	&>[itemprop=date] {
 		display: block;
-		order: 1;
+		order: 2;
 		font-size: var(--fontsize-h5);
 		font-weight: var(--fontweight-h5);
 		text-transform: uppercase;
