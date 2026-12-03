@@ -102,7 +102,10 @@ const isURLSource = (source) => /^https?:\/\//.test(source)
  * @param {Set<string>} taken - identifiers already given on this page
  */
 function citationIdentifier(source, comment, taken) {
-  const words = `${source.replace(/^(\.\.?\/|~\/|https?:\/\/)+/, "").replace(/\.md$/i, "")} ${comment}`
+  // Without a secret segment's salt (`members##purple` is `members`),
+  // which never reaches the output.
+  const unsalted = source.replace(/##[^/.]*/g, "")
+  const words = `${unsalted.replace(/^(\.\.?\/|~\/|https?:\/\/)+/, "").replace(/\.md$/i, "")} ${comment}`
   const slug = "cite-" + words.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   const candidate = (n) => n === 1 ? slug : `${slug}-${n}`
   // One more number than there are identifiers is always enough.

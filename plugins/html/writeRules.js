@@ -61,6 +61,14 @@ function previewText(node) {
   return onlyBackLinks && (rest.length === 0 || rest.some(isBackLink)) ? first.value.trim() : null
 }
 
+/**
+ * What an unresolved path is written as: itself, unless it names a
+ * secret page by its salt (`./members##salt/x.md`), which never reaches
+ * the output, so it is `/404` instead (per Sam).
+ * @param {string} value
+ */
+const unresolvedPath = (value) => value.includes("##") ? "/404" : value
+
 /** A url this site would serve: not another site, not an anchor, not mailto: and the like. */
 const isInternal = (url) => typeof url === "string"
   && url !== ""
@@ -159,6 +167,7 @@ const internalLink = {
     const found = servedTarget(pathname, context)
     if (!found) {
       if (!readInBackground(pathname, config)) config.log?.("warn", `${at(node, target)}: link to ${href} matches no page`)
+      node.properties.href = unresolvedPath(href)
       return
     }
     // A link to a png or jpeg opens its largest derivative: the
@@ -475,7 +484,7 @@ const directive = {
 
     if (!many) {
       const found = cardTarget(pathPart, url.pathname, target, api)
-      if (!found) return SKIP
+      if (!found) return value.includes("##") ? h("p", unresolvedPath(value)) : SKIP
       return asReference(makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))
     }
 
@@ -808,7 +817,7 @@ function citationCard(source, node, context) {
 /**
  * A citation's note (markdown/citations.js): the source's card, then
  * the note's back-links, as a link preview's are. A source that names
- * no page stays its path, as written.
+ * no page stays its path, as written (unresolvedPath).
  * @type {import("../markdown/visitor.js").BlockRule}
  */
 const citation = {
@@ -824,7 +833,7 @@ const citation = {
     // run the comment on from the card.
     const [between, comment] = parent.children.slice(index + 1, index + 3)
     if (between?.type === "text" && !between.value.trim() && isElement(comment) && comment.tagName === "p") parent.children.splice(index + 1, 1)
-    return card ? [card, ...backLinks] : h("p", [source, ...backLinks])
+    return card ? [card, ...backLinks] : h("p", [unresolvedPath(source), ...backLinks])
   }
 }
 
@@ -949,4 +958,4 @@ const writeWalk = createVisitor({
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 
-export { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle }
+export { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle, unresolvedPath }

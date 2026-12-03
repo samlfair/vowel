@@ -112,3 +112,26 @@ test("a label the author defined is their footnote; a citation is a backlink on 
     assert.match(await page("sources/bartlett.html"), /<section id=backlinks><ul><li><a href=\/essay>Essay<\/a>/)
   })
 })
+
+test("an unresolved path into a secret folder is /404, never its salt: a citation, a card, a link and a frontmatter value", async () => {
+  await withSite({
+    ...SOURCES,
+    "essay.md": "---\nrelated: ./members##purple/gone.md\n---\n# Essay\n\nA[^./members##purple/gone.md]\n\n./members##purple/gone.md\n\nA [link](./members##purple/gone.md).\n"
+  }, async ({ page }) => {
+    const html = await page("essay.html")
+    assert.doesNotMatch(html, /purple/)
+    const [note] = notes(html)
+    assert.match(note.body, /^<p>\/404 <a /)
+    assert.match(html, /<p>\/404<\/p>|<p>\/404\n/, "the card paragraph")
+    assert.match(html, /<a href=\/404>link<\/a>/)
+    assert.match(html, /<dl class=fm_related><dt>related<dd>\/404<\/dl>/)
+  })
+})
+
+test("a citation of a secret page is its card at its hashed url, and its id carries no salt", async () => {
+  await withSite({ ...SOURCES, "members##purple/notes.md": "# Notes\n", "essay.md": "# Essay\n\nA[^./members##purple/notes.md]\n" }, async ({ page }) => {
+    const html = await page("essay.html")
+    assert.doesNotMatch(html, /purple/)
+    assert.match(notes(html)[0].body, /<cite><a href=\/\S+ rel=bookmark>Notes<\/a><\/cite>/)
+  })
+})

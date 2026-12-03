@@ -34,7 +34,7 @@ import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
-import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle } from "./writeRules.js"
+import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle, unresolvedPath } from "./writeRules.js"
 import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
@@ -368,6 +368,8 @@ function makeValue(value, page, plain = false) {
   // page itself: a card's own properties stay text, so cards never nest.
   const card = page && frontmatterCard(value, page.target, page.api, page.config)
   if (card) return asReference(makeHeader(card.metadata, cardLink(card), page.api, page.config, card.source))
+  // A path that names no page is text, but never a secret folder's salt.
+  if (/^(\/|\.\.?\/|~\/)\S*$/.test(value)) return unresolvedPath(value)
 
   // extractDate returns an Invalid Date for things that merely look
   // date-shaped (a version string, an ISBN), so the guard matters.
