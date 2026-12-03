@@ -18,6 +18,14 @@ of this becomes "merge the release PR".
   Update vowel's lockfile with `npm install --package-lock-only`, which
   leaves `node_modules` alone (a plain `npm install` in a workspace
   replaces the linked votive).
+- The changelog is generated, from the commits, by
+  [conventional-changelog](https://github.com/conventional-changelog/conventional-changelog),
+  a devDependency of both repos, which `npm version` runs (the
+  `version` script). It needs to be installed: after a plain
+  `npm install` in vowel, put the votive link back with
+  `rm -r node_modules/votive && ln -s ../../votive node_modules/votive`.
+  Each repo's `.npmrc` sets the version commit's message,
+  `chore: release <version>`, so `npm version` needs no `-m`.
 
 ## A release
 
@@ -43,11 +51,23 @@ On `main`, for votive and then vowel:
    breaking changes:
 
    ```
-   npm version patch -m 'chore: release %s'
+   npm version patch
    ```
 
    This refuses to run on a dirty tree, updates `package.json` and the
-   lockfile, commits them, and tags the commit `vX.Y.Z`.
+   lockfile, adds the version's entry to the top of `CHANGELOG.md` (the
+   commits since the last tag: breaking changes, features and fixes,
+   each linked to its commit), commits the three as
+   `chore: release X.Y.Z`, and tags the commit `vX.Y.Z`.
+
+   Then, if you like, read the new entry in `CHANGELOG.md`. Nothing
+   checks it. To reword a line, edit the file, then fold the edit into
+   the version commit and move the tag to it:
+
+   ```
+   git commit --amend --no-edit CHANGELOG.md
+   git tag -f vX.Y.Z
+   ```
 
 4. **Publish.**
 
@@ -76,7 +96,7 @@ tag, under a dist-tag of its own, so it doesn't become `latest`:
 
 ```
 git switch -c release-0.8 v0.8.1
-npm version patch -m 'chore: release %s'
+npm version patch
 npm publish --tag release-0.8
 git push -u origin release-0.8 --follow-tags
 ```
@@ -99,7 +119,7 @@ the beta can become `latest` and every new install gets it.
 The first beta is `0.9.0-beta.0`:
 
 ```
-npm version preminor --preid beta -m 'chore: release %s'
+npm version preminor --preid beta
 npm publish --tag beta
 git push --follow-tags
 ```
@@ -107,7 +127,7 @@ git push --follow-tags
 Each later beta is `0.9.0-beta.1`, `0.9.0-beta.2`, and so on:
 
 ```
-npm version prerelease --preid beta -m 'chore: release %s'
+npm version prerelease --preid beta
 npm publish --tag beta
 git push --follow-tags
 ```
@@ -122,12 +142,14 @@ a range doesn't match a prerelease.
 To release the minor, merge `next` into `main`, then on `main`:
 
 ```
-npm version minor -m 'chore: release %s'
+npm version minor
 npm publish
 git push --follow-tags
 ```
 
-From `0.9.0-beta.n`, `npm version minor` gives `0.9.0`. Then point the
+From `0.9.0-beta.n`, `npm version minor` gives `0.9.0`. Its changelog
+entry lists the commits since the last beta; the betas' entries below
+it hold the rest. Then point the
 `beta` dist-tag at the release, or remove it:
 
 ```

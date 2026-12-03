@@ -9,7 +9,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test tests/*.js",
-    "build:editor": "cd plugins/html/editor && rollup -c"
+    "build:editor": "cd plugins/html/editor && rollup -c",
+    "version": "conventional-changelog -p conventionalcommits && git add CHANGELOG.md"
   },
   "keywords": [
     "markdown",
@@ -21,6 +22,8 @@
   "description": "Markdown websites",
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.3",
+    "conventional-changelog": "^8.1.3",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
     "linkedom": "^0.18.13",
     "rollup": "^4.0.0",
     "rollup-plugin-cleanup": "^3.2.1",
