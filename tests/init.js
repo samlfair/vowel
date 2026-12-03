@@ -153,3 +153,12 @@ test("vowel init with a misspelled option exits 1 and writes nothing", async () 
     assert.deepEqual(await readdir(folder), [])
   })
 })
+
+test("init: preview images, a markdown mirror and an AT Protocol DID are written when asked for, and left out when not", () => {
+  const asked = siteFiles({ previewImages: true, markdownMirror: true, atprotoDid: " did:plc:abc123 " })[0].text
+  assert.match(asked, /\npreview_images: true\nmarkdown_mirror: true\natproto_did: did:plc:abc123\n---\n$/)
+  const not = siteFiles({ previewImages: false, markdownMirror: false, atprotoDid: "" })[0].text
+  assert.doesNotMatch(not, /preview_images|markdown_mirror|atproto_did/)
+  assert.equal(initProblem({ _: [], "preview-images": true, "markdown-mirror": true, "atproto-did": "did:web:example.com" }), undefined, "the flags are known")
+  assert.match(initProblem({ _: [], "atproto-did": "sam.bsky.social" }), /must be a DID.*looks like a handle/)
+})

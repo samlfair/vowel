@@ -123,12 +123,24 @@ async function writeIcons(folder) {
 export const THEMES = ["default", "typography", "reset"]
 
 /** `vowel init`'s flags: one per wizard question, and `--force`. */
-const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "home", "slogan", "styles", "agents", "skill", "force"]
+const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "preview-images", "markdown-mirror", "atproto-did", "home", "slogan", "styles", "agents", "skill", "force"]
 
 /** Each theme's sheets that declare variables an author may set. */
 const THEME_VARIABLE_SHEETS = {
   default: ["TypographyStyles.css", "DefaultStyles.css"],
   typography: ["TypographyStyles.css"]
+}
+
+/**
+ * What is wrong with a DID as typed, or undefined: a DID is
+ * `did:plc:…` or `did:web:…`. A handle is the common mistake.
+ * @param {unknown} value
+ * @returns {string | undefined}
+ */
+export function didMistake(value) {
+  const typed = String(value ?? "").trim()
+  if (!typed || /^did:(plc|web):\S+$/.test(typed)) return undefined
+  return `must be a DID, like did:plc:abc123 or did:web:example.com; got ${JSON.stringify(typed)}.${typed.includes(".") && !typed.startsWith("did:") ? " That looks like a handle: your DID is on your account's settings page, or at https://<handle>/.well-known/atproto-did." : ""}`
 }
 
 /**
@@ -182,6 +194,9 @@ function settableVariables(css) {
  * @property {string} [author] - the feed's author
  * @property {string} [bluesky] - a Bluesky handle or profile url
  * @property {string} [github] - a GitHub user name or url
+ * @property {boolean} [previewImages] - `preview_images: true`
+ * @property {boolean} [markdownMirror] - `markdown_mirror: true`
+ * @property {string} [atprotoDid] - the site's AT Protocol account
  * @property {boolean} [home] - write a home.md; true unless false
  * @property {string} [slogan] - the homepage's
  * @property {boolean} [styles] - write a styles.css of the theme's variables
@@ -278,7 +293,12 @@ export function siteFiles(answers) {
     theme,
     domain: normalizeDomain(text(answers.domain)) || null,
     author: text(answers.author) || null,
-    social_links: socialLinks(answers)
+    social_links: socialLinks(answers),
+    // Off unless asked for, and then written, so they're seen (per Sam,
+    // Dec 3): each is easy to miss in the docs.
+    preview_images: answers.previewImages ? true : undefined,
+    markdown_mirror: answers.markdownMirror ? true : undefined,
+    atproto_did: text(answers.atprotoDid) || undefined
   })
   const slogan = text(answers.slogan)
   const home = `${slogan ? frontmatterBlock({ slogan }) : ""}# Home\n\nWelcome home!\n`
@@ -402,5 +422,7 @@ export function initProblem(args, globalFlags = ["logging"]) {
   if (args.theme !== undefined && !THEMES.includes(String(args.theme).toLowerCase())) {
     return `vowel init: --theme must be ${THEMES.join(", ")}; got ${JSON.stringify(args.theme)}.`
   }
+  const didProblem = args["atproto-did"] === undefined ? undefined : didMistake(args["atproto-did"])
+  if (didProblem) return `vowel init: --atproto-did ${didProblem}`
   return undefined
 }

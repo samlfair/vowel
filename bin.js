@@ -21,7 +21,8 @@ function wait(ms) {
 }
 
 import init from "./index.js"
-import { shouldClear, removeDatabaseFiles, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
+import { BROWSER_NAMES } from "./plugins/preview-images/browser.js"
+import { shouldClear, removeDatabaseFiles, didMistake, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
 
 /**
  * A prompt's answer - or, when the author pressed Ctrl-C or Escape, a
@@ -204,6 +205,28 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         placeholder: "you"
       }))
 
+      box(`A link to a page, shared on social media or in a chat, shows a preview image. Vowel can draw one for each page, from its title, date and description, with a browser installed on this computer (${BROWSER_NAMES.join(", ")}). A page with its own image uses that instead.`)
+
+      const previewImages = answer(await confirm({
+        message: "Draw a preview image for each page",
+        initialValue: false
+      }))
+
+      box(`Vowel can publish each page's markdown beside it (/about.md beside /about) and an llms.txt listing them, for AI agents and anyone who'd rather read the source.`)
+
+      const markdownMirror = answer(await confirm({
+        message: "Publish each page's markdown",
+        initialValue: false
+      }))
+
+      box(`Vowel can publish your pages to the AT Protocol, the network behind Bluesky, as records in your account. It needs your account's DID.`)
+
+      const atprotoDid = answer(await text({
+        message: "AT Protocol DID (leave empty to skip)",
+        placeholder: "did:plc:abc123",
+        validate: (value) => didMistake(value)
+      }))
+
       box(`Markdown files are pages. Filenames are breadcrumbs. Folders are website sections. 'home.md' is your homepage.`)
 
       const homepage = answer(await confirm({
@@ -238,6 +261,9 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         author,
         bluesky,
         github,
+        previewImages,
+        markdownMirror,
+        atprotoDid,
         home: homepage,
         slogan,
         styles,
@@ -354,6 +380,9 @@ async function runInit(args) {
     author: args.author,
     bluesky: args.bluesky,
     github: args.github,
+    previewImages: on(args["preview-images"]),
+    markdownMirror: on(args["markdown-mirror"]),
+    atprotoDid: args["atproto-did"],
     slogan: args.slogan,
     home: !(args.home === false || args.home === "false"),
     styles: on(args.styles),
