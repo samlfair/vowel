@@ -36,8 +36,9 @@
 		/* horizontal space between items */
 		--gap-gutter: 2em;
 
-		/* main body maximum width */
-		--width-body: 100ch;
+		/* the column's width: the header, the page, the global nav and the
+		   footer */
+		--width-body: 80rch;
 
 		--string-separator-breadcrumb: "/";
 
@@ -249,119 +250,81 @@
 		LAYOUT
 	*/
 
-	@media (width < 140rch) {
+	/*
+		One column at every width, with no media query: the header, <main>,
+		the global nav and the footer, each as wide as --width-body and
+		centered. The header and <main> are rows that wrap. In <main>, the
+		contents nav is a sidebar, to the left of the content when both
+		fit and above it when they don't. The global nav is a site map
+		below <main>.
+	*/
+	body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		/* a short page's footer is at the bottom of the screen */
+		min-height: 100dvh;
+		padding-bottom: 4lh;
 
-		body {
-			display: flex;
-			flex-direction: column;
+		&>* {
+			width: min(100%, var(--width-body));
+			padding: 1lh 1ch;
+		}
 
-			&>* {
-				margin-inline: auto;
-				padding: 1lh 1ch;
-			}
-
-			&>aside {
-				max-width: max-content;
-			}
-
-			&>header {
-				display: flex;
-				flex-direction: column;
-				gap: 1lh;
-
-				ul {
-					padding: 0;
-				}
-			}
+		&>main {
+			flex-grow: 1;
 		}
 	}
 
-	@media (width >=140rch) {
-		body {
-			display: grid;
-			grid-template-columns: 1fr 20rch 60rch 20rch 1fr;
-			/* the header and footer as tall as they are, and the page
-			   between them the rest, so a short page's footer is at the
-			   bottom of the screen */
-			grid-template-rows: max-content 1fr max-content;
+	main {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		column-gap: 4ch;
 
+		&>* {
+			flex-basis: 100%;
+		}
 
-			&>header {
-				grid-column-start: 1;
-				grid-column-end: 6;
+		&>nav[aria-label=Contents] {
+			flex: 1 1 16rch;
+		}
 
-				display: grid;
-				grid-template-columns: subgrid;
-				align-items: baseline;
-
-				nav {
-					justify-self: end;
-				}
-			}
-
-			&>main {
-				grid-column-start: 3;
-				grid-column-end: 5;
-
-				display: grid;
-				grid-template-columns: subgrid;
-				align-content: start;
-
-				&>* {
-					grid-column-start: 1;
-					grid-column-end: 2;
-				}
-
-				&>nav[aria-label=Contents] {
-					grid-column-start: 2;
-					grid-column-end: 3;
-					grid-row-start: 2;
-					height: 0px;
-				}
-			}
-
-			&>aside {
-				grid-column-start: 2;
-				grid-column-end: 3;
-				grid-row-start: 2;
-				grid-row-end: 3;
-			}
-
-			&>footer {
-				grid-column-start: 1;
-				grid-column-end: 6;
-				/* grid-row-start: 3; */
-				/* grid-row-end: 4; */
-			}
-
-			/* spacing  */
-			gap: 2lh;
-			padding-bottom: 4lh;
+		&>section#content {
+			flex: 999 1 56rch;
+			min-width: 0;
 		}
 	}
-
-
 
 	header {
 		/* --stretch-width: min(100%, clamp(var(--width-shrink), 80vw, 120ch)); */
 		/* --padding-inline: calc(calc(100vi - var(--stretch-width)) / 2); */
 
 
-		padding-block: 1lh;
+		/*
+			The site's name on the left and the navs pushed right, as a
+			group; when they don't fit beside the name, they wrap to the
+			next line. Centered, not on the baseline: the logo is an image,
+			whose baseline is its bottom edge.
+		*/
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1lh 4ch;
 
 		[rel=home] {
 			display: flex;
-			align-items: baseline;
+			align-items: center;
 			gap: 1ch;
-			flex-grow: 2;
-			grid-column-start: 2;
-			min-width: max-content;
 		}
 
 		[rel=home] img {
 			height: 1.8em;
-			transform: translateY(0.4em);
 			width: auto;
+		}
+
+		&>nav[aria-label=Local] {
+			margin-inline-start: auto;
 		}
 
 		nav {
@@ -369,18 +332,12 @@
 				display: none;
 			}
 
-
-			@media (width >=140rch) {
-				grid-column-start: 3;
-				grid-column-end: 5;
-				justify-items: end;
-			}
-
 			ul {
 				list-style: none;
 				display: flex;
 				flex-wrap: wrap;
-				gap: 2ch;
+				gap: 0.5lh 2ch;
+				padding: 0;
 			}
 
 		}
@@ -416,10 +373,15 @@
 	}
 
 
-	/* sidebar */
+	/*
+		The global nav: a site map below the page, its top-level items a
+		row of columns that wraps, each folder's pages beneath its link.
+	*/
+	body>aside {
+		border-block-start: 1px solid var(--color-border-panel);
+	}
 
 	aside nav {
-		margin-inline: auto;
 
 		a {
 
@@ -435,9 +397,14 @@
 		}
 
 		&>ul {
-			display: flex;
-			flex-direction: column;
-			justify-content: center;
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 1lh 4ch;
+
+			/* columns of one width, so a short last row lines up */
+			&>li {
+				flex: 0 1 20ch;
+			}
 		}
 
 		ul {
@@ -566,7 +533,6 @@
 
 	main {
 
-		max-width: min(80rch, 100%);
 		margin-bottom: var(--gap-large);
 		overflow-x: clip;
 		/* position: relative; */
@@ -1195,12 +1161,6 @@
 	}
 
 	/* homepage */
-	@media (width >=140rch) {
-		body.page_home {
-			grid-template-columns: 1fr 15rch 70rch 15rch 1fr;
-		}
-	}
-
 	body.page_home {
 
 
@@ -1226,7 +1186,7 @@
 		*/
 		[aria-label=Breadcrumbs],
 		[aria-label=Contents],
-		&>aside>nav {
+		&>aside {
 			display: none;
 		}
 
