@@ -47,7 +47,7 @@ test("a bare URL paragraph becomes a link preview once its fetch has landed", as
     await deferred
     const after = await readFile(path.join(targetFolder, "post.html"), "utf-8")
     assert.ok(after.includes("Fetched Title"), `the rebuilt page should carry the preview:\n${after.slice(after.indexOf("<main"), after.indexOf("</main>"))}`)
-    assert.ok(after.includes("link-preview"), "rendered as a link-preview card")
+    assert.match(after, /<article itemscope><h1><a href=[^ >]+ target=_blank rel="bookmark external noopener noreferrer">Fetched Title<\/a><\/h1>/, "rendered as a card, its title the link")
     assert.equal(hits, 1)
 
     // A later edit to the page doesn't fetch again: the url is cached.
@@ -104,7 +104,7 @@ test("a footnote that is only a url is a link preview too, its back-links after 
     await (await site.build()).deferred
     const html = await readFile(path.join(targetFolder, "post.html"), "utf-8")
     const escaped = url.replace(/[.]/g, "\\.")
-    assert.match(html, new RegExp(`<li id=user-content-fn-1>\\s*<a class=link-preview href=${escaped}[^>]*><article itemscope><h1>Fetched Title</h1></article></a> <a href=#user-content-fnref-1 data-footnote-backref aria-label="Back to reference 1">↩</a> <a href=#user-content-fnref-1-2 data-footnote-backref`))
+    assert.match(html, new RegExp(`<li id=user-content-fn-1>\\s*<article itemscope><h1><a href=${escaped}[^>]*>Fetched Title</a></h1></article> <a href=#user-content-fnref-1 data-footnote-backref aria-label="Back to reference 1">↩</a> <a href=#user-content-fnref-1-2 data-footnote-backref`))
     assert.match(html, new RegExp(`<li id=user-content-fn-2>\\s*<p>See ${escaped} here\\. <a href=#user-content-fnref-2 data-footnote-backref aria-label="Back to reference 2">↩</a>`), "a url in a sentence is left as it was, and no back-link has a class")
   } finally {
     if (site) await site.close()
@@ -139,8 +139,8 @@ test("a url in the frontmatter is a link preview too, once fetched; a url to the
     assert.ok(before.includes(`<dl class=fm_source><dt>source<dd><a href=${url}>`), "a link until the fetch lands")
     await deferred
     const after = await readFile(path.join(targetFolder, "post.html"), "utf-8")
-    assert.match(after, /<dl class=fm_source><dt>source<dd><a class=link-preview [^>]*><article itemscope><h1>Their Page<\/h1><\/article><\/a><\/dl>/)
-    assert.match(after, /<dl class=fm_sources><dt>sources<dd><ul><li><a class=link-preview /, "each url in a list")
+    assert.match(after, /<dl class=fm_source><dt>source<dd><article itemscope><h1><a [^>]*rel="bookmark external noopener noreferrer">Their Page<\/a><\/h1><\/article><\/dl>/)
+    assert.match(after, /<dl class=fm_sources><dt>sources<dd><ul><li><article itemscope><h1><a /, "each url in a list")
     assert.match(after, /<dl class=fm_own><dt>own<dd><a href=https:\/\/own\.example\/about>/, "the site's own url is not fetched")
   } finally {
     if (site) await site.close()

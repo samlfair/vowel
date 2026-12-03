@@ -67,8 +67,8 @@ test("a reference card's article is marked reference; a listing's cards aren't",
     "blog/post.md": "# Post\n"
   }, async (page) => {
     const home = await page("index.html")
-    assert.match(home, /<section id=content><a href=\/blog\/post><article class="folder_blog page_blog_post reference"/)
-    assert.match(home, /<li><a href=\/blog\/post><article class="folder_blog page_blog_post"itemscope>/, "the listing's card has no reference class")
+    assert.match(home, /<section id=content><article class="folder_blog page_blog_post reference"itemscope><h1><a href=\/blog\/post rel=bookmark>/)
+    assert.match(home, /<li><article class="folder_blog page_blog_post"itemscope>/, "the listing's card has no reference class")
   })
 })
 

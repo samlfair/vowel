@@ -62,28 +62,22 @@ function expansionDirective(element) {
     return params && globDirective(params)
   }
 
-  // A reference card is `<a href><article class=reference>` as the
-  // build writes it (writeRules.js), or the older article around its
-  // link.
+  // A reference card is `<article class=reference>` with its title as
+  // its link, as the build writes it (writeRules.js), or, with no title,
+  // `<a href><article class=reference>`.
+  if (element.tagName === "ARTICLE" && classes.includes("reference")) {
+    const link = element.querySelector(":scope > h1 > a[href]")
+    return link && link.getAttribute("href")
+  }
+
   if (element.tagName === "A" && element.children.length === 1 && classList(element.firstElementChild).includes("reference")) {
     return element.getAttribute("href")
   }
 
-  if (element.tagName === "ARTICLE" && classes.includes("reference")) {
-    const link = element.querySelector("a[href]")
-    return link && link.getAttribute("href")
-  }
-
-  // Two transforms produce a bare-URL card: the rich a.link-preview built
-  // from url metadata, and the plainer <article> fallback.
-  if (element.tagName === "A" && classes.includes("link-preview")) {
-    return element.getAttribute("href")
-  }
-
-  if (element.tagName === "ARTICLE" && classes.includes("link-preview")) {
-    const link = element.querySelector("a[href]")
-    return link && link.getAttribute("href")
-  }
+  // A link preview is a card whose title links to another site: the
+  // paragraph that was its url.
+  const external = element.tagName === "ARTICLE" && element.querySelector(":scope > h1 > a[rel~=external][href]")
+  if (external) return external.getAttribute("href")
 
   return null
 }

@@ -51,7 +51,7 @@ test("a listing is ascending by default; ?reverse is newest first; a filename pr
   try {
     await (await site.build()).deferred
     const home = await readFile(path.join(systemFolder, "out", "index.html"), "utf-8")
-    const lists = [...home.matchAll(/<ul class="listing[^"]*">(.*?)<\/ul>/gs)].map(match => [...match[1].matchAll(/<h1>(.*?)<\/h1>/g)].map(title => title[1]))
+    const lists = [...home.matchAll(/<ul class="listing[^"]*">(.*?)<\/ul>/gs)].map(match => [...match[1].matchAll(/<h1><a [^>]*>(.*?)<\/a><\/h1>/g)].map(title => title[1]))
     assert.deepEqual(lists, [["January", "February"], ["February"], ["First", "Second", "Last"]])
     assert.match(home, /class="listing folder_blog count_1 reverse_true"/)
   } finally {

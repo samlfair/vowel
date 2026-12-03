@@ -55,8 +55,24 @@ function iconText(node) {
 }
 
 /**
- * A listing item is `li > a > article`, the article holding the
- * post's heading. Its title and url, or undefined.
+ * A card is its title's link, `article > h1 > a`, and nothing more: the
+ * link, or undefined for any other element. A card with the page's
+ * content in it (`section[itemprop=articleBody]`) is not one, and is
+ * read as the blocks it holds.
+ * @param {any} node
+ */
+function cardTitleLink(node) {
+  if (!is(node, "article")) return undefined
+  const elements = (node.children ?? []).filter(child => child.type === "element")
+  if (elements.some(child => is(child, "section"))) return undefined
+  const heading = elements.find(child => is(child, "h1"))
+  const links = (heading?.children ?? []).filter(child => child.type === "element")
+  return links.length === 1 && is(links[0], "a") ? links[0] : undefined
+}
+
+/**
+ * A card with no title is the older shape, `a > article`, the article
+ * holding the page's properties. Its text and url, or undefined.
  * @param {any} node - an `a`
  */
 function listingLink(node) {
@@ -181,6 +197,8 @@ function block(node, base) {
   const tag = node.tagName
   if (DROPPED.has(tag)) return []
   if (tag === "p" || tag === "figcaption" || tag === "summary" || tag === "dt") return [paragraph(node.children ?? [], base)]
+  const card = cardTitleLink(node)
+  if (card) return [paragraph([card], base)]
   if (/^h[1-6]$/.test(tag)) return [{ type: "heading", depth: Number(tag[1]), children: trimPhrasing(phrasing(node.children ?? [], base)) }]
   if (tag === "hr") return [{ type: "thematicBreak" }]
   if (tag === "picture") return [paragraph([node], base)]
@@ -394,6 +412,12 @@ function richTextBody(section, pageURL, features) {
     if (node.type !== "element" || DROPPED.has(node.tagName) || isFootnoteSection(node)) return
     const tag = node.tagName
     if (!isBlock(node)) return inline(node)
+    const card = cardTitleLink(node)
+    if (card) {
+      separate("\n\n")
+      inline(card)
+      return separate("\n\n")
+    }
     if (tag === "hr" || tag === "picture") return separate("\n\n")
     if (tag === "ul" || tag === "ol") {
       const items = (node.children ?? []).filter(child => is(child, "li"))
@@ -402,7 +426,7 @@ function richTextBody(section, pageURL, features) {
         separate("\n")
         // Not append(): that strips the indentation at a line's start.
         state.text += `${"  ".repeat(depth)}${tag === "ol" ? `${Number(node.properties?.start ?? 1) + index}.` : "-"} `
-        ;(item.children ?? []).forEach(child => is(child, "ul") || is(child, "ol") ? blockNode(child, depth + 1) : isBlock(child) ? (child.children ?? []).forEach(inner => inline(inner)) : inline(child))
+        ;(item.children ?? []).forEach(child => is(child, "ul") || is(child, "ol") ? blockNode(child, depth + 1) : cardTitleLink(child) ? inline(cardTitleLink(child)) : isBlock(child) ? (child.children ?? []).forEach(inner => inline(inner)) : inline(child))
       })
       return separate("\n\n")
     }

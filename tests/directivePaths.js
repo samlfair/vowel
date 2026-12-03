@@ -39,7 +39,7 @@ async function withSite(files, run) {
   }
 }
 
-const card = (href) => new RegExp(`<a href=${href}><article class="[^"]*reference"`, "g")
+const card = (href) => new RegExp(`<article class="[^"]*reference"itemscope><h1><a href=${href} rel=bookmark>`, "g")
 const count = (html, pattern) => [...html.matchAll(pattern)].length
 
 test("a card names a source file with its extension, from the page or from the project's root", async () => {
@@ -76,7 +76,7 @@ test("a listing from the project's root: ~/blog/* is ./blog/* from anywhere", as
     "blog/post.md": "# A Post\n",
     "notes/deep/page.md": "# Deep\n\n~/blog/*\n"
   }, async ({ content }) => {
-    assert.match(await content("notes/deep/page.html"), /<ul class="[^"]*"><li><a href=\/blog\/post>/)
+    assert.match(await content("notes/deep/page.html"), /<ul class="[^"]*"><li><article [^>]*><h1><a href=\/blog\/post rel=bookmark>/)
   })
 })
 
@@ -88,9 +88,10 @@ test("a card shows the title, date, image and description, then the page's own f
     const home = await content("index.html")
     const cards = [...home.matchAll(/<article[^>]*>(.*?)<\/article>/g)].map(match => match[1])
     assert.equal(cards.length, 3)
-    assert.match(cards[0], /^<h1>A Post<\/h1><time [^>]*>March 4, 2026<\/time><p itemprop=description>About the post\.<dl class=fm_client><dt>client<dd>Acme<\/dl><dl class=fm_status><dt>status<dd>growing<\/dl><dl class=fm_site><dt>site<dd>https:\/\/example\.org<\/dl>$/, "the defaults, then the page's frontmatter in order; a url is text, since a card is a link")
-    assert.match(cards[1], /^<dl class=fm_client><dt>client<dd>Acme<\/dl><h1>A Post<\/h1>$/, "?properties picks and orders")
+    assert.match(cards[0], /^<h1><a href=\/blog\/post rel=bookmark>A Post<\/a><\/h1><time [^>]*>March 4, 2026<\/time><p itemprop=description>About the post\.<dl class=fm_client><dt>client<dd>Acme<\/dl><dl class=fm_status><dt>status<dd>growing<\/dl><dl class=fm_site><dt>site<dd>https:\/\/example\.org<\/dl>$/, "the defaults, then the page's frontmatter in order, the title the link; a url is text, since the title's link covers the card")
+    assert.match(cards[1], /^<dl class=fm_client><dt>client<dd>Acme<\/dl><h1><a href=\/blog\/post rel=bookmark>A Post<\/a><\/h1>$/, "?properties picks and orders")
     assert.match(cards[2], /^<time [^>]*>March 4, 2026<\/time>$/, "a single card takes ?properties too")
+    assert.match(home, /<a href=\/blog\/post><article [^>]*><time /, "a card with no title is inside its link")
   })
 })
 
@@ -101,8 +102,8 @@ test("a frontmatter value that names a page renders as its card, on the page but
     "blog/post.md": "---\nrelated: ../about.md\nsee_also:\n  - ~/about.md\n  - /about\nsource: ./notes.md\n---\n# A Post\n"
   }, async ({ content, page }) => {
     const post = (await page("blog/post.html")).match(/<main.*<\/main>/s)[0]
-    assert.match(post, /<dl class=fm_related><dt>related<dd><a href=\/about><article class="[^"]*reference"/)
-    assert.equal([...post.matchAll(/<li><a href=\/about><article/g)].length, 2, "each item of a list")
+    assert.match(post, /<dl class=fm_related><dt>related<dd><article class="[^"]*reference"itemscope><h1><a href=\/about rel=bookmark>/)
+    assert.equal([...post.matchAll(/<li><article [^>]*><h1><a href=\/about rel=bookmark>/g)].length, 2, "each item of a list")
     assert.match(post, /<dl class=fm_source><dt>source<dd>\.\/notes\.md<\/dl>/, "a path to nothing stays text")
     const home = await content("index.html")
     assert.match(home, /<dl class=fm_related><dt>related<dd>\.\.\/about\.md<\/dl>/, "a card's properties stay text")

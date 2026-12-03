@@ -47,9 +47,9 @@ test("a listing with ?content=true shows each page's content in its card, the ti
     "blog/pic.svg": "<svg xmlns='http://www.w3.org/2000/svg'></svg>"
   }, async ({ page }) => {
     const home = await page("index.html")
-    const item = home.match(/<ul class="listing folder_blog content_true"><li>(?:(?!<li>).)*?<a href=\/blog\/post>.*?<\/article>/s)?.[0]
+    const item = home.match(/<ul class="listing folder_blog content_true"><li>(?:(?!<li>).)*?<a href=\/blog\/post rel=bookmark>.*?<\/article>/s)?.[0]
     assert.ok(item, home.match(/<section id=content>.*?<\/main>/s)?.[0])
-    assert.match(item, /<li><article class="folder_blog page_blog_post"\s*itemscope><h1><a href=\/blog\/post>A Post<\/a><\/h1>/, "the card is not in a link; its title is")
+    assert.match(item, /<li><article class="folder_blog page_blog_post"\s*itemscope><h1><a href=\/blog\/post rel=bookmark>A Post<\/a><\/h1>/, "its title is the link, as every card's is")
     assert.match(item, /<section itemprop=articleBody><p>The body, with <a href=\/blog\/other>a link<\/a>/, "the content, a relative link resolved from the post")
     assert.match(item, /src=\/blog\/pic\.svg/, "and a relative image from the post's folder")
   })
@@ -92,7 +92,7 @@ test("?content=false is a plain listing; with view=table, content is a column", 
     "notes/one.md": "# One\n\nThe first.\n"
   }, async ({ page }) => {
     const home = await page("index.html")
-    assert.match(home, /<ul class="listing folder_notes"><li><a href=\/notes\/one><article/)
+    assert.match(home, /<ul class="listing folder_notes"><li><article [^>]*><h1><a href=\/notes\/one rel=bookmark>/)
     assert.match(home, /<th>title<th>content<\/thead>|<th>title<th>content/)
     assert.match(home, /<td><p>The first\./)
   })

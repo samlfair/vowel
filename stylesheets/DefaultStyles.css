@@ -173,6 +173,7 @@
 		}
 	}
 
+	/* a card with no title is inside its link */
 	a:has(>article):focus-visible {
 		outline: none;
 
@@ -605,11 +606,54 @@
 		}
 
 		/*
-			a link preview's image is the linked page's og:image, at
-			whatever size it was published: shown at Open Graph's own
-			1.91:1, cropped from the middle
+			A card's title is its link, and the link covers the card, so
+			the whole card is clickable while a screen reader names the
+			link by its title alone. The cover draws the card's hover and
+			its focus ring, over the card's border. A link of the card's
+			own sits above the cover.
 		*/
-		a.link-preview img {
+		article[itemscope] {
+			position: relative;
+
+			&>h1>a {
+				color: inherit;
+				text-decoration: none;
+				outline: none;
+
+				&::after {
+					content: "";
+					position: absolute;
+					inset: -1px;
+					border-radius: var(--borderradius-loose);
+					transition: box-shadow 0.2s, outline-color 0.2s;
+				}
+
+				&:hover {
+					color: var(--color-text-hover-panel);
+				}
+
+				&:hover::after {
+					box-shadow: 0 0 0 1px var(--color-border-hover-panel), 0px 2px 3px rgba(0, 0, 0, 0.01), 0px 2px 5px rgba(0, 0, 0, 0.02);
+				}
+
+				&:focus-visible::after {
+					outline: 2px solid var(--color-link-body);
+					outline-offset: 2px;
+				}
+			}
+
+			& a:not(h1>a) {
+				position: relative;
+				z-index: 1;
+			}
+		}
+
+		/*
+			an image from another site in a card (a link preview's is the
+			linked page's og:image) is at whatever size it was published:
+			shown at Open Graph's own 1.91:1, cropped from the middle
+		*/
+		article[itemscope]>img[src^="http"] {
 			width: 100%;
 			aspect-ratio: 1.91 / 1;
 			object-fit: cover;
@@ -625,8 +669,8 @@
 				the descenders, which turns solid on hover. A card or a link
 				preview is a box, and isn't.
 			*/
-			a:not(:has(>article), .link-preview),
-			section[aria-label=Footnotes] a.link-preview {
+			a:not(:has(>article), article[itemscope]>h1>a),
+			section[aria-label=Footnotes] article[itemscope]>h1>a {
 				text-decoration-line: underline;
 				text-decoration-thickness: 0.15em;
 				text-underline-offset: 0.2em;
@@ -639,7 +683,8 @@
 				}
 			}
 
-			a {
+			/* a card's title is the card's color, not a link's */
+			a:not(article[itemscope]>h1>a) {
 
 				&,
 				&:visited {
@@ -770,10 +815,16 @@
 			}
 
 			/* in a footnote, a link preview is its title alone, in the line */
-			section[aria-label=Footnotes] a.link-preview {
-				article {
-					display: contents;
-					color: inherit;
+			section[aria-label=Footnotes] article[itemscope] {
+				display: contents;
+				color: inherit;
+
+				h1>a {
+					color: var(--color-link-body);
+
+					&::after {
+						content: none;
+					}
 				}
 
 				h1 {

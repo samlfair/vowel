@@ -110,7 +110,7 @@ test("a card into a secret folder keeps its ## and finds the hashed page; so doe
     assert.deepEqual(warnings.filter(message => message.startsWith("home.md")), [])
     const html = content(await page("index.html"))
     assert.doesNotMatch(html, /##/, "the salt never reaches the page")
-    assert.match(html, /<a href=\/[0-9a-z]+\/[0-9a-z]+><article class="[^"]*reference"/, "the card links the hashed url")
+    assert.match(html, /<article class="[^"]*reference"itemscope><h1><a href=\/[0-9a-z]+\/[0-9a-z]+ rel=bookmark>/, "the card links the hashed url")
     assert.match(html, /<a class=wikilink[^>]*href=\/[0-9a-z]+\/[0-9a-z]+[ >]/, "the wikilink links the hashed url")
   })
 })

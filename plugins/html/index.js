@@ -34,7 +34,7 @@ import { socialLinksNav } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
-import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview } from "./writeRules.js"
+import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle } from "./writeRules.js"
 import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
@@ -113,13 +113,17 @@ function cardProperty(name, metadata, api) {
   if (name === "description") return metadata.description ? h("p", { itemprop: "description" }, metadata.description) : null
   const value = metadata[name] ?? metadata["fm_" + name]
   if (value === undefined || value === null || value === "") return null
-  // A card is a link, so nothing in it may be one: a url is text here.
+  // A card's title is its link, and the theme stretches that link over
+  // the card, so nothing else in it is one: a url is text here.
   return h(`dl.fm_${name}`, [h("dt", name), h("dd", makeValue(value, undefined, true))])
 }
 
 /**
  * A page's card: its properties in an <article> carrying its classes,
- * inside a link to it.
+ * its title the link to it (`linkedTitle`), so a screen reader names the
+ * link by the title alone, and the theme makes the whole card clickable.
+ * A card whose properties leave the title out is inside the link
+ * instead, as every card was.
  * @param {object} metadata
  * @param {string} url
  * @param {import("votive").PluginAPI} api
@@ -138,12 +142,14 @@ function makeHeader(metadata, url, api, config, source, properties) {
   // image) describe that page, not the page it's listed on. A page with
   // no file (`html_file: false`) has no url, so its card links nowhere.
   // Its image's dominant color is the card's, for the card's own CSS.
+  const titled = Boolean(url) && treeMainHead.some(child => child.tagName === "h1")
+  const children = titled ? treeMainHead.map(child => child.tagName === "h1" ? linkedTitle(child, { href: url }) : child) : treeMainHead
   const article = h('article', {
     className: pageClasses(metadata.prettyURL, source),
     itemscope: true,
     style: dominantStyle(metaImage, api)
-  }, treeMainHead)
-  return url ? h('a', { href: url }, article) : article
+  }, children)
+  return url && !titled ? h('a', { href: url }, article) : article
 }
 
 /**

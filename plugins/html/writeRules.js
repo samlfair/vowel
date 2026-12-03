@@ -540,15 +540,25 @@ function isTruthyParam(value) {
 }
 
 /**
- * A card with the page's content in it. The card can't be inside a link
- * any more, since the content has links of its own, so its title is the
- * link: `<article><h1><a>Title</a></h1>…<section itemprop=articleBody>`.
+ * A card's title as its link: `<h1><a href rel=bookmark>Title</a></h1>`.
+ * `bookmark` says the link is the permalink of the <article> it's in.
+ * @param {any} heading - the card's <h1>
+ * @param {Record<string, unknown>} properties - the link's, its href at least
+ */
+function linkedTitle(heading, properties) {
+  const rel = ["bookmark", ...[properties.rel ?? []].flat()]
+  return { ...heading, children: [h("a", { ...properties, rel }, heading.children)] }
+}
+
+/**
+ * A card with the page's content in it, its title the link, as every
+ * card's is: `<article><h1><a>Title</a></h1>…<section itemprop=articleBody>`.
  * @param {any} article - makeHeader's result for no url: the <article>
  * @param {string | null} url - where the page is, or null for none
  * @param {any[]} body - embeddedContent's result
  */
 function withContent(article, url, body) {
-  const linkTitle = (child) => url && child.tagName === "h1" ? { ...child, children: [h("a", { href: url }, child.children)] } : child
+  const linkTitle = (child) => url && child.tagName === "h1" ? linkedTitle(child, { href: url }) : child
   return { ...article, children: [...article.children.map(linkTitle), h("section", { itemprop: "articleBody" }, body)] }
 }
 
@@ -715,19 +725,18 @@ function sourcePathOf(value, target) {
 
 /**
  * A link preview: a card, the same shape as a page's (per Sam), an
- * <article> of the linked page's title, description and image, in a
- * link to it, which opens in a new tab like any link to another site.
- * A paragraph that is a url is one, and so is a frontmatter value.
+ * <article> of the linked page's title, description and image, its
+ * title the link, which opens in a new tab like any link to another
+ * site. A paragraph that is a url is one, and so is a frontmatter value.
  * @param {string} url
  * @param {{title?: string, description?: string, image?: string}} data - what api.url() fetched
  */
 function linkPreview(url, data) {
-  const article = h("article", { itemscope: true }, [
-    h("h1", data.title || url),
+  return h("article", { itemscope: true }, [
+    linkedTitle(h("h1", data.title || url), externalProperties({ href: url })),
     data.description ? h("p", { itemprop: "description" }, data.description) : null,
     data.image ? h("img", { src: data.image, alt: "", itemprop: "image", loading: "lazy" }) : null
   ].filter(Boolean))
-  return h("a.link-preview", externalProperties({ href: url }), [article])
 }
 
 /**
@@ -830,4 +839,4 @@ const writeWalk = createVisitor({
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 
-export { writeWalk, frontmatterCard, cardLink, asReference, linkPreview }
+export { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle }

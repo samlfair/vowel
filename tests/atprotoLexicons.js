@@ -156,7 +156,7 @@ const RENDERED = `<!doctype html><html><body><main><h1>The Title</h1><section id
 <p><picture><source srcset="/pic-1920.avif 1920w"><img src=/pic-1920.png alt="alt text"></picture>
 <h2 id=part>Part</h2>
 <ul><li>one<li>two<ul><li>nested</ul></ul>
-<ul class="listing folder_blog"><li><a href=/blog/post><article><h1>First post</h1><time>March 4</time><p>Desc</article></a></ul>
+<ul class="listing folder_blog"><li><article itemscope><h1><a href=/blog/post rel=bookmark>First post</a></h1><time>March 4</time><p>Desc</article></ul>
 <p>Last.<sup><a href=#user-content-fn-1 data-footnote-ref>1</a></sup>
 <section aria-label=Footnotes><ol><li id=user-content-fn-1><p>A note. <a href=#user-content-fnref-1 data-footnote-backref>↩</a></ol></section>
 </section></main></body></html>`
@@ -173,6 +173,7 @@ test("simplified markdown: absolute links, the site's copy of an image, icons as
   assert.match(markdown, /- one\n- two\n {2}- nested/)
   // A second list straight after the first takes the other bullet, as CommonMark needs to tell them apart.
   assert.match(markdown, /[-*] \[First post\]\(https:\/\/example\.com\/blog\/post\)/)
+  assert.ok(!markdown.includes("Desc"), "a card is its title's link, and nothing else")
   assert.match(markdown, /Last\.\[\^1\]\n\n\[\^1\]: A note\.$/)
 })
 
@@ -182,6 +183,9 @@ test("rich text: plain text, and facets in UTF-8 bytes for the features asked fo
   assert.ok(text.startsWith("A bold and a link and #design and Nowhere 🚀 :brand/vowel: café jump."), text)
   assert.match(text, /- one\n- two\n {2}- nested/)
   assert.match(text, /- First post/)
+  const card = spans.find(span => span.feature.uri === "https://example.com/blog/post")
+  assert.equal(text.slice(card.start, card.end), "First post", "a card is its title's link")
+  assert.ok(!text.includes("Desc"), "and nothing else of the card")
   assert.ok(!text.includes("↩") && !text.includes("Footnotes"))
   const link = spans.find(span => span.feature.uri === "https://example.com/blog/other")
   assert.equal(text.slice(link.start, link.end), "a link")

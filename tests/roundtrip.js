@@ -120,21 +120,21 @@ test("a glob expansion collapses back to its directive", () => {
 
 test("a reference card collapses back to its path", () => {
   const { markdown } = roundtrip(
-    '<article class="reference"><a href="/blog/post"><h1>Post</h1></a></article>'
+    '<article class="folder_blog page_blog_post reference" itemscope><h1><a href="/blog/post" rel="bookmark">Post</a></h1></article>'
   )
   assert.equal(markdown, "/blog/post")
 })
 
-test("a reference card as the build writes it, the link around the article, collapses back to its path", () => {
+test("a reference card with no title, inside its link, collapses back to its path", () => {
   const { markdown } = roundtrip(
-    '<a href="/blog/post"><article class="folder_blog page_blog_post reference" itemscope><h1>Post</h1></article></a>'
+    '<a href="/blog/post"><article class="folder_blog page_blog_post reference" itemscope><time datetime="2026-03-04">March 4, 2026</time></article></a>'
   )
   assert.equal(markdown, "/blog/post")
 })
 
 test("a link preview collapses back to its url", () => {
   const { markdown } = roundtrip(
-    '<article class="link-preview"><a href="https://example.com"><h2>Example</h2></a></article>'
+    '<article itemscope><h1><a href="https://example.com" target="_blank" rel="bookmark external noopener noreferrer">Example</a></h1></article>'
   )
   assert.equal(markdown, "https://example.com")
 })

@@ -12834,36 +12834,38 @@ ${fallback_html}`;
 	            if (node.anchor === this.source)
 	                found = node;
 	        }
+	        if (found && ctx) {
+	            const { anchors, doc, maxAliasCount } = ctx;
+	            let data = anchors.get(found);
+	            if (!data) {
+	                toJS(found, null, ctx);
+	                data = anchors.get(found);
+	            }
+	            if (data?.res === undefined) {
+	                const msg = 'This should not happen: Alias anchor was not resolved?';
+	                throw new ReferenceError(msg);
+	            }
+	            if (maxAliasCount >= 0) {
+	                data.count += 1;
+	                if (data.aliasCount === 0)
+	                    data.aliasCount = getAliasCount(doc, found, anchors);
+	                if (data.count * data.aliasCount > maxAliasCount) {
+	                    const msg = 'Excessive alias count indicates a resource exhaustion attack';
+	                    throw new ReferenceError(msg);
+	                }
+	            }
+	        }
 	        return found;
 	    }
 	    toJSON(_arg, ctx) {
 	        if (!ctx)
 	            return { source: this.source };
-	        const { anchors, doc, maxAliasCount } = ctx;
-	        const source = this.resolve(doc, ctx);
+	        const source = this.resolve(ctx.doc, ctx);
 	        if (!source) {
 	            const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
 	            throw new ReferenceError(msg);
 	        }
-	        let data = anchors.get(source);
-	        if (!data) {
-	            toJS(source, null, ctx);
-	            data = anchors.get(source);
-	        }
-	        if (data?.res === undefined) {
-	            const msg = 'This should not happen: Alias anchor was not resolved?';
-	            throw new ReferenceError(msg);
-	        }
-	        if (maxAliasCount >= 0) {
-	            data.count += 1;
-	            if (data.aliasCount === 0)
-	                data.aliasCount = getAliasCount(doc, source, anchors);
-	            if (data.count * data.aliasCount > maxAliasCount) {
-	                const msg = 'Excessive alias count indicates a resource exhaustion attack';
-	                throw new ReferenceError(msg);
-	            }
-	        }
-	        return data.res;
+	        return ctx.anchors.get(source).res;
 	    }
 	    toString(ctx, _onComment, _onChompKeep) {
 	        const src = `*${this.source}`;
@@ -16438,39 +16440,40 @@ ${fallback_html}`;
 	    }
 	    if (badChar)
 	        onError(0, 'BAD_SCALAR_START', `Plain value cannot start with ${badChar}`);
-	    return foldLines(source);
+	    return unfoldLines(source);
 	}
 	function singleQuotedValue(source, onError) {
 	    if (source[source.length - 1] !== "'" || source.length === 1)
 	        onError(source.length, 'MISSING_CHAR', "Missing closing 'quote");
-	    return foldLines(source.slice(1, -1)).replace(/''/g, "'");
+	    return unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
 	}
-	function foldLines(source) {
-	    let first, line;
-	    try {
-	        first = new RegExp('(.*?)(?<![ \t])[ \t]*\r?\n', 'sy');
-	        line = new RegExp('[ \t]*(.*?)(?:(?<![ \t])[ \t]*)?\r?\n', 'sy');
-	    }
-	    catch {
-	        first = /(.*?)[ \t]*\r?\n/sy;
-	        line = /[ \t]*(.*?)[ \t]*\r?\n/sy;
-	    }
-	    let match = first.exec(source);
+	function unfoldLines(source) {
+	    const line = /(.*?)\r?\n/sy;
+	    let match = line.exec(source);
 	    if (!match)
 	        return source;
-	    let res = match[1];
+	    let trimEnd, trimBoth;
+	    try {
+	        trimEnd = new RegExp('(?<![ \t])[ \t]+$');
+	        trimBoth = new RegExp('^[ \t]+|(?<![ \t])[ \t]+$', 'g');
+	    }
+	    catch {
+	        trimEnd = /[ \t]+$/;
+	        trimBoth = /^[ \t]+|[ \t]+$/g;
+	    }
+	    let res = match[1].replace(trimEnd, '');
 	    let sep = ' ';
-	    let pos = first.lastIndex;
-	    line.lastIndex = pos;
+	    let pos = line.lastIndex;
 	    while ((match = line.exec(source))) {
-	        if (match[1] === '') {
+	        const lm = match[1].replace(trimBoth, '');
+	        if (lm === '') {
 	            if (sep === '\n')
 	                res += sep;
 	            else
 	                sep = '\n';
 	        }
 	        else {
-	            res += sep + match[1];
+	            res += sep + lm;
 	            sep = ' ';
 	        }
 	        pos = line.lastIndex;
@@ -20074,20 +20077,15 @@ ${fallback_html}`;
 	    const params = globParams(classes);
 	    return params && globDirective(params)
 	  }
+	  if (element.tagName === "ARTICLE" && classes.includes("reference")) {
+	    const link = element.querySelector(":scope > h1 > a[href]");
+	    return link && link.getAttribute("href")
+	  }
 	  if (element.tagName === "A" && element.children.length === 1 && classList(element.firstElementChild).includes("reference")) {
 	    return element.getAttribute("href")
 	  }
-	  if (element.tagName === "ARTICLE" && classes.includes("reference")) {
-	    const link = element.querySelector("a[href]");
-	    return link && link.getAttribute("href")
-	  }
-	  if (element.tagName === "A" && classes.includes("link-preview")) {
-	    return element.getAttribute("href")
-	  }
-	  if (element.tagName === "ARTICLE" && classes.includes("link-preview")) {
-	    const link = element.querySelector("a[href]");
-	    return link && link.getAttribute("href")
-	  }
+	  const external = element.tagName === "ARTICLE" && element.querySelector(":scope > h1 > a[rel~=external][href]");
+	  if (external) return external.getAttribute("href")
 	  return null
 	}
 	function inlineFrom(domNode, context, insideMark) {
