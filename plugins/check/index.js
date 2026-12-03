@@ -4,7 +4,7 @@ import path from "node:path"
 import votive from "votive"
 
 /**
- * `vowel check` (or `vowel --command check`): builds the site once and
+ * `vowel check`: builds the site once and
  * lists every warning and error the build logged, each at its place in
  * the source (`home.md:6:15: link to /nowhere matches no page`), then
  * fails when there were any errors or warnings. A person sees what to

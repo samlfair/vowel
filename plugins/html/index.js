@@ -1001,7 +1001,7 @@ function writeFile(target, { settings, api, config }) {
   const treeSequence = sequencePartial ? sequencePartial.metadata.hast : null
 
   // AT Protocol interactions, when the site collects them: what `vowel
-  // --command fetch` wrote to the URL store (atproto/interactions.js),
+  // fetch` wrote to the URL store (atproto/interactions.js),
   // read like a link preview. Never fetched by the build.
   const interactionCollections = settings.raw("fm_atproto_interactions")?.[0]
   // What the page is to AT Protocol: a property naming it is left out.

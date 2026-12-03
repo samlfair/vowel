@@ -38,12 +38,12 @@ async function deployToCloudflarePages(payload, { config, notify }) {
   const setting = site.database.setting.getByFolder("").lastNonNull("fm_cloudflare_project")
   await site.close()
 
-  // The Pages project, from the command's payload (`vowel --command
-  // deploy --payload '{"projectName":"my-site"}'`, or a Publish button's
+  // The Pages project, from the command's payload (`vowel deploy
+  // --project-name my-site`, or a Publish button's
   // body), the root settings.md's `cloudflare_project:`, or the config an
   // embedder built.
   const projectName = payload?.projectName ?? setting ?? config.cloudflareProjectName
-  if (!projectName) throw new Error("a Cloudflare Pages project name is required to deploy: set cloudflare_project in the root settings.md, or pass {\"projectName\": \"…\"} as the payload")
+  if (!projectName) throw new Error("a Cloudflare Pages project name is required to deploy: set cloudflare_project in the root settings.md, or run `vowel deploy --project-name <name>`")
 
   // `{"dryRun": true}` builds and stops short of wrangler.
   if (payload?.dryRun) {
@@ -78,7 +78,7 @@ async function deployToCloudflarePages(payload, { config, notify }) {
 }
 
 /**
- * In vowel's default plugin list (config.js), so `vowel --command
+ * In vowel's default plugin list (config.js), so `vowel
  * deploy` reaches it from any project. Registering a command costs
  * nothing until it is invoked, and invoking it needs a project name,
  * so a site that deploys elsewhere never meets it.

@@ -201,9 +201,9 @@ const previewImages = {
 const vowelPreviewImagesPlugin = {
   name: "vowel-preview-images",
   processors: [previewImages],
-  // `vowel previewimage [page]`: a live view of one page's image, for
+  // `vowel preview-image [page]`: a live view of one page's image, for
   // designing the stylesheet (dev.js).
-  commands: { previewimage: previewImage }
+  commands: { "preview-image": previewImage }
 }
 
 export default vowelPreviewImagesPlugin

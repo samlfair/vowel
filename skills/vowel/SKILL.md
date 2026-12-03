@@ -17,7 +17,7 @@ Vowel needs Node.js 26 or later; check with `node --version`. Run it with `npx v
 - **`vowel check`** builds the site once and lists every problem as `file:line:column: message`, then exits with 1 if there were any. Run it after every change and fix everything it lists. It changes nothing.
 - **`vowel` on its own** builds the site, serves a preview at `http://localhost:8000` and rebuilds as files change. It never exits. Start it only if you can run it in the background; otherwise ask the person to run it.
 - **`vowel export <folder>`** builds the site into a new or empty folder outside the project.
-- **`vowel --command deploy`** builds the site and deploys it to Cloudflare Pages. **Ask before you run it**: it puts the site on the web.
+- **`vowel deploy`** builds the site and deploys it to Cloudflare Pages. **Ask before you run it**: it puts the site on the web.
 
 Plain `vowel`, in a folder with no `settings.md`, offers a setup wizard only in a terminal. Use `vowel init` with options instead.
 

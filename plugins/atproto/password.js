@@ -5,7 +5,7 @@ import votive from "votive"
 import { passwordFile, resolvePDS, xrpc } from "./publish.js"
 
 /**
- * `vowel --command atproto-password`: saves the account's app password
+ * `vowel atproto-password`: saves the account's app password
  * where `atproto-publish` looks for it (publish.js's `passwordFile`).
  *
  * Asked for with a masked prompt, so it never lands in shell history. With

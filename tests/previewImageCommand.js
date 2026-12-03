@@ -8,7 +8,7 @@ import { createConfig } from "../config.js"
 import { startPreviewImage, pagePath } from "../plugins/preview-images/dev.js"
 
 /**
- * `vowel previewimage [page]` (plugins/preview-images/dev.js): one
+ * `vowel preview-image [page]` (plugins/preview-images/dev.js): one
  * page's preview image as a live document, its stylesheet served from
  * the file and reloaded on save, and any other change only noticed.
  */
@@ -43,7 +43,7 @@ function eventsDuring(port, trigger, ms) {
   })
 }
 
-test("previewimage: a page's image document, its stylesheet from the file, a reload on save, and a notice for any other change", async () => {
+test("preview-image: a page's image document, its stylesheet from the file, a reload on save, and a notice for any other change", async () => {
   const sourceFolder = await mkdtemp(path.join(tmpdir(), "vowel-pi-"))
   const systemFolder = await mkdtemp(path.join(tmpdir(), "vowel-pi-sys-"))
   let server
@@ -102,7 +102,7 @@ test("previewimage: a page's image document, its stylesheet from the file, a rel
   }
 })
 
-test("previewimage: a page is named as a person types it", () => {
+test("preview-image: a page is named as a person types it", () => {
   assert.equal(pagePath(undefined), "index.html")
   assert.equal(pagePath("/"), "index.html")
   assert.equal(pagePath("/blog/post"), path.join("blog", "post.html"))

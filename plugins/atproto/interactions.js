@@ -15,7 +15,7 @@ import { isListedPage } from "../../utils.js"
  * a paper's citations). Found through a backlink index (Constellation,
  * which indexes every collection, so no lexicon is Vowel's) and fetched
  * from each author's own PDS. A convenience kept outside votive: `vowel
- * --command fetch` writes what it found into the URL store as one
+ * fetch` writes what it found into the URL store as one
  * entry, and the html plugin reads it with `api.url()` like a link
  * preview. Not run by `publish`, so the author sees interactions in the
  * preview before they are deployed; the dev server runs it in the
@@ -280,7 +280,7 @@ async function collectSubjects(config) {
 }
 
 /**
- * `vowel --command fetch`: finds and fetches every page's interactions
+ * `vowel fetch`: finds and fetches every page's interactions
  * and writes them to the URL store, logging each one that is new since
  * the last fetch. A page that couldn't be checked - the index refused
  * or didn't answer - keeps what the last fetch found: unknown is not

@@ -426,3 +426,62 @@ export function initProblem(args, globalFlags = ["logging"]) {
   if (didProblem) return `vowel init: --atproto-did ${didProblem}`
   return undefined
 }
+
+/** The words the CLI itself owns, which no plugin's command may take. */
+export const BUILT_IN_WORDS = ["init"]
+
+/** Flags any launch takes, which are the CLI's and never a payload's. */
+const GLOBAL_FLAGS = ["reset", "clear", "logging", "skip", "editor"]
+
+/**
+ * The one positional argument a command takes, by name: the rest of a
+ * payload is flags. Until commands declare their arguments
+ * (`tasks/2-in-progress/command-help.md`), this is that declaration.
+ */
+const POSITIONAL = { export: "path", "preview-image": "page" }
+
+/**
+ * Every command the site's plugins register, as `vowel <word>` runs it,
+ * in order of registration.
+ * @param {{ plugins?: Array<{ commands?: Record<string, unknown> }> }} config
+ * @returns {string[]}
+ */
+export function commandNames(config) {
+  return (config.plugins ?? []).flatMap(plugin => Object.keys(plugin.commands ?? {}))
+}
+
+/**
+ * A command's payload from the command line: its positional argument
+ * by the name the command reads, and each flag, kebab-case to camelCase
+ * (`--dry-run` is `dryRun`). A flag that is a whole number is a number
+ * (`--port 4401`). The global flags are left out.
+ * @param {string} name
+ * @param {Record<string, unknown> & { _?: unknown[] }} args - as @bomb.sh/args parses them
+ * @returns {Record<string, unknown>}
+ */
+export function commandPayload(name, args) {
+  const positional = POSITIONAL[name]
+  const value = args._?.[1]
+  const flags = Object.entries(args)
+    .filter(([key]) => key !== "_" && !GLOBAL_FLAGS.includes(key))
+    .map(([key, flag]) => [key.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()), typeof flag === "string" && /^\d+$/.test(flag) ? Number(flag) : flag])
+  const fromPosition = positional && value !== undefined ? [[positional, String(value)]] : []
+  return Object.fromEntries([...fromPosition, ...flags])
+}
+
+/**
+ * What is wrong with how the command line names a command, as the
+ * message to print, or undefined. `--command` was removed for words.
+ * @param {Record<string, unknown> & { _?: unknown[] }} args
+ * @param {string[]} names - commandNames(config)
+ * @returns {string | undefined}
+ */
+export function commandProblem(args, names) {
+  const taken = names.filter(name => BUILT_IN_WORDS.includes(name))
+  if (taken.length) return `vowel: a plugin registers the command ${taken.map(name => `"${name}"`).join(", ")}, which is Vowel's own word. Rename the plugin's command.`
+  if (args.command !== undefined) return `vowel: --command was removed. Run \`vowel ${args.command === true ? "<command>" : args.command}\`, with the payload as flags.`
+  const word = args._?.[0]
+  if (word === undefined || BUILT_IN_WORDS.includes(String(word)) || names.includes(String(word))) return undefined
+  const words = [...BUILT_IN_WORDS, ...names].map(name => `\`vowel ${name}\``).join(", ")
+  return `vowel: unknown command "${word}". The commands are ${words}.`
+}

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import votive from "votive"
 import { parse } from "@bomb.sh/args"
-import { shouldClear, removeDatabaseFiles } from "../cli.js"
+import { shouldClear, removeDatabaseFiles, commandNames, commandPayload, commandProblem } from "../cli.js"
 import { createConfig } from "../config.js"
 
 test("shouldClear: only --clear or --reset starts cold", () => {
@@ -61,4 +61,28 @@ test("removeDatabaseFiles: the database and its -wal, -shm and -journal go, and 
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+})
+
+test("commandNames: every command the site's plugins register, preview-image among them", () => {
+  const names = commandNames(createConfig(process.cwd()))
+  for (const name of ["export", "check", "preview-image", "deploy", "publish", "atproto-publish", "atproto-password", "fetch"]) {
+    assert.ok(names.includes(name), name)
+  }
+})
+
+test("commandPayload: the positional argument by its name, flags in camelCase, global flags left out", () => {
+  assert.deepEqual(commandPayload("export", parse(["export", "../out", "--reset"])), { path: "../out" })
+  assert.deepEqual(commandPayload("preview-image", parse(["preview-image", "/blog/post", "--port", "4401"])), { page: "/blog/post", port: 4401 })
+  assert.deepEqual(commandPayload("deploy", parse(["deploy", "--dry-run", "--project-name", "blog", "--logging=verbose"])), { dryRun: true, projectName: "blog" })
+  assert.deepEqual(commandPayload("check", parse(["check"])), {})
+})
+
+test("commandProblem: an unknown word, --command and a plugin taking init are errors", () => {
+  const names = ["export", "deploy"]
+  assert.equal(commandProblem(parse([]), names), undefined)
+  assert.equal(commandProblem(parse(["init", "--name", "x"]), names), undefined)
+  assert.equal(commandProblem(parse(["deploy"]), names), undefined)
+  assert.match(commandProblem(parse(["serve"]), names), /unknown command "serve".*`vowel init`, `vowel export`, `vowel deploy`/)
+  assert.match(commandProblem(parse(["--command", "deploy"]), names), /--command was removed\. Run `vowel deploy`/)
+  assert.match(commandProblem(parse([]), [...names, "init"]), /registers the command "init"/)
 })

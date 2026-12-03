@@ -10,7 +10,7 @@ import { systemDirectoryFor } from "../../systemPaths.js"
  * `vowel export <folder>`: build the site and copy it to a folder of
  * your choosing - to upload anywhere, archive, or hand to someone. The
  * same command a desktop "Export" button would run
- * (`vowel --command export --payload '{"path": "…"}'`).
+ * (`vowel export <folder>` is the payload `{path}`).
  *
  * It copies the output folder whole. If the output ever holds files it
  * shouldn't, that is the output's problem to fix, not the export's.

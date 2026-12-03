@@ -22,7 +22,7 @@ function wait(ms) {
 
 import init from "./index.js"
 import { BROWSER_NAMES } from "./plugins/preview-images/browser.js"
-import { shouldClear, removeDatabaseFiles, didMistake, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
+import { shouldClear, commandNames, commandPayload, commandProblem, removeDatabaseFiles, didMistake, wrongFolderWarning, writeSite, hasInitAnswers, initProblem, defaultsNotes, nameFromFolder, themeHasVariables } from "./cli.js"
 
 /**
  * A prompt's answer - or, when the author pressed Ctrl-C or Escape, a
@@ -302,25 +302,15 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
 
 /**
  * Runs one registered command directly and exits - no dev server, no
- * wizard, no cache-wiping. Reuses the exact handler a live "Publish"
- * button would trigger over WS (see votive's runCommand/handleCommand) -
- * this is just the other invocation path for the same registered
- * function, meant for CI/automated use (e.g. `vowel --command deploy`).
+ * wizard. Reuses the exact handler a live "Publish" button would
+ * trigger over WS (see votive's runCommand/handleCommand) - this is the
+ * other invocation path for the same registered function, for a person
+ * at a terminal and for CI (`vowel deploy`).
  * @param {string} name
- * @param {string} [payloadJSON]
+ * @param {Record<string, unknown>} payload
  */
-async function runCLICommand(name, payloadJSON) {
+async function runCLICommand(name, payload) {
   const { runCommand } = await import("votive")
-
-  let payload
-  try {
-    payload = payloadJSON ? JSON.parse(payloadJSON) : undefined
-  } catch (e) {
-    console.error(`--payload must be valid JSON: ${e.message}`)
-    process.exitCode = 1
-    return
-  }
-
   try {
     const data = await runCommand(config, name, payload, message => {
       console.info(message?.message ?? message)
@@ -399,38 +389,25 @@ async function runInit(args) {
 async function main() {
   const args = parse(process.argv.slice(2))
 
-  if (args.command || ["export", "check", "previewimage"].includes(args._?.[0])) await resetIfAsked(args)
-
-  if (args.command) {
-    await runCLICommand(args.command, args.payload)
+  // Every registered command is a word: `vowel deploy`, `vowel export
+  // <folder>`. Any other word is a mistake, said so: it used to be
+  // ignored and start the preview, which never exits - under CI, a job
+  // that hung until it timed out. So is `--command`, removed for words.
+  const names = commandNames(config)
+  const problem = commandProblem(args, names)
+  if (problem) {
+    console.error(problem)
+    process.exitCode = 1
     return
   }
-
-  // `vowel export <folder>`, `vowel check`, `vowel previewimage [page]`
-  // and `vowel init`: commands
-  // spelled as words rather than --command/--payload. Any other word is a mistake,
-  // said so: it used to be ignored and start the preview, which never
-  // exits - under CI, a job that hung until it timed out.
   const word = args._?.[0]
-  if (word === "export") {
-    await runCLICommand("export", JSON.stringify({ path: args._[1] }))
-    return
-  }
-  if (word === "check") {
-    await runCLICommand("check")
-    return
-  }
-  if (word === "previewimage") {
-    await runCLICommand("previewimage", JSON.stringify({ page: args._[1] }))
-    return
-  }
   if (word === "init") {
     await runInit(args)
     return
   }
   if (word !== undefined) {
-    console.error(`vowel: unknown command "${word}". The words are \`vowel init\`, \`vowel export <folder>\`, \`vowel check\` and \`vowel previewimage [page]\`; any other command is \`vowel --command <name>\`.`)
-    process.exitCode = 1
+    await resetIfAsked(args)
+    await runCLICommand(String(word), commandPayload(String(word), args))
     return
   }
 

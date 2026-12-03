@@ -26,7 +26,7 @@ The first time, a short setup offers to write a `settings.md` and a
 
 ```bash
 vowel export ../my-site          # build into a folder, to upload anywhere
-vowel --command deploy           # build and deploy to Cloudflare Pages
+vowel deploy                     # build and deploy to Cloudflare Pages
 ```
 
 See [the docs](https://vowel.cc) for deploying, AT Protocol publishing,

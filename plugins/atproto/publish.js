@@ -16,7 +16,7 @@ import { imageURL } from "../html/image.js"
 import { imageSizes } from "../../utils.js"
 
 /**
- * `vowel --command atproto-publish`: make the account's records match the
+ * `vowel atproto-publish`: make the account's records match the
  * site's pages.
  *
  * The command builds the site, fetches every lexicon a page names

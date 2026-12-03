@@ -8,7 +8,7 @@ import { respond } from "./index.js"
 import { pageSettingsFolder } from "../atproto/publish.js"
 
 /**
- * `vowel previewimage [page]`: a page for designing preview images. It
+ * `vowel preview-image [page]`: a page for designing preview images. It
  * serves one page's preview image as a live document, 1200 × 630, the
  * one the build draws to a PNG, made by the same function
  * (`previewPage`), so what it shows is what the PNG will be. It never
@@ -184,7 +184,7 @@ async function startPreviewImage(payload, { config, notify }) {
 
   const pages = listPages(site.database)
   const first = pagePath(payload?.page)
-  if (!pages.includes(first)) throw new Error(`previewimage: there is no page ${payload?.page ?? "/"}. Try one of: ${pages.slice(0, 5).join(", ")}${pages.length > 5 ? ", …" : ""}`)
+  if (!pages.includes(first)) throw new Error(`preview-image: there is no page ${payload?.page ?? "/"}. Try one of: ${pages.slice(0, 5).join(", ")}${pages.length > 5 ? ", …" : ""}`)
 
   /** @type {Set<http.ServerResponse>} */
   const listeners = new Set()

@@ -2,7 +2,7 @@ import { deployToCloudflarePages } from "../deploy-cloudflare/index.js"
 import { publishToAtproto } from "../atproto/publish.js"
 
 /**
- * `vowel --command publish`: the site to Cloudflare Pages, then its
+ * `vowel publish`: the site to Cloudflare Pages, then its
  * records to AT Protocol, in that order - the pages and the well-known
  * files are live before any record points at them. A failed deploy stops
  * it there. A site with no `atproto_did` is deployed and nothing more.
