@@ -70,19 +70,6 @@ function cardTitleLink(node) {
   return links.length === 1 && is(links[0], "a") ? links[0] : undefined
 }
 
-/**
- * A card with no title is the older shape, `a > article`, the article
- * holding the page's properties. Its text and url, or undefined.
- * @param {any} node - an `a`
- */
-function listingLink(node) {
-  const article = (node.children ?? []).find(child => is(child, "article"))
-  if (!article) return undefined
-  const heading = (article.children ?? []).find(child => ["h1", "h2", "h3", "h4", "h5", "h6"].includes(child?.tagName))
-  const title = toText(heading ?? article).trim()
-  return { title, href: node.properties?.href }
-}
-
 /** A footnote reference's label, from `#user-content-fn-<label>`. @param {any} node */
 function footnoteLabel(node) {
   const href = String(node.properties?.href ?? "")
@@ -139,8 +126,6 @@ function phrase(node, base) {
   }
   if (tag === "a") {
     if (isFootnoteReference(node)) return [{ type: "footnoteReference", identifier: footnoteLabel(node), label: footnoteLabel(node) }]
-    const listing = listingLink(node)
-    if (listing) return [{ type: "link", url: absolute(String(listing.href), base), children: [{ type: "text", value: listing.title }] }]
     const href = node.properties?.href
     // An unresolved wikilink has no href: its text is all there is.
     if (href === undefined || href === null) return children()
@@ -387,11 +372,9 @@ function richTextBody(section, pageURL, features) {
     if (tag === "img") return hasClass(node, "icon") ? append(iconText(node)) : undefined
     if (tag === "picture" || tag === "input" || isFootnoteReference(node)) return
     if (tag === "a") {
-      const listing = listingLink(node)
       const start = state.text.length
-      if (listing) append(listing.title)
-      else (node.children ?? []).forEach(child => inline(child))
-      const href = listing?.href ?? node.properties?.href
+      ;(node.children ?? []).forEach(child => inline(child))
+      const href = node.properties?.href
       if (href === undefined || href === null) return
       if (hasClass(node, "hashtag") && features.tag) {
         const tag = state.text.slice(start).replace(/^#/, "")

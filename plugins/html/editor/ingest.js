@@ -63,15 +63,10 @@ function expansionDirective(element) {
   }
 
   // A reference card is `<article class=reference>` with its title as
-  // its link, as the build writes it (writeRules.js), or, with no title,
-  // `<a href><article class=reference>`.
+  // its link, as the build writes it (writeRules.js).
   if (element.tagName === "ARTICLE" && classes.includes("reference")) {
     const link = element.querySelector(":scope > h1 > a[href]")
     return link && link.getAttribute("href")
-  }
-
-  if (element.tagName === "A" && element.children.length === 1 && classList(element.firstElementChild).includes("reference")) {
-    return element.getAttribute("href")
   }
 
   // A link preview is a card whose title links to another site: the

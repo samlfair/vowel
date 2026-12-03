@@ -20081,9 +20081,6 @@ ${fallback_html}`;
 	    const link = element.querySelector(":scope > h1 > a[href]");
 	    return link && link.getAttribute("href")
 	  }
-	  if (element.tagName === "A" && element.children.length === 1 && classList(element.firstElementChild).includes("reference")) {
-	    return element.getAttribute("href")
-	  }
 	  const external = element.tagName === "ARTICLE" && element.querySelector(":scope > h1 > a[rel~=external][href]");
 	  if (external) return external.getAttribute("href")
 	  return null

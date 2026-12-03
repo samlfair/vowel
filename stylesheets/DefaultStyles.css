@@ -174,17 +174,6 @@
 		}
 	}
 
-	/* a card with no title is inside its link */
-	a:has(>article):focus-visible {
-		outline: none;
-
-		&>article {
-			outline: 2px solid var(--color-link-body);
-			outline-offset: 2px;
-			border-color: var(--color-border-hover-panel);
-		}
-	}
-
 	header {
 		color: var(--color-heading-body);
 		/* background: var(--color-background-menu); */
@@ -635,7 +624,7 @@
 				the descenders, which turns solid on hover. A card or a link
 				preview is a box, and isn't.
 			*/
-			a:not(:has(>article), article[itemscope]>h1>a),
+			a:not(article[itemscope]>h1>a),
 			section[aria-label=Footnotes] article[itemscope]>h1>a {
 				text-decoration-line: underline;
 				text-decoration-thickness: 0.15em;

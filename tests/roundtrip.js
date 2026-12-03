@@ -125,13 +125,6 @@ test("a reference card collapses back to its path", () => {
   assert.equal(markdown, "/blog/post")
 })
 
-test("a reference card with no title, inside its link, collapses back to its path", () => {
-  const { markdown } = roundtrip(
-    '<a href="/blog/post"><article class="folder_blog page_blog_post reference" itemscope><time datetime="2026-03-04">March 4, 2026</time></article></a>'
-  )
-  assert.equal(markdown, "/blog/post")
-})
-
 test("a link preview collapses back to its url", () => {
   const { markdown } = roundtrip(
     '<article itemscope><h1><a href="https://example.com" target="_blank" rel="bookmark external noopener noreferrer">Example</a></h1></article>'

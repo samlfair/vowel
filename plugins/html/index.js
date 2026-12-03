@@ -103,7 +103,7 @@ function defaultCardProperties(metadata) {
  * @param {import("votive").PluginAPI} api
  */
 function cardProperty(name, metadata, api) {
-  if (name === "title") return metadata.title ? h("h1", metadata.title) : null
+  if (name === "title") return h("h1", metadata.title)
   if (name === "date") return metadata.date ? makeTime(new Date(metadata.date)) : null
   if (name === "image") {
     const image = metadata.image || metadata.first_image
@@ -122,8 +122,8 @@ function cardProperty(name, metadata, api) {
  * A page's card: its properties in an <article> carrying its classes,
  * its title the link to it (`linkedTitle`), so a screen reader names the
  * link by the title alone, and the theme makes the whole card clickable.
- * A card whose properties leave the title out is inside the link
- * instead, as every card was.
+ * Every card has its title, first when its properties leave it out (per
+ * Sam: a theme can hide it), so a card is always `article > h1 > a`.
  * @param {object} metadata
  * @param {string} url
  * @param {import("votive").PluginAPI} api
@@ -133,23 +133,22 @@ function cardProperty(name, metadata, api) {
  *   `properties`, else defaultCardProperties
  */
 function makeHeader(metadata, url, api, config, source, properties) {
-  const names = properties?.length ? properties : defaultCardProperties(metadata)
+  const listed = properties?.length ? properties : defaultCardProperties(metadata)
+  const names = listed.includes("title") ? listed : ["title", ...listed]
   const treeMainHead = names.map(name => cardProperty(name, metadata, api)).filter(Boolean)
   const metaImage = metadata.image || metadata.first_image
 
   // A card carries its page's classes, as the page's <body> does, and is
   // an item of its own: the itemprops inside it (date, description,
   // image) describe that page, not the page it's listed on. A page with
-  // no file (`html_file: false`) has no url, so its card links nowhere.
+  // no file (`html_file: false`) has no url, so its title links nowhere.
   // Its image's dominant color is the card's, for the card's own CSS.
-  const titled = Boolean(url) && treeMainHead.some(child => child.tagName === "h1")
-  const children = titled ? treeMainHead.map(child => child.tagName === "h1" ? linkedTitle(child, { href: url }) : child) : treeMainHead
-  const article = h('article', {
+  const children = url ? treeMainHead.map(child => child.tagName === "h1" ? linkedTitle(child, { href: url }) : child) : treeMainHead
+  return h('article', {
     className: pageClasses(metadata.prettyURL, source),
     itemscope: true,
     style: dominantStyle(metaImage, api)
   }, children)
-  return url && !titled ? h('a', { href: url }, article) : article
 }
 
 /**
