@@ -158,7 +158,7 @@ const RENDERED = `<!doctype html><html><body><main><h1>The Title</h1><section id
 <ul><li>one<li>two<ul><li>nested</ul></ul>
 <ul class="listing folder_blog"><li><a href=/blog/post><article><h1>First post</h1><time>March 4</time><p>Desc</article></a></ul>
 <p>Last.<sup><a href=#user-content-fn-1 data-footnote-ref>1</a></sup>
-<section data-footnotes class=footnotes><h2 class=sr-only>Footnotes</h2><ol><li id=user-content-fn-1><p>A note. <a href=#user-content-fnref-1 data-footnote-backref>↩</a></ol></section>
+<section aria-label=Footnotes><ol><li id=user-content-fn-1><p>A note. <a href=#user-content-fnref-1 data-footnote-backref>↩</a></ol></section>
 </section></main></body></html>`
 
 test("simplified markdown: absolute links, the site's copy of an image, icons as emoji or text, listings as links, hashtags keep their #, no title", () => {

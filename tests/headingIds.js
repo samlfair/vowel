@@ -76,7 +76,7 @@ test("footnotes have no heading: the section is labeled, and no reference points
   await build({ "home.md": "# Home\n\nText.[^1]\n\n## Kerning\n\nMore.\n\n[^1]: A note.\n" }, async (page) => {
     const home = await page("index.html")
     assert.doesNotMatch(home, /footnote-label|>Footnotes</)
-    assert.match(home, /<section data-footnotes class=footnotes aria-label=Footnotes>|<section[^>]*aria-label=Footnotes[^>]*data-footnotes/)
+    assert.match(home, /<section aria-label=Footnotes>/, "labeled, without GFM's class and data attribute, which repeat the label")
     assert.doesNotMatch(home, /aria-describedby/)
   })
 })

@@ -404,9 +404,13 @@
 	}
 
 	/* block spacing: in the content, and a card in a frontmatter value */
-	:is(main, section) :is(aside, blockquote, article) {
-		gap: 1lh;
-		padding: clamp(1lh, 3vh, 1.5lh) clamp(2ch, 2vw, 3ch);
+	main {
+		aside,
+		blockquote,
+		article {
+			gap: 1lh;
+			padding: clamp(1lh, 3vh, 1.5lh) clamp(2ch, 2vw, 3ch);
+		}
 	}
 
 	/* content */

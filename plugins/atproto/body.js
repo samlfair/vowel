@@ -76,8 +76,8 @@ function footnoteLabel(node) {
 /** @param {any} node */
 const isFootnoteReference = (node) => is(node, "a") && ("dataFootnoteRef" in (node.properties ?? {}))
 
-/** @param {any} node */
-const isFootnoteSection = (node) => is(node, "section") && ("dataFootnotes" in (node.properties ?? {}))
+/** The footnotes, by their label (withoutFootnoteHeading in markdown/index.js). @param {any} node */
+const isFootnoteSection = (node) => is(node, "section") && node.properties?.ariaLabel === "Footnotes"
 
 const BLOCKS = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote", "pre", "hr", "table", "div", "section", "figure", "figcaption", "details", "summary", "aside", "article", "header", "footer", "main", "picture", "dl", "dd", "dt"])
 const DROPPED = new Set(["script", "style", "template", "svg", "iframe", "video", "audio", "nav", "form", "button", "noscript", "source"])
