@@ -119,7 +119,7 @@ test("a page shows the author's own frontmatter keys, never one Vowel reads as a
     const post = await read("post.html")
     const shown = [...post.matchAll(/<dl class=fm_([a-z_]+)>/g)].map(match => match[1])
     assert.deepEqual(shown, ["tags", "client", "status"], "tags, the author's own key, and a status in the author's own words")
-    assert.match(post, /<dl class=fm_tags><dt>tags<dd><ul><li><a href=\/tags\/news>News<\/a><\/ul><\/dl>/, "tags as links to their pages, as written, with no # and no class, at lowercased urls")
+    assert.match(post, /<dl class=fm_tags><dt>tags<dd><ul><li><a href=\/tags\/news rel=tag>News<\/a><\/ul><\/dl>/, "tags as links to their pages, rel=tag, as written, with no # and no class, at lowercased urls")
     assert.match(post, /<link rel=stylesheet href=\/extra.css\?/, "styles still does its job")
   })
 })

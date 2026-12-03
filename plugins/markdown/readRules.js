@@ -33,7 +33,7 @@ const hashtag = {
     const link = {
       type: "link",
       url: `/tags/${tag}`,
-      data: { hProperties: { className: ["hashtag"] } },
+      data: { hProperties: { className: ["hashtag"], rel: ["tag"] } },
       children: [{ type: "text", value: `#${tag}` }]
     }
     return before ? [{ type: "text", value: before }, link] : link

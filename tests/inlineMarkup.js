@@ -95,8 +95,8 @@ test("hashtags: recorded from every paragraph, linked in place with the hashtag 
   const { html, metadata } = render("# T\n\nFirst #one here.\n\n#two #three\n\n`not #four` and [#five](/x)\n\n```\n#six\n```\n")
 
   assert.deepEqual(metadata.tags, ["one", "two", "three"])
-  assert.match(html, /First <a href="\/tags\/one" class="hashtag">#one<\/a> here\./)
-  assert.match(html, /<a href="\/tags\/two" class="hashtag">#two<\/a> <a href="\/tags\/three" class="hashtag">#three<\/a>/)
+  assert.match(html, /First <a href="\/tags\/one" class="hashtag" rel="tag">#one<\/a> here\./)
+  assert.match(html, /<a href="\/tags\/two" class="hashtag" rel="tag">#two<\/a> <a href="\/tags\/three" class="hashtag" rel="tag">#three<\/a>/)
   assert.match(html, /<code>not #four<\/code>/)
   assert.match(html, /<a href="\/x">#five<\/a>/)
   assert.match(html, /<code>#six\n<\/code>/)

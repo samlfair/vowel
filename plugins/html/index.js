@@ -518,6 +518,7 @@ function plainImage(src, alt) {
 
 /**
  * A page's frontmatter `tags` as a list of links to their tag pages,
+ * each `rel=tag`, as a hashtag in the text is (per Sam, Dec 3),
  * each the tag's name as written (per Sam: no "#" and no class; an
  * author who wants a "#" adds it in CSS). A leading "#" in the
  * frontmatter is the author's habit, not part of the name. Tag pages
@@ -528,7 +529,7 @@ function tagLinks(tags) {
   const names = [tags].flat()
     .map(tag => String(tag ?? "").trim().replace(/^#/, ""))
     .filter(Boolean)
-  return h("ul", names.map(name => h("li", h("a", { href: `/tags/${name.toLowerCase()}` }, name))))
+  return h("ul", names.map(name => h("li", h("a", { href: `/tags/${name.toLowerCase()}`, rel: "tag" }, name))))
 }
 
 /** @type {Votive.ProcessorWrite} */
