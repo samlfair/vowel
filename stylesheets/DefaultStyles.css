@@ -316,9 +316,6 @@
 					grid-column-end: 3;
 					grid-row-start: 2;
 					height: 0px;
-
-					position: sticky;
-					top: 1lh;
 				}
 			}
 
@@ -407,9 +404,6 @@
 		/* border-width: 1px; */
 		/* border-style: solid; */
 		/* border-radius: var(--borderradius-tight); */
-		height: max-content;
-		max-height: 80vh;
-
 		list-style: none;
 		/* padding: 1lh 2ch; */
 		padding: 0;
