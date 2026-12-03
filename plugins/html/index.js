@@ -733,6 +733,13 @@ function writeFile(target, { settings, api, config }) {
       name: "viewport",
       content: "width=device-width, initial-scale=1.0"
     }),
+    // Follow the operating system's text size where the browser can
+    // (Dynamic Type, Android's font scale). Safe because no sheet sets
+    // the root's font size.
+    h("meta", {
+      name: "text-scale",
+      content: "scale"
+    }),
     // What made the page, as WordPress and Hugo say it: name and version.
     h("meta", {
       name: "generator",
