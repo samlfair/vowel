@@ -158,3 +158,22 @@ test("a folder of hidden pages still gets the header nav and the project's style
     assert.doesNotMatch(header(child), /First|Notes/, "hidden pages are still listed nowhere")
   })
 })
+
+test("the footer's shoutout: on by default; shoutout: false in a settings.md for its folder, in a page for that page, and a page's true wins", async () => {
+  await withSite({
+    "home.md": "# Home\n",
+    "plain.md": "# Plain\n",
+    "quiet.md": "---\nshoutout: false\n---\n# Quiet\n",
+    "docs/settings.md": "---\nshoutout: false\n---\n",
+    "docs/guide.md": "# Guide\n",
+    "docs/loud.md": "---\nshoutout: true\n---\n# Loud\n"
+  }, async (page) => {
+    const footer = async (file) => (await page(file)).match(/<footer>[\s\S]*?<\/footer>/)[0]
+    assert.match(await footer("plain.html"), /<section id=shoutout>Made with /)
+    assert.doesNotMatch(await footer("quiet.html"), /shoutout/, "a page's own")
+    assert.match(await footer("quiet.html"), /<section id=copyright>/, "the rest of the footer stays")
+    assert.doesNotMatch(await footer("docs/guide.html"), /shoutout/, "a folder's settings.md")
+    assert.match(await footer("docs/loud.html"), /<section id=shoutout>/, "a page's true over its folder's false")
+    assert.doesNotMatch(await page("quiet.html"), /<dl class=fm_shoutout>/, "an instruction, not a property shown on the page")
+  })
+})

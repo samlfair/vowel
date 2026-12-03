@@ -87,6 +87,7 @@ const EXPECTED = {
   sitemap_item: "boolean",
   global_nav_item: "boolean",
   local_nav_item: "boolean",
+  shoutout: "boolean",
   feed_limit: "number",
   position: "number",
   theme: "theme",

@@ -1042,16 +1042,20 @@ function writeFile(target, { settings, api, config }) {
   const asideNav = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
   const treeAside = asideNav ? h("aside", asideNav) : null
 
+  // "Made with Vowel", unless `shoutout: false` (per Sam, Dec 3): in a
+  // page's frontmatter for that page, in a settings.md for its folder
+  // and below. The page's own wins, then the nearest folder's.
+  const shoutout = metadata.fm_shoutout ?? settings.lastNonNull("fm_shoutout")
   const treeFooter = h('footer', [
     socialLinksNav(settings, api),
     h('section#copyright', `© ${new Date().getFullYear()}`),
-    h('section#shoutout', [
+    shoutout === false ? null : h('section#shoutout', [
       "Made with ",
       h('a', isExternalURL("https://vowel.cc", settings.lastNonNull("fm_domain"))
         ? externalProperties({ href: "https://vowel.cc" })
         : { href: "https://vowel.cc" }, "Vowel"),
     ])
-  ])
+  ].filter(Boolean))
 
   const treeBody = h("body", { className: pageClasses(target.metadata.prettyURL, target.source) }, [
     treeHeader,
