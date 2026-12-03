@@ -983,7 +983,7 @@ function writeFile(target, { settings, api, config }) {
   // or the url store: relative links, wikilinks, icons, code highlighting,
   // images, directives, link previews and alerts. See writeRules.js.
   // After the slugger, so a listing's headings stay out of the contents.
-  const walked = { target, api, config, settings, makeHeader, makeTable, highlighted: false }
+  const walked = { target, api, config, settings, makeHeader, makeTable, cardProperties: defaultCardProperties, highlighted: false }
   writeWalk(abstract, walked)
 
   // After the walk, so a natural image is already its <picture>.

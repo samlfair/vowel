@@ -2,6 +2,7 @@ import { createVisitor } from "./visitor.js"
 import { normalizeLink } from "./links.js"
 import { emojiFor } from "./emoji.js"
 import { toTitleCase } from "../../utils.js"
+import { citationIdentifier, isURLSource } from "./citations.js"
 
 /**
  * The read walk: one pass over the mdast that records what the page
@@ -9,8 +10,9 @@ import { toTitleCase } from "../../utils.js"
  * convention - metadata extraction and the AST mutation that goes with
  * it happen together, in readFile, once.
  *
- * Context: `{ filePath, tags: string[], links: string[] }`. The caller
- * copies `tags` and `links` onto metadata afterwards.
+ * Context: `{ filePath, tags: string[], links: string[], citations: Map }`.
+ * The caller copies `tags` and `links` onto metadata afterwards, and
+ * makes a footnote definition for each of `citations` (citations.js).
  */
 
 /** `#tag`, preceded by the start of the text or whitespace. */
@@ -80,6 +82,76 @@ function record(context, href, kind = "link") {
   if (normalized && !context.links.includes(normalized)) context.links.push(normalized)
 }
 
+/**
+ * A citation (citations.js) as a GFM footnote reference. Each distinct
+ * source and comment is one note, so citing it again reuses its number,
+ * as a repeated GFM label does. A source in the project is a link, for
+ * backlinks; a url is not.
+ * @param {any} node - a `citation`
+ * @param {{ filePath: string, links: string[], citations: Map<string, any> }} context
+ */
+function citationReference(node, context) {
+  // Keyed by the file a path names, so `./x.md` and `~/x.md` are one source.
+  const resolved = isURLSource(node.source) ? node.source : normalizeLink(node.source, context.filePath, "path") ?? node.source
+  const key = `${resolved}|${node.comment}`
+  const known = context.citations.get(key)
+  const taken = new Set([...context.citations.values()].map(entry => entry.identifier))
+  const identifier = known?.identifier ?? citationIdentifier(resolved, node.comment, taken)
+  if (!known) context.citations.set(key, { identifier, source: node.source, comment: node.comment, position: node.position })
+  if (!isURLSource(node.source)) record(context, node.source, "path")
+  return { type: "footnoteReference", identifier, label: identifier, position: node.position }
+}
+
+/** @type {import("./visitor.js").BlockRule} */
+const citation = {
+  name: "citation",
+  test: (node) => node.type === "citation",
+  transform: (node, index, parent, context) => citationReference(node, context)
+}
+
+/** @param {any} node */
+const isCitation = (node) => node.type === "citation"
+
+/**
+ * A paragraph of nothing but citations cites its sources for the whole
+ * page: their notes are made, and the paragraph, marked
+ * `data-citations`, is removed at write with its back-links.
+ * @type {import("./visitor.js").BlockRule}
+ */
+const blockCitation = {
+  name: "block citation",
+  test: (node) => node.type === "paragraph"
+    && node.children.some(isCitation)
+    && node.children.every(child => isCitation(child) || (child.type === "text" && !child.value.trim())),
+  transform: (node, index, parent, context) => ({
+    ...node,
+    data: { ...node.data, hProperties: { ...node.data?.hProperties, dataCitations: true } },
+    children: node.children.filter(isCitation).map(child => citationReference(child, context))
+  })
+}
+
+/**
+ * The citations in a blockquote, not in a quote nested inside it.
+ * @param {any} node
+ * @returns {any[]}
+ */
+const quotedCitations = (node) => (node.children ?? []).flatMap(child => isCitation(child) ? [child] : child.type === "blockquote" ? [] : quotedCitations(child))
+
+/**
+ * A blockquote that cites a source has it as its `cite`, the last one
+ * when it cites several (per Sam). A source path is the page's url once
+ * the html write resolves it.
+ * @type {import("./visitor.js").BlockRule}
+ */
+const quoteCitation = {
+  name: "quote citation",
+  test: (node) => node.type === "blockquote",
+  transform: (node) => {
+    const last = quotedCitations(node).at(-1)
+    if (last) node.data = { ...node.data, hProperties: { ...node.data?.hProperties, cite: last.source } }
+  }
+}
+
 /** `[[Name]]`, `[[Name#Section]]`, `[[Name|the words]]`, any combination. */
 const WIKILINK = /\[\[([^\]|#]+)(#[^\]|]+)?(\|[^\]]+)?\]\]/
 
@@ -139,7 +211,7 @@ const skipped = new Set(["code", "inlineCode", "yaml", "html", "link", "linkRefe
 
 const readWalk = createVisitor({
   inline: [hashtag, wikilink, shortcode],
-  block: [link, reference],
+  block: [link, reference, citation, blockCitation, quoteCitation],
   skip: (node) => skipped.has(node.type)
 })
 

@@ -55,7 +55,8 @@ function iconText(node) {
 }
 
 /**
- * A card is its title's link, `article > h1 > a`, and nothing more: the
+ * A card is its title's link, `article > h1 > a` (or a citation's
+ * `article > h1 > cite > a`), and nothing more: the
  * link, or undefined for any other element. A card with the page's
  * content in it (`section[itemprop=articleBody]`) is not one, and is
  * read as the blocks it holds.
@@ -66,7 +67,9 @@ function cardTitleLink(node) {
   const elements = (node.children ?? []).filter(child => child.type === "element")
   if (elements.some(child => is(child, "section"))) return undefined
   const heading = elements.find(child => is(child, "h1"))
-  const links = (heading?.children ?? []).filter(child => child.type === "element")
+  // A citation's title is in a <cite>: `h1 > cite > a`.
+  const inner = (heading?.children ?? []).filter(child => child.type === "element")
+  const links = inner.length === 1 && is(inner[0], "cite") ? (inner[0].children ?? []).filter(child => child.type === "element") : inner
   return links.length === 1 && is(links[0], "a") ? links[0] : undefined
 }
 

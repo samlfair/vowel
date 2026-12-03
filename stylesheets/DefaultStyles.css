@@ -791,8 +791,44 @@
 				}
 
 				p,
-				img {
+				img,
+				picture,
+				dl {
 					display: none;
+				}
+			}
+
+			/* a citation reads as one: Title, Author, January 1, 1932, p. 213 */
+			section[aria-label=Footnotes] article[itemprop=citation] {
+				&>dl.fm_author {
+					display: inline;
+					margin: 0;
+
+					dt {
+						display: none;
+					}
+
+					dd {
+						display: inline;
+						margin: 0;
+					}
+				}
+
+				&>time {
+					display: inline;
+					font: inherit;
+					letter-spacing: inherit;
+					color: inherit;
+				}
+
+				&>dl.fm_author::before,
+				&>time::before,
+				&+p::before {
+					content: ", ";
+				}
+
+				&+p {
+					display: inline;
 				}
 			}
 

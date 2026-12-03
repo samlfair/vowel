@@ -29,7 +29,7 @@ const at = (node, target) => sourceLocation(target.source ?? target.path, node?.
  * when a note, icon or preview it was waiting for has arrived).
  *
  * Context: `{ target, api, config, settings, makeHeader, makeTable,
- * highlighted }`. `highlighted` is set by the highlight rule so the
+ * cardProperties, highlighted, removedReferences? }`. `highlighted` is set by the highlight rule so the
  * write can link the highlight stylesheet only on pages that need it.
  */
 
@@ -761,6 +761,116 @@ const preview = {
   }
 }
 
+/** A citation's source, as the read leaves it: `<cite data-citation="~/x.md">`. */
+const isCitationSource = (node) => isElement(node) && node.tagName === "cite" && typeof node.properties?.dataCitation === "string"
+
+/**
+ * Whether a footnote back-link returns to a block citation, which the
+ * write removed (blockCitation). Keyed by the page, since an embedded
+ * page's footnote ids can repeat this page's.
+ * @param {any} link
+ * @param {any} context
+ */
+const toRemovedReference = (link, context) => Boolean(context.removedReferences?.has(`${context.target.path}${link.properties.href}`))
+
+/**
+ * A card as a citation: the source's title is the cited work's
+ * (`h1 > cite > a`), and the card is the page's `citation`.
+ * @param {any} card - an <article>
+ */
+function asCitation(card) {
+  const children = card.children.map(child => child.tagName === "h1" ? { ...child, children: [h("cite", child.children)] } : child)
+  return { ...card, properties: { ...card.properties, itemprop: "citation" }, children }
+}
+
+/**
+ * The card for a citation's source: a page's card with all its
+ * metadata, its author after its title (per Sam: the theme decides what
+ * a citation shows), or a url's link preview, its url as the title
+ * until the fetch lands. Undefined, with a warning, for a path that
+ * names no page.
+ * @param {string} source
+ * @param {any} node - the <cite> the read left, for the warning's place
+ * @param {any} context
+ */
+function citationCard(source, node, context) {
+  const { target, api, config, makeHeader, cardProperties } = context
+  if (/^https?:\/\//.test(source)) return asCitation(linkPreview(source, api.url(source) ?? {}))
+  const found = frontmatterCard(source, target, api, config)
+  if (!found) {
+    config.log?.("warn", `${at(node, target)}: the citation ${source} matches no page`)
+    return undefined
+  }
+  const properties = ["title", "author", ...cardProperties(found.metadata).filter(name => name !== "title")]
+  return asCitation(makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))
+}
+
+/**
+ * A citation's note (markdown/citations.js): the source's card, then
+ * the note's back-links, as a link preview's are. A source that names
+ * no page stays its path, as written.
+ * @type {import("../markdown/visitor.js").BlockRule}
+ */
+const citation = {
+  name: "citation",
+  test: (node) => isElement(node) && node.tagName === "p" && isCitationSource(node.children?.[0]),
+  transform: (node, index, parent, context) => {
+    const source = node.children[0].properties.dataCitation
+    const backLinks = node.children.slice(1)
+      .filter(link => isBackLink(link) && !toRemovedReference(link, context))
+      .flatMap(link => [{ type: "text", value: " " }, link])
+    const card = citationCard(source, node.children[0], context)
+    // The line break between the note's paragraphs goes, so a theme can
+    // run the comment on from the card.
+    const [between, comment] = parent.children.slice(index + 1, index + 3)
+    if (between?.type === "text" && !between.value.trim() && isElement(comment) && comment.tagName === "p") parent.children.splice(index + 1, 1)
+    return card ? [card, ...backLinks] : h("p", [source, ...backLinks])
+  }
+}
+
+/**
+ * A paragraph of nothing but citations cites for the whole page: its
+ * notes stay, and the paragraph, which would be a row of numbers, goes,
+ * with the notes' back-links to it.
+ * @type {import("../markdown/visitor.js").BlockRule}
+ */
+const blockCitation = {
+  name: "block citation",
+  test: (node) => isElement(node) && node.tagName === "p" && node.properties?.dataCitations !== undefined,
+  transform: (node, index, parent, context) => {
+    const references = (/** @type {any} */ element) => (element.children ?? []).flatMap(child => isElement(child) && "dataFootnoteRef" in (child.properties ?? {}) ? [child.properties.id] : references(child))
+    context.removedReferences ??= new Set()
+    references(node).forEach(id => context.removedReferences.add(`${context.target.path}#${id}`))
+    return []
+  }
+}
+
+/**
+ * A footnote's back-link to a block citation, which is gone.
+ * @type {import("../markdown/visitor.js").BlockRule}
+ */
+const removedBackLink = {
+  name: "removed back-link",
+  test: isBackLink,
+  transform: (node, index, parent, context) => toRemovedReference(node, context) ? [] : SKIP
+}
+
+/**
+ * A blockquote that cites a page in the project (its `cite`, from the
+ * read) cites the page's url. A source that names no page cites nothing.
+ * @type {import("../markdown/visitor.js").BlockRule}
+ */
+const quoteCitation = {
+  name: "quote citation",
+  test: (node) => isElement(node) && node.tagName === "blockquote" && /^(\.\.?\/|~\/)/.test(String(node.properties?.cite ?? "")),
+  transform: (node, index, parent, { target, api, config }) => {
+    const { cite, ...properties } = node.properties
+    const found = frontmatterCard(String(cite), target, api, config)
+    const url = found && cardLink(found)
+    node.properties = url ? { ...properties, cite: url } : properties
+  }
+}
+
 /** `[!TYPE]` at the very start of an alert, and the spaces after it. */
 const ALERT_MARKER = /^\[!([a-z][\w-]*)\][ \t]*/i
 
@@ -835,7 +945,7 @@ function trimText(nodes) {
 const skipped = new Set(["pre", "code", "script", "style"])
 
 const writeWalk = createVisitor({
-  block: [internalLink, anchorLink, externalLink, wikilink, icon, highlight, captionedImage, image, directive, preview, alert],
+  block: [blockCitation, citation, removedBackLink, internalLink, anchorLink, externalLink, wikilink, icon, highlight, captionedImage, image, directive, preview, alert, quoteCitation],
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 

@@ -23,6 +23,7 @@ import { isSecretPath, secretRouter, displayPath } from "./../../secretPaths.js"
 import { collectLinks } from "./links.js"
 import { parseFence } from "./codeFence.js"
 import { readWalk } from "./readRules.js"
+import { citationSyntax, citationFromMarkdown, citationDefinitions } from "./citations.js"
 import { h } from "hastscript"
 import { mirrorStubs, mirrorWriter, llmsStubs } from "./mirror.js"
 
@@ -51,6 +52,9 @@ function readFile(source, { api, config }) {
     // Micromark extensions
     extensions: [
       frontmatter(),
+      // Before GFM's footnotes: a later extension's constructs are tried
+      // first, and a label the author defined is their footnote.
+      citationSyntax(),
       gfmFootnote(),
       gfmStrikethrough(),
       gfmTable(),
@@ -58,6 +62,7 @@ function readFile(source, { api, config }) {
     ],
     mdastExtensions: [
       frontmatterFromMarkdown(),
+      citationFromMarkdown(),
       gfmFootnoteFromMarkdown(),
       gfmStrikethroughFromMarkdown(),
       gfmTableFromMarkdown(),
@@ -124,8 +129,9 @@ function readFile(source, { api, config }) {
   // One walk: hashtags become links and are recorded, and every explicit
   // link is recorded for backlinks. See readRules.js. Frontmatter links
   // are not in the tree; collectLinks adds them from metadata.
-  const walked = { filePath, tags: [], links: [] }
+  const walked = { filePath, tags: [], links: [], citations: new Map() }
   readWalk(mdast, walked)
+  mdast.children.push(...citationDefinitions(walked.citations))
 
   // One tag list: `tags:` in the frontmatter and #hashtags in the text,
   // frontmatter first, each once. A frontmatter tag is a hashtag in every
@@ -183,6 +189,8 @@ function readFile(source, { api, config }) {
       // carries what the write needs, and what the editor needs to put
       // the directive back.
       if (node.type === "wikilink") return positioned(h("a.wikilink", { "data-note": node.name, "data-section": node.section }, state.all(node)))
+      // A citation's source, which the html write makes its card.
+      if (node.type === "citationSource") return positioned(h("cite", { "data-citation": node.source }, node.source))
       if (node.type === "icon") return positioned(h("img.icon", { "data-icon": node.name, alt: node.name.split("/").at(-1) }))
     }
   })
