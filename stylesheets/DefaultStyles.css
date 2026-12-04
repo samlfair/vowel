@@ -240,12 +240,9 @@
 	*/
 
 	/*
-		One column at every width, with no media query: the header, <main>,
-		the global nav and the footer, each as wide as --width-body and
-		centered. The header and <main> are rows that wrap. In <main>, the
-		contents nav is a sidebar, to the left of the content when both
-		fit and above it when they don't. The global nav is a site map
-		below <main>.
+		One column: the header, <main>, the global nav and the footer, each
+		as wide as --width-body and centered. The header is a row that
+		wraps. The global nav is a site map below <main>.
 	*/
 	body {
 		display: flex;
@@ -265,24 +262,44 @@
 		}
 	}
 
-	main {
-		flex-direction: row;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		column-gap: 4ch;
+	/*
+		<main> is one column. On a wide screen, it is a grid, and the
+		contents nav is a sidebar to the right of the content. Everything
+		else spans both columns, and what comes after the nav takes the
+		first. The grid packs densely, and everything before the nav spans
+		both columns, so the nav and the content always share a row. A page
+		without a contents nav is still one column.
+	*/
+	@media (width >= 44em) {
+		main {
+			display: grid;
+			grid-template-columns: 3fr 1fr;
+			grid-auto-flow: dense;
+			column-gap: 6ch;
 
-		&>* {
-			flex-basis: 100%;
-		}
+			&>* {
+				grid-column: 1 / -1;
+			}
 
-		&>nav[aria-label=Contents] {
-			flex: 1 1 16rch;
-		}
+			&>nav[aria-label=Contents] {
+				grid-column: 2;
+			}
 
-		&>section#content {
-			flex: 999 1 56rch;
-			min-width: 0;
+			&>nav[aria-label=Contents]~* {
+				grid-column: 1;
+			}
+
+			/* level with the nav's top */
+			&>nav[aria-label=Contents]+section#content {
+				margin-top: 0;
+			}
 		}
+	}
+
+	/* a wide table or code block scrolls inside the content, never
+	   widening its column */
+	main>section#content {
+		min-width: 0;
 	}
 
 	header {
