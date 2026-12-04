@@ -336,13 +336,15 @@
 	nav[aria-label=Breadcrumbs] a {
 		text-transform: uppercase;
 
+		/* The separator is decoration, read as nothing, after a fallback
+		   for a browser without the alternative-text syntax, which drops
+		   the whole declaration. The links are inline and the space after
+		   the separator is the trail's break between links, so a long
+		   trail wraps on words like a sentence, and the no-break space
+		   keeps the separator at the end of a line, never the start. */
 		&+a:before {
-			/* decoration: read as nothing, after a fallback for a browser
-			   without the alternative-text syntax, which drops the whole
-			   declaration */
-			content: var(--string-separator-breadcrumb);
-			content: var(--string-separator-breadcrumb) / "";
-			margin-inline: 1ch;
+			content: "\a0" var(--string-separator-breadcrumb) " ";
+			content: "\a0" var(--string-separator-breadcrumb) " " / "";
 		}
 	}
 
