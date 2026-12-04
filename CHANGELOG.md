@@ -1,3 +1,4 @@
+
 ## [0.9.0-beta.6](https://github.com/samlfair/vowel/compare/v0.9.0-beta.5...v0.9.0-beta.6) (2026-12-04)
 
 ### ⚠ BREAKING CHANGES
@@ -43,3 +44,152 @@
 * wrap a long breadcrumb trail on words, like a sentence ([c7f33e7](https://github.com/samlfair/vowel/commit/c7f33e73310f1ff9f94764d8e77b336225bb0810))
 * wrap the site's name under its logo when the header is narrow ([f592b80](https://github.com/samlfair/vowel/commit/f592b808bb259bc7b3eae6f467bb246a9509b6b9))
 * write an unresolved path into a secret folder as /404 ([99fe545](https://github.com/samlfair/vowel/commit/99fe545769447f5b4afe2c815bac77b6aebf7a47))
+
+## [0.9.0-beta.5](https://github.com/samlfair/vowel/compare/v0.9.0-beta.4...v0.9.0-beta.5) (2026-12-01)
+
+### ⚠ BREAKING CHANGES
+
+* start the header nav with the home page, and render it from two links like the other navs
+
+### Features
+
+* start the header nav with the home page, and render it from two links like the other navs ([4df2f2d](https://github.com/samlfair/vowel/commit/4df2f2dcad2ae29e7eabdd0c8ff1d4c34575d3b7))
+
+### Bug Fixes
+
+* give the pages of a folder of hidden pages the header nav and the project's stylesheets ([fad3911](https://github.com/samlfair/vowel/commit/fad391199ee659584a896fb7aa54255f67b4fa58))
+
+## [0.9.0-beta.4](https://github.com/samlfair/vowel/compare/v0.9.0-beta.3...v0.9.0-beta.4) (2026-11-27)
+
+### Bug Fixes
+
+* measure fluid headings against the viewport, so no container collapses a grid ([a1220fe](https://github.com/samlfair/vowel/commit/a1220fe417086361ecf68717b47e88d3e0b6e547))
+* resolve a link preview's relative image against the page's url ([b87bf68](https://github.com/samlfair/vowel/commit/b87bf681e6875d27cae82121eae82502709e3e68))
+
+## [0.9.0-beta.3](https://github.com/samlfair/vowel/compare/v0.9.0-beta.2...v0.9.0-beta.3) (2026-11-27)
+
+### Features
+
+* AT Protocol interactions, with semantic markup and a fetch that survives rate limits ([e015c3d](https://github.com/samlfair/vowel/commit/e015c3d404042222bc4a04f80dcc40dfb52070e8))
+* interactions keep whole records, render reliable facets, name each kind and link authors ([3f095eb](https://github.com/samlfair/vowel/commit/3f095eb56f42b78717f527ed26babe3ed086770b))
+* link every interaction's author to their bsky.app profile ([d587f2c](https://github.com/samlfair/vowel/commit/d587f2c2c684928aba5cb4d226d20d8c323e667a))
+
+### Bug Fixes
+
+* crop a link preview's image to 1.91:1 ([59490e0](https://github.com/samlfair/vowel/commit/59490e0b91e7c62487218a4f6b98eddd15a07472))
+* link an interaction's author to its record, and count each kind in its heading ([94dcd36](https://github.com/samlfair/vowel/commit/94dcd36f5fcf05d67503038f9bd1039af75571d0))
+* name interaction kinds in CSS, keep app URLs in one table, and fetch 20 per kind ([8497d4b](https://github.com/samlfair/vowel/commit/8497d4b3d9f9bdd148c3f951131c3ddc08a315e6))
+* name the server a lexicon couldn't be fetched from ([f531c81](https://github.com/samlfair/vowel/commit/f531c81c9efbe2b7d7ca7c8812551cfca36ee8cb))
+* say once when the content lexicon couldn't be loaded ([206b789](https://github.com/samlfair/vowel/commit/206b789300ec674b0e8541be918cb5318d5121ed))
+* space a wrapped dl's rows and pad interaction chips evenly ([e12d627](https://github.com/samlfair/vowel/commit/e12d627c73878ae1ddad161255afd2f7eea2378d))
+
+## [0.9.0-beta.2](https://github.com/samlfair/vowel/compare/v0.9.0-beta.1...v0.9.0-beta.2) (2026-11-26)
+
+### Bug Fixes
+
+* never show a page's published key ([b842459](https://github.com/samlfair/vowel/commit/b842459b4cd728bc692fb219abbe7ad72888187f))
+
+## [0.9.0-beta.1](https://github.com/samlfair/vowel/compare/v0.8.1...v0.9.0-beta.1) (2026-11-26)
+
+### ⚠ BREAKING CHANGES
+
+* a hero image has an empty alt, or image_alt; a card keeps the alt of an image from the text
+* a page shows only the author's own frontmatter keys
+* cards show the page's frontmatter by default, and ?properties picks what a card shows
+* demoting a stray # demotes every heading below the title
+* every image Vowel places carries --url-source
+* give footnotes no heading: the section is labeled, and references no longer point at it
+* links are urls; cards and listings take source paths, with ~/ from the root; bare frontmatter paths are relative
+* listing classes follow the class rule: listing, folder_blog, count_5, tag_design, view_table, property_title
+* one ascending order for every list, by position, date, inferred position and title, with ?ordering and ?reverse
+* render a link preview as a card, the shape of a page's, and mark it external
+* twelve shades per color, and the default theme renumbered to them
+* wrap the site's name in the header's home link in a b, so CSS can select it
+
+### Features
+
+* ?content=true shows each listed page's content in its card ([228371a](https://github.com/samlfair/vowel/commit/228371afc4b8654700f2519cbf1759a607380f2a))
+* `preview_images: true` draws preview images in Vowel's own style ([a1f28e2](https://github.com/samlfair/vowel/commit/a1f28e2f01a4af348643c8f1585a560c26716507))
+* a frontmatter value that names a page renders as its card ([cfa158a](https://github.com/samlfair/vowel/commit/cfa158aa8d901caff0aee7a8b4d9a3832840da2a))
+* a hero image has an empty alt, or image_alt; a card keeps the alt of an image from the text ([bd6db00](https://github.com/samlfair/vowel/commit/bd6db0057efe62db8a85110d48adace9bf6e5363))
+* cards show the page's frontmatter by default, and ?properties picks what a card shows ([22e5da7](https://github.com/samlfair/vowel/commit/22e5da73085e231a924d2a4921e171ce6ad29427))
+* cross-fade between pages with a view transition ([233d29f](https://github.com/samlfair/vowel/commit/233d29f893e5c00fc8e05a8c729947bd2ca0d8a7))
+* every image Vowel places carries --url-source ([492328b](https://github.com/samlfair/vowel/commit/492328bc0fa034ce4795f86ae9b923afcd5531fe))
+* fetch AT Protocol responses to each page through Constellation, and show them ([cf0eea6](https://github.com/samlfair/vowel/commit/cf0eea6352f73dfb2a7852fd80c4f24650902e38))
+* fluid headings: the step above body text scales with the text column, half of it on a phone ([5a41c43](https://github.com/samlfair/vowel/commit/5a41c431c71e8cc5822f0803ee9094363f1f6852))
+* highlight ~/ directive paths in markdown code ([61dcc52](https://github.com/samlfair/vowel/commit/61dcc52f72c7dc7a632459c045db2489f9474dac))
+* links are urls; cards and listings take source paths, with ~/ from the root; bare frontmatter paths are relative ([45aa906](https://github.com/samlfair/vowel/commit/45aa9065059bf570de51c6ee218c4140a91dd338))
+* list notices in vowel check without failing it, for settings left to fill in ([71994da](https://github.com/samlfair/vowel/commit/71994daa0a24c391c55a3388e3a4710bfc64f3d1))
+* listing classes follow the class rule: listing, folder_blog, count_5, tag_design, view_table, property_title ([d85a58c](https://github.com/samlfair/vowel/commit/d85a58c40809d3a23b0ae45f324b10ba64c4c6e3))
+* one ascending order for every list, by position, date, inferred position and title, with ?ordering and ?reverse ([c25cb06](https://github.com/samlfair/vowel/commit/c25cb06c3a9b84fb2f4e599ecd2dc762dac7b11f))
+* order buttons, the pages before and after, in a folder with a numerical order ([967022f](https://github.com/samlfair/vowel/commit/967022f5b75024097d718b8f5ffff00b6aa2333d))
+* prerender the site's own links on hover with speculation rules ([d5253ad](https://github.com/samlfair/vowel/commit/d5253adb66a1eaa54ffab234016dad8b550615b5))
+* preview images, drawn from each page in the author's CSS ([243fa1e](https://github.com/samlfair/vowel/commit/243fa1e4af3e082309e7d8cde023e1e6c824bbdb))
+* publish blob fields from project files and strongRef fields from record urls ([a6bab0c](https://github.com/samlfair/vowel/commit/a6bab0c32e853419e4970810738a598206f4d44a))
+* render a link preview as a card, the shape of a page's, and mark it external ([2e40fc2](https://github.com/samlfair/vowel/commit/2e40fc26379e3b8e0430f63c8e6d5c995a201356))
+* render the header menu from one link, so a site's first page is in it ([c2bca25](https://github.com/samlfair/vowel/commit/c2bca2526f91f75a984ed8efb6f5309cd82d10bf))
+* scale the homepage slogan with the text column, as the headings are ([6a78910](https://github.com/samlfair/vowel/commit/6a789104a4e5f8df6294e269823c94979832650c))
+* show frontmatter properties in the default theme ([dfdb8bf](https://github.com/samlfair/vowel/commit/dfdb8bfe59b1515705edd5e56a3c8c552af45b70))
+* style keyboard focus with :focus-visible ([6009cc9](https://github.com/samlfair/vowel/commit/6009cc90f3d6a8ce3db3ea15766b447927d01cf7))
+* style the order buttons in the default theme ([ab9abcf](https://github.com/samlfair/vowel/commit/ab9abcfef41740afc4f37a79dbf44900e1ad5d68))
+* style titled code blocks and color the scrollbars ([dc77ad1](https://github.com/samlfair/vowel/commit/dc77ad183585eec07d61b3e3d80d3985bb5dbfdd))
+* the wizard asks for Bluesky and GitHub, with Vowel placeholders and icons, and writes an About page ([841228e](https://github.com/samlfair/vowel/commit/841228e0efab29539417258df27a3019229b80d7))
+* the wizard offers a styles.css of the theme's settable variables ([fec30df](https://github.com/samlfair/vowel/commit/fec30df6e04f8e191470c18e2533e8dea5f3afb2))
+* twelve shades per color, and the default theme renumbered to them ([38bf852](https://github.com/samlfair/vowel/commit/38bf852d6d917f7cb83a525c8b0e89758a1d7cbc))
+* underline links in the text with a thick, soft line ([c34a26f](https://github.com/samlfair/vowel/commit/c34a26f489ca56ffe74a37622a33918a9ade810b))
+* use the logo as the favicon, as a square png copy for a png or jpeg ([c48a01b](https://github.com/samlfair/vowel/commit/c48a01b37c446247e3f497cf1604486679a3a38a))
+* wrap the site's name in the header's home link in a b, so CSS can select it ([17a2ff0](https://github.com/samlfair/vowel/commit/17a2ff0dba85d7406b9df63c89df71481060d8a9))
+
+### Bug Fixes
+
+* a page shows only the author's own frontmatter keys ([91247fc](https://github.com/samlfair/vowel/commit/91247fc34ec7a9f6e2f813bc5ce904ba2cd4b3dd))
+* a preview image inherits no stylesheets, only the theme's variables ([9eb08e7](https://github.com/samlfair/vowel/commit/9eb08e7c6daa06e693f7dc03f174019622187de0))
+* a preview image shows the page's metadata, not its content ([234b7ee](https://github.com/samlfair/vowel/commit/234b7eef6062723308c118d5c590cc9d49bd3765))
+* bring links, highlights, code colors and labels to 4.5:1 in both schemes, and check code colors again ([a6314e0](https://github.com/samlfair/vowel/commit/a6314e0e6b6ebeab3e37e2d27692b79c54168fc6))
+* demoting a stray # demotes every heading below the title ([ca1ceab](https://github.com/samlfair/vowel/commit/ca1ceabd55ecf4399205c93acb912656f70a9798))
+* draw social link icons in the system link color in forced colors ([79979bb](https://github.com/samlfair/vowel/commit/79979bb7ce31b6ecc338fdf8086851a21056fc36))
+* drop the logo aria-labels that contradict their empty alt, and render the wordmark ([3af7b56](https://github.com/samlfair/vowel/commit/3af7b569425c77ace584585ee23a67583dc0611b))
+* give footnotes no heading: the section is labeled, and references no longer point at it ([5dca904](https://github.com/samlfair/vowel/commit/5dca90492a4931d2425f59caca61bfb2d53ef19d))
+* hide the homepage title visually, not from screen readers ([2dd35d0](https://github.com/samlfair/vowel/commit/2dd35d0ea78989f94b000346eedfe1d53337fce4))
+* images, fonts and assets return their bytes from their reads ([4466b1f](https://github.com/samlfair/vowel/commit/4466b1f02c6b2bd62d16b84e463dffbaedd0a9e3))
+* keep a short page's footer at the bottom of the screen ([66526e7](https://github.com/samlfair/vowel/commit/66526e7b0b097d3b59b035a66237864d07049dea))
+* keep decorative generated content from being read aloud ([2d30abf](https://github.com/samlfair/vowel/commit/2d30abf7cca6268db6f498296a003836f8ec45f1))
+* keep social link icons visible in forced colors ([0918332](https://github.com/samlfair/vowel/commit/09183327e10d5fdf5eaae7eabb8ac2c2892b2353))
+* keep the site's name at its link's weight ([55523bc](https://github.com/samlfair/vowel/commit/55523bc50b714a356395e339f1d02e8d0730573e))
+* keep the type attribute off img ([5709f10](https://github.com/samlfair/vowel/commit/5709f10cc39d0cf4ed6ab27b61990e6edafbd9b1))
+* let a long breadcrumb trail wrap, between crumbs and within one ([85e0bbb](https://github.com/samlfair/vowel/commit/85e0bbbdb57a1ab1846b3aa2992b8c97f95d2397))
+* make og:image an absolute url ([335301c](https://github.com/samlfair/vowel/commit/335301c6c3da5fb1054fa15a564b705fbf221a0f))
+* make the two layouts meet without overlapping, with media query ranges ([6d588fd](https://github.com/samlfair/vowel/commit/6d588fd8c8d4d2bd7cf198eb5d57af9e38603626))
+* never enlarge an image to make its derivatives ([0b0126c](https://github.com/samlfair/vowel/commit/0b0126c57227c776c7f4c6a583535d29004e1539))
+* put colors.css in a cascade layer, and declare one full layer order in every theme sheet ([838a1a9](https://github.com/samlfair/vowel/commit/838a1a992a86599ab99de6eb6919746794084c7a))
+* remove the x-ua-compatible meta tag ([1833a3d](https://github.com/samlfair/vowel/commit/1833a3de2c350811d89a7f6de90a55fc8e44cbf3))
+* render a card's url properties as text, since a card is a link ([1f796d1](https://github.com/samlfair/vowel/commit/1f796d1a0e8a195505a835f22a514d5ef7475ab5))
+* reserve the scrollbar's gutter in the default theme instead of forcing a scrollbar in the reset ([6ec4b90](https://github.com/samlfair/vowel/commit/6ec4b907bfb34e897b66b4348bbb2c70437f273d))
+* show a date as its own day west of UTC ([b3b969d](https://github.com/samlfair/vowel/commit/b3b969d1ade6fe0884a0d5afe14bc38b61c00ffc))
+* size the body to the small viewport, not 100vh ([c522f29](https://github.com/samlfair/vowel/commit/c522f291f519250d30d4aa4345a15199f2a34c55))
+* write the doctype with its space ([1819975](https://github.com/samlfair/vowel/commit/1819975bf995347b34be934a7cda58e1a72d43ca))
+
+### Performance Improvements
+
+* skip laying out listing cards until they are near the viewport ([f61f392](https://github.com/samlfair/vowel/commit/f61f3922515e23bc6580bbbdc9da30748df74745))
+
+## [0.8.1](https://github.com/samlfair/vowel/compare/v0.8.0...v0.8.1) (2026-11-07)
+
+### ⚠ BREAKING CHANGES
+
+* add prefixed to heading ids, add classes to navs and figures, set external links to open in new tabs, and add a new css variable for font sizes
+
+### Features
+
+* add meta generator tag naming vowel ([cd29691](https://github.com/samlfair/vowel/commit/cd296919b57af3f4484861e0b2b3839141f7cb62))
+* add prefixed to heading ids, add classes to navs and figures, set external links to open in new tabs, and add a new css variable for font sizes ([c842a3a](https://github.com/samlfair/vowel/commit/c842a3ac100148b8d36e0825eefb3e9051382c1f))
+* allow titles on code blocks ([5e1e3ea](https://github.com/samlfair/vowel/commit/5e1e3eac25ab100f595a4495a075f6f957bbc2c2))
+* roll syntax highlighting colors into variables ([9b82e6a](https://github.com/samlfair/vowel/commit/9b82e6ada49598f753b5915dbc210fe199eaef21))
+
+### Bug Fixes
+
+* add accessible labels for navs ([d5ab495](https://github.com/samlfair/vowel/commit/d5ab495506dd2b7be94c68dfdc2256b0cf792a17))
+
+### Performance Improvements
+
+* optimize js bundle in development ([a29c2e3](https://github.com/samlfair/vowel/commit/a29c2e39b23dab4ebd5a4b91b553a1d15d7b4b56))
