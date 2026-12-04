@@ -70,7 +70,7 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.0.0",
     "unpic": "^4.2.2",
-    "votive": "0.6.0-beta.0",
+    "votive": "0.6.0-beta.2",
     "xml": "^1.0.1",
     "yaml": "^2.8.2"
   },

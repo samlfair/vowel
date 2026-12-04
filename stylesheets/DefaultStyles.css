@@ -38,7 +38,9 @@
 
 		/* the column's width: the header, the page, the global nav and the
 		   footer */
-		--width-body: 80rch;
+		--width-body: 120rch;
+		--width-main: 70rch;
+		--width-contents: calc(var(--width-main) / 3);
 
 		--string-separator-breadcrumb: "/";
 
@@ -218,9 +220,6 @@
 	}
 
 	nav[aria-label=Contents]>ol {
-		/* background: var(--color-surface-menu); */
-		/* border-color: var(--color-border-surface-menu); */
-
 		a {
 
 			&,
@@ -251,34 +250,35 @@
 		/* a short page's footer is at the bottom of the screen */
 		min-height: 100dvh;
 		padding-bottom: 4lh;
+		max-width: var(--width-body);
+		margin-inline: auto;
 
 		&>* {
-			width: min(100%, var(--width-body));
+
 			padding: 1lh 1ch;
 		}
 
-		&>main {
+		&:not(.page_home)>main {
+			max-width: var(--width-main);
 			flex-grow: 1;
 		}
 	}
 
-	/*
-		<main> is one column. On a wide screen, a page with a contents nav
-		is a grid, and the nav is a sidebar to the right of the content.
-		Everything else spans both columns, and what comes after the nav
-		takes the first. The grid packs densely, and everything before the
-		nav spans both columns, so the nav and the content always share a
-		row.
-	*/
-	@media (width >= 44em) {
-		main:has(>nav[aria-label=Contents]) {
+	@media (width >=44em) {
+		body:not(.page_home) main:has(>nav[aria-label=Contents]) {
 			display: grid;
-			grid-template-columns: 3fr 1fr;
+			grid-template-columns: var(--width-main) var(--width-contents);
 			grid-auto-flow: dense;
 			column-gap: 6ch;
+			width: max-content;
+			max-width: unset;
+
+			*:has(+nav[aria-label=Contents]) {
+				margin-block: 1cap;
+			}
 
 			&>* {
-				grid-column: 1 / -1;
+				grid-column: 1 / 3;
 			}
 
 			&>nav[aria-label=Contents] {
@@ -314,24 +314,37 @@
 			whose baseline is its bottom edge.
 		*/
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		flex-wrap: wrap-reverse;
+		flex-direction: row-reverse;
+		align-items: end;
+		justify-content: center;
 		gap: 1lh 4ch;
+		margin-top: 1cap;
+
+		&>* {
+			/*
+				This simply reverses the order of the
+				header elements to make the menus wrap
+				together and leave the brand on its own
+				line, using the above wrap and row
+				reverse declaration.
+			*/
+			order: calc(sibling-count() - sibling-index())
+		}
+
+		img {
+			--size: 2cap;
+			height: var(--size);
+			margin-block: calc((1cap - var(--size)) / 2);
+		}
 
 		[rel=home] {
 			display: flex;
+			flex-grow: 1;
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 1ch;
-		}
-
-		[rel=home] img {
-			height: 1.8em;
-			width: auto;
-		}
-
-		&>nav[aria-label=Local] {
-			margin-inline-start: auto;
+			margin-right: auto;
 		}
 
 		nav {
@@ -342,7 +355,9 @@
 			ul {
 				list-style: none;
 				display: flex;
-				flex-wrap: wrap;
+				flex-wrap: wrap balance;
+				align-items: center;
+				justify-content: space-between;
 				gap: 0.5lh 2ch;
 				padding: 0;
 			}
