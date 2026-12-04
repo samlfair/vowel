@@ -258,6 +258,6 @@ test("a secret page beside its secret folder is the folder's index: <hash>.html 
     assert.match(index, new RegExp(`href=/${hashed}/post`), "the index lists the folder's page")
     const post = await readFile(path.join(targetFolder, hashed, "post.html"), "utf-8")
     const crumbs = post.match(/<nav aria-label=Breadcrumbs>(.*?)<\/nav>/)?.[1] ?? ""
-    assert.match(crumbs, new RegExp(`<a href=/${hashed}>Section</a>`), "the post's breadcrumb finds its section index")
+    assert.match(crumbs, new RegExp(`<a href=/${hashed}>Abc</a>`), "the post's breadcrumb finds its section index, labeled by its file name without the salt")
   })
 })

@@ -113,9 +113,10 @@ test("the scan stops at the first block that is not recognizable data", () => {
 
 test("frontmatter keys are recorded so derived values are not mistaken for declared ones", () => {
   const { metadata } = read("---\ntitle: FM\n---\n\nBody.\n")
-  // selectMetadata sets breadcrumb from the title; it was never declared.
+  // selectMetadata sets breadcrumb from the file's name, not the title;
+  // it was never declared.
   assert.deepEqual(metadata.frontmatter_keys, ["title"])
-  assert.equal(metadata.breadcrumb, "FM")
+  assert.equal(metadata.breadcrumb, "Post")
 })
 
 test("findTitleNode ignores a heading that is not first", () => {

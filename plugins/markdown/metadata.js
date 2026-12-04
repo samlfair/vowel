@@ -290,7 +290,8 @@ function readFrontmatter(tree, node, metadata, filePath, folder, report) {
 
   // Recorded because presence alone cannot distinguish a property the
   // author wrote from one selectMetadata derived: breadcrumb defaults to
-  // the title, and would otherwise render as though it had been declared.
+  // the file's name, and would otherwise render as though it had been
+  // declared.
   // The keys as written, so a coerced-away key still counts as declared.
   metadata.frontmatter_keys = Object.keys(parsed)
 }
@@ -423,9 +424,10 @@ function selectMetadata(metadata) {
     metadata.title = title
   }
 
+  // The file's name, not its title (per Sam): a label that reads badly
+  // is the author's cue to write `breadcrumb:`.
   const breadcrumb =
     metadata.fm_breadcrumb
-    || metadata.title
     || metadata.inferred_label
 
   if (breadcrumb) {

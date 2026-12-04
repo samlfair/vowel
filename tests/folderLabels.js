@@ -13,7 +13,8 @@ import getMetadata from "../plugins/markdown/metadata.js"
 /**
  * A folder's label, in the navs, the breadcrumb trail and `<title>`, is
  * its index page's `breadcrumb`: the page's `breadcrumb:`, else its
- * title, else (no index page) the folder's name. A settings.md labels
+ * file's name, else (no index page) the folder's name. Never the title:
+ * a label that reads badly is the author's cue to write `breadcrumb:`. A settings.md labels
  * nothing: `name:` is the site's, read at the root only.
  */
 
@@ -58,7 +59,7 @@ const files = {
   "blog/post.md": "# Hello\n",
   // A subfolder's settings.md labels nothing, breadcrumb: or name:.
   "blog/settings.md": "---\nbreadcrumb: Articles\nname: Writing\n---\n",
-  // No breadcrumb: the index page's title.
+  // No breadcrumb: the index page's file name, not its title.
   "shop.md": "# Store\n",
   "shop/hats.md": "# Hats\n",
   "shop/hats/red.md": "# Red\n",
@@ -67,7 +68,7 @@ const files = {
   "plain/settings.md": "---\nname: Ignored\n---\n"
 }
 
-test("a page's own breadcrumb: is kept, not replaced by its title", () => {
+test("a page's own breadcrumb: is kept, not replaced by its file name", () => {
   const tree = fromMarkdown("---\nbreadcrumb: Short\n---\n\n# A Long Title\n\nText.\n", {
     extensions: [frontmatter()],
     mdastExtensions: [frontmatterFromMarkdown()]
@@ -75,6 +76,13 @@ test("a page's own breadcrumb: is kept, not replaced by its title", () => {
   const metadata = getMetadata(tree, path.join("blog", "post.md"), path.join("blog", "post.html"))
   assert.equal(metadata.breadcrumb, "Short")
   assert.equal(metadata.fm_breadcrumb, "Short")
+  assert.equal(metadata.title, "A Long Title")
+})
+
+test("a page with no breadcrumb: is labeled by its file's name, not its title", () => {
+  const tree = fromMarkdown("# A Long Title\n\nText.\n")
+  const metadata = getMetadata(tree, path.join("blog", "field-notes.md"), path.join("blog", "field-notes.html"))
+  assert.equal(metadata.breadcrumb, "Field notes")
   assert.equal(metadata.title, "A Long Title")
 })
 
@@ -86,14 +94,14 @@ test("a settings.md that declares no breadcrumb contributes none", async () => {
   })
 })
 
-test("the header nav and the aside label a folder by its index page: breadcrumb:, else title, else the folder's name", async () => {
+test("the header nav and the aside label a folder by its index page: breadcrumb:, else its file name, else the folder's name", async () => {
   await withSite(files, async ({ page }) => {
     const about = await page("about.html")
-    for (const [folder, label] of [["blog", "Posts"], ["shop", "Store"], ["plain", "Plain"]]) {
+    for (const [folder, label] of [["blog", "Posts"], ["shop", "Shop"], ["plain", "Plain"]]) {
       assert.match(header(about), new RegExp(`<a href=/${folder}>${label}</a>`), `header: ${folder}`)
       assert.match(aside(about), new RegExp(`<a href=/${folder}\\.html>${label}</a>`), `aside: ${folder}`)
     }
-    for (const ignored of ["Articles", "Writing", "Ignored"]) {
+    for (const ignored of ["Articles", "Writing", "Ignored", "Store"]) {
       assert.ok(!header(about).includes(ignored), `header: ${ignored}`)
       assert.ok(!aside(about).includes(ignored), `aside: ${ignored}`)
     }
@@ -104,7 +112,7 @@ test("the breadcrumb trail labels each folder the same way", async () => {
   await withSite(files, async ({ page }) => {
     assert.match(crumbs(await page("blog/post.html")), /<a href=\/blog>Posts<\/a>/)
     const red = crumbs(await page("shop/hats/red.html"))
-    assert.match(red, /<a href=\/shop>Store<\/a>/)
+    assert.match(red, /<a href=\/shop>Shop<\/a>/)
     assert.match(red, /<a href=\/shop\/hats>Hats<\/a>/)
     assert.match(crumbs(await page("plain/a.html")), /<a href=\/plain>Plain<\/a>/)
   })
@@ -113,7 +121,7 @@ test("the breadcrumb trail labels each folder the same way", async () => {
 test("<title> is the page, each folder by its index page, then the root's name:", async () => {
   await withSite(files, async ({ page }) => {
     assert.equal(title(await page("blog/post.html")), "Hello - Posts - Site")
-    assert.equal(title(await page("shop/hats/red.html")), "Red - Hats - Store - Site")
+    assert.equal(title(await page("shop/hats/red.html")), "Red - Hats - Shop - Site")
     assert.equal(title(await page("plain/a.html")), "A - Plain - Site")
   })
 })

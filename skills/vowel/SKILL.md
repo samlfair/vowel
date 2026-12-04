@@ -87,7 +87,7 @@ A project's `styles.css` is linked on every page and overrides the theme. Change
 
 - **Secret pages aren't private.** A `##` in a file or folder name (`notes##purple-moon.md`) hides the page at a hashed URL, but anyone who sees the files or a build log can find it. Never use one for anything sensitive. A link to it must include the `##` part.
 - **Settings that only work at the root** (`name`, `markdown_mirror`, `preview_images`) do nothing in a subfolder's `settings.md`, and `vowel check` says so.
-- **A folder's name in menus** comes from its index page's title or `breadcrumb`, not from `settings.md`. To rename `blog/`, give `blog.md` a title.
+- **A page's or folder's name in menus** is its `breadcrumb:`, else its file name (`field-notes.md` is "Field notes"), never its title, and never `settings.md`. A folder takes its index page's. To rename `blog/` in menus, give `blog.md` a `breadcrumb:`.
 
 ## More
 
