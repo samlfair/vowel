@@ -39,6 +39,7 @@
 		/* the column's width: the header, the page, the global nav and the
 		   footer */
 		--width-body: 120rch;
+		--width-home: 90rch;
 		--width-main: 70rch;
 		--width-contents: calc(var(--width-main) / 3);
 
@@ -252,6 +253,10 @@
 		padding-bottom: 4lh;
 		max-width: var(--width-body);
 		margin-inline: auto;
+
+		main {
+			max-width: var(--width-home);
+		}
 
 		&>* {
 
