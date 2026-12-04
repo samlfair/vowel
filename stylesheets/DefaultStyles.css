@@ -263,15 +263,15 @@
 	}
 
 	/*
-		<main> is one column. On a wide screen, it is a grid, and the
-		contents nav is a sidebar to the right of the content. Everything
-		else spans both columns, and what comes after the nav takes the
-		first. The grid packs densely, and everything before the nav spans
-		both columns, so the nav and the content always share a row. A page
-		without a contents nav is still one column.
+		<main> is one column. On a wide screen, a page with a contents nav
+		is a grid, and the nav is a sidebar to the right of the content.
+		Everything else spans both columns, and what comes after the nav
+		takes the first. The grid packs densely, and everything before the
+		nav spans both columns, so the nav and the content always share a
+		row.
 	*/
 	@media (width >= 44em) {
-		main {
+		main:has(>nav[aria-label=Contents]) {
 			display: grid;
 			grid-template-columns: 3fr 1fr;
 			grid-auto-flow: dense;
