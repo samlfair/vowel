@@ -36,8 +36,9 @@
 		/* horizontal space between items */
 		--gap-gutter: 2em;
 
-		/* the column's width: the header, the page, the global nav and the
-		   footer */
+		/* widths: the whole column (the header, the global nav and the
+		   footer); the home page's <main>; every other page's <main>; and
+		   the contents nav beside the content, on a wide screen */
 		--width-body: 120rch;
 		--width-home: 90rch;
 		--width-main: 70rch;
@@ -107,7 +108,10 @@
 			alert colors: --color-{element}-alert-{type} for the types the
 			theme colors, and --color-{element}-alert for any other type
 			([!CARD] is .alert.card): set those inside .alert.card to
-			color your own
+			color your own. An alert's icon is --string-alert-icon, set
+			inside .alert.card the same way. An interaction's label is its
+			collection's --noun-one and --noun-other ("post", "posts"), set
+			inside its section, such as .collection_app_bsky_feed_post.
 		*/
 		--color-text-alert: var(--color-text-body);
 		--color-heading-alert: var(--color-heading-body);
