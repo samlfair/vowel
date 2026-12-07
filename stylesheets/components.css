@@ -72,10 +72,6 @@
 		}
 
 		nav {
-			a[aria-current="page"] {
-				color: var(--color-link-disabled-menu);
-			}
-
 			a,
 			a:visited,
 			a:hover {
@@ -238,6 +234,21 @@
 		--_icon:
 			linear-gradient(45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat,
 			linear-gradient(-45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat;
+	}
+
+	/*
+		Where the reader is, in both navs, wherever a layout puts them: the
+		page itself in the menu's current color, heavier. A folder above it
+		is still a link to go to, so it looks like one.
+	*/
+	nav:is(#nav-local, #nav-global) a[aria-current=page] {
+
+		&,
+		&:visited,
+		&:hover {
+			color: var(--color-link-disabled-menu);
+			font-weight: 600;
+		}
 	}
 
 	/* A summary shows no marker of its own; the theme draws one. */

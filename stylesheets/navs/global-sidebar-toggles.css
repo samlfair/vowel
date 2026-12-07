@@ -50,9 +50,9 @@
 	}
 
 	@media (width >= 120ch) {
-		/* The page beside the drawer, never under it. */
+		/* The page fills the screen beside the drawer, never under it. */
 		body {
-			max-inline-size: calc(var(--width-body, 120rch) + var(--width-global));
+			max-inline-size: 100%;
 			padding-inline-start: var(--width-global);
 		}
 

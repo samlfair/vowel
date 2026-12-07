@@ -15,10 +15,15 @@
 			display: none;
 		}
 
-		/* Shown in the header's row, as though it were never a popover. */
+		/*
+			Shown in the header, as though it were never a popover: a row of
+			its own, as wide as the header, its links spread across it.
+		*/
 		nav#nav-local {
 			display: flex;
 			flex-wrap: wrap;
+			flex-basis: 100%;
+			justify-content: space-between;
 			align-items: center;
 			gap: 0.5lh 4ch;
 			position: static;
