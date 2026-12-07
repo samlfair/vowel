@@ -1,0 +1,103 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The global nav as a column at the screen's inline-start edge, always
+	open from 44em, with every page in it and no toggles. The page moves
+	over to make room. Below 44em it is a panel the reader opens with the
+	button at the screen's top inline-start corner, as in
+	global-sidebar-toggles.css.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	/*
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet.
+	*/
+	:root {
+
+		/* The global nav's column. */
+		--width-global: 32ch;
+	}
+
+	/* The aside's own box is empty: the button and the column are fixed. */
+	body>aside {
+		padding: 0;
+	}
+
+	/* Every folder is open, so no folder has a toggle. */
+	aside nav li>details>summary {
+		display: none;
+	}
+
+	aside nav li>details::details-content {
+		content-visibility: visible;
+		display: contents;
+	}
+
+	aside>nav[aria-label=Global]>details {
+
+		&>summary {
+			position: fixed;
+			/* Level with the site's name in the header. */
+			inset-block-start: 3rem;
+			inset-inline-start: 1rem;
+			z-index: 2;
+		}
+
+		&>ul {
+			position: fixed;
+			inset-block: 0;
+			inset-inline-start: 0;
+			z-index: 1;
+			inline-size: min(85vi, var(--width-global));
+			gap: 0.5lh;
+			margin: 0;
+			padding: 6rem 2ch 2lh;
+			overflow-y: auto;
+			border-inline-end: 1px solid var(--color-border-panel, currentColor);
+			background: var(--color-background-menu, Canvas);
+
+			/* A folder's pages beneath its link, set in. */
+			ul {
+				gap: 0.5lh;
+				padding-inline-start: 2ch;
+			}
+		}
+	}
+
+	@media (width < 44em) {
+		/* The header makes room for the button. */
+		body>header {
+			padding-inline-start: 4rem;
+		}
+	}
+
+	@media (width >= 44em) {
+		/* The page is beside the column, never under it. */
+		body {
+			max-inline-size: calc(var(--width-body, 100vi) + var(--width-global));
+			padding-inline-start: var(--width-global);
+		}
+
+		/* Always open, so the column has no button. */
+		aside>nav[aria-label=Global]>details {
+
+			&>summary {
+				display: none;
+			}
+
+			&::details-content {
+				content-visibility: visible;
+				display: contents;
+			}
+
+			&>ul {
+				inline-size: var(--width-global);
+				padding-block-start: 2lh;
+			}
+		}
+	}
+}

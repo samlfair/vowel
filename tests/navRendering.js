@@ -136,7 +136,7 @@ test("a nav's <li> carries its page's page class and a <ul> its folder's class, 
   }, async (page) => {
     const guide = await page("blog/guide.html")
     const aside = guide.match(/<aside>[\s\S]*?<\/aside>/)[0]
-    assert.match(aside, /<nav aria-label=Global><details><summary>Pages<\/summary><ul><li class=page_home>/, "the top list has no class")
+    assert.match(aside, /<nav aria-label=Global><details><summary>Global navigation<\/summary><ul><li class=page_home>/, "the top list has no class")
     assert.match(aside, /<li class=page_blog><a href=\/blog\.html aria-current=true>Blog<\/a><details open><summary aria-label=Blog><\/summary><ul class=folder_blog><li class=page_blog_guide>/)
     assert.match(header(guide), /<ul class=folder_blog><li class=page_blog_guide><a href=\/blog\/guide aria-current=page>Guide<\/a>/)
   })
@@ -178,9 +178,9 @@ test("the footer's shoutout: on by default; shoutout: false in a settings.md for
   })
 })
 
-test("the local nav is a popover, opened by a Menu button just before it, and neither is there without the nav", async () => {
+test("the local nav is a popover, opened by a Local navigation button just before it, and neither is there without the nav", async () => {
   await withSite({ "home.md": "# Home\n", "about.md": "# About\n" }, async (page) => {
-    assert.match(header(await page("index.html")), /<button type=button popovertarget=nav-local>Menu<\/button><nav aria-label=Local id=nav-local popover>/)
+    assert.match(header(await page("index.html")), /<button type=button popovertarget=nav-local>Local navigation<\/button><nav aria-label=Local id=nav-local popover>/)
   })
   await withSite({ "home.md": "# Home\n" }, async (page) => {
     assert.doesNotMatch(header(await page("index.html")), /<button|popovertarget/, "no nav, no button")
@@ -198,7 +198,7 @@ test("the aside is a closed <details>; the folders above the page are open and t
     "shop/hats.md": "# Hats\n"
   }, async (page) => {
     const aside = (await page("blog/travel/hello.html")).match(/<aside>[\s\S]*?<\/aside>/)[0]
-    assert.match(aside, /<nav aria-label=Global><details><summary>Pages<\/summary>/, "the sidebar starts closed")
+    assert.match(aside, /<nav aria-label=Global><details><summary>Global navigation<\/summary>/, "the sidebar starts closed")
     assert.match(aside, /aria-current=true>Blog<\/a><details open><summary aria-label=Blog><\/summary>/)
     assert.match(aside, /aria-current=true>Travel<\/a><details open><summary aria-label=Travel><\/summary>/)
     assert.match(aside, />Shop<\/a><details><summary aria-label=Shop><\/summary>/, "another section stays closed")

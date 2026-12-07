@@ -981,7 +981,7 @@ function writeFile(target, { settings, api, config }) {
   // Same list in the header and the footer; a theme shows whichever it
   // wants. Built twice rather than shared: a hast node in two parents
   // would be visited twice by every rehype pass below.
-  // The local nav is a popover, opened by the "Menu" button before it.
+  // The local nav is a popover, opened by the "Local navigation" button before it.
   const treeHeader = h('header', [
     identity,
     treeNav ? localNavButton() : null,

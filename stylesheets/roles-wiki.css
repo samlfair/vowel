@@ -1,0 +1,54 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The wiki's color roles, after Notion: quiet neutrals from the
+	palette's primary role, links in the text's color, and the sidebar a
+	shade off the page. The wiki layout imports it into the theme's own
+	layer after roles.css, so it replaces those roles and an author's
+	stylesheet still wins. Code highlighting and alerts keep the theme's
+	colors.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer default {
+
+	/*
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet.
+	*/
+	:root {
+
+		/* The page: near-black text on the lightest shade. */
+		--color-background-body: light-dark(var(--color-primary-12), var(--color-primary-01));
+		--color-text-body: light-dark(var(--color-primary-02), var(--color-primary-11));
+		--color-heading-body: light-dark(var(--color-primary-01), var(--color-primary-12));
+		--color-link-body: light-dark(var(--color-primary-03), var(--color-primary-10));
+		--color-link-hover-body: light-dark(var(--color-primary-01), var(--color-primary-12));
+		--color-border-body: light-dark(var(--color-primary-10), var(--color-primary-03));
+
+		/* The menus and the sidebar: a shade off the page, the current page darkest. */
+		--color-background-menu: light-dark(var(--color-primary-11), var(--color-primary-02));
+		--color-surface-menu: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-border-surface-menu: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-border-menu: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-link-menu: light-dark(var(--color-primary-04), var(--color-primary-10));
+		--color-link-disabled-menu: light-dark(var(--color-primary-01), var(--color-primary-12));
+		--color-link-hover-menu: light-dark(var(--color-primary-02), var(--color-primary-11));
+
+		/* Cards and buttons: the sidebar's shade, with a faint border. */
+		--color-background-panel: light-dark(var(--color-primary-11), var(--color-primary-02));
+		--color-background-hover-panel: light-dark(var(--color-primary-11), var(--color-primary-02));
+		--color-border-panel: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-text-panel: light-dark(var(--color-primary-02), var(--color-primary-11));
+		--color-text-hover-panel: light-dark(var(--color-primary-01), var(--color-primary-12));
+		--color-border-hover-panel: light-dark(var(--color-primary-08), var(--color-primary-05));
+
+		/* Code blocks: the sidebar's shade, the text as the page's. */
+		--color-background-pre: light-dark(var(--color-primary-11), var(--color-primary-02));
+		--color-border-pre: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-text-pre: light-dark(var(--color-primary-02), var(--color-primary-11));
+		--color-background-caption-pre: light-dark(var(--color-primary-10), var(--color-primary-03));
+		--color-text-caption-pre: light-dark(var(--color-primary-04), var(--color-primary-10));
+	}
+}

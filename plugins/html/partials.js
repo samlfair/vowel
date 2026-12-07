@@ -326,12 +326,12 @@ function expandPartial({ params }) {
   return { text: JSON.stringify(params) }
 }
 
-/** The local nav's id, which the header's "Menu" button opens (localNavButton). */
+/** The local nav's id, which the header's "Local navigation" button opens (localNavButton). */
 const LOCAL_NAV_ID = "nav-local"
 
 /**
  * The header nav: one <ul> per level that has entries, root first, in
- * a popover that the header's "Menu" button opens (per Sam, Dec 7). A
+ * a popover that the header's "Local navigation" button opens (per Sam, Dec 7). A
  * theme shows it in the page instead where there is room.
  * Labeled "Local" and the aside "Global", after the settings that
  * leave a page out of each (`local_nav_item`, `global_nav_item`), so a
@@ -347,7 +347,7 @@ function renderNav({ levels }) {
 }
 
 /** The button that opens the local nav, before it in the header. A new node for each page. */
-const localNavButton = () => h("button", { type: "button", popovertarget: LOCAL_NAV_ID }, "Menu")
+const localNavButton = () => h("button", { type: "button", popovertarget: LOCAL_NAV_ID }, "Local navigation")
 
 /** One class, or none. @param {string | null | undefined} name */
 const classed = (name) => name ? { className: [name] } : {}
@@ -368,7 +368,7 @@ function renderAside({ items }) {
       h("details", [h("summary", { "aria-label": label }), h("ul", classed(folder), children.map(li))])
     ])
     : h("li", classed(more ? "more" : page), h("a", { href: url }, label))
-  return h("nav", { "aria-label": "Global" }, h("details", [h("summary", "Pages"), h("ul", items.map(li))]))
+  return h("nav", { "aria-label": "Global" }, h("details", [h("summary", "Global navigation"), h("ul", items.map(li))]))
 }
 
 /**

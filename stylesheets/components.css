@@ -180,23 +180,89 @@
 	}
 
 	/*
-		The buttons that open a nav: the local nav's "Menu", and the
-		global nav's summary, where a layout shows it. They look alike.
+		The buttons that open a nav are icons: the local nav's is three
+		dots, the global nav's three bars, and an open global nav's a
+		cross. Each keeps its text, "Local navigation" or "Global
+		navigation", as its name, out of sight. The icon is drawn in the
+		text's color.
 	*/
 	body>header>button[popovertarget],
 	aside nav>details>summary {
-		padding: 0.5lh 1.5ch;
-		border: 1px solid var(--color-border-panel);
+		--_icon: radial-gradient(circle, currentColor 0.14rem, transparent 0.16rem) center / calc(100% / 3) 100% repeat-x;
+		position: relative;
+		display: block;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		/* Centered on a line of text, as an icon in the text would be. */
+		margin-block: calc((1cap - 2.5rem) / 2);
+		padding: 0;
+		overflow: hidden;
+		border: 0;
 		border-radius: var(--borderradius-tight);
-		background: var(--color-background-panel);
+		background: none;
 		color: var(--color-link-body);
 		font: inherit;
+		/* The text is the name, moved out of the box. */
+		text-indent: 100%;
+		white-space: nowrap;
 		cursor: pointer;
 
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			inline-size: 1.25rem;
+			block-size: 1.25rem;
+			margin: auto;
+			background: var(--_icon);
+			forced-color-adjust: none;
+		}
+
 		&:hover {
-			border-color: var(--color-border-hover-panel);
+			background: var(--color-background-panel);
 			color: var(--color-link-hover-body);
 		}
+	}
+
+	aside nav>details>summary {
+		--_icon: radial-gradient(circle, currentColor 0.14rem, transparent 0.16rem) center / calc(100% / 3) 100% repeat-x;
+		display: grid;
+		place-items: center;
+		inline-size: 2.5rem;
+		block-size: 2.5rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--borderradius-tight);
+		background: none;
+		color: var(--color-link-body);
+		font-size: 0;
+		cursor: pointer;
+
+		&::before {
+			content: "";
+			inline-size: 1.25rem;
+			block-size: 1.25rem;
+			background: var(--_icon);
+			forced-color-adjust: none;
+		}
+
+		&:hover {
+			background: var(--color-background-panel);
+			color: var(--color-link-hover-body);
+		}
+	}
+
+	aside nav>details>summary {
+		--_icon:
+			linear-gradient(currentColor 0 0) 0 15% / 100% 0.125rem no-repeat,
+			linear-gradient(currentColor 0 0) 0 50% / 100% 0.125rem no-repeat,
+			linear-gradient(currentColor 0 0) 0 85% / 100% 0.125rem no-repeat;
+	}
+
+	aside nav>details[open]>summary {
+		--_icon:
+			linear-gradient(45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat,
+			linear-gradient(-45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat;
 	}
 
 	/* A summary shows no marker of its own; the theme draws one. */

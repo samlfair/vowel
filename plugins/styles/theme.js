@@ -58,11 +58,13 @@ const LAYOUTS = ["blog", "docs", "wiki"]
  */
 const LAYOUT_PARTS = [
   "page.css",
+  "roles-wiki.css",
   "icon-above-title.css",
   "navs/local-popover.css",
   "navs/local-inline.css",
-  "navs/global-map.css",
-  "navs/global-tree.css"
+  "navs/global-footer.css",
+  "navs/global-sidebar-toggles.css",
+  "navs/global-sidebar-static.css"
 ]
 
 /** Every layout's sheets, its own and its parts: published on every site. */

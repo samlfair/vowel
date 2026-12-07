@@ -6,7 +6,7 @@ import { entryContent } from "../plugins/xml/entryContent.js"
 const page = (content) => `<!doctypehtml><html lang=en><meta charset=UTF-8>`
   + `<title>Post - Site</title><link rel=stylesheet href=/styles.css?abc12345>`
   + `<body class=post><header><a href=/ rel=home>Site</a>`
-  + `<button type=button popovertarget=nav-local>Menu</button>`
+  + `<button type=button popovertarget=nav-local>Local navigation</button>`
   + `<nav aria-label=Local id=nav-local popover><ul><li><a href=/blog>Blog</a></ul></nav></header>`
   + `<main itemscope><h1>Post</h1>`
   + `<nav aria-label=Breadcrumbs><a href=/>Home</a></nav>`
@@ -17,7 +17,7 @@ test("feed: the entry is the post body, not the document", () => {
   const html = entryContent(page("<p>Hello.</p>"), "https://site.test")
 
   assert.equal(html, "<p>Hello.</p>")
-  for (const furniture of ["doctype", "<head", "<title", "stylesheet", "Breadcrumbs", "toc-link", "<header", "Menu"]) {
+  for (const furniture of ["doctype", "<head", "<title", "stylesheet", "Breadcrumbs", "toc-link", "<header", "Local navigation"]) {
     assert.ok(!html.includes(furniture), `feed content must not contain ${furniture}`)
   }
 })

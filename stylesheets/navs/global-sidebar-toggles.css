@@ -1,12 +1,13 @@
 /*
 	Vowel's default breakpoint is 44em.
 
-	The global nav as a sidebar the reader opens and closes: its "Pages"
-	toggle is fixed at the screen's inline-start corner, and the tree
-	opens as a panel down that edge. On a wide screen the panel fits in
-	the margin beside <main>, so nothing moves; on a narrow one it covers
-	the page's edge. It starts closed on every page. In a folder, the
-	tree shows that folder's section only.
+	The global nav as a sidebar the reader opens and closes, at every
+	width: its button is fixed at the screen's top inline-start corner,
+	and the tree opens as a panel down that edge. On a wide screen the
+	panel fits in the margin beside <main>, so nothing moves; on a
+	narrow one it covers the page's edge. It starts closed on every
+	page. In a folder, the tree shows that folder's section only, and
+	each folder has a toggle.
 
 	Each entry is a grid of two columns, a folder's toggle and the
 	label, so every label lines up whatever its depth.
@@ -26,17 +27,23 @@
 		--width-global: 32ch;
 	}
 
-	/* The aside's own box is empty: the toggle and the panel are fixed. */
+	/* The aside's own box is empty: the button and the panel are fixed. */
 	body>aside {
 		padding: 0;
+	}
+
+	/* The header makes room for the button where the page reaches the screen's edge. */
+	body>header {
+		padding-inline-start: max(1ch, 4rem - max(0px, (100vi - var(--width-body, 100vi)) / 2));
 	}
 
 	aside>nav[aria-label=Global]>details {
 
 		&>summary {
 			position: fixed;
-			inset-block-end: 1lh;
-			inset-inline-start: 1ch;
+			/* Level with the site's name in the header. */
+			inset-block-start: 3rem;
+			inset-inline-start: 1rem;
 			z-index: 2;
 		}
 
@@ -48,10 +55,10 @@
 			inline-size: min(85vi, var(--width-global));
 			gap: 0;
 			margin: 0;
-			padding: 2lh 2ch 5lh;
+			padding: 6rem 2ch 2lh;
 			overflow-y: auto;
 			border-inline-end: 1px solid var(--color-border-panel, currentColor);
-			background: var(--color-background-body, Canvas);
+			background: var(--color-background-menu, Canvas);
 		}
 
 		/* In a folder, only that folder's section: its entry and its pages. */

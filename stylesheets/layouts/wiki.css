@@ -1,13 +1,15 @@
 /*
 	Vowel's default breakpoint is 44em.
 
-	A wiki: the local nav a menu at every width, the global nav as a
-	sidebar the reader opens, and a page's icon above its title.
+	A wiki, after Notion: the local nav a menu at every width, the
+	global nav a sidebar the reader opens, a page's icon above its
+	title, and quiet colors from the palette's primary role.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
 
+@import url("../roles-wiki.css");
 @import url("../page.css");
 @import url("../navs/local-popover.css");
-@import url("../navs/global-tree.css");
+@import url("../navs/global-sidebar-toggles.css");
 @import url("../icon-above-title.css");

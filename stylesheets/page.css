@@ -97,6 +97,17 @@
 			gap: 1ch;
 			margin-inline-end: auto;
 		}
+
+		/* The social links are a row, in every layout. */
+		&>nav[aria-label="Social links"] ul {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5lh 2ch;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
 	}
 
 	/*

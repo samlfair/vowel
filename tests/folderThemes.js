@@ -128,7 +128,7 @@ test("a folder's layout is linked after its theme, cascades like a setting, and 
     const published = (await readdir(targetFolder, { recursive: true })).map(file => file.split(path.sep).join("/"))
     for (const sheet of LAYOUT_SHEETS) assert.ok(published.includes(sheet), sheet)
     const docs = await readFile(path.join(targetFolder, "layouts", "docs.css"), "utf-8")
-    assert.match(docs, /@import "\.\.\/navs\/global-tree\.css"/, "a layout imports its parts")
+    assert.match(docs, /@import "\.\.\/navs\/global-sidebar-static\.css"/, "a layout imports its parts")
   } finally {
     if (site) await site.close()
     await rm(sourceFolder, { recursive: true, force: true })
