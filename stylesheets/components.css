@@ -1,5 +1,5 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's breakpoint is 120ch.
 
 	Inspiration for this stylesheet comes from Normalize.css, Josh Comeau,
 	Barebones, Basic.css, Pico, Typeplate, Simple.css, and more.
@@ -174,27 +174,25 @@
 			line-height: 1.7em;
 		}
 
-		&>details>ul>li>a {
+		&>ul>li>a {
 			font-weight: 500;
 		}
 	}
 
 	/*
-		The buttons that open a nav are icons: the local nav's is three
-		dots, the global nav's three bars, and an open global nav's a
-		cross. Each keeps its text, "Local navigation" or "Global
-		navigation", as its name, out of sight. The icon is drawn in the
-		text's color.
+		The buttons that open and close the navs are icons: the local
+		nav's is three dots, the global nav's three bars, and each nav's
+		close button a cross. Each keeps its text ("Local navigation",
+		"Close local navigation") as its name, out of sight. The icon is
+		drawn in the text's color.
 	*/
-	body>header>button[popovertarget],
-	aside nav>details>summary {
+	button:is([popovertarget=nav-local], [popovertarget=nav-global]) {
 		--_icon: radial-gradient(circle, currentColor 0.14rem, transparent 0.16rem) center / calc(100% / 3) 100% repeat-x;
 		position: relative;
 		display: block;
+		flex-shrink: 0;
 		inline-size: 2.5rem;
 		block-size: 2.5rem;
-		/* Centered on a line of text, as an icon in the text would be. */
-		margin-block: calc((1cap - 2.5rem) / 2);
 		padding: 0;
 		overflow: hidden;
 		border: 0;
@@ -224,42 +222,19 @@
 		}
 	}
 
-	aside nav>details>summary {
-		--_icon: radial-gradient(circle, currentColor 0.14rem, transparent 0.16rem) center / calc(100% / 3) 100% repeat-x;
-		display: grid;
-		place-items: center;
-		inline-size: 2.5rem;
-		block-size: 2.5rem;
-		padding: 0;
-		border: 0;
-		border-radius: var(--borderradius-tight);
-		background: none;
-		color: var(--color-link-body);
-		font-size: 0;
-		cursor: pointer;
-
-		&::before {
-			content: "";
-			inline-size: 1.25rem;
-			block-size: 1.25rem;
-			background: var(--_icon);
-			forced-color-adjust: none;
-		}
-
-		&:hover {
-			background: var(--color-background-panel);
-			color: var(--color-link-hover-body);
-		}
+	/* In the header, centered on a line of text, as an icon in the text would be. */
+	body>header>button[popovertarget] {
+		margin-block: calc((1cap - 2.5rem) / 2);
 	}
 
-	aside nav>details>summary {
+	button[popovertarget=nav-global] {
 		--_icon:
 			linear-gradient(currentColor 0 0) 0 15% / 100% 0.125rem no-repeat,
 			linear-gradient(currentColor 0 0) 0 50% / 100% 0.125rem no-repeat,
 			linear-gradient(currentColor 0 0) 0 85% / 100% 0.125rem no-repeat;
 	}
 
-	aside nav>details[open]>summary {
+	button[popovertargetaction=hide] {
 		--_icon:
 			linear-gradient(45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat,
 			linear-gradient(-45deg, transparent calc(50% - 0.0625rem), currentColor 0 calc(50% + 0.0625rem), transparent 0) center / 80% 80% no-repeat;
@@ -300,14 +275,14 @@
 		rotate: 90deg;
 	}
 
-	/* The local nav's open panel, where a layout opens it as one. */
-	nav#nav-local:popover-open {
-		border: 1px solid var(--color-border-panel);
+	/* A nav's open panel, where a layout opens it as one. Its layout draws its edge. */
+	nav[popover]:popover-open {
+		border: 0 solid var(--color-border-panel);
 		background: var(--color-background-menu);
 		color: var(--color-text-body);
 	}
 
-	nav#nav-local::backdrop {
+	nav[popover]::backdrop {
 		background: color-mix(in oklab, var(--color-background-body) 60%, transparent);
 	}
 
@@ -330,7 +305,7 @@
 		inline icons and SVG images carry their url the same way, for an
 		author who wants this.
 	*/
-	nav[aria-label="Social links"] img {
+	[aria-label="Social links"] img {
 		background: currentColor;
 		mask: var(--url-source) center / contain no-repeat;
 		object-position: -100vmax 0;

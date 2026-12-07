@@ -68,9 +68,10 @@ test("social links render in the header and the footer, with the icon's alt text
     const home = await readFile(path.join(targetFolder, "index.html"), "utf-8")
 
     // The output is minified: attributes are unquoted where they can be.
-    const navs = home.match(/<nav aria-label="Social links">/g) ?? []
-    assert.equal(navs.length, 2, "one in the header, one in the footer")
-    assert.match(home, /<header>.*<nav aria-label="Social links".*<\/header>/s)
+    const header = home.match(/<header>.*<\/header>/s)?.[0] ?? ""
+    assert.match(header, /<nav aria-label=Local id=nav-local popover>.*<ul aria-label="Social links">.*<\/nav>/s, "the header's are a list in the local nav")
+    assert.equal((home.match(/<nav aria-label="Social links">/g) ?? []).length, 1, "the footer's are a nav of their own")
+    assert.match(home, /<header>.*<ul aria-label="Social links".*<\/header>/s)
     assert.match(home, /<footer>.*<nav aria-label="Social links".*<\/footer>/s)
 
     // With an icon: an image whose alt is the label, carrying its own url

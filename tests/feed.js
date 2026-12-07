@@ -7,7 +7,7 @@ const page = (content) => `<!doctypehtml><html lang=en><meta charset=UTF-8>`
   + `<title>Post - Site</title><link rel=stylesheet href=/styles.css?abc12345>`
   + `<body class=post><header><a href=/ rel=home>Site</a>`
   + `<button type=button popovertarget=nav-local>Local navigation</button>`
-  + `<nav aria-label=Local id=nav-local popover><ul><li><a href=/blog>Blog</a></ul></nav></header>`
+  + `<nav aria-label=Local id=nav-local popover><button type=button popovertarget=nav-local popovertargetaction=hide>Close local navigation<\/button><ul><li><a href=/blog>Blog</a></ul></nav></header>`
   + `<main itemscope><h1>Post</h1>`
   + `<nav aria-label=Breadcrumbs><a href=/>Home</a></nav>`
   + `<nav aria-label=Contents><ol class="toc-level"><li><a class=toc-link href=#x>X</a></ol></nav>`

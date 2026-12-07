@@ -76,7 +76,7 @@ test("a page shows its folder chain's nav with itself marked current; a section 
     "shop/hats/red.md": "# Red\n"
   }, async ({ header }) => {
     // Root page: the root list, itself current.
-    assert.match(await header("about.html"), /<nav aria-label=Local id=nav-local popover><ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a><li class=page_shop><a href=\/shop>Shop<\/a><\/ul><\/nav>/)
+    assert.match(await header("about.html"), /<nav aria-label=Local id=nav-local popover><button type=button popovertarget=nav-local popovertargetaction=hide>Close local navigation<\/button><ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a><li class=page_shop><a href=\/shop>Shop<\/a><\/ul><\/nav>/)
     // A page in shop/: the root list, then shop's list, itself current.
     assert.match(await header(path.join("shop", "rings.html")), /<ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about>About<\/a><li class=page_shop><a href=\/shop aria-current=true>Shop<\/a><\/ul><ul class=folder_shop><li class=page_shop_hats><a href=\/shop\/hats>Hats<\/a><li class=page_shop_rings><a href=\/shop\/rings aria-current=page>Rings<\/a><\/ul>/)
     // The section index shop.html (dir "") takes shop/'s chain, ending in its own list.

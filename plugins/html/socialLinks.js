@@ -46,27 +46,38 @@ function socialLinks(settings) {
 }
 
 /**
- * A `<nav>` of the links, or null when there are none.
+ * A `<nav>` of the links, for the footer, or null when there are none.
  * @param {any} settings
  * @param {import("votive").PluginAPI} api
  */
 function socialLinksNav(settings, api) {
+  const list = socialLinksList(settings, api)
+  return list && h("nav", { "aria-label": "Social links" }, list)
+}
+
+/**
+ * A `<ul>` of the links, labeled "Social links", or null when there are
+ * none. The header's is in the local nav (per Sam, Dec 7), so they are in
+ * the menu wherever a layout makes the nav one.
+ * @param {any} settings
+ * @param {import("votive").PluginAPI} api
+ * @param {object} [properties] - the list's own, such as its label
+ */
+function socialLinksList(settings, api, properties = {}) {
   const links = socialLinks(settings)
   if (!links.length) return null
   const domain = settings?.lastNonNull?.("fm_domain")
 
-  return h("nav", { "aria-label": "Social links" },
-    h("ul", links.map(({ label, url, icon }) => {
-      const text = label ?? url
-      // A URL path from the root, resolved at read (frontmatter.js); a
-      // png or jpeg's smallest derivative, since the original is not
-      // published (image.js).
-      const iconURL = icon ? imageURL(String(icon), api, imageSizes[0]) : null
-      const image = iconURL && h("img", { src: iconURL, alt: text, style: `--url-source: url("${iconURL}")` })
-      const properties = { href: url, rel: "me" }
-      return h("li", h("a", isExternalURL(url, domain) ? externalProperties(properties) : properties, image || text))
-    }))
-  )
+  return h("ul", properties, links.map(({ label, url, icon }) => {
+    const text = label ?? url
+    // A URL path from the root, resolved at read (frontmatter.js); a
+    // png or jpeg's smallest derivative, since the original is not
+    // published (image.js).
+    const iconURL = icon ? imageURL(String(icon), api, imageSizes[0]) : null
+    const image = iconURL && h("img", { src: iconURL, alt: text, style: `--url-source: url("${iconURL}")` })
+    const linkProperties = { href: url, rel: "me" }
+    return h("li", h("a", isExternalURL(url, domain) ? externalProperties(linkProperties) : linkProperties, image || text))
+  }))
 }
 
-export { socialLinks, socialLinksNav }
+export { socialLinks, socialLinksNav, socialLinksList }

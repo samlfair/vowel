@@ -1,0 +1,45 @@
+/*
+	Vowel's breakpoint is 120ch.
+
+	The header as a bar, wherever a nav's button shows: one row with the
+	global nav's button at its start and the local nav's at its end, and
+	between them the logo, the wordmark and the site's name, all the
+	buttons' height. A border runs beneath it. A layout imports it at the
+	widths where a button shows.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	body>header {
+		flex-direction: row;
+		flex-wrap: nowrap;
+		align-items: center;
+		gap: 1ch;
+		margin-block-start: 0;
+		padding-block: 0.5rem;
+		border-block-end: 1px solid var(--color-border-body, currentColor);
+
+		/* In the markup's order: no wrapping, so nothing needs reversing. */
+		&>* {
+			order: 0;
+		}
+
+		&>button[popovertarget] {
+			margin-block: 0;
+		}
+
+		[rel=home] {
+			flex-wrap: nowrap;
+			min-inline-size: 0;
+			font-size: var(--fontsize-h4, 1.25rem);
+			line-height: 2.5rem;
+		}
+
+		[rel=home] img {
+			--size: 2.5rem;
+			margin-block: 0;
+		}
+	}
+}

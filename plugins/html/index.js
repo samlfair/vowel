@@ -30,12 +30,12 @@ import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
 import { themeStylesheets, isVowelStylesheet, layoutStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
 import { VOWEL_VERSION } from "../../version.js"
-import { socialLinksNav } from "./socialLinks.js"
+import { socialLinksNav, socialLinksList } from "./socialLinks.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
 import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle, unresolvedPath } from "./writeRules.js"
-import { ASIDE_PARTIAL, localNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
+import { ASIDE_PARTIAL, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
 /** @import * as Vowel from "./../../index.js" */
@@ -981,12 +981,21 @@ function writeFile(target, { settings, api, config }) {
   // Same list in the header and the footer; a theme shows whichever it
   // wants. Built twice rather than shared: a hast node in two parents
   // would be visited twice by every rehype pass below.
-  // The local nav is a popover, opened by the "Local navigation" button before it.
+  // Both navs are popovers (per Sam, Dec 7), each opened by a button in
+  // the header: the global nav's first, the local nav's before it. The
+  // local nav holds the social links, so it is there for them alone
+  // too. The global nav is in the aside, after <main>.
+  const socialList = socialLinksList(settings, api, { "aria-label": "Social links" })
+  const headerNav = treeNav
+    ? { ...treeNav, children: [...treeNav.children, socialList].filter(Boolean) }
+    : socialList ? localNav([socialList]) : null
+  const asidePartial = api.target(ASIDE_PARTIAL)
+  const asideNav = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
   const treeHeader = h('header', [
+    asideNav ? globalNavButton() : null,
     identity,
-    treeNav ? localNavButton() : null,
-    treeNav,
-    socialLinksNav(settings, api)
+    headerNav ? localNavButton() : null,
+    headerNav
   ].filter(Boolean))
 
 
@@ -1081,8 +1090,6 @@ function writeFile(target, { settings, api, config }) {
 
   // The aside tree is one partial, the same on every page. Without a
   // nav worth rendering there is no aside at all.
-  const asidePartial = api.target(ASIDE_PARTIAL)
-  const asideNav = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
   const treeAside = asideNav ? h("aside", asideNav) : null
 
   // "Made with Vowel", unless `shoutout: false` (per Sam, Dec 3): in a

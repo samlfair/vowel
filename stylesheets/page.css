@@ -1,10 +1,10 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's breakpoint is 120ch.
 
 	The page's frame, which every layout shares: one centered column of
 	the header, <main>, the global nav and the footer. The header is a
 	row that wraps, and <main> is narrower than the column. A page with
-	a contents nav is two columns from 44em. A layout decides where the
+	a contents nav is two columns from 120ch. A layout decides where the
 	navs go (navs/), never what anything looks like.
 
 	Every variable a layout reads that a theme sets has a fallback, so a
@@ -111,11 +111,11 @@
 	}
 
 	/*
-		From 44em, a page other than the home page with a contents nav is
+		From 120ch, a page other than the home page with a contents nav is
 		two columns: the nav beside the content, level with its top, and
 		everything before the nav across both.
 	*/
-	@media (width >= 44em) {
+	@media (width >= 120ch) {
 		body:not(.page_home) main:has(>nav[aria-label=Contents]) {
 			display: grid;
 			/* The content's column gives way first where the page is narrower. */

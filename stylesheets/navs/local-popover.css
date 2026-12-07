@@ -1,41 +1,34 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's breakpoint is 120ch.
 
-	The local nav as a menu: its button, fixed at the screen's top
-	inline-end corner, opens it as a panel down that edge, every level
-	of the page's folders in it. Escape, a click outside it or the button closes it.
+	The local nav as a menu: the header's button opens it as a panel down
+	the screen's inline-end edge, with every level of the page's folders
+	and then the social links in it. Its own button, Escape or a click
+	outside it closes it.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
 
 @layer layout {
 
-	/*
-		The button is fixed at the screen's top inline-end corner, level
-		with the site's name, and the header makes room for it.
-	*/
-	body>header:has(>button[popovertarget=nav-local]) {
-		padding-inline-end: 4rem;
-
-		&>button[popovertarget=nav-local] {
-			position: fixed;
-			inset-block-start: 3rem;
-			inset-inline-end: 1rem;
-			z-index: 2;
-		}
-	}
-
 	nav#nav-local:popover-open {
 		display: flex;
 		flex-direction: column;
 		gap: 1lh;
-		inset: 0 0 0 auto;
+		inset-block: 0;
+		inset-inline: auto 0;
 		margin: 0;
-		inline-size: min(85vi, 32ch);
+		inline-size: min(85vi, var(--width-global, 32ch));
 		block-size: 100dvh;
 		max-block-size: none;
-		padding: 2lh 3ch;
+		padding: 0.5rem 1rem 2lh 3ch;
 		overflow-y: auto;
+		border-inline-start-width: 1px;
+
+		/* The close button where the button that opened it was. */
+		&>button[popovertargetaction=hide] {
+			align-self: end;
+		}
 
 		ul {
 			display: flex;
@@ -46,10 +39,16 @@
 			list-style: none;
 		}
 
-		/* A folder's list is set apart from the one above it. */
+		/* A folder's list, and the social links, set apart from the list above. */
 		ul+ul {
 			padding-block-start: 1lh;
 			border-block-start: 1px solid var(--color-border-panel, currentColor);
+		}
+
+		ul[aria-label="Social links"] {
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 0.5lh 2ch;
 		}
 	}
 }

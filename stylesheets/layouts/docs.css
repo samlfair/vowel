@@ -1,8 +1,9 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's breakpoint is 120ch.
 
-	Documentation: the local nav in the header from 44em and a menu
-	below it, and the global nav as a column always open from 44em.
+	Documentation: the local nav in the header from 120ch and a menu
+	below it, and the global nav as a column in the page from 120ch
+	and a menu below it.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -10,4 +11,5 @@
 @import url("../page.css");
 @import url("../navs/local-popover.css");
 @import url("../navs/local-inline.css");
+@import url("../header-bar.css") (width < 120ch);
 @import url("../navs/global-sidebar-static.css");

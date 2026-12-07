@@ -66,9 +66,9 @@ test("the table of contents renders from two entries, at any depth", async () =>
 test("the header nav starts with the home page, and renders from two entries like the aside", async () => {
   await withSite({ "home.md": "# Home\n", "about.md": "# About\n" }, async (page) => {
     const home = await page("index.html")
-    assert.match(header(home), /<nav aria-label=Local id=nav-local popover><ul><li class=page_home><a href=\/ aria-current=page>Home<\/a><li class=page_about><a href=\/about>About<\/a><\/ul><\/nav>/, "a site's second page makes a menu of two")
+    assert.match(header(home), /<nav aria-label=Local id=nav-local popover><button type=button popovertarget=nav-local popovertargetaction=hide>Close local navigation<\/button><ul><li class=page_home><a href=\/ aria-current=page>Home<\/a><li class=page_about><a href=\/about>About<\/a><\/ul><\/nav>/, "a site's second page makes a menu of two")
     assert.match(header(await page("about.html")), /<li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a>/, "home is not marked as an ancestor")
-    assert.match(home, /<aside><nav aria-label=Global>/, "the aside lists Home and About")
+    assert.match(home, /<aside><nav aria-label=Global id=nav-global popover>/, "the aside lists Home and About")
   })
   await withSite({ "home.md": "# Home\n" }, async (page) => {
     const home = await page("index.html")
@@ -76,7 +76,7 @@ test("the header nav starts with the home page, and renders from two entries lik
     assert.doesNotMatch(header(home), /aria-label=Local/, "nor is a menu of the homepage alone")
   })
   await withSite({ "home.md": "---\nlocal_nav_item: false\n---\n# Home\n", "about.md": "# About\n", "contact.md": "# Contact\n" }, async (page) => {
-    assert.match(header(await page("index.html")), /<nav aria-label=Local id=nav-local popover><ul><li class=page_about><a href=\/about>About<\/a><li class=page_contact><a href=\/contact>Contact<\/a><\/ul><\/nav>/, "local_nav_item: false takes the home page out")
+    assert.match(header(await page("index.html")), /<nav aria-label=Local id=nav-local popover><button type=button popovertarget=nav-local popovertargetaction=hide>Close local navigation<\/button><ul><li class=page_about><a href=\/about>About<\/a><li class=page_contact><a href=\/contact>Contact<\/a><\/ul><\/nav>/, "local_nav_item: false takes the home page out")
   })
 })
 
@@ -85,7 +85,7 @@ test("social links render with a single link: one is still a rel=me verification
     "settings.md": "---\nsocial_links:\n  - label: Mastodon\n    url: https://example.social/@me\n---\n",
     "home.md": "# Home\n"
   }, async (page) => {
-    assert.match(header(await page("index.html")), /<nav aria-label="Social links">/)
+    assert.match(header(await page("index.html")), /<nav aria-label=Local id=nav-local popover><button[^>]*>Close local navigation<\/button><ul aria-label="Social links">/, "the local nav is there for the social links alone")
   })
 })
 
@@ -136,7 +136,7 @@ test("a nav's <li> carries its page's page class and a <ul> its folder's class, 
   }, async (page) => {
     const guide = await page("blog/guide.html")
     const aside = guide.match(/<aside>[\s\S]*?<\/aside>/)[0]
-    assert.match(aside, /<nav aria-label=Global><details><summary>Global navigation<\/summary><ul><li class=page_home>/, "the top list has no class")
+    assert.match(aside, /<nav aria-label=Global id=nav-global popover><button type=button popovertarget=nav-global popovertargetaction=hide>Close global navigation<\/button><ul><li class=page_home>/, "the top list has no class")
     assert.match(aside, /<li class=page_blog><a href=\/blog\.html aria-current=true>Blog<\/a><details open><summary aria-label=Blog><\/summary><ul class=folder_blog><li class=page_blog_guide>/)
     assert.match(header(guide), /<ul class=folder_blog><li class=page_blog_guide><a href=\/blog\/guide aria-current=page>Guide<\/a>/)
   })
@@ -187,7 +187,7 @@ test("the local nav is a popover, opened by a Local navigation button just befor
   })
 })
 
-test("the aside is a closed <details>; the folders above the page are open and the others closed", async () => {
+test("the aside's nav is a popover with its own close button; the folders above the page are open and the others closed", async () => {
   await withSite({
     "home.md": "# Home\n",
     "blog.md": "# Blog\n",
@@ -198,7 +198,7 @@ test("the aside is a closed <details>; the folders above the page are open and t
     "shop/hats.md": "# Hats\n"
   }, async (page) => {
     const aside = (await page("blog/travel/hello.html")).match(/<aside>[\s\S]*?<\/aside>/)[0]
-    assert.match(aside, /<nav aria-label=Global><details><summary>Global navigation<\/summary>/, "the sidebar starts closed")
+    assert.match(aside, /<nav aria-label=Global id=nav-global popover><button type=button popovertarget=nav-global popovertargetaction=hide>Close global navigation<\/button>/, "a popover, closed until its button opens it")
     assert.match(aside, /aria-current=true>Blog<\/a><details open><summary aria-label=Blog><\/summary>/)
     assert.match(aside, /aria-current=true>Travel<\/a><details open><summary aria-label=Travel><\/summary>/)
     assert.match(aside, />Shop<\/a><details><summary aria-label=Shop><\/summary>/, "another section stays closed")

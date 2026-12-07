@@ -58,6 +58,7 @@ const LAYOUTS = ["blog", "docs", "wiki"]
  */
 const LAYOUT_PARTS = [
   "page.css",
+  "header-bar.css",
   "roles-wiki.css",
   "icon-above-title.css",
   "navs/local-popover.css",

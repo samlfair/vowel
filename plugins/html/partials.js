@@ -329,6 +329,24 @@ function expandPartial({ params }) {
 /** The local nav's id, which the header's "Local navigation" button opens (localNavButton). */
 const LOCAL_NAV_ID = "nav-local"
 
+/** The global nav's id, which the header's "Global navigation" button opens (globalNavButton). */
+const GLOBAL_NAV_ID = "nav-global"
+
+/**
+ * A nav that is a popover (per Sam, Dec 7): opened by a button in the
+ * header, closed by its own button first inside it, by Escape or by a
+ * click outside it. A layout shows it in the page instead where there
+ * is room.
+ * @param {string} label - the nav's aria-label, a CSS hook
+ * @param {string} id
+ * @param {string} name - what it is called on its buttons
+ * @param {any[]} children
+ */
+const popoverNav = (label, id, name, children) => h("nav", { "aria-label": label, id, popover: "" }, [
+  h("button", { type: "button", popovertarget: id, popovertargetaction: "hide" }, `Close ${name.toLowerCase()}`),
+  ...children
+])
+
 /**
  * The header nav: one <ul> per level that has entries, root first, in
  * a popover that the header's "Local navigation" button opens (per Sam, Dec 7). A
@@ -340,22 +358,28 @@ const LOCAL_NAV_ID = "nav-local"
  * an author's stylesheet.
  */
 function renderNav({ levels }) {
-  return h("nav", { "aria-label": "Local", id: LOCAL_NAV_ID, popover: "" }, levels
+  return localNav(levels
     .filter(level => level.items.length)
     .map(level => h("ul", classed(level.folder), level.items.map(entry => h("li", classed(entry.more ? "more" : entry.page), h("a", { href: entry.url }, entry.label)))))
   )
 }
 
+/** The local nav around its lists: the folders' levels, then the social links. @param {any[]} lists */
+const localNav = (lists) => popoverNav("Local", LOCAL_NAV_ID, "Local navigation", lists)
+
 /** The button that opens the local nav, before it in the header. A new node for each page. */
 const localNavButton = () => h("button", { type: "button", popovertarget: LOCAL_NAV_ID }, "Local navigation")
+
+/** The button that opens the global nav, first in the header. A new node for each page. */
+const globalNavButton = () => h("button", { type: "button", popovertarget: GLOBAL_NAV_ID }, "Global navigation")
 
 /** One class, or none. @param {string | null | undefined} name */
 const classed = (name) => name ? { className: [name] } : {}
 
 /**
- * The aside tree, in a <details> that starts closed (per Sam, Dec 7):
- * a theme shows it as a site map or a sidebar the reader toggles, and
- * find in page searches it even when it's closed. A folder's entry is
+ * The aside tree, a popover (per Sam, Dec 7): a layout shows it as a
+ * site map or a column where there is room, and as a panel the header's
+ * button opens where there isn't. A folder's entry is
  * its link, then a <details> holding its pages, so the link still goes
  * to the folder's page and the <summary> beside it is the toggle. A
  * summary is a button, so it holds no link; its name is the folder's
@@ -368,7 +392,7 @@ function renderAside({ items }) {
       h("details", [h("summary", { "aria-label": label }), h("ul", classed(folder), children.map(li))])
     ])
     : h("li", classed(more ? "more" : page), h("a", { href: url }, label))
-  return h("nav", { "aria-label": "Global" }, h("details", [h("summary", "Global navigation"), h("ul", items.map(li))]))
+  return popoverNav("Global", GLOBAL_NAV_ID, "Global navigation", [h("ul", items.map(li))])
 }
 
 /**
@@ -477,4 +501,4 @@ const partialsProcessor = {
   writeFile: () => undefined
 }
 
-export { ASIDE_PARTIAL, localNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }
+export { ASIDE_PARTIAL, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }

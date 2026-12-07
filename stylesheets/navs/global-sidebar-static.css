@@ -1,13 +1,10 @@
 /*
-	Vowel's default breakpoint is 44em. This sheet's is 120ch, the
-	page's own width (--width-body), where the page has room for a
-	column beside <main>.
+	Vowel's breakpoint is 120ch.
 
 	The global nav as a column of every page, with no toggles. From
 	120ch it is part of the page, beneath the header and beside <main>,
-	always open with no button. Narrower, it starts closed: its button is
-	fixed at the screen's top inline-start corner, and the list opens as
-	a panel over that edge of the page.
+	always open with no button. Narrower, it is a popover: the header's
+	button opens it as a panel over the page's inline-start edge.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -34,7 +31,7 @@
 		display: contents;
 	}
 
-	aside>nav[aria-label=Global]>details>ul {
+	nav#nav-global>ul {
 		gap: 0.5lh;
 
 		/* A folder's pages beneath its link, set in. */
@@ -44,43 +41,32 @@
 		}
 	}
 
+	/* Below 120ch, a panel down the inline-start edge, over the page. */
 	@media (width < 120ch) {
-		/* The aside's own box is empty: the button and the panel are fixed. */
+		/* The aside is empty while the nav is closed, and the open nav is over the page. */
 		body>aside {
 			padding: 0;
 		}
 
-		/* The header makes room for the button. */
-		body>header {
-			padding-inline-start: 4rem;
-		}
+		nav#nav-global:popover-open {
+			inset-block: 0;
+			inset-inline: 0 auto;
+			margin: 0;
+			inline-size: min(85vi, var(--width-global));
+			block-size: 100dvh;
+			max-block-size: none;
+			padding: 0.5rem 2ch 2lh 1rem;
+			overflow-y: auto;
+			border-inline-end-width: 1px;
 
-		aside>nav[aria-label=Global]>details {
-
-			&>summary {
-				position: fixed;
-				/* Level with the site's name in the header. */
-				inset-block-start: 3rem;
-				inset-inline-start: 1rem;
-				z-index: 2;
-			}
-
-			&>ul {
-				position: fixed;
-				inset-block: 0;
-				inset-inline-start: 0;
-				z-index: 1;
-				inline-size: min(85vi, var(--width-global));
-				margin: 0;
-				padding: 6rem 2ch 2lh;
-				overflow-y: auto;
-				border-inline-end: 1px solid var(--color-border-panel, currentColor);
-				background: var(--color-background-menu, Canvas);
+			/* The close button where the button that opened it was. */
+			&>button[popovertargetaction=hide] {
+				margin-block-end: 1lh;
 			}
 		}
 	}
 
-	/* The header across the top, then the column and <main>, then the footer. */
+	/* From 120ch, the header across the top, then the column and <main>, then the footer. */
 	@media (width >= 120ch) {
 		body {
 			display: grid;
@@ -110,17 +96,25 @@
 			}
 		}
 
-		/* Always open, so the column has no button. */
-		aside>nav[aria-label=Global]>details {
+		/* Always open, so there are no buttons. */
+		body>header>button[popovertarget=nav-global],
+		nav#nav-global>button[popovertargetaction=hide] {
+			display: none;
+		}
 
-			&>summary {
-				display: none;
-			}
-
-			&::details-content {
-				content-visibility: visible;
-				display: contents;
-			}
+		/* Shown in the page, as though it were never a popover. */
+		nav#nav-global {
+			display: block;
+			position: static;
+			inset: auto;
+			inline-size: auto;
+			block-size: auto;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+			border: 0;
+			background: none;
+			color: inherit;
 		}
 	}
 }
