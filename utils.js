@@ -35,6 +35,22 @@ export function testURL(text) {
   }
 }
 
+/** The extensions that make an `icon` an image reference. */
+const IMAGE_EXTENSION = /\.(svg|png|jpe?g|gif|webp|avif|ico)$/i
+
+/**
+ * Whether an `icon` names an image: a url, or a path with an image's
+ * extension. Anything else an author writes there is text, which a page
+ * shows as a property, as it shows its other keys (per Sam, Dec 7).
+ * @param {unknown} value
+ */
+export function isImageReference(value) {
+  if (typeof value !== "string") return false
+  const trimmed = value.trim()
+  if (testURL(trimmed)) return true
+  return IMAGE_EXTENSION.test(trimmed.split(/[?#]/)[0])
+}
+
 export const hashtagRegexSingle = /(^|\s)(#([\w\-\/]+))($|\b)/
 export const hashtagRegexGlobal = /(?:^|\s)(#[\w\-\/]+)(?:$|\b)/g
 

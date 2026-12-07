@@ -6,7 +6,7 @@ import { h } from "hastscript"
 import { EXPECTED } from "../markdown/frontmatter.js"
 import { reservedProperties } from "../markdown/metadata.js"
 import { imageURL } from "../html/image.js"
-import { imageSizes } from "../../utils.js"
+import { imageSizes, isImageReference } from "../../utils.js"
 import { isVowelStylesheet } from "../styles/theme.js"
 
 /** @import * as Votive from "votive" */
@@ -131,7 +131,7 @@ export function settingsVariables(settings, api) {
   const entries = [
     ["name", settings.lastNonNull("fm_name"), "string"],
     ["logo", settings.lastNonNull("logo"), "path"],
-    ["icon", settings.lastNonNull("fm_icon"), "path"],
+    ["icon", isImageReference(settings.lastNonNull("fm_icon")) ? settings.lastNonNull("fm_icon") : undefined, "path"],
     ["wordmark", settings.lastNonNull("wordmark"), "path"]
   ]
   return entries.flatMap(([key, value, shape]) => {

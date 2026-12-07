@@ -13,7 +13,7 @@ import { gfmTable } from 'micromark-extension-gfm-table'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { h } from 'hastscript'
 import { readFileSync } from "fs"
-import { testURL, testHashtags, createHashtagPage, labelFromName, isPageWithoutFile, pageClasses, hashtagRegexSingle, imageSizes, mirrorPath } from "./../../utils.js"
+import { testURL, isImageReference, testHashtags, createHashtagPage, labelFromName, isPageWithoutFile, pageClasses, hashtagRegexSingle, imageSizes, mirrorPath } from "./../../utils.js"
 import extractDate from "./../../extractDate.js"
 import { reservedProperties, hiddenProperties } from "./../markdown/metadata.js"
 import { toString as hastToString } from 'hast-util-to-string'
@@ -90,7 +90,7 @@ function siteName(settings, api) {
  * @returns {string[]}
  */
 function defaultCardProperties(metadata) {
-  return ["title", "date", "image", "description", ...genericKeys(metadata)]
+  return ["title", "icon", "date", "image", "description", ...genericKeys(metadata)]
 }
 
 /**
@@ -111,6 +111,7 @@ function cardProperty(name, metadata, api) {
     return image ? createDynamicImage(image, api, alt, true) : null
   }
   if (name === "description") return metadata.description ? h("p", { itemprop: "description" }, metadata.description) : null
+  if (name === "icon") return pageIcon(metadata.fm_icon, api)
   const value = metadata[name] ?? metadata["fm_" + name]
   if (value === undefined || value === null || value === "") return null
   // A card's title is its link, and the theme stretches that link over
@@ -488,7 +489,7 @@ function makeFrontmatter(metadata, api, config, natural = [], target, domain) {
   const page = target ? { target, api, config, domain } : undefined
   const properties = genericKeys(metadata)
 
-  const known = []
+  const known = [pageIcon(metadata.fm_icon, api)].filter(Boolean)
 
   if (metadata.fm_date) {
     known.push(withClass(makeTime(new Date(metadata.fm_date)), "fm_date"))
@@ -509,6 +510,25 @@ function makeFrontmatter(metadata, api, config, natural = [], target, domain) {
   })
 
   return [...known, ...natural, ...generic]
+}
+
+/**
+ * A page's own `icon:`, beneath its title with its other metadata, in
+ * `<main>` and in its cards (per Sam, Dec 7): an image reference is an
+ * <img>, decoration beside the title, so its alt is empty; a png or
+ * jpeg is its smallest derivative, and an SVG carries its own url as
+ * every SVG Vowel places does. Anything else is a property, a <dl>.
+ * Never a folder's `icon`, which is the favicon: every page in the
+ * folder would show it.
+ * @param {unknown} value
+ * @param {import("votive").PluginAPI} api
+ */
+function pageIcon(value, api) {
+  if (value === undefined || value === null || value === "") return null
+  if (!isImageReference(value)) return h("dl.fm_icon", [h("dt", "icon"), h("dd", String(value))])
+  const src = imageURL(String(value), api, imageSizes[0])
+  const svg = path.extname(String(src).split(/[?#]/)[0]).toLowerCase() === ".svg"
+  return h("img.fm_icon", { src, alt: "", style: svg ? `--url-source: url("${src}")` : undefined })
 }
 
 /**
@@ -864,8 +884,10 @@ function writeFile(target, { settings, api, config }) {
   // (plugins/images). A png or jpeg icon or logo is linked as its square
   // copy (faviconURL). A tracked read, so a favicon.png that appears
   // later is linked.
+  // An `icon` that isn't an image reference is text, and no favicon.
+  const iconSetting = isImageReference(settings.lastNonNull("fm_icon")) ? settings.lastNonNull("fm_icon") : undefined
   const ownFavicon = api.target("favicon.png") ? "/favicon.png" : undefined
-  const icon = faviconURL(settings.lastNonNull("fm_icon"), api)
+  const icon = faviconURL(iconSetting, api)
     ?? ownFavicon
     ?? faviconURL(settings.lastNonNull("logo"), api)
     ?? "/favicon-placeholder.png"
@@ -877,7 +899,7 @@ function writeFile(target, { settings, api, config }) {
   // The same icon as a square PNG, for iOS's home screen and Safari's
   // fallbacks, which take neither an SVG nor a page's favicon list:
   // the copy the images plugin makes of a png, jpeg or SVG icon or logo.
-  const touchIcon = touchIconURL(settings.lastNonNull("fm_icon"), api)
+  const touchIcon = touchIconURL(iconSetting, api)
     ?? (ownFavicon ? undefined : touchIconURL(settings.lastNonNull("logo"), api))
   if (touchIcon) treeHead.children.push(h("link", { href: touchIcon, rel: "apple-touch-icon" }))
 

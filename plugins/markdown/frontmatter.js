@@ -2,7 +2,7 @@ import yaml, { LineCounter } from "yaml"
 import path from "node:path"
 import { fromMarkdown } from "mdast-util-from-markdown"
 import extractDate from "../../extractDate.js"
-import { sourceLocation } from "../../utils.js"
+import { sourceLocation, isImageReference } from "../../utils.js"
 
 /**
  * How vowel handles a frontmatter block. Stated once, here, per Sam
@@ -44,7 +44,7 @@ import { sourceLocation } from "../../utils.js"
  */
 
 /**
- * @typedef {"string" | "date" | "path" | "paths" | "path or true" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status"} Shape
+ * @typedef {"string" | "date" | "path" | "paths" | "path or true" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status" | "icon"} Shape
  */
 
 /**
@@ -74,7 +74,7 @@ const EXPECTED = {
   image_alt: "string",
   logo: "path",
   wordmark: "path",
-  icon: "path",
+  icon: "icon",
   fallback_image: "path",
   preview_images: "path or true",
   styles: "paths",
@@ -174,6 +174,14 @@ function coerceOne(shape, value, folder) {
     const inner = isPlainObject(value) ? [value.src, value.url, value.path].find(candidate => typeof candidate === "string") : Array.isArray(value) ? value.find(candidate => typeof candidate === "string") : undefined
     if (inner) return { value: resolvePath(inner, folder), problem: `expected a path, got ${Array.isArray(value) ? "a list" : "an object"}; using "${inner}"` }
     return { value: undefined, problem: `expected a path, got ${JSON.stringify(value)}` }
+  }
+  // An image reference is a path, resolved as `image` is; anything else
+  // is text, which the page shows as a property (per Sam, Dec 7).
+  if (shape === "icon") {
+    if (isImageReference(value)) return coerceOne("path", value, folder)
+    if (typeof value === "string" && value.trim()) return { value: value.trim() }
+    if (typeof value === "number") return { value: String(value) }
+    return coerceOne("path", value, folder)
   }
   if (shape === "paths") {
     const values = Array.isArray(value) ? value : [value]

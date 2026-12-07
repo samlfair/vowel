@@ -92,7 +92,7 @@ test("rule 3: a path is read as a browser reads it, / from the root and the rest
 
 test("every key in the contract is one vowel reads", () => {
   assert.ok(Object.keys(EXPECTED).length > 15)
-  assert.equal(EXPECTED.icon, "path")
+  assert.equal(EXPECTED.icon, "icon", "an image reference, or text (per Sam, Dec 7)")
 })
 
 async function withSite(files, run) {
