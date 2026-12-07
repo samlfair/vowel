@@ -1,3 +1,26 @@
+## [0.9.0-beta.7](https://github.com/samlfair/vowel/compare/v0.9.0-beta.6...v0.9.0-beta.7) (2026-12-07)
+
+### ⚠ BREAKING CHANGES
+
+* draw the nav buttons as icons, rename nav sheets, add a static sidebar
+* make both navs popovers, move social links into the local nav, use 120ch
+* split the default theme from layout, and add blog, docs and wiki layouts
+
+### Features
+
+* draw the nav buttons as icons, rename nav sheets, add a static sidebar ([950c054](https://github.com/samlfair/vowel/commit/950c054579adb898c554e9a6e2e7afc0318dfa8d))
+* label a page by its breadcrumb or file name, never its title ([cf91a02](https://github.com/samlfair/vowel/commit/cf91a02594b7675de7226f5e0adbd58259de7353))
+* make both navs popovers, move social links into the local nav, use 120ch ([71cc26a](https://github.com/samlfair/vowel/commit/71cc26a473c0f97b155ce062b85ae75de8891fe3))
+* make the local nav a popover and the global nav nested details ([c213a8b](https://github.com/samlfair/vowel/commit/c213a8b134a265ca689d3ad3f37d58c5e859bba7))
+* make the wiki's global nav a drawer, held open from 120ch ([c3461d2](https://github.com/samlfair/vowel/commit/c3461d2e6b76e9b2c01b0fc68253a386ea6d02e5))
+* mark the current page in both navs, and widen the wiki's page ([8095d91](https://github.com/samlfair/vowel/commit/8095d91f9627770b5018a689766b80b32d6e43a9))
+* open the sidebars as a column from 120ch ([4f3c852](https://github.com/samlfair/vowel/commit/4f3c8525d255a52975c4d340c2930f4fc7dcff6c))
+* show a page's icon beneath its title ([9946b38](https://github.com/samlfair/vowel/commit/9946b387b18317b0f97b23fc5ad8559a0e263c4e))
+* split the default theme from layout, and add blog, docs and wiki layouts ([5f66c9e](https://github.com/samlfair/vowel/commit/5f66c9e9fe1fe17d42bb90ce77f93d3bdeca8116))
+
+### Bug Fixes
+
+* give the home page's main its own width, --width-home ([56b203f](https://github.com/samlfair/vowel/commit/56b203f8b7cc91b4d6984d51b0068271b3fb688e))
 
 ## [0.9.0-beta.6](https://github.com/samlfair/vowel/compare/v0.9.0-beta.5...v0.9.0-beta.6) (2026-12-04)
 
