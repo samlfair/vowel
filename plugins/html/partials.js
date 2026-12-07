@@ -41,22 +41,30 @@ const PROJECT_SHEET = "styles.css"
 
 const ASIDE_PARTIAL = path.join("partials", "aside.partial")
 
-/** A page with more siblings than this is left out of the aside and the header nav. */
+/** A folder whose pages have more siblings than this is cut to this many, then "More…". */
 const MAX_SIBLINGS = 18
 
+/** The text of the link that ends a cut folder (Vowel is English-language, for now). */
+const MORE_LABEL = "More…"
+
 /**
- * A folder's pages as a menu, or none: a page with more than
- * MAX_SIBLINGS siblings is left out, and so are its siblings. Their
- * folder's own entry stays, and its pages are a listing's job, not a
- * menu's. Per Sam: "exclude pages with 19 siblings or more", and the
- * header nav follows the same rule as the aside. Without it, a folder
- * of 4,000 undated notes put a 4,000-link nav on each of them: 352 KB of
- * a 355 KB page, and a build that grew with the square of the folder.
+ * A folder's pages as a menu: all of them, or, when a page would have
+ * more than MAX_SIBLINGS siblings, the first MAX_SIBLINGS and `more`
+ * (per Sam, Dec 7), which the navs render as a link to the folder's
+ * index page. The header nav follows the same rule as the aside. Without
+ * a cut, a folder of 4,000 undated notes put a 4,000-link nav on each of
+ * them: 352 KB of a 355 KB page, and a build that grew with the square
+ * of the folder. A cut list is bounded the same way.
  * @template T
- * @param {T[]} pages - one folder's
- * @returns {T[]}
+ * @param {T[]} pages - one folder's, in nav order
+ * @returns {{ shown: T[], more: boolean }}
  */
-const asMenu = (pages) => pages.length - 1 > MAX_SIBLINGS ? [] : pages
+const asMenu = (pages) => pages.length - 1 > MAX_SIBLINGS
+  ? { shown: pages.slice(0, MAX_SIBLINGS), more: true }
+  : { shown: pages, more: false }
+
+/** The link that ends a cut folder's list. @param {string} url - the folder's index page */
+const moreItem = (url) => ({ url, label: MORE_LABEL, more: true })
 
 /** @param {string} targetPath - the page's own target path */
 function backlinksPartialPath(targetPath) {
@@ -166,15 +174,17 @@ function asideTree(pages) {
     if (!byFolder.has(url)) byFolder.set(url, [])
     byFolder.get(url).push(page)
   }
-  // A folder with too many pages for a menu shows its own entry only (asMenu).
+  // A folder with too many pages for a menu is cut, then "More…" (asMenu).
   const children = (parent) => asMenu(navOrder(byFolder.get(parent.metadata.prettyURL) ?? []))
 
   function node(page) {
-    const below = children(page)
+    const { shown, more } = children(page)
     // The aside links the file, not the pretty url - kept as it was
     // (see the note in the commit).
     const entry = { url: "/" + page.path, label: page.metadata.breadcrumb, page: pageClass(page) }
-    return below.length ? { ...entry, children: below.map(node), folder: folderClass(below) } : entry
+    if (!shown.length) return entry
+    const below = [...shown.map(node), ...(more ? [moreItem(entry.url)] : [])]
+    return { ...entry, children: below, folder: folderClass(shown) }
   }
 
   const top = navOrder(undated
@@ -289,15 +299,20 @@ function createPartialStubs(api) {
   }
   for (const list of sheets.values()) list.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
 
+  // Each folder's index page, for the "More…" that ends a cut list.
+  const indexURLs = new Map(pages.map(page => [page.path, page.metadata.prettyURL]))
+  const folderIndexURL = (folder) => indexURLs.get(`${folder}.html`)
+
   const navs = [...folders].sort().map(folder => ({
     path: navPartialPath(folder),
     params: {
       // The root's pages are the top of the menu, as in the aside; below
-      // it, a folder with too many pages shows none of them (asMenu).
+      // it, a folder with too many pages is cut, then "More…" (asMenu).
       levels: chain(folder).map(level => {
         const list = sortedLists.get(level) ?? []
-        const shown = level ? asMenu(list) : list
-        return { folder: folderClass(shown), items: shown.map(item) }
+        const { shown, more } = level ? asMenu(list) : { shown: list, more: false }
+        const moreURL = more ? folderIndexURL(level) : undefined
+        return { folder: folderClass(shown), items: [...shown.map(item), ...(moreURL ? [moreItem(moreURL)] : [])] }
       }),
       sheets: chain(folder).flatMap(level => sheets.get(level) ?? [])
     }
@@ -311,8 +326,13 @@ function expandPartial({ params }) {
   return { text: JSON.stringify(params) }
 }
 
+/** The local nav's id, which the header's "Menu" button opens (localNavButton). */
+const LOCAL_NAV_ID = "nav-local"
+
 /**
- * The header nav: one <ul> per level that has entries, root first.
+ * The header nav: one <ul> per level that has entries, root first, in
+ * a popover that the header's "Menu" button opens (per Sam, Dec 7). A
+ * theme shows it in the page instead where there is room.
  * Labeled "Local" and the aside "Global", after the settings that
  * leave a page out of each (`local_nav_item`, `global_nav_item`), so a
  * screen reader can tell the page's navs apart. The labels are CSS
@@ -320,21 +340,35 @@ function expandPartial({ params }) {
  * an author's stylesheet.
  */
 function renderNav({ levels }) {
-  return h("nav", { "aria-label": "Local" }, levels
+  return h("nav", { "aria-label": "Local", id: LOCAL_NAV_ID, popover: "" }, levels
     .filter(level => level.items.length)
-    .map(level => h("ul", classed(level.folder), level.items.map(({ url, label, page }) => h("li", classed(page), h("a", { href: url }, label)))))
+    .map(level => h("ul", classed(level.folder), level.items.map(entry => h("li", classed(entry.more ? "more" : entry.page), h("a", { href: entry.url }, entry.label)))))
   )
 }
+
+/** The button that opens the local nav, before it in the header. A new node for each page. */
+const localNavButton = () => h("button", { type: "button", popovertarget: LOCAL_NAV_ID }, "Menu")
 
 /** One class, or none. @param {string | null | undefined} name */
 const classed = (name) => name ? { className: [name] } : {}
 
-/** The aside tree. */
+/**
+ * The aside tree, in a <details> that starts closed (per Sam, Dec 7):
+ * a theme shows it as a site map or a sidebar the reader toggles, and
+ * find in page searches it even when it's closed. A folder's entry is
+ * its link, then a <details> holding its pages, so the link still goes
+ * to the folder's page and the <summary> beside it is the toggle. A
+ * summary is a button, so it holds no link; its name is the folder's
+ * label. A page opens the folders above it (withCurrent).
+ */
 function renderAside({ items }) {
-  const li = ({ url, label, page, children, folder }) => children
-    ? h("li", classed(page), [h("a", { href: url }, label), h("ul", classed(folder), children.map(li))])
-    : h("li", classed(page), h("a", { href: url }, label))
-  return h("nav", { "aria-label": "Global" }, h("ul", items.map(li)))
+  const li = ({ url, label, page, children, folder, more }) => children
+    ? h("li", classed(page), [
+      h("a", { href: url }, label),
+      h("details", [h("summary", { "aria-label": label }), h("ul", classed(folder), children.map(li))])
+    ])
+    : h("li", classed(more ? "more" : page), h("a", { href: url }, label))
+  return h("nav", { "aria-label": "Global" }, h("details", [h("summary", "Pages"), h("ul", items.map(li))]))
 }
 
 /**
@@ -389,10 +423,20 @@ function ancestorURLs(url) {
   return segments.slice(0, -1).map((segment, index) => "/" + segments.slice(0, index + 1).join("/"))
 }
 
+/** Whether a hast node is an element with this tag. @param {any} node @param {string} tag */
+const isElement = (node, tag) => node?.type === "element" && node.tagName === tag
+
+/** Whether an <li> is the "More…" that ends a cut folder. @param {any} node */
+const isMoreItem = (node) => isElement(node, "li") && [node.properties?.className ?? []].flat().includes("more")
+
 /**
  * The page's copy of a nav, with the current page marked
  * `aria-current=page` and the folders above it `aria-current=true`
  * (per Sam, Nov 7), the home page aside, since every page is below it.
+ * A folder whose link is marked has its pages' <details> opened (per
+ * Sam, Dec 7), so the tree is open down to the page. A "More…" link is
+ * never marked: it goes to its folder's page, but the folder's own
+ * entry is the one that stands for it.
  * A copy: the tracked read hands back a fresh parse, but a rule that
  * relies on that would be fragile, and the walk mutates.
  * @param {any} hast
@@ -401,10 +445,22 @@ function ancestorURLs(url) {
 function withCurrent(hast, url) {
   const copy = structuredClone(hast)
   const ancestors = new Set(ancestorURLs(url))
+  const mark = (link) => {
+    const href = typeof link.properties?.href === "string" ? linkedURL(link.properties.href) : null
+    if (href === url) link.properties.ariaCurrent = "page"
+    else if (href !== null && ancestors.has(href)) link.properties.ariaCurrent = "true"
+  }
   const walk = (node) => {
-    const href = node.type === "element" && node.tagName === "a" && typeof node.properties?.href === "string" ? linkedURL(node.properties.href) : null
-    if (href === url) node.properties.ariaCurrent = "page"
-    else if (href !== null && ancestors.has(href)) node.properties.ariaCurrent = "true"
+    if (isMoreItem(node)) return
+    if (isElement(node, "a")) mark(node)
+    if (isElement(node, "li")) {
+      const link = node.children.find(child => isElement(child, "a"))
+      const pages = node.children.find(child => isElement(child, "details"))
+      if (link) mark(link)
+      if (pages && link?.properties.ariaCurrent) pages.properties.open = true
+      node.children.filter(child => child !== link).forEach(walk)
+      return
+    }
     node.children?.forEach(walk)
   }
   walk(copy)
@@ -421,4 +477,4 @@ const partialsProcessor = {
   writeFile: () => undefined
 }
 
-export { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }
+export { ASIDE_PARTIAL, localNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }

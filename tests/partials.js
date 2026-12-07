@@ -76,7 +76,7 @@ test("a page shows its folder chain's nav with itself marked current; a section 
     "shop/hats/red.md": "# Red\n"
   }, async ({ header }) => {
     // Root page: the root list, itself current.
-    assert.match(await header("about.html"), /<nav aria-label=Local><ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a><li class=page_shop><a href=\/shop>Shop<\/a><\/ul><\/nav>/)
+    assert.match(await header("about.html"), /<nav aria-label=Local id=nav-local popover><ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about aria-current=page>About<\/a><li class=page_shop><a href=\/shop>Shop<\/a><\/ul><\/nav>/)
     // A page in shop/: the root list, then shop's list, itself current.
     assert.match(await header(path.join("shop", "rings.html")), /<ul><li class=page_home><a href=\/>Home<\/a><li class=page_about><a href=\/about>About<\/a><li class=page_shop><a href=\/shop aria-current=true>Shop<\/a><\/ul><ul class=folder_shop><li class=page_shop_hats><a href=\/shop\/hats>Hats<\/a><li class=page_shop_rings><a href=\/shop\/rings aria-current=page>Rings<\/a><\/ul>/)
     // The section index shop.html (dir "") takes shop/'s chain, ending in its own list.
@@ -120,7 +120,7 @@ test("a second build with nothing changed re-expands no partial and rewrites not
   })
 })
 
-test("the aside lists a folder's pages up to 19 of them; a folder with 20 or more shows only its own entry", async () => {
+test("the aside lists a folder's pages up to 19 of them; a folder with 20 or more shows 18, then More… to its page", async () => {
   const files = { "home.md": "# Home\n", "small/settings.md": "", "big/settings.md": "" }
   for (let i = 1; i <= 19; i++) files[`small/page-${String(i).padStart(2, "0")}.md`] = `# Small ${i}\n`
   for (let i = 1; i <= 20; i++) files[`big/page-${String(i).padStart(2, "0")}.md`] = `# Big ${i}\n`
@@ -129,11 +129,13 @@ test("the aside lists a folder's pages up to 19 of them; a folder with 20 or mor
     assert.ok(tree.includes(">Small<") || tree.includes(">Small</a>"), "the small folder is listed")
     assert.equal((tree.match(/href=\/small\/page-/g) ?? []).length, 19, "nineteen pages, eighteen siblings each: all listed")
     assert.ok(tree.includes(">Big<") || tree.includes(">Big</a>"), "the big folder's own entry stays")
-    assert.equal((tree.match(/href=\/big\/page-/g) ?? []).length, 0, "twenty siblings are not")
+    assert.equal((tree.match(/href=\/big\/page-/g) ?? []).length, 18, "twenty siblings are cut to eighteen")
+    assert.match(tree, /href=\/big\/page-18\.html>Page 18<\/a><li class=more><a href=\/big\.html>More…<\/a><\/ul>/, "then More…, to the folder's page")
+    assert.doesNotMatch(await aside(path.join("big", "page-01.html")), /class=more><a[^>]*aria-current/, "More… is never marked current")
   })
 })
 
-test("the header nav follows the aside's rule: up to 19 pages of a folder, and none of a folder with 20 or more", async () => {
+test("the header nav follows the aside's rule: up to 19 pages of a folder, or 18 and More…", async () => {
   const files = { "home.md": "# Home\n", "small.md": "# Small\n", "big.md": "# Big\n" }
   for (let i = 1; i <= 19; i++) files[`small/page-${String(i).padStart(2, "0")}.md`] = `# Small ${i}\n`
   for (let i = 1; i <= 20; i++) files[`big/page-${String(i).padStart(2, "0")}.md`] = `# Big ${i}\n`
@@ -141,7 +143,8 @@ test("the header nav follows the aside's rule: up to 19 pages of a folder, and n
     const small = await header(path.join("small", "page-01.html"))
     assert.equal((small.match(/href=\/small\/page-/g) ?? []).length, 19, "nineteen pages, eighteen siblings each: all listed")
     const big = await header(path.join("big", "page-01.html"))
-    assert.equal((big.match(/href=\/big\/page-/g) ?? []).length, 0, "twenty siblings are not")
+    assert.equal((big.match(/href=\/big\/page-/g) ?? []).length, 18, "twenty siblings are cut to eighteen")
+    assert.match(big, /<li class=more><a href=\/big>More…<\/a><\/ul>/, "then More…, to the folder's page, not marked current")
     assert.ok(big.includes("href=/big aria-current=true>Big"), "the big folder's own entry stays, in its parent's list, marked as above the page")
   })
 })

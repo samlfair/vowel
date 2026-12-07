@@ -35,7 +35,7 @@ import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
 import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle, unresolvedPath } from "./writeRules.js"
-import { ASIDE_PARTIAL, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
+import { ASIDE_PARTIAL, localNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
 /** @import * as Vowel from "./../../index.js" */
@@ -954,11 +954,13 @@ function writeFile(target, { settings, api, config }) {
   // Same list in the header and the footer; a theme shows whichever it
   // wants. Built twice rather than shared: a hast node in two parents
   // would be visited twice by every rehype pass below.
+  // The local nav is a popover, opened by the "Menu" button before it.
   const treeHeader = h('header', [
     identity,
+    treeNav ? localNavButton() : null,
     treeNav,
     socialLinksNav(settings, api)
-  ])
+  ].filter(Boolean))
 
 
   // Every heading's id is prefixed (headingIds.js), so none can be the
