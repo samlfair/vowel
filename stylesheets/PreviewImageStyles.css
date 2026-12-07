@@ -74,6 +74,7 @@ main {
 		overflow: hidden;
 		order: 1;
 
+		font-family: var(--fontfamily-heading, var(--fontfamily-sans));
 		font-size: calc(var(--fontsize-h1) * 1.7);
 		font-weight: var(--fontweight-h1);
 		letter-spacing: var(--letterspacing-h1);
@@ -133,6 +134,7 @@ body::after {
 	grid-area: name;
 	align-self: center;
 
+	font-family: var(--fontfamily-name, var(--fontfamily-sans));
 	font-size: var(--fontsize-h4);
 	font-weight: var(--fontweight-h3);
 	letter-spacing: var(--letterspacing-h3);

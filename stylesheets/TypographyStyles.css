@@ -133,6 +133,14 @@
 		--fontsize-h4-blockquote: var(--fontsize-h5);
 		--fontsize-h5-blockquote: var(--fontsize-h6);
 
+		/*
+			the headings' font and the site's name's: one of the stacks
+			above, such as var(--fontfamily-serif), or a font of your own
+			ahead of one ("Fraunces", var(--fontfamily-serif))
+		*/
+		--fontfamily-heading: var(--fontfamily-sans);
+		--fontfamily-name: var(--fontfamily-heading);
+
 		/* the site's name, in the header */
 		--fontsize-name-header: var(--fontsize-h3);
 		--fontweight-name-header: var(--fontweight-h1);
@@ -195,6 +203,14 @@
 	code,
 	kbd {
 		font-family: var(--fontfamily-monospace);
+	}
+
+	:is(h1, h2, h3, h4, h5, h6) {
+		font-family: var(--fontfamily-heading);
+	}
+
+	[rel=home] {
+		font-family: var(--fontfamily-name);
 	}
 
 	/*
