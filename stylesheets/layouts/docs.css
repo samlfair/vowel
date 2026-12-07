@@ -1,0 +1,13 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	Documentation: the local nav in the header from 44em and a menu
+	below it, and the global nav as a sidebar the reader opens.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@import url("../page.css");
+@import url("../navs/local-popover.css");
+@import url("../navs/local-inline.css");
+@import url("../navs/global-tree.css");

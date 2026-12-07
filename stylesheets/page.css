@@ -1,0 +1,137 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The page's frame, which every layout shares: one centered column of
+	the header, <main>, the global nav and the footer. The header is a
+	row that wraps, and <main> is narrower than the column. A page with
+	a contents nav is two columns from 44em. A layout decides where the
+	navs go (navs/), never what anything looks like.
+
+	Every variable a layout reads that a theme sets has a fallback, so a
+	layout works with no theme at all.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	/*
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet.
+	*/
+	:root {
+
+		/* The whole column: the header, the global nav and the footer. */
+		--width-body: 120rch;
+
+		/* The home page's <main>. */
+		--width-home: 90rch;
+
+		/* Every other page's <main>. */
+		--width-main: 70rch;
+
+		/* The contents nav beside the content, on a wide screen. */
+		--width-contents: calc(var(--width-main) / 3);
+	}
+
+	body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		/* A short page's footer is at the bottom of the screen. */
+		min-block-size: 100dvh;
+		padding-block-end: 4lh;
+		max-inline-size: var(--width-body);
+		margin-inline: auto;
+
+		&>* {
+			padding: 1lh 1ch;
+		}
+
+		&>main {
+			max-inline-size: var(--width-home);
+		}
+
+		&:not(.page_home)>main {
+			max-inline-size: var(--width-main);
+			flex-grow: 1;
+		}
+	}
+
+	/* A wide table or code block scrolls inside the content, never widening its column. */
+	main>section#content {
+		min-inline-size: 0;
+	}
+
+	/*
+		The site's name on the left and the navs pushed right, as a group.
+		When they don't fit beside the name, they wrap to the next line.
+		Items are centered, not on the baseline: the logo is an image, whose
+		baseline is its bottom edge.
+	*/
+	body>header {
+		display: flex;
+		flex-wrap: wrap-reverse;
+		flex-direction: row-reverse;
+		align-items: end;
+		justify-content: center;
+		gap: 1lh 4ch;
+		margin-block-start: 1cap;
+
+		/* Reversed twice, so the menus wrap together and the name keeps its own line. */
+		&>* {
+			order: calc(sibling-count() - sibling-index());
+		}
+
+		img {
+			--size: 2cap;
+			block-size: var(--size);
+			margin-block: calc((1cap - var(--size)) / 2);
+		}
+
+		[rel=home] {
+			display: flex;
+			flex-grow: 1;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1ch;
+			margin-inline-end: auto;
+		}
+	}
+
+	/*
+		From 44em, a page other than the home page with a contents nav is
+		two columns: the nav beside the content, level with its top, and
+		everything before the nav across both.
+	*/
+	@media (width >= 44em) {
+		body:not(.page_home) main:has(>nav[aria-label=Contents]) {
+			display: grid;
+			grid-template-columns: var(--width-main) var(--width-contents);
+			grid-auto-flow: dense;
+			column-gap: 6ch;
+			inline-size: max-content;
+			max-inline-size: unset;
+
+			*:has(+nav[aria-label=Contents]) {
+				margin-block: 1cap;
+			}
+
+			&>* {
+				grid-column: 1 / 3;
+			}
+
+			&>nav[aria-label=Contents] {
+				grid-column: 2;
+			}
+
+			&>nav[aria-label=Contents]~* {
+				grid-column: 1;
+			}
+
+			&>nav[aria-label=Contents]+section#content {
+				margin-block-start: 0;
+			}
+		}
+	}
+}

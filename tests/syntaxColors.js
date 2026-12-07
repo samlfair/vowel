@@ -7,14 +7,14 @@ import { themeColorSchemeCSS } from "../plugins/markdown/colorScheme.js"
 /**
  * Syntax highlighting's colors are variables, `--color-{role}-pre`:
  * GitHub's in SyntaxHighlightingStyles.css, the palette's in
- * DefaultStyles.css. Both sheets declare every one the token rules use,
+ * roles.css. Both sheets declare every one the token rules use,
  * and the default theme's stay readable on the code's background for
  * any ordinary palette.
  */
 
 const sheet = (name) => readFileSync(path.join(import.meta.dirname, "..", "stylesheets", name), "utf-8")
 const syntax = sheet("SyntaxHighlightingStyles.css")
-const theme = sheet("DefaultStyles.css")
+const theme = sheet("roles.css")
 
 /** The `--color-*-pre` names declared in `css`. */
 const declared = (css) => new Set([...css.matchAll(/(--color-[a-z-]+-pre):/g)].map(match => match[1]))

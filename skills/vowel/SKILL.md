@@ -53,7 +53,7 @@ The post starts here. #design
 - **Image:** an image on its own line near the top.
 - **Description:** a paragraph followed by `---`, with a blank line between them; without one, the first paragraph.
 
-Frontmatter sets the same properties explicitly, and a few more: `title`, `date`, `description`, `image`, `slogan`, `tags`, `aliases`, `breadcrumb` (the page's name in menus and its folder's), `styles`, and `status`. `status: draft` publishes nothing; `hidden` publishes the page without listing it. YAML that doesn't parse is shown as text, and `vowel check` reports it.
+Frontmatter sets the same properties explicitly, and a few more: `title`, `date`, `description`, `image`, `slogan`, `tags`, `aliases`, `breadcrumb` (the page's name in menus and its folder's), `icon` (an image shown with the title: a path or a url; anything else is shown as text), `styles`, and `status`. `status: draft` publishes nothing; `hidden` publishes the page without listing it. YAML that doesn't parse is shown as text, and `vowel check` reports it.
 
 ## Markdown Vowel adds
 
@@ -79,7 +79,7 @@ logo: logo.svg
 ---
 ```
 
-The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme`, `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only), `preview_images` (a stylesheet that draws every page's link preview image, in a browser on the machine; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
+The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme`, `layout` (`blog`, the default, `docs` or `wiki`: where the menus go; a folder and everything in it), `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only), `preview_images` (a stylesheet that draws every page's link preview image, in a browser on the machine; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
 
 A project's `styles.css` is linked on every page and overrides the theme. Change the look there, not in the theme.
 

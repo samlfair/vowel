@@ -2,11 +2,12 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { colorSchemeCSS, fallbackColors, LAYER_ORDER } from "../plugins/markdown/colorScheme.js"
+import { LAYOUT_SHEETS } from "../plugins/styles/theme.js"
 
 /**
  * A project's own stylesheet is unlayered, so it wins over any rule in a
  * layer, whatever the specificity. That only holds while every theme
- * rule is in one: DefaultStyles.css closed its `@layer default` before
+ * rule is in one: the default theme's sheet once closed its `@layer default` before
  * the footer and the homepage, and `body.page_home main>[itemprop=slogan]`
  * beat a project's `[itemprop=slogan]` on specificity.
  */
@@ -29,7 +30,7 @@ function topLevelBlocks(css) {
   return blocks
 }
 
-const sheets = ["ResetStyles.css", "TypographyStyles.css", "DefaultStyles.css", "SyntaxHighlightingStyles.css"]
+const sheets = ["ResetStyles.css", "TypographyStyles.css", "roles.css", "components.css", "SyntaxHighlightingStyles.css", ...LAYOUT_SHEETS]
 const read = (name) => readFileSync(new URL(`../stylesheets/${name}`, import.meta.url), "utf-8")
 
 for (const name of sheets) {
@@ -48,7 +49,7 @@ test("every theme sheet declares the same full layer order, colors.css included"
   // it), and they must agree: the first statement that names a layer
   // fixes its place, so two that disagree reorder the cascade silently.
   const full = LAYER_ORDER.split(",").map(layer => layer.trim())
-  assert.deepEqual(full, ["reset", "typography", "colors", "syntax-highlighting", "default", "dynamic-typography"])
+  assert.deepEqual(full, ["reset", "typography", "colors", "syntax-highlighting", "default", "layout", "dynamic-typography"])
   const sources = [...sheets.map(name => [name, read(name)]), ["colors.css", colorSchemeCSS(fallbackColors)]]
   for (const [name, text] of sources) {
     const declarations = [...text.matchAll(/@layer ([\w\s,-]+);/g)].map(match => match[1].split(",").map(layer => layer.trim()))

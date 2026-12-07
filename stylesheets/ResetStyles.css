@@ -1,4 +1,10 @@
-@layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
+/*
+	Vowel's default breakpoint is 44em.
+
+	A reset: what every browser should agree on before any theme.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
 
 @layer reset {
 	html {

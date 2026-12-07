@@ -1,4 +1,6 @@
 /*
+ * Vowel's default breakpoint is 44em.
+ *
  * Syntax highlighting for code blocks, highlighted by Prism (refractor).
  *
  * Every color is a variable, `--color-{role}-pre`, declared here with
@@ -19,7 +21,7 @@
  * `key atrule`), and the later rule wins.
  */
 
-@layer reset, typography, colors, syntax-highlighting, default, dynamic-typography;
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
 
 @layer syntax-highlighting {
   :root {

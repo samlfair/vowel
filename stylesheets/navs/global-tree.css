@@ -1,0 +1,104 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The global nav as a sidebar the reader opens and closes: its "Pages"
+	toggle is fixed at the screen's inline-start corner, and the tree
+	opens as a panel down that edge. On a wide screen the panel fits in
+	the margin beside <main>, so nothing moves; on a narrow one it covers
+	the page's edge. It starts closed on every page. In a folder, the
+	tree shows that folder's section only.
+
+	Each entry is a grid of two columns, a folder's toggle and the
+	label, so every label lines up whatever its depth.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	/*
+		SETTABLE: every variable here is yours to set, on :root in your
+		own stylesheet.
+	*/
+	:root {
+
+		/* The global nav's panel. */
+		--width-global: 32ch;
+	}
+
+	/* The aside's own box is empty: the toggle and the panel are fixed. */
+	body>aside {
+		padding: 0;
+	}
+
+	aside>nav[aria-label=Global]>details {
+
+		&>summary {
+			position: fixed;
+			inset-block-end: 1lh;
+			inset-inline-start: 1ch;
+			z-index: 2;
+		}
+
+		&>ul {
+			position: fixed;
+			inset-block: 0;
+			inset-inline-start: 0;
+			z-index: 1;
+			inline-size: min(85vi, var(--width-global));
+			gap: 0;
+			margin: 0;
+			padding: 2lh 2ch 5lh;
+			overflow-y: auto;
+			border-inline-end: 1px solid var(--color-border-panel, currentColor);
+			background: var(--color-background-body, Canvas);
+		}
+
+		/* In a folder, only that folder's section: its entry and its pages. */
+		&>ul:has(>li>a[aria-current]+details)>li:not(:has(>a[aria-current]+details)) {
+			display: none;
+		}
+	}
+
+	aside nav li {
+		display: grid;
+		grid-template-columns: 1.5em 1fr;
+		/* Every entry's first row is a line, whether it has a toggle or not. */
+		grid-template-rows: minmax(1lh, auto);
+		gap: 0;
+		align-items: center;
+
+		&>a {
+			grid-column: 2;
+			grid-row: 1;
+			z-index: 1;
+		}
+
+		/*
+			A folder's toggle in the first column beside its link, its pages
+			under the link. The <details> shares the entry's rows as well as
+			its columns, so the toggle and the link are one row.
+		*/
+		&>details {
+			display: grid;
+			grid-template: subgrid / subgrid;
+			grid-column: 1 / -1;
+			grid-row: 1 / span 2;
+			align-self: stretch;
+
+			&>summary {
+				grid-column: 1;
+				grid-row: 1;
+			}
+
+			&::details-content {
+				grid-column: 2;
+				grid-row: 2;
+			}
+
+			&>ul {
+				gap: 0;
+			}
+		}
+	}
+}

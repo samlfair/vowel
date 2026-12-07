@@ -3,6 +3,7 @@ import path from "node:path"
 import { fromMarkdown } from "mdast-util-from-markdown"
 import extractDate from "../../extractDate.js"
 import { sourceLocation, isImageReference } from "../../utils.js"
+import { LAYOUTS } from "../styles/theme.js"
 
 /**
  * How vowel handles a frontmatter block. Stated once, here, per Sam
@@ -44,7 +45,7 @@ import { sourceLocation, isImageReference } from "../../utils.js"
  */
 
 /**
- * @typedef {"string" | "date" | "path" | "paths" | "path or true" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status" | "icon"} Shape
+ * @typedef {"string" | "date" | "path" | "paths" | "path or true" | "boolean" | "number" | "strings" | "theme" | "links" | "publication" | "object" | "status" | "icon" | "layout"} Shape
  */
 
 /**
@@ -91,6 +92,7 @@ const EXPECTED = {
   feed_limit: "number",
   position: "number",
   theme: "theme",
+  layout: "layout",
   social_links: "links",
   robots: "object",
   atproto_did: "string",
@@ -182,6 +184,16 @@ function coerceOne(shape, value, folder) {
     if (typeof value === "string" && value.trim()) return { value: value.trim() }
     if (typeof value === "number") return { value: String(value) }
     return coerceOne("path", value, folder)
+  }
+  // One of Vowel's layouts, by name, any case. Like `status`, any other
+  // value is the author's own, kept without a warning: a site from
+  // Jekyll or Hugo has `layout: post` on every page. Its folder gets
+  // the blog (layoutStylesheet).
+  if (shape === "layout") {
+    if (value === false) return { value: null }
+    const name = typeof value === "string" ? value.trim().toLowerCase() : undefined
+    if (name && LAYOUTS.includes(name)) return { value: name }
+    return { value }
   }
   if (shape === "paths") {
     const values = Array.isArray(value) ? value : [value]

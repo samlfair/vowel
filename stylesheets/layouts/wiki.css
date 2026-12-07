@@ -1,0 +1,13 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	A wiki: the local nav a menu at every width, the global nav as a
+	sidebar the reader opens, and a page's icon above its title.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@import url("../page.css");
+@import url("../navs/local-popover.css");
+@import url("../navs/global-tree.css");
+@import url("../icon-above-title.css");

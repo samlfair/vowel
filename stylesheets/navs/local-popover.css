@@ -1,0 +1,40 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The local nav as a menu: the header's "Menu" button opens it as a
+	panel at the inline end of the screen, every level of the page's
+	folders in it. Escape, a click outside it or the button closes it.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	nav#nav-local:popover-open {
+		display: flex;
+		flex-direction: column;
+		gap: 1lh;
+		inset: 0 0 0 auto;
+		margin: 0;
+		inline-size: min(85vi, 32ch);
+		block-size: 100dvh;
+		max-block-size: none;
+		padding: 2lh 3ch;
+		overflow-y: auto;
+
+		ul {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75lh;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		/* A folder's list is set apart from the one above it. */
+		ul+ul {
+			padding-block-start: 1lh;
+			border-block-start: 1px solid var(--color-border-panel, currentColor);
+		}
+	}
+}

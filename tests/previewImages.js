@@ -79,7 +79,7 @@ test("preview images: with true, Vowel's own style is inlined after the theme's 
   const html = '<!doctype html><html><head><link rel=stylesheet href="/reset.css?1"><link rel=stylesheet href="/colors.css?2">'
     + '<link rel=stylesheet href="/styles.css?3"><link rel=stylesheet href="/home.css?4"></head><body><main><h1>Home</h1></main></body></html>'
   const page = previewPage(html, undefined, [])
-  assert.match(page, /<link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/colors.css\?2"><style>\/\*\n\tVowel's preview image/)
+  assert.match(page, /<link rel="stylesheet" href="\/reset.css\?1"><link rel="stylesheet" href="\/colors.css\?2"><style>\/\*\n\tVowel's default breakpoint is 44em\.\n\n\tVowel's preview image/)
   assert.doesNotMatch(page, /styles\.css|home\.css/)
 })
 

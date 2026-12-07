@@ -27,7 +27,7 @@ import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
 import { accountWebURL, recordWebURL } from "../atproto/appURLs.js"
 import { richText } from "../atproto/facets.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
-import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
+import { themeStylesheets, isVowelStylesheet, layoutStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
 import { VOWEL_VERSION } from "../../version.js"
 import { socialLinksNav } from "./socialLinks.js"
@@ -628,7 +628,12 @@ function writeFile(target, { settings, api, config }) {
   // enumerates from, so a sheet that is linked is a sheet that exists.
   // This page's theme is its folder's (a theme cascades like any
   // setting); the root's decides which theme gets the plain file names.
-  const themeSheets = themeStylesheets(settings.lastNonNull("theme"), settings.raw("theme")?.[0]?.at(-1))
+  const builtInSheets = themeStylesheets(settings.lastNonNull("theme"), settings.raw("theme")?.[0]?.at(-1))
+
+  // The layout is the folder's `layout`, else the blog, after the theme:
+  // it places what the theme styles (per Sam, Dec 7). Any built-in theme
+  // links one, `reset` included; a theme Vowel doesn't know links none.
+  const themeSheets = builtInSheets.length ? [...builtInSheets, layoutStylesheet(settings.lastNonNull("fm_layout"))] : []
 
   // The sheets a `styles:` names: each settings.md's along the chain,
   // root first, then the page's own frontmatter. A path is a URL path

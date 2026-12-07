@@ -11,7 +11,7 @@ test("colorSchemeCSS: no colors configured falls back to Vowel's brand pair", ()
   assert.equal(colorSchemeCSS(undefined), branded)
   assert.equal(colorSchemeCSS(null), branded)
 
-  // Not merely non-empty - DefaultStyles.css consumes these
+  // Not merely non-empty - roles.css consumes these
   // unconditionally, so an un-themed site must still get all of them.
   assert.equal(branded.match(/--/g).length, 96)
 })
@@ -51,7 +51,7 @@ test("colorSchemeCSS: emits every role at 12 shades, named 01 to 12", () => {
 })
 
 test("colorSchemeCSS: shade 01 is the darkest, 12 the lightest", () => {
-  // DefaultStyles.css reads these as
+  // roles.css reads these as
   // `light-dark(var(--color-primary-12), var(--color-primary-01))` for the body
   // background, so 12 is the light-mode background and 01 the text.
   // That is colorhorse's own order (darkest first), kept as given;

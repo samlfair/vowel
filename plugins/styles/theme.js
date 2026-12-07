@@ -45,8 +45,40 @@ function canonical(value) {
 /** The generated sheets, the ones a theme's configuration decides. */
 const GENERATED = /^(colors|type)(-[0-9a-f]{8})?\.css$/
 
+/**
+ * The layouts vowel ships (per Sam, Dec 7). A layout is where the navs
+ * go, and is separate from the theme, which is how things look; an
+ * unset `layout` is the blog.
+ */
+const LAYOUTS = ["blog", "docs", "wiki"]
+
+/**
+ * The sheets a layout is made of. Each layout is a list of `@import`s
+ * of these, served as they are (bundling them is for later).
+ */
+const LAYOUT_PARTS = [
+  "page.css",
+  "icon-above-title.css",
+  "navs/local-popover.css",
+  "navs/local-inline.css",
+  "navs/global-map.css",
+  "navs/global-tree.css"
+]
+
+/** Every layout's sheets, its own and its parts: published on every site. */
+const LAYOUT_SHEETS = [...LAYOUTS.map(layout => `layouts/${layout}.css`), ...LAYOUT_PARTS]
+
 /** The bundled sheets, part of the software rather than the project. */
-const BUNDLED_SHEETS = ["reset.css", "typography.css", "default.css", "syntax-highlighting.css"]
+const BUNDLED_SHEETS = ["reset.css", "typography.css", "roles.css", "components.css", "syntax-highlighting.css", ...LAYOUT_SHEETS]
+
+/**
+ * The layout a folder's `layout` names, or the blog.
+ * @param {unknown} layoutSetting - the folder's resolved `layout`
+ */
+function layoutStylesheet(layoutSetting) {
+  const name = typeof layoutSetting === "string" ? layoutSetting.toLowerCase() : ""
+  return `layouts/${LAYOUTS.includes(name) ? name : "blog"}.css`
+}
 
 /**
  * The theme's stylesheets, in cascade order.
@@ -97,7 +129,7 @@ function themeStylesheets(themeSetting, ...root) {
     case "typography":
       return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : [])]
     case "default":
-      return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : []), generated("colors"), "default.css"]
+      return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : []), generated("colors"), "roles.css", "components.css"]
     default:
       return []
   }
@@ -113,4 +145,4 @@ function isVowelStylesheet(sheetPath) {
   return BUNDLED_SHEETS.includes(sheetPath) || GENERATED.test(sheetPath)
 }
 
-export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, BUNDLED_SHEETS, BUILT_IN_THEMES }
+export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, layoutStylesheet, BUNDLED_SHEETS, BUILT_IN_THEMES, LAYOUTS, LAYOUT_SHEETS }

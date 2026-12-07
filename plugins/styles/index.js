@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import { styleText } from "node:util"
 import { transform } from "lightningcss"
 import { hash } from "node:crypto"
-import { resolveTheme, themeStylesheets, themeKey } from "./theme.js"
+import { resolveTheme, themeStylesheets, themeKey, LAYOUT_SHEETS } from "./theme.js"
 import { themeColorSchemeCSS, colorParams } from "../markdown/colorScheme.js"
 import { typographyCSS } from "../markdown/typography.js"
 
@@ -11,12 +11,17 @@ import { typographyCSS } from "../markdown/typography.js"
 
 const VOWEL_DIR = path.normalize(path.join(import.meta.dirname, "../../"))
 
-/** Vowel's own bundled stylesheets, by target path. */
+/**
+ * Vowel's own bundled stylesheets, by target path, from their files in
+ * stylesheets/. The newer sheets are named as they are served.
+ */
 const BUNDLED = {
   "reset.css": "ResetStyles.css",
   "typography.css": "TypographyStyles.css",
-  "default.css": "DefaultStyles.css",
-  "syntax-highlighting.css": "SyntaxHighlightingStyles.css"
+  "roles.css": "roles.css",
+  "components.css": "components.css",
+  "syntax-highlighting.css": "SyntaxHighlightingStyles.css",
+  ...Object.fromEntries(LAYOUT_SHEETS.map(sheet => [sheet, sheet]))
 }
 
 /**
@@ -64,7 +69,9 @@ function createStubs({ api, settings }) {
   // writeFile the first time a page happened to contain a code block,
   // which made its existence depend on the order pages were written in.
   // Pages still link it only when they have code.
-  return [...sheets, { path: "syntax-highlighting.css" }]
+  // The layouts are always declared too: any theme links one, and a
+  // layout's parts are found by its @imports, not linked.
+  return [...sheets, { path: "syntax-highlighting.css" }, ...LAYOUT_SHEETS.map(sheet => ({ path: sheet }))]
 }
 
 /**

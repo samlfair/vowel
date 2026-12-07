@@ -1,0 +1,17 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	A page's icon above its title, large, as a wiki shows it: the one
+	place Vowel puts something above a title (per Sam, Dec 7).
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	main>img.fm_icon {
+		order: -1;
+		align-self: start;
+		block-size: 4em;
+	}
+}

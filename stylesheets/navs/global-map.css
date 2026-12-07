@@ -1,0 +1,50 @@
+/*
+	Vowel's default breakpoint is 44em.
+
+	The global nav as a site map below the page: every folder open, no
+	toggles, the top-level entries a row of columns that wraps, each
+	folder's pages beneath its link. The home page has none.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	body>aside {
+		border-block-start: 1px solid var(--color-border-panel, currentColor);
+	}
+
+	body.page_home>aside {
+		display: none;
+	}
+
+	/* A site map is always open, so it has no toggles. */
+	aside nav summary {
+		display: none;
+	}
+
+	aside nav details::details-content {
+		content-visibility: visible;
+		display: contents;
+	}
+
+	aside nav>details>ul {
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 1lh 4ch;
+
+		/* Columns of one width, so a short last row lines up. */
+		&>li {
+			flex: 0 1 20ch;
+		}
+
+		&>li>details>ul {
+			font-size: 0.9em;
+			line-height: 1.2em;
+
+			ul {
+				padding-inline-start: 1em;
+			}
+		}
+	}
+}

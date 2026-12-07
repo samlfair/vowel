@@ -3,7 +3,7 @@ import { fallbackColors } from "./brandColors.js"
 
 /**
  * Twelve shades per role, named `01` (darkest) to `12` (lightest) in
- * colorhorse's own darkest-first order. DefaultStyles.css reads them
+ * colorhorse's own darkest-first order. roles.css reads them
  * that way round: `light-dark(var(--color-primary-12), var(--color-primary-01))`
  * is the body background. tests/colorScheme.js pins the order. Twelve,
  * not ten, so the theme has two backgrounds at each end (per Sam, Nov 9).
@@ -102,14 +102,14 @@ function colorSchemeCSS(colors, options = defaultOptions) {
 }
 
 /** The theme's cascade layers, in order: every theme sheet declares it. */
-const LAYER_ORDER = "reset, typography, colors, syntax-highlighting, default, dynamic-typography"
+const LAYER_ORDER = "reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography"
 
 /**
  * The build-facing entry point: always returns a usable `:root` block.
  * Invalid configuration is reported through `onError` and then falls
  * back - unusable colors to the brand colors, a bad setting to its
  * default - so a typo in settings.md leaves the site styled instead of
- * stripping every color variable out from under DefaultStyles.css.
+ * stripping every color variable out from under roles.css.
  * @param {Record<string, unknown>} theme - colorParams' shape
  * @param {(error: Error) => void} onError
  * @returns {string}

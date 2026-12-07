@@ -127,8 +127,8 @@ const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "p
 
 /** Each theme's sheets that declare variables an author may set. */
 const THEME_VARIABLE_SHEETS = {
-  default: ["TypographyStyles.css", "DefaultStyles.css"],
-  typography: ["TypographyStyles.css"]
+  default: ["TypographyStyles.css", "roles.css", "components.css", "page.css"],
+  typography: ["TypographyStyles.css", "page.css"]
 }
 
 /**
