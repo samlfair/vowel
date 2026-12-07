@@ -1,13 +1,14 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's default breakpoint is 44em. This sheet's is 120ch, the
+	page's own width (--width-body), where the page has room for a
+	column beside <main>.
 
-	The global nav as a sidebar the reader opens and closes, at every
-	width: its button is fixed at the screen's top inline-start corner,
-	and the tree opens as a panel down that edge. On a wide screen the
-	panel fits in the margin beside <main>, so nothing moves; on a
-	narrow one it covers the page's edge. It starts closed on every
-	page. In a folder, the tree shows that folder's section only, and
-	each folder has a toggle.
+	The global nav as a sidebar with a toggle for each folder. From
+	120ch it is a column beside <main>, always open with no button,
+	sticky, and scrolling on its own when it is taller than the screen.
+	Narrower, it starts closed: its button is fixed at the screen's top
+	inline-start corner, and the tree opens as a panel over that edge of
+	the page. In a folder, the tree shows that folder's section only.
 
 	Each entry is a grid of two columns, a folder's toggle and the
 	label, so every label lines up whatever its depth.
@@ -23,48 +24,101 @@
 	*/
 	:root {
 
-		/* The global nav's panel. */
+		/* The global nav's column, and its panel on a narrow screen. */
 		--width-global: 32ch;
 	}
 
-	/* The aside's own box is empty: the button and the panel are fixed. */
-	body>aside {
-		padding: 0;
+	@media (width < 120ch) {
+		/* The aside's own box is empty: the button and the panel are fixed. */
+		body>aside {
+			padding: 0;
+		}
+
+		/* The header makes room for the button. */
+		body>header {
+			padding-inline-start: 4rem;
+		}
+
+		aside>nav[aria-label=Global]>details {
+
+			&>summary {
+				position: fixed;
+				/* Level with the site's name in the header. */
+				inset-block-start: 3rem;
+				inset-inline-start: 1rem;
+				z-index: 2;
+			}
+
+			&>ul {
+				position: fixed;
+				inset-block: 0;
+				inset-inline-start: 0;
+				z-index: 1;
+				inline-size: min(85vi, var(--width-global));
+				margin: 0;
+				padding: 6rem 2ch 2lh;
+				overflow-y: auto;
+				border-inline-end: 1px solid var(--color-border-panel, currentColor);
+				background: var(--color-background-menu, Canvas);
+			}
+		}
 	}
 
-	/* The header makes room for the button where the page reaches the screen's edge. */
-	body>header {
-		padding-inline-start: max(1ch, 4rem - max(0px, (100vi - var(--width-body, 100vi)) / 2));
+	/* The header across the top, then the column and <main>, then the footer. */
+	@media (width >= 120ch) {
+		body {
+			display: grid;
+			grid-template-columns: var(--width-global) minmax(0, 1fr);
+			grid-template-rows: auto 1fr auto;
+			justify-items: center;
+			align-items: start;
+			column-gap: 2ch;
+
+			&>* {
+				grid-column: 1 / -1;
+			}
+
+			&>main {
+				grid-row: 2;
+				grid-column: 2;
+			}
+
+			&>aside {
+				grid-row: 2;
+				grid-column: 1;
+				justify-self: stretch;
+				position: sticky;
+				inset-block-start: 0;
+				max-block-size: 100dvh;
+				overflow-y: auto;
+			}
+
+			&>footer {
+				grid-row: 3;
+			}
+		}
+
+		/* Always open, so the column has no button. */
+		aside>nav[aria-label=Global]>details {
+
+			&>summary {
+				display: none;
+			}
+
+			&::details-content {
+				content-visibility: visible;
+				display: contents;
+			}
+		}
 	}
 
-	aside>nav[aria-label=Global]>details {
+	/* In a folder, only that folder's section: its entry and its pages. */
+	aside>nav[aria-label=Global]>details>ul:has(>li>a[aria-current]+details)>li:not(:has(>a[aria-current]+details)) {
+		display: none;
+	}
 
-		&>summary {
-			position: fixed;
-			/* Level with the site's name in the header. */
-			inset-block-start: 3rem;
-			inset-inline-start: 1rem;
-			z-index: 2;
-		}
-
-		&>ul {
-			position: fixed;
-			inset-block: 0;
-			inset-inline-start: 0;
-			z-index: 1;
-			inline-size: min(85vi, var(--width-global));
-			gap: 0;
-			margin: 0;
-			padding: 6rem 2ch 2lh;
-			overflow-y: auto;
-			border-inline-end: 1px solid var(--color-border-panel, currentColor);
-			background: var(--color-background-menu, Canvas);
-		}
-
-		/* In a folder, only that folder's section: its entry and its pages. */
-		&>ul:has(>li>a[aria-current]+details)>li:not(:has(>a[aria-current]+details)) {
-			display: none;
-		}
+	aside nav ul {
+		gap: 0;
 	}
 
 	aside nav li {
@@ -101,10 +155,6 @@
 			&::details-content {
 				grid-column: 2;
 				grid-row: 2;
-			}
-
-			&>ul {
-				gap: 0;
 			}
 		}
 	}

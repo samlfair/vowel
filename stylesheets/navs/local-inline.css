@@ -2,7 +2,7 @@
 	Vowel's default breakpoint is 44em.
 
 	The local nav in the header from 44em: the root's pages in a row,
-	and no "Menu" button. Below 44em it is the menu (local-popover.css),
+	and no button. Below 44em it is the menu (local-popover.css),
 	which a layout imports first.
 */
 
@@ -13,6 +13,10 @@
 	@media (width >= 44em) {
 		body>header>button[popovertarget=nav-local] {
 			display: none;
+		}
+
+		body>header:has(>button[popovertarget=nav-local]) {
+			padding-inline-end: 1ch;
 		}
 
 		/* Shown in the header's row, as though it were never a popover. */

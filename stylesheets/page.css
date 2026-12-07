@@ -118,11 +118,12 @@
 	@media (width >= 44em) {
 		body:not(.page_home) main:has(>nav[aria-label=Contents]) {
 			display: grid;
-			grid-template-columns: var(--width-main) var(--width-contents);
+			/* The content's column gives way first where the page is narrower. */
+			grid-template-columns: minmax(0, var(--width-main)) var(--width-contents);
 			grid-auto-flow: dense;
 			column-gap: 6ch;
 			inline-size: max-content;
-			max-inline-size: unset;
+			max-inline-size: 100%;
 
 			*:has(+nav[aria-label=Contents]) {
 				margin-block: 1cap;

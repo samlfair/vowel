@@ -1,11 +1,13 @@
 /*
-	Vowel's default breakpoint is 44em.
+	Vowel's default breakpoint is 44em. This sheet's is 120ch, the
+	page's own width (--width-body), where the page has room for a
+	column beside <main>.
 
-	The global nav as a column at the screen's inline-start edge, always
-	open from 44em, with every page in it and no toggles. The page moves
-	over to make room. Below 44em it is a panel the reader opens with the
-	button at the screen's top inline-start corner, as in
-	global-sidebar-toggles.css.
+	The global nav as a column of every page, with no toggles. From
+	120ch it is part of the page, beneath the header and beside <main>,
+	always open with no button. Narrower, it starts closed: its button is
+	fixed at the screen's top inline-start corner, and the list opens as
+	a panel over that edge of the page.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -18,13 +20,8 @@
 	*/
 	:root {
 
-		/* The global nav's column. */
+		/* The global nav's column, and its panel on a narrow screen. */
 		--width-global: 32ch;
-	}
-
-	/* The aside's own box is empty: the button and the column are fixed. */
-	body>aside {
-		padding: 0;
 	}
 
 	/* Every folder is open, so no folder has a toggle. */
@@ -37,49 +34,80 @@
 		display: contents;
 	}
 
-	aside>nav[aria-label=Global]>details {
+	aside>nav[aria-label=Global]>details>ul {
+		gap: 0.5lh;
 
-		&>summary {
-			position: fixed;
-			/* Level with the site's name in the header. */
-			inset-block-start: 3rem;
-			inset-inline-start: 1rem;
-			z-index: 2;
-		}
-
-		&>ul {
-			position: fixed;
-			inset-block: 0;
-			inset-inline-start: 0;
-			z-index: 1;
-			inline-size: min(85vi, var(--width-global));
+		/* A folder's pages beneath its link, set in. */
+		ul {
 			gap: 0.5lh;
-			margin: 0;
-			padding: 6rem 2ch 2lh;
-			overflow-y: auto;
-			border-inline-end: 1px solid var(--color-border-panel, currentColor);
-			background: var(--color-background-menu, Canvas);
-
-			/* A folder's pages beneath its link, set in. */
-			ul {
-				gap: 0.5lh;
-				padding-inline-start: 2ch;
-			}
+			padding-inline-start: 2ch;
 		}
 	}
 
-	@media (width < 44em) {
+	@media (width < 120ch) {
+		/* The aside's own box is empty: the button and the panel are fixed. */
+		body>aside {
+			padding: 0;
+		}
+
 		/* The header makes room for the button. */
 		body>header {
 			padding-inline-start: 4rem;
 		}
+
+		aside>nav[aria-label=Global]>details {
+
+			&>summary {
+				position: fixed;
+				/* Level with the site's name in the header. */
+				inset-block-start: 3rem;
+				inset-inline-start: 1rem;
+				z-index: 2;
+			}
+
+			&>ul {
+				position: fixed;
+				inset-block: 0;
+				inset-inline-start: 0;
+				z-index: 1;
+				inline-size: min(85vi, var(--width-global));
+				margin: 0;
+				padding: 6rem 2ch 2lh;
+				overflow-y: auto;
+				border-inline-end: 1px solid var(--color-border-panel, currentColor);
+				background: var(--color-background-menu, Canvas);
+			}
+		}
 	}
 
-	@media (width >= 44em) {
-		/* The page is beside the column, never under it. */
+	/* The header across the top, then the column and <main>, then the footer. */
+	@media (width >= 120ch) {
 		body {
-			max-inline-size: calc(var(--width-body, 100vi) + var(--width-global));
-			padding-inline-start: var(--width-global);
+			display: grid;
+			grid-template-columns: var(--width-global) minmax(0, 1fr);
+			grid-template-rows: auto 1fr auto;
+			justify-items: center;
+			align-items: start;
+			column-gap: 2ch;
+
+			&>* {
+				grid-column: 1 / -1;
+			}
+
+			&>main {
+				grid-row: 2;
+				grid-column: 2;
+			}
+
+			&>aside {
+				grid-row: 2;
+				grid-column: 1;
+				justify-self: stretch;
+			}
+
+			&>footer {
+				grid-row: 3;
+			}
 		}
 
 		/* Always open, so the column has no button. */
@@ -92,11 +120,6 @@
 			&::details-content {
 				content-visibility: visible;
 				display: contents;
-			}
-
-			&>ul {
-				inline-size: var(--width-global);
-				padding-block-start: 2lh;
 			}
 		}
 	}
