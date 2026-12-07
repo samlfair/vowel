@@ -1,12 +1,11 @@
 /*
 	Vowel's breakpoint is 120ch.
 
-	The global nav as a sidebar with a toggle for each folder. From
-	120ch it is a column beside <main>, always open with no button,
-	sticky, and scrolling on its own when it is taller than the screen.
-	Narrower, it is a drawer: the header's button opens it as a panel
-	over the page's inline-start edge. In a folder, the tree shows that
-	folder's section only.
+	The global nav as a drawer down the screen's inline-start edge, after
+	Notion's: full height, its own background, scrolling on its own, and
+	a toggle for each folder, the folders above the page open. From
+	120ch it is held open with no buttons, and the page moves over to
+	clear it. Narrower, the header's button opens it over the page.
 
 	Each entry is a grid of two columns, a folder's toggle and the
 	label, so every label lines up whatever its depth.
@@ -22,94 +21,57 @@
 	*/
 	:root {
 
-		/* The global nav's column, and its panel on a narrow screen. */
+		/* The drawer. */
 		--width-global: 32ch;
 	}
 
-	/* Below 120ch, a panel down the inline-start edge, over the page. */
-	@media (width < 120ch) {
-		/* The aside is empty while the nav is closed, and the open nav is over the page. */
-		body>aside {
-			padding: 0;
-		}
+	/* The aside's own box is empty: the drawer is fixed. */
+	body>aside {
+		padding: 0;
+	}
 
-		nav#nav-global:popover-open {
-			inset-block: 0;
-			inset-inline: 0 auto;
-			margin: 0;
-			inline-size: min(85vi, var(--width-global));
-			block-size: 100dvh;
-			max-block-size: none;
-			padding: 0.5rem 2ch 2lh 1rem;
-			overflow-y: auto;
-			border-inline-end-width: 1px;
+	/* The drawer, at every width; below 120ch it shows only while open. */
+	nav#nav-global {
+		position: fixed;
+		inset-block: 0;
+		inset-inline: 0 auto;
+		margin: 0;
+		inline-size: min(85vi, var(--width-global));
+		block-size: 100dvh;
+		max-block-size: none;
+		padding: 0.5rem 2ch 2lh 1rem;
+		overflow-y: auto;
+		border-inline-end-width: 1px;
 
-			/* The close button where the button that opened it was. */
-			&>button[popovertargetaction=hide] {
-				margin-block-end: 1lh;
-			}
+		/* The close button where the button that opened it was. */
+		&>button[popovertargetaction=hide] {
+			margin-block-end: 1lh;
 		}
 	}
 
-	/* From 120ch, the header across the top, then the column and <main>, then the footer. */
 	@media (width >= 120ch) {
+		/* The page beside the drawer, never under it. */
 		body {
-			display: grid;
-			grid-template-columns: var(--width-global) minmax(0, 1fr);
-			grid-template-rows: auto 1fr auto;
-			justify-items: center;
-			align-items: start;
-			column-gap: 2ch;
-
-			&>* {
-				grid-column: 1 / -1;
-			}
-
-			&>main {
-				grid-row: 2;
-				grid-column: 2;
-			}
-
-			&>aside {
-				grid-row: 2;
-				grid-column: 1;
-				justify-self: stretch;
-				position: sticky;
-				inset-block-start: 0;
-				max-block-size: 100dvh;
-				overflow-y: auto;
-			}
-
-			&>footer {
-				grid-row: 3;
-			}
+			max-inline-size: calc(var(--width-body, 120rch) + var(--width-global));
+			padding-inline-start: var(--width-global);
 		}
 
-		/* Always open, so there are no buttons. */
+		/* Held open, so there are no buttons. */
 		body>header>button[popovertarget=nav-global],
 		nav#nav-global>button[popovertargetaction=hide] {
 			display: none;
 		}
 
-		/* Shown in the page, as though it were never a popover. */
+		/* Shown as though it were open: a closed popover is hidden. */
 		nav#nav-global {
 			display: block;
-			position: static;
-			inset: auto;
-			inline-size: auto;
-			block-size: auto;
-			margin: 0;
-			padding: 0;
-			overflow: visible;
-			border: 0;
-			background: none;
-			color: inherit;
+			inline-size: var(--width-global);
+			padding-block-start: 2lh;
+			border: 0 solid var(--color-border-panel, currentColor);
+			border-inline-end-width: 1px;
+			background: var(--color-background-menu, Canvas);
+			color: var(--color-text-body, CanvasText);
 		}
-	}
-
-	/* In a folder, only that folder's section: its entry and its pages. */
-	nav#nav-global>ul:has(>li>a[aria-current]+details)>li:not(:has(>a[aria-current]+details)) {
-		display: none;
 	}
 
 	aside nav ul {
