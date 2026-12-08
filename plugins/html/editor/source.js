@@ -37,7 +37,3 @@ export function updateFromTarget(target) {
   if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown
 }
 
-/** The settings panel wrote settings.md: remember what it wrote. */
-export function updateSettings(markdown) {
-  seed().settings.markdown = markdown
-}

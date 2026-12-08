@@ -1400,7 +1400,7 @@
 		}
 		return s;
 	}
-	function set$1(source, value, should_proxy = false) {
+	function set(source, value, should_proxy = false) {
 		if (
 			active_reaction !== null &&
 			(!untracking || (active_reaction.f & EAGER_EFFECT) !== 0) &&
@@ -1470,7 +1470,7 @@
 		eager_effects.clear();
 	}
 	function increment(source) {
-		set$1(source, source.v + 1);
+		set(source, source.v + 1);
 	}
 	function mark_reactions(signal, status, updated_during_traversal) {
 		var reactions = signal.reactions;
@@ -1564,7 +1564,7 @@
 						return s;
 					});
 				} else {
-					set$1(s, descriptor.value, true);
+					set(s, descriptor.value, true);
 				}
 				return true;
 			},
@@ -1577,7 +1577,7 @@
 						increment(version);
 					}
 				} else {
-					set$1(s, UNINITIALIZED);
+					set(s, UNINITIALIZED);
 					increment(version);
 				}
 				return true;
@@ -1653,7 +1653,7 @@
 					for (var i = value; i <  (s).v; i += 1) {
 						var other_s = sources.get(i + '');
 						if (other_s !== undefined) {
-							set$1(other_s, UNINITIALIZED);
+							set(other_s, UNINITIALIZED);
 						} else if (i in target) {
 							other_s = with_parent(() => state(UNINITIALIZED));
 							sources.set(i + '', other_s);
@@ -1663,13 +1663,13 @@
 				if (s === undefined) {
 					if (!has || get_descriptor(target, prop)?.writable) {
 						s = with_parent(() => state(undefined));
-						set$1(s, proxy(value));
+						set(s, proxy(value));
 						sources.set(prop, s);
 					}
 				} else {
 					has = s.v !== UNINITIALIZED;
 					var p = with_parent(() => proxy(value));
-					set$1(s, p);
+					set(s, p);
 				}
 				var descriptor = Reflect.getOwnPropertyDescriptor(target, prop);
 				if (descriptor?.set) {
@@ -1680,7 +1680,7 @@
 						var ls =  (sources.get('length'));
 						var n = Number(prop);
 						if (Number.isInteger(n) && n >= ls.v) {
-							set$1(ls, n + 1);
+							set(ls, n + 1);
 						}
 					}
 					increment(version);
@@ -4793,7 +4793,7 @@
 			function ( value,  mutation) {
 				if (arguments.length > 0) {
 					const new_value = mutation ? get$1(d) : runes && bindable ? proxy(value) : value;
-					set$1(d, new_value);
+					set(d, new_value);
 					overridden = true;
 					if (fallback_value !== undefined) {
 						fallback_value = new_value;
@@ -4809,16 +4809,16 @@
 	}
 
 	const empty = { path: null, markdown: null, settings: { path: "settings.md", markdown: null }, editor: false };
-	let current = null;
+	let current$1 = null;
 	function seed() {
-	  if (current) return current
+	  if (current$1) return current$1
 	  const element = document.getElementById("vowel-source");
 	  try {
-	    current = element ? { ...empty, ...JSON.parse(element.textContent) } : { ...empty };
+	    current$1 = element ? { ...empty, ...JSON.parse(element.textContent) } : { ...empty };
 	  } catch {
-	    current = { ...empty };
+	    current$1 = { ...empty };
 	  }
-	  return current
+	  return current$1
 	}
 	function getSource() {
 	  return seed()
@@ -5529,7 +5529,7 @@
 		add(value) {
 			if (!super.has(value)) {
 				super.add(value);
-				set$1(this.#size, super.size);
+				set(this.#size, super.size);
 				increment(this.#version);
 			}
 			return this;
@@ -5540,10 +5540,10 @@
 			var s = sources.get(value);
 			if (s !== undefined) {
 				sources.delete(value);
-				set$1(s, false);
+				set(s, false);
 			}
 			if (deleted) {
-				set$1(this.#size, super.size);
+				set(this.#size, super.size);
 				increment(this.#version);
 			}
 			return deleted;
@@ -5555,10 +5555,10 @@
 			super.clear();
 			var sources = this.#sources;
 			for (var s of sources.values()) {
-				set$1(s, false);
+				set(s, false);
 			}
 			sources.clear();
-			set$1(this.#size, 0);
+			set(this.#size, 0);
 			increment(this.#version);
 		}
 		keys() {
@@ -5652,7 +5652,7 @@
 			if (s === undefined) {
 				s = this.#source(0);
 				sources.set(key, s);
-				set$1(this.#size, super.size);
+				set(this.#size, super.size);
 				increment(version);
 			} else if (prev_res !== value) {
 				increment(s);
@@ -5674,10 +5674,10 @@
 			var res = super.delete(key);
 			if (s !== undefined) {
 				sources.delete(key);
-				set$1(s, -1);
+				set(s, -1);
 			}
 			if (res) {
-				set$1(this.#size, super.size);
+				set(this.#size, super.size);
 				increment(this.#version);
 			}
 			return res;
@@ -5688,9 +5688,9 @@
 			}
 			super.clear();
 			var sources = this.#sources;
-			set$1(this.#size, 0);
+			set(this.#size, 0);
 			for (var s of sources.values()) {
-				set$1(s, -1);
+				set(s, -1);
 			}
 			increment(this.#version);
 			sources.clear();
@@ -6303,7 +6303,7 @@
 			// a diacritic (a->ä) with ENTER without causing a line break.
 			key_mapper.skip_onkeydown = true;
 
-			set$1(is_composing, true);
+			set(is_composing, true);
 
 			return;
 		}
@@ -6352,7 +6352,7 @@
 				setTimeout(
 					() => {
 						key_mapper.skip_onkeydown = false;
-						set$1(is_composing, false);
+						set(is_composing, false);
 					},
 					100
 				);
@@ -6935,7 +6935,7 @@ ${fallback_html}`;
 			// Use flushSync so highlight spans are removed from the DOM
 			// immediately, before the browser processes the click's selection.
 			flushSync(() => {
-				set$1(canvas_focused, true);
+				set(canvas_focused, true);
 			});
 
 			key_mapper?.push_scope(session().keymap);
@@ -6947,7 +6947,7 @@ ${fallback_html}`;
 			// is in the DOM immediately, before any popover/dialog tries to
 			// position itself.
 			flushSync(() => {
-				set$1(canvas_focused, false);
+				set(canvas_focused, false);
 			});
 
 			key_mapper?.pop_scope();
@@ -6958,7 +6958,7 @@ ${fallback_html}`;
 			// immediately, before we focus and render_selection walks the
 			// text nodes.
 			flushSync(() => {
-				set$1(canvas_focused, true);
+				set(canvas_focused, true);
 			});
 
 			canvas_el?.focus();
@@ -7786,7 +7786,7 @@ ${fallback_html}`;
 		return pop($$exports);
 	}
 
-	var rest_excludes$3 = new Set([
+	var rest_excludes$4 = new Set([
 		'$$slots',
 		'$$events',
 		'$$legacy',
@@ -7816,7 +7816,7 @@ ${fallback_html}`;
 		let placeholder = prop($$props, 'placeholder', 3, ''),
 			tag = prop($$props, 'tag', 3, 'div'),
 			style = prop($$props, 'style', 3, ''),
-			rest = rest_props($$props, rest_excludes$3);
+			rest = rest_props($$props, rest_excludes$4);
 
 		let path_str = user_derived(() => serialize_path($$props.path));
 
@@ -8019,7 +8019,7 @@ ${fallback_html}`;
 		pop();
 	}
 
-	var rest_excludes$2 = new Set([
+	var rest_excludes$3 = new Set([
 		'$$slots',
 		'$$events',
 		'$$legacy',
@@ -8042,7 +8042,7 @@ ${fallback_html}`;
 		append_styles$1($$anchor, $$css$i);
 
 		let tag = prop($$props, 'tag', 3, 'div'),
-			rest = rest_props($$props, rest_excludes$2);
+			rest = rest_props($$props, rest_excludes$3);
 
 		let path_str = user_derived(() => serialize_path($$props.path));
 		var fragment = comment();
@@ -8075,7 +8075,7 @@ ${fallback_html}`;
 		pop();
 	}
 
-	var rest_excludes$1 = new Set([
+	var rest_excludes$2 = new Set([
 		'$$slots',
 		'$$events',
 		'$$legacy',
@@ -8099,7 +8099,7 @@ ${fallback_html}`;
 
 		let tag = prop($$props, 'tag', 3, 'div'),
 			style = prop($$props, 'style', 3, ''),
-			rest = rest_props($$props, rest_excludes$1);
+			rest = rest_props($$props, rest_excludes$2);
 
 		let node = user_derived(() => svedit.session.get($$props.path));
 		let path_str = user_derived(() => serialize_path($$props.path));
@@ -8620,7 +8620,7 @@ ${fallback_html}`;
 		pop();
 	}
 
-	var rest_excludes = new Set([
+	var rest_excludes$1 = new Set([
 		'$$slots',
 		'$$events',
 		'$$legacy',
@@ -8649,7 +8649,7 @@ ${fallback_html}`;
 
 		let tag = prop($$props, 'tag', 3, 'div'),
 			style = prop($$props, 'style', 3, ''),
-			rest = rest_props($$props, rest_excludes);
+			rest = rest_props($$props, rest_excludes$1);
 
 		// Pre-joined once per path change; reused by data-path and by every
 		// NodeGap's should_position_gap call to avoid N+1 joins per render.
@@ -10276,119 +10276,119 @@ ${fallback_html}`;
 			return get$1(this.#schema);
 		}
 		set schema(value) {
-			set$1(this.#schema, value);
+			set(this.#schema, value);
 		}
 		#doc = state();
 		get doc() {
 			return get$1(this.#doc);
 		}
 		set doc(value) {
-			set$1(this.#doc, value);
+			set(this.#doc, value);
 		}
 		#config = state({});
 		get config() {
 			return get$1(this.#config);
 		}
 		set config(value) {
-			set$1(this.#config, value);
+			set(this.#config, value);
 		}
 		#history = state([]);
 		get history() {
 			return get$1(this.#history);
 		}
 		set history(value) {
-			set$1(this.#history, value);
+			set(this.#history, value);
 		}
 		#history_index = state(-1);
 		get history_index() {
 			return get$1(this.#history_index);
 		}
 		set history_index(value) {
-			set$1(this.#history_index, value);
+			set(this.#history_index, value);
 		}
 		#last_batch_started = state(undefined);
 		get last_batch_started() {
 			return get$1(this.#last_batch_started);
 		}
 		set last_batch_started(value) {
-			set$1(this.#last_batch_started, value);
+			set(this.#last_batch_started, value);
 		}
 		#commands = state({});
 		get commands() {
 			return get$1(this.#commands);
 		}
 		set commands(value) {
-			set$1(this.#commands, value);
+			set(this.#commands, value);
 		}
 		#keymap = state({});
 		get keymap() {
 			return get$1(this.#keymap);
 		}
 		set keymap(value) {
-			set$1(this.#keymap, value);
+			set(this.#keymap, value);
 		}
 		#can_undo = user_derived(() => this.history_index >= 0);
 		get can_undo() {
 			return get$1(this.#can_undo);
 		}
 		set can_undo(value) {
-			set$1(this.#can_undo, value);
+			set(this.#can_undo, value);
 		}
 		#can_redo = user_derived(() => this.history_index < this.history.length - 1);
 		get can_redo() {
 			return get$1(this.#can_redo);
 		}
 		set can_redo(value) {
-			set$1(this.#can_redo, value);
+			set(this.#can_redo, value);
 		}
 		#selected_node = user_derived(() => this.get_selected_node());
 		get selected_node() {
 			return get$1(this.#selected_node);
 		}
 		set selected_node(value) {
-			set$1(this.#selected_node, value);
+			set(this.#selected_node, value);
 		}
 		#available_mark_types = user_derived(() => this.get_available_mark_types());
 		get available_mark_types() {
 			return get$1(this.#available_mark_types);
 		}
 		set available_mark_types(value) {
-			set$1(this.#available_mark_types, value);
+			set(this.#available_mark_types, value);
 		}
 		#available_annotation_types = user_derived(() => this.get_available_annotation_types());
 		get available_annotation_types() {
 			return get$1(this.#available_annotation_types);
 		}
 		set available_annotation_types(value) {
-			set$1(this.#available_annotation_types, value);
+			set(this.#available_annotation_types, value);
 		}
 		#selected_marks = user_derived(() => get_selected_marks(this.schema, this.doc, this.selection));
 		get selected_marks() {
 			return get$1(this.#selected_marks);
 		}
 		set selected_marks(value) {
-			set$1(this.#selected_marks, value);
+			set(this.#selected_marks, value);
 		}
 		#active_mark = user_derived(() => this.selected_marks.length === 1 ? this.selected_marks[0] : null);
 		get active_mark() {
 			return get$1(this.#active_mark);
 		}
 		set active_mark(value) {
-			set$1(this.#active_mark, value);
+			set(this.#active_mark, value);
 		}
 		#selected_annotations = user_derived(() => get_selected_annotations(this.schema, this.doc, this.selection));
 		get selected_annotations() {
 			return get$1(this.#selected_annotations);
 		}
 		set selected_annotations(value) {
-			set$1(this.#selected_annotations, value);
+			set(this.#selected_annotations, value);
 		}
 		#active_annotation = user_derived(() => this.selected_annotations.length === 1 ? this.selected_annotations[0] : null);
 		get active_annotation() {
 			return get$1(this.#active_annotation);
 		}
 		set active_annotation(value) {
-			set$1(this.#active_annotation, value);
+			set(this.#active_annotation, value);
 		}
 		constructor(schema, doc, config, options = {}) {
 			validate_document_schema(schema);
@@ -10404,7 +10404,7 @@ ${fallback_html}`;
 		}
 		set selection(value) {
 			this._validate_selection(value);
-			set$1(this.#selection, value);
+			set(this.#selection, value);
 		}
 		_validate_selection(selection) {
 			validate_selection(selection, this);
@@ -10705,7 +10705,7 @@ ${fallback_html}`;
 			return get$1(this.#disabled);
 		}
 		set disabled(value) {
-			set$1(this.#disabled, value);
+			set(this.#disabled, value);
 		}
 		constructor(context) {
 			this.context = context;
@@ -10751,7 +10751,7 @@ ${fallback_html}`;
 			return get$1(this.#active);
 		}
 		set active(value) {
-			set$1(this.#active, value);
+			set(this.#active, value);
 		}
 		is_active() {
 			const selected_marks = this.context.session.selected_marks;
@@ -11001,7 +11001,7 @@ ${fallback_html}`;
 	const BLOCK_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "table", "embed", "raw"];
 	const QUOTE_TYPES = BLOCK_TYPES;
 	const text = (allow_newlines, mark_types = INLINE_MARKS) => ({ type: "text", mark_types, allow_newlines });
-	const schema$3 = define_document_schema({
+	const schema = define_document_schema({
 	  page: { kind: "document", properties: { body: { type: "node_array", node_types: BLOCK_TYPES, default_node_type: "paragraph" } } },
 	  paragraph: { kind: "text", properties: { content: text(true) } },
 	  heading: { kind: "text", properties: { content: text(false), level: { type: "integer", min: 1, max: 6, default: 2 } } },
@@ -11310,7 +11310,7 @@ ${fallback_html}`;
 	  });
 	  const pageId = generateId();
 	  nodes[pageId] = { id: pageId, type: "page", body: { nodes: body, marks: [], annotations: [] } };
-	  return { doc: fill_document_defaults({ document_id: pageId, nodes }, schema$3), keys }
+	  return { doc: fill_document_defaults({ document_id: pageId, nodes }, schema), keys }
 	}
 	function fingerprint(id, nodes) {
 	  return JSON.stringify(toMdast(id, nodes))
@@ -11442,25 +11442,26 @@ ${fallback_html}`;
 	  }
 	}
 	const BLOCK_KINDS = [
-	  { id: "paragraph", label: "Text", hint: "Plain text", icon: "¶", keywords: "paragraph text plain" },
-	  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "H1", keywords: "heading title h2 large" },
-	  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "H2", keywords: "heading h3 medium" },
-	  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "H3", keywords: "heading h4 small" },
-	  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "•", keywords: "list bullet unordered ul" },
-	  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "1.", keywords: "list numbered ordered ol" },
-	  { id: "quote", label: "Quote", hint: "A blockquote", icon: "❝", keywords: "quote blockquote citation" },
-	  { id: "note", label: "Alert", hint: "A note that stands out", icon: "ⓘ", keywords: "alert note info callout admonition" },
-	  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "✓", keywords: "alert tip success callout" },
-	  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "!", keywords: "alert warning caution callout" },
-	  { id: "code", label: "Code", hint: "A code block", icon: "</>", keywords: "code pre fence snippet" },
-	  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "—", keywords: "divider rule hr line separator" },
-	  { id: "image", label: "Image", hint: "Upload or link an image", icon: "▣", keywords: "image picture photo media upload" },
-	  { id: "table", label: "Table", hint: "Rows and columns", icon: "▦", keywords: "table grid rows columns spreadsheet" },
-	  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "☰", keywords: "listing pages index folder glob children cards" },
-	  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "▥", keywords: "kanban board columns status listing pages" },
-	  { id: "card", label: "Page card", hint: "One page, as a card", icon: "▭", keywords: "card page reference mention link" },
-	  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "↗", keywords: "bookmark link preview embed url web" },
-	  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "M↓", keywords: "markdown raw source html table embed" }
+	  { id: "paragraph", label: "Text", hint: "Plain text", icon: "text", keywords: "paragraph text plain" },
+	  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "heading", keywords: "heading title h2 large" },
+	  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "heading", keywords: "heading h3 medium" },
+	  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "heading", keywords: "heading h4 small" },
+	  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "list", keywords: "list bullet unordered ul" },
+	  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "list", keywords: "list numbered ordered ol" },
+	  { id: "quote", label: "Quote", hint: "A blockquote", icon: "quote", keywords: "quote blockquote citation" },
+	  { id: "note", label: "Alert", hint: "A note that stands out", icon: "info", keywords: "alert note info callout admonition" },
+	  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "tip", keywords: "alert tip success callout" },
+	  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "warning", keywords: "alert warning caution callout" },
+	  { id: "code", label: "Code", hint: "A code block", icon: "code", keywords: "code pre fence snippet" },
+	  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "divider", keywords: "divider rule hr line separator" },
+	  { id: "image", label: "Image", hint: "Upload or link an image", icon: "image", keywords: "image picture photo media upload" },
+	  { id: "table", label: "Table", hint: "Rows and columns", icon: "table", keywords: "table grid rows columns spreadsheet" },
+	  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "listing", keywords: "listing pages index folder glob children cards" },
+	  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "board", keywords: "kanban board columns status listing pages" },
+	  { id: "page", label: "Page", hint: "A new page inside this one, as a card", icon: "filePlus", keywords: "page subpage new child sub" },
+	  { id: "card", label: "Page card", hint: "One page, as a card", icon: "page", keywords: "card page reference mention link" },
+	  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "link", keywords: "bookmark link preview embed url web" },
+	  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "edit", keywords: "markdown raw source html table embed" }
 	];
 	function carriedText(node, nodes) {
 	  if (node.content) return node.content
@@ -12179,11 +12180,11 @@ ${fallback_html}`;
 	var root_2$a = from_html(`<div class="cell svelte-v1dnzy" contenteditable="plaintext-only" role="textbox" tabindex="0"></div>`);
 	var root_3$a = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
 	var root_4$8 = from_html(`<tr></tr>`);
-	var root_5$6 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
+	var root_5$7 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
 
 	const $$css$c = {
 		hash: 'svelte-v1dnzy',
-		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:14px/1 system-ui, sans-serif;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:10px;padding:6px 8px;font-size:13px;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:rgb(55 53 47 / 0.6);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid rgb(55 53 47 / 0.12);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:#37352f;background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:rgb(55 53 47 / 0.08);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
+		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:inherit;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:10px;padding:6px 8px;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:color-mix(in oklab, currentColor 60%, transparent);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
 	};
 
 	function Table($$anchor, $$props) {
@@ -12219,7 +12220,7 @@ ${fallback_html}`;
 		}
 
 		async function focusCell(index, atEnd = true) {
-			set$1(editing, index, true);
+			set(editing, index, true);
 			await tick();
 
 			const cell = get$1(figure)?.querySelector(`[data-cell="${index}"]`);
@@ -12324,7 +12325,7 @@ ${fallback_html}`;
 
 			if (event.key === "Escape") {
 				event.preventDefault();
-				set$1(editing, null);
+				set(editing, null);
 				event.currentTarget.blur();
 			}
 		}
@@ -12376,7 +12377,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var figure_1 = root_5$6();
+							var figure_1 = root_5$7();
 							var node_1 = child(figure_1);
 
 							{
@@ -12448,7 +12449,7 @@ ${fallback_html}`;
 									delegated('mousedown', button_2, (event) => {
 										event.preventDefault();
 										removeRow(get$1(row));
-										set$1(editing, null);
+										set(editing, null);
 									});
 
 									delegated('mousedown', button_3, (event) => {
@@ -12464,7 +12465,7 @@ ${fallback_html}`;
 									delegated('mousedown', button_5, (event) => {
 										event.preventDefault();
 										removeColumn(get$1(column));
-										set$1(editing, null);
+										set(editing, null);
 									});
 
 									append($$anchor, div);
@@ -12514,7 +12515,7 @@ ${fallback_html}`;
 												delegated('keydown', div_1, (event) => onkeydown(event, index));
 
 												event('blur', div_1, () => {
-													if (get$1(editing) === index) set$1(editing, null);
+													if (get$1(editing) === index) set(editing, null);
 												});
 
 												append($$anchor, div_1);
@@ -12549,7 +12550,7 @@ ${fallback_html}`;
 
 							var button_7 = sibling(table, 2);
 							var button_8 = sibling(button_7, 2);
-							bind_this(figure_1, ($$value) => set$1(figure, $$value), () => get$1(figure));
+							bind_this(figure_1, ($$value) => set(figure, $$value), () => get$1(figure));
 							attach(figure_1, () => isolate);
 							delegated('keydown', figure_1, stop);
 							delegated('keyup', figure_1, stop);
@@ -12647,7 +12648,7 @@ ${fallback_html}`;
 
 	const $$css$b = {
 		hash: 'svelte-1yf0bl5',
-		code: '.vowel-embed.svelte-1yf0bl5 {position:relative;z-index:2;border-radius:6px;outline:1px solid transparent;outline-offset:6px;transition:outline-color 0.15s;}.vowel-embed.svelte-1yf0bl5:hover {outline-color:rgb(55 53 47 / 0.12);}.bar.svelte-1yf0bl5 {position:absolute;inset-block-end:calc(100% + 8px);inset-inline-start:0;display:flex;gap:8px;align-items:center;max-inline-size:100%;padding:4px 6px 4px 10px;font:13px/1.4 system-ui, sans-serif;color:rgb(55 53 47 / 0.7);background:#fff;border-radius:6px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;opacity:0;visibility:hidden;\n    /* Hidden after a pause, so a pointer that strays on its way to the\n       bar doesn\'t lose it. */transition:opacity 0.15s 0.3s, visibility 0s 0.45s;}\n\n  /* The bar floats above the block. This strip fills the gap between\n     them, so the pointer stays over the block on its way up. */.bar.svelte-1yf0bl5::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:12px;}.vowel-embed.svelte-1yf0bl5:hover .bar:where(.svelte-1yf0bl5),\n  .vowel-embed.svelte-1yf0bl5:focus-within .bar:where(.svelte-1yf0bl5) {opacity:1;visibility:visible;transition-delay:0s;}.kind.svelte-1yf0bl5 {flex:none;font-weight:600;white-space:nowrap;}code.svelte-1yf0bl5 {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;}.views.svelte-1yf0bl5 {display:flex;padding:3px;background:rgb(55 53 47 / 0.06);border-radius:5px;}button.svelte-1yf0bl5 {padding:4px 10px;color:#37352f;background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}button.svelte-1yf0bl5:hover {background:rgb(55 53 47 / 0.08);}.views.svelte-1yf0bl5 button.on:where(.svelte-1yf0bl5) {background:#fff;box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.stale.svelte-1yf0bl5 .rendered:where(.svelte-1yf0bl5) {opacity:0.45;transition:opacity 0.2s;}.pending.svelte-1yf0bl5 {padding:1em;font-size:0.9em;opacity:0.6;border:1px dashed rgb(55 53 47 / 0.25);border-radius:6px;}\n\n  /* The theme styles a listing that is a direct child of the content\n     (components.css), which an embed\'s isn\'t. */.rendered.svelte-1yf0bl5 > ul.listing {display:flex;flex-direction:column;list-style:none;padding:0;}.rendered.svelte-1yf0bl5 > ul.listing.view_kanban {flex-direction:row;}.rendered.svelte-1yf0bl5 ul.view_kanban > li > ul > li[draggable="true"] {cursor:grab;}.rendered.svelte-1yf0bl5 .vowel-dragging {opacity:0.4;}.rendered.svelte-1yf0bl5 ul.view_kanban > li.vowel-drop {box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.5);}'
+		code: '.vowel-embed.svelte-1yf0bl5 {position:relative;z-index:2;border-radius:6px;outline:1px solid transparent;outline-offset:6px;transition:outline-color 0.15s;}.vowel-embed.svelte-1yf0bl5:hover {outline-color:color-mix(in oklab, currentColor 12%, transparent);}.bar.svelte-1yf0bl5 {position:absolute;inset-block-end:calc(100% + 8px);inset-inline-start:0;display:flex;gap:8px;align-items:center;max-inline-size:100%;padding:4px 6px 4px 10px;font:inherit;color:color-mix(in oklab, currentColor 70%, transparent);background:var(--color-background-menu, Canvas);border-radius:6px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;opacity:0;visibility:hidden;\n    /* Hidden after a pause, so a pointer that strays on its way to the\n       bar doesn\'t lose it. */transition:opacity 0.15s 0.3s, visibility 0s 0.45s;}\n\n  /* The bar floats above the block. This strip fills the gap between\n     them, so the pointer stays over the block on its way up. */.bar.svelte-1yf0bl5::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:12px;}.vowel-embed.svelte-1yf0bl5:hover .bar:where(.svelte-1yf0bl5),\n  .vowel-embed.svelte-1yf0bl5:focus-within .bar:where(.svelte-1yf0bl5) {opacity:1;visibility:visible;transition-delay:0s;}.kind.svelte-1yf0bl5 {flex:none;font-weight:600;white-space:nowrap;}code.svelte-1yf0bl5 {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.views.svelte-1yf0bl5 {display:flex;padding:3px;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:5px;}button.svelte-1yf0bl5 {padding:4px 10px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}button.svelte-1yf0bl5:hover {background:color-mix(in oklab, currentColor 8%, transparent);}.views.svelte-1yf0bl5 button.on:where(.svelte-1yf0bl5) {background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.stale.svelte-1yf0bl5 .rendered:where(.svelte-1yf0bl5) {opacity:0.45;transition:opacity 0.2s;}.pending.svelte-1yf0bl5 {padding:1em;font-size:0.9em;opacity:0.6;border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:6px;}\n\n  /* The theme styles a listing that is a direct child of the content\n     (components.css), which an embed\'s isn\'t. */.rendered.svelte-1yf0bl5 > ul.listing {display:flex;flex-direction:column;list-style:none;padding:0;}.rendered.svelte-1yf0bl5 > ul.listing.view_kanban {flex-direction:row;}.rendered.svelte-1yf0bl5 ul.view_kanban > li > ul > li[draggable="true"] {cursor:grab;}.rendered.svelte-1yf0bl5 .vowel-dragging {opacity:0.4;}.rendered.svelte-1yf0bl5 ul.view_kanban > li.vowel-drop {box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.5);}'
 	};
 
 	function Embed($$anchor, $$props) {
@@ -12676,7 +12677,7 @@ ${fallback_html}`;
 
 		user_effect(() => {
 			get$1(html$1);
-			set$1(renderedFor, untrack(() => svedit.session.get($$props.path)?.value ?? null), true);
+			set(renderedFor, untrack(() => svedit.session.get($$props.path)?.value ?? null), true);
 		});
 
 		const LABELS = { listing: "Page list", card: "Card", preview: "Link preview" };
@@ -13363,7 +13364,7 @@ ${fallback_html}`;
 	      }
 	    }
 	  };
-	  return new Session(schema$3, doc, config)
+	  return new Session(schema, doc, config)
 	}
 
 	const app = proxy({
@@ -13375,6 +13376,8 @@ ${fallback_html}`;
 		version: 0,
 		title: { value: "", original: "", source: "filename" },
 		data: {},
+		expected: [],
+		statuses: ["published", "draft", "hidden", "deleted"],
 		yamlError: null,
 		edits: { set: {}, unset: [] },
 		natural: [],
@@ -13431,6 +13434,8 @@ ${fallback_html}`;
 		app.hash = opened.hash;
 		app.data = opened.frontmatter.data ?? {};
 		app.yamlError = opened.frontmatter.error;
+		if (opened.expected) app.expected = opened.expected;
+		if (opened.statuses) app.statuses = opened.statuses;
 		app.edits = { set: {}, unset: [] };
 		const heading = document.querySelector("main > h1");
 		const titleValue = opened.title.value ?? heading?.textContent?.trim() ?? "";
@@ -13474,7 +13479,7 @@ ${fallback_html}`;
 			if (element && (type === "raw" || type === "embed" || type === "image" && element.querySelector("img, picture"))) rendered.set(id, element.outerHTML);
 		});
 		app.session = createSession(doc, { onMedia: (files) => uploadImages(files) });
-		set$1(savedDoc, app.session.doc);
+		set(savedDoc, app.session.doc);
 		app.version++;
 		app.status = "saved";
 		app.paused = false;
@@ -13553,7 +13558,7 @@ ${fallback_html}`;
 		const touchesProperties = Object.keys(edits.set).length || edits.unset.length;
 		const bodyChanged = blocks.some((block) => !block.key || block.mdast || typeof block.markdown === "string") || sent.length !== base.size;
 		if (!bodyChanged && !patches.length && title === undefined && !touchesProperties) {
-			set$1(savedDoc, doc);
+			set(savedDoc, doc);
 			app.status = "saved";
 			return;
 		}
@@ -13602,9 +13607,11 @@ ${fallback_html}`;
 			if (block) base.set(id, { key, text: block.text, fp: fingerprints[index] });
 		});
 		app.hash = opened.hash;
-		set$1(savedDoc, doc);
+		set(savedDoc, doc);
 		app.data = opened.frontmatter.data ?? {};
 		app.yamlError = opened.frontmatter.error;
+		if (opened.expected) app.expected = opened.expected;
+		if (opened.statuses) app.statuses = opened.statuses;
 		const setNow = Object.fromEntries(Object.entries(app.edits.set).filter(([key, value]) => JSON.stringify(edits.set[key]) !== JSON.stringify(value)));
 		app.edits = {
 			set: setNow,
@@ -13767,6 +13774,12 @@ ${fallback_html}`;
 	    turnInto(session, place, kind, { value });
 	    return
 	  }
+	  if (kind === "page") {
+	    const page = await newSubpage();
+	    if (!page) return
+	    turnInto(session, place, "card", { value: page.url });
+	    return
+	  }
 	  if (kind === "card" || kind === "preview") {
 	    const value = await ask(EMBED_PROMPTS[kind](""));
 	    if (!value?.trim()) return
@@ -13810,6 +13823,18 @@ ${fallback_html}`;
 	  const tr = session.tr;
 	  tr.set([...path, "value"], value.trim());
 	  session.apply(tr);
+	}
+	async function newSubpage() {
+	  const title = await ask({ kind: "prompt", title: "New page", label: "Title", hint: "A page inside this one, shown here as its card.", value: "" });
+	  if (!title?.trim()) return null
+	  const payload = location.pathname === "/" ? { folder: "", title: title.trim() } : { parentURL: location.pathname, title: title.trim() };
+	  const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }));
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return null
+	  }
+	  toast(`Created ${result.path}. Its card shows once the site has rebuilt.`);
+	  return result
 	}
 	async function askImage(current) {
 	  const answer = await ask({ kind: "image", ...current });
@@ -13913,7 +13938,7 @@ ${fallback_html}`;
 	}
 	async function newPage(where = {}) {
 	  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }));
-	  const state = { titleValue: "", pageKind: "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null };
+	  const state = { titleValue: "", pageKind: where.kind ?? "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null };
 	  for (;;) {
 	    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) });
 	    if (!answer) return
@@ -14013,135 +14038,1009 @@ ${fallback_html}`;
 	  toast("Saved the page's source.");
 	}
 
-	function decorate(nav) {
-	  if (nav.dataset.vowelTools) return
-	  nav.dataset.vowelTools = "true";
-	  if (nav.id === "nav-global") {
-	    const tools = document.createElement("div");
-	    tools.className = "vowel-nav-tools";
-	    tools.dataset.vowelClient = "";
-	    const button = document.createElement("button");
-	    button.type = "button";
-	    button.textContent = "+ New page";
-	    button.addEventListener("click", () => newPage({ parentURL: "/", parentLabel: "the site" }));
-	    tools.append(button);
-	    const list = nav.querySelector(":scope > ul");
-	    list ? list.before(tools) : nav.append(tools);
+	function forwardRef(render) {
+	  return { render }
+	}
+	function createElement(tag, props, ...children) {
+	  return { tag, props: props ?? {}, children }
+	}
+
+	function _objectWithoutPropertiesLoose(source, excluded) {
+	  if (source == null) return {};
+	  var target = {};
+	  var sourceKeys = Object.keys(source);
+	  var key, i;
+	  for (i = 0; i < sourceKeys.length; i++) {
+	    key = sourceKeys[i];
+	    if (excluded.indexOf(key) >= 0) continue;
+	    target[key] = source[key];
 	  }
-	  for (const link of nav.querySelectorAll("li > a[href]")) {
-	    const item = link.parentElement;
-	    if (item.classList.contains("more") || item.querySelector(":scope > .vowel-nav-add")) continue
-	    const href = link.getAttribute("href");
-	    if (!href.startsWith("/")) continue
-	    const add = document.createElement("button");
-	    add.type = "button";
-	    add.className = "vowel-nav-add";
-	    add.title = `Add a page inside ${link.textContent.trim()}`;
-	    add.setAttribute("aria-label", add.title);
-	    add.textContent = "+";
-	    add.addEventListener("click", event => {
-	      event.preventDefault();
-	      event.stopPropagation();
-	      newPage({ parentURL: href, parentLabel: link.textContent.trim() });
-	    });
-	    link.after(add);
+	  return target;
+	}
+	var _excluded$b = ["color"];
+	var ArchiveIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$b);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.30902 1C2.93025 1 2.58398 1.214 2.41459 1.55279L1.05279 4.27639C1.01807 4.34582 1 4.42238 1 4.5V13C1 13.5523 1.44772 14 2 14H13C13.5523 14 14 13.5523 14 13V4.5C14 4.42238 13.9819 4.34582 13.9472 4.27639L12.5854 1.55281C12.416 1.21403 12.0698 1.00003 11.691 1.00003L7.5 1.00001L3.30902 1ZM3.30902 2L7 2.00001V4H2.30902L3.30902 2ZM8 4V2.00002L11.691 2.00003L12.691 4H8ZM7.5 5H13V13H2V5H7.5ZM5.5 7C5.22386 7 5 7.22386 5 7.5C5 7.77614 5.22386 8 5.5 8H9.5C9.77614 8 10 7.77614 10 7.5C10 7.22386 9.77614 7 9.5 7H5.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$I = ["color"];
+	var CalendarIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$I);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M4.5 1C4.77614 1 5 1.22386 5 1.5V2H10V1.5C10 1.22386 10.2239 1 10.5 1C10.7761 1 11 1.22386 11 1.5V2H12.5C13.3284 2 14 2.67157 14 3.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V3.5C1 2.67157 1.67157 2 2.5 2H4V1.5C4 1.22386 4.22386 1 4.5 1ZM10 3V3.5C10 3.77614 10.2239 4 10.5 4C10.7761 4 11 3.77614 11 3.5V3H12.5C12.7761 3 13 3.22386 13 3.5V5H2V3.5C2 3.22386 2.22386 3 2.5 3H4V3.5C4 3.77614 4.22386 4 4.5 4C4.77614 4 5 3.77614 5 3.5V3H10ZM2 6V12.5C2 12.7761 2.22386 13 2.5 13H12.5C12.7761 13 13 12.7761 13 12.5V6H2ZM7 7.5C7 7.22386 7.22386 7 7.5 7C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8C7.22386 8 7 7.77614 7 7.5ZM9.5 7C9.22386 7 9 7.22386 9 7.5C9 7.77614 9.22386 8 9.5 8C9.77614 8 10 7.77614 10 7.5C10 7.22386 9.77614 7 9.5 7ZM11 7.5C11 7.22386 11.2239 7 11.5 7C11.7761 7 12 7.22386 12 7.5C12 7.77614 11.7761 8 11.5 8C11.2239 8 11 7.77614 11 7.5ZM11.5 9C11.2239 9 11 9.22386 11 9.5C11 9.77614 11.2239 10 11.5 10C11.7761 10 12 9.77614 12 9.5C12 9.22386 11.7761 9 11.5 9ZM9 9.5C9 9.22386 9.22386 9 9.5 9C9.77614 9 10 9.22386 10 9.5C10 9.77614 9.77614 10 9.5 10C9.22386 10 9 9.77614 9 9.5ZM7.5 9C7.22386 9 7 9.22386 7 9.5C7 9.77614 7.22386 10 7.5 10C7.77614 10 8 9.77614 8 9.5C8 9.22386 7.77614 9 7.5 9ZM5 9.5C5 9.22386 5.22386 9 5.5 9C5.77614 9 6 9.22386 6 9.5C6 9.77614 5.77614 10 5.5 10C5.22386 10 5 9.77614 5 9.5ZM3.5 9C3.22386 9 3 9.22386 3 9.5C3 9.77614 3.22386 10 3.5 10C3.77614 10 4 9.77614 4 9.5C4 9.22386 3.77614 9 3.5 9ZM3 11.5C3 11.2239 3.22386 11 3.5 11C3.77614 11 4 11.2239 4 11.5C4 11.7761 3.77614 12 3.5 12C3.22386 12 3 11.7761 3 11.5ZM5.5 11C5.22386 11 5 11.2239 5 11.5C5 11.7761 5.22386 12 5.5 12C5.77614 12 6 11.7761 6 11.5C6 11.2239 5.77614 11 5.5 11ZM7 11.5C7 11.2239 7.22386 11 7.5 11C7.77614 11 8 11.2239 8 11.5C8 11.7761 7.77614 12 7.5 12C7.22386 12 7 11.7761 7 11.5ZM9.5 11C9.22386 11 9 11.2239 9 11.5C9 11.7761 9.22386 12 9.5 12C9.77614 12 10 11.7761 10 11.5C10 11.2239 9.77614 11 9.5 11Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$U = ["color"];
+	var CheckCircledIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$U);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.49991 0.877045C3.84222 0.877045 0.877075 3.84219 0.877075 7.49988C0.877075 11.1575 3.84222 14.1227 7.49991 14.1227C11.1576 14.1227 14.1227 11.1575 14.1227 7.49988C14.1227 3.84219 11.1576 0.877045 7.49991 0.877045ZM1.82708 7.49988C1.82708 4.36686 4.36689 1.82704 7.49991 1.82704C10.6329 1.82704 13.1727 4.36686 13.1727 7.49988C13.1727 10.6329 10.6329 13.1727 7.49991 13.1727C4.36689 13.1727 1.82708 10.6329 1.82708 7.49988ZM10.1589 5.53774C10.3178 5.31191 10.2636 5.00001 10.0378 4.84109C9.81194 4.68217 9.50004 4.73642 9.34112 4.96225L6.51977 8.97154L5.35681 7.78706C5.16334 7.59002 4.84677 7.58711 4.64973 7.78058C4.45268 7.97404 4.44978 8.29061 4.64325 8.48765L6.22658 10.1003C6.33054 10.2062 6.47617 10.2604 6.62407 10.2483C6.77197 10.2363 6.90686 10.1591 6.99226 10.0377L10.1589 5.53774Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$V = ["color"];
+	var CheckboxIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$V);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3 3H12V12H3L3 3ZM2 3C2 2.44771 2.44772 2 3 2H12C12.5523 2 13 2.44772 13 3V12C13 12.5523 12.5523 13 12 13H3C2.44771 13 2 12.5523 2 12V3ZM10.3498 5.51105C10.506 5.28337 10.4481 4.97212 10.2204 4.81587C9.99275 4.65961 9.6815 4.71751 9.52525 4.94519L6.64048 9.14857L5.19733 7.40889C5.02102 7.19635 4.7058 7.16699 4.49327 7.34329C4.28073 7.5196 4.25137 7.83482 4.42767 8.04735L6.2934 10.2964C6.39348 10.4171 6.54437 10.4838 6.70097 10.4767C6.85757 10.4695 7.00177 10.3894 7.09047 10.2601L10.3498 5.51105Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$W = ["color"];
+	var ChevronDownIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$W);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.13523 6.15803C3.3241 5.95657 3.64052 5.94637 3.84197 6.13523L7.5 9.56464L11.158 6.13523C11.3595 5.94637 11.6759 5.95657 11.8648 6.15803C12.0536 6.35949 12.0434 6.67591 11.842 6.86477L7.84197 10.6148C7.64964 10.7951 7.35036 10.7951 7.15803 10.6148L3.15803 6.86477C2.95657 6.67591 2.94637 6.35949 3.13523 6.15803Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$Y = ["color"];
+	var ChevronRightIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$Y);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M6.1584 3.13508C6.35985 2.94621 6.67627 2.95642 6.86514 3.15788L10.6151 7.15788C10.7954 7.3502 10.7954 7.64949 10.6151 7.84182L6.86514 11.8418C6.67627 12.0433 6.35985 12.0535 6.1584 11.8646C5.95694 11.6757 5.94673 11.3593 6.1356 11.1579L9.565 7.49985L6.1356 3.84182C5.94673 3.64036 5.95694 3.32394 6.1584 3.13508Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$13 = ["color"];
+	var CodeIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$13);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M9.96424 2.68571C10.0668 2.42931 9.94209 2.13833 9.6857 2.03577C9.4293 1.93322 9.13832 2.05792 9.03576 2.31432L5.03576 12.3143C4.9332 12.5707 5.05791 12.8617 5.3143 12.9642C5.5707 13.0668 5.86168 12.9421 5.96424 12.6857L9.96424 2.68571ZM3.85355 5.14646C4.04882 5.34172 4.04882 5.6583 3.85355 5.85356L2.20711 7.50001L3.85355 9.14646C4.04882 9.34172 4.04882 9.6583 3.85355 9.85356C3.65829 10.0488 3.34171 10.0488 3.14645 9.85356L1.14645 7.85356C0.951184 7.6583 0.951184 7.34172 1.14645 7.14646L3.14645 5.14646C3.34171 4.9512 3.65829 4.9512 3.85355 5.14646ZM11.1464 5.14646C11.3417 4.9512 11.6583 4.9512 11.8536 5.14646L13.8536 7.14646C14.0488 7.34172 14.0488 7.6583 13.8536 7.85356L11.8536 9.85356C11.6583 10.0488 11.3417 10.0488 11.1464 9.85356C10.9512 9.6583 10.9512 9.34172 11.1464 9.14646L12.7929 7.50001L11.1464 5.85356C10.9512 5.6583 10.9512 5.34172 11.1464 5.14646Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1c = ["color"];
+	var ComponentInstanceIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1c);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.1465 1.48959C7.34176 1.29432 7.65835 1.29432 7.85361 1.48959L13.5105 7.14644C13.7057 7.3417 13.7057 7.65829 13.5105 7.85355L7.85361 13.5104C7.65835 13.7057 7.34176 13.7057 7.1465 13.5104L1.48965 7.85355C1.29439 7.65829 1.29439 7.3417 1.48965 7.14644L7.1465 1.48959ZM7.50005 2.55025L2.55031 7.49999L7.50005 12.4497L12.4498 7.49999L7.50005 2.55025Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1h = ["color"];
+	var CopyIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1h);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M1 9.50006C1 10.3285 1.67157 11.0001 2.5 11.0001H4L4 10.0001H2.5C2.22386 10.0001 2 9.7762 2 9.50006L2 2.50006C2 2.22392 2.22386 2.00006 2.5 2.00006L9.5 2.00006C9.77614 2.00006 10 2.22392 10 2.50006V4.00002H5.5C4.67158 4.00002 4 4.67159 4 5.50002V12.5C4 13.3284 4.67158 14 5.5 14H12.5C13.3284 14 14 13.3284 14 12.5V5.50002C14 4.67159 13.3284 4.00002 12.5 4.00002H11V2.50006C11 1.67163 10.3284 1.00006 9.5 1.00006H2.5C1.67157 1.00006 1 1.67163 1 2.50006V9.50006ZM5 5.50002C5 5.22388 5.22386 5.00002 5.5 5.00002H12.5C12.7761 5.00002 13 5.22388 13 5.50002V12.5C13 12.7762 12.7761 13 12.5 13H5.5C5.22386 13 5 12.7762 5 12.5V5.50002Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1r = ["color"];
+	var Cross2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1r);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1F = ["color"];
+	var DividerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1F);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2 7.5C2 7.22386 2.22386 7 2.5 7H12.5C12.7761 7 13 7.22386 13 7.5C13 7.77614 12.7761 8 12.5 8H2.5C2.22386 8 2 7.77614 2 7.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1J = ["color"];
+	var DotsHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1J);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.625 7.5C3.625 8.12132 3.12132 8.625 2.5 8.625C1.87868 8.625 1.375 8.12132 1.375 7.5C1.375 6.87868 1.87868 6.375 2.5 6.375C3.12132 6.375 3.625 6.87868 3.625 7.5ZM8.625 7.5C8.625 8.12132 8.12132 8.625 7.5 8.625C6.87868 8.625 6.375 8.12132 6.375 7.5C6.375 6.87868 6.87868 6.375 7.5 6.375C8.12132 6.375 8.625 6.87868 8.625 7.5ZM12.5 8.625C13.1213 8.625 13.625 8.12132 13.625 7.5C13.625 6.87868 13.1213 6.375 12.5 6.375C11.8787 6.375 11.375 6.87868 11.375 7.5C11.375 8.12132 11.8787 8.625 12.5 8.625Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1R = ["color"];
+	var DragHandleDots2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1R);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 4.625C6.12132 4.625 6.625 4.12132 6.625 3.5C6.625 2.87868 6.12132 2.375 5.5 2.375C4.87868 2.375 4.375 2.87868 4.375 3.5C4.375 4.12132 4.87868 4.625 5.5 4.625ZM9.5 4.625C10.1213 4.625 10.625 4.12132 10.625 3.5C10.625 2.87868 10.1213 2.375 9.5 2.375C8.87868 2.375 8.375 2.87868 8.375 3.5C8.375 4.12132 8.87868 4.625 9.5 4.625ZM10.625 7.5C10.625 8.12132 10.1213 8.625 9.5 8.625C8.87868 8.625 8.375 8.12132 8.375 7.5C8.375 6.87868 8.87868 6.375 9.5 6.375C10.1213 6.375 10.625 6.87868 10.625 7.5ZM5.5 8.625C6.12132 8.625 6.625 8.12132 6.625 7.5C6.625 6.87868 6.12132 6.375 5.5 6.375C4.87868 6.375 4.375 6.87868 4.375 7.5C4.375 8.12132 4.87868 8.625 5.5 8.625ZM10.625 11.5C10.625 12.1213 10.1213 12.625 9.5 12.625C8.87868 12.625 8.375 12.1213 8.375 11.5C8.375 10.8787 8.87868 10.375 9.5 10.375C10.1213 10.375 10.625 10.8787 10.625 11.5ZM5.5 12.625C6.12132 12.625 6.625 12.1213 6.625 11.5C6.625 10.8787 6.12132 10.375 5.5 10.375C4.87868 10.375 4.375 10.8787 4.375 11.5C4.375 12.1213 4.87868 12.625 5.5 12.625Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$20 = ["color"];
+	var ExclamationTriangleIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$20);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.4449 0.608765C8.0183 -0.107015 6.9817 -0.107015 6.55509 0.608766L0.161178 11.3368C-0.275824 12.07 0.252503 13 1.10608 13H13.8939C14.7475 13 15.2758 12.07 14.8388 11.3368L8.4449 0.608765ZM7.4141 1.12073C7.45288 1.05566 7.54712 1.05566 7.5859 1.12073L13.9798 11.8488C14.0196 11.9154 13.9715 12 13.8939 12H1.10608C1.02849 12 0.980454 11.9154 1.02018 11.8488L7.4141 1.12073ZM6.8269 4.48611C6.81221 4.10423 7.11783 3.78663 7.5 3.78663C7.88217 3.78663 8.18778 4.10423 8.1731 4.48612L8.01921 8.48701C8.00848 8.766 7.7792 8.98664 7.5 8.98664C7.2208 8.98664 6.99151 8.766 6.98078 8.48701L6.8269 4.48611ZM8.24989 10.476C8.24989 10.8902 7.9141 11.226 7.49989 11.226C7.08567 11.226 6.74989 10.8902 6.74989 10.476C6.74989 10.0618 7.08567 9.72599 7.49989 9.72599C7.9141 9.72599 8.24989 10.0618 8.24989 10.476Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$29 = ["color"];
+	var FileIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$29);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V6H8.5C8.22386 6 8 5.77614 8 5.5V2H3.5ZM9 2.70711L11.2929 5H9V2.70711ZM2 2.5C2 1.67157 2.67157 1 3.5 1H8.5C8.63261 1 8.75979 1.05268 8.85355 1.14645L12.8536 5.14645C12.9473 5.24021 13 5.36739 13 5.5V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2b = ["color"];
+	var FilePlusIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2b);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V4.70711L9.29289 2H3.5ZM2 2.5C2 1.67157 2.67157 1 3.5 1H9.5C9.63261 1 9.75979 1.05268 9.85355 1.14645L12.7803 4.07322C12.921 4.21388 13 4.40464 13 4.60355V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5ZM4.75 7.5C4.75 7.22386 4.97386 7 5.25 7H7V5.25C7 4.97386 7.22386 4.75 7.5 4.75C7.77614 4.75 8 4.97386 8 5.25V7H9.75C10.0261 7 10.25 7.22386 10.25 7.5C10.25 7.77614 10.0261 8 9.75 8H8V9.75C8 10.0261 7.77614 10.25 7.5 10.25C7.22386 10.25 7 10.0261 7 9.75V8H5.25C4.97386 8 4.75 7.77614 4.75 7.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2l = ["color"];
+	var GearIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2l);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.07095 0.650238C6.67391 0.650238 6.32977 0.925096 6.24198 1.31231L6.0039 2.36247C5.6249 2.47269 5.26335 2.62363 4.92436 2.81013L4.01335 2.23585C3.67748 2.02413 3.23978 2.07312 2.95903 2.35386L2.35294 2.95996C2.0722 3.2407 2.0232 3.6784 2.23493 4.01427L2.80942 4.92561C2.62307 5.2645 2.47227 5.62594 2.36216 6.00481L1.31209 6.24287C0.924883 6.33065 0.650024 6.6748 0.650024 7.07183V7.92897C0.650024 8.32601 0.924883 8.67015 1.31209 8.75794L2.36228 8.99603C2.47246 9.375 2.62335 9.73652 2.80979 10.0755L2.2354 10.9867C2.02367 11.3225 2.07267 11.7602 2.35341 12.041L2.95951 12.6471C3.24025 12.9278 3.67795 12.9768 4.01382 12.7651L4.92506 12.1907C5.26384 12.377 5.62516 12.5278 6.0039 12.6379L6.24198 13.6881C6.32977 14.0753 6.67391 14.3502 7.07095 14.3502H7.92809C8.32512 14.3502 8.66927 14.0753 8.75705 13.6881L8.99505 12.6383C9.37411 12.5282 9.73573 12.3773 10.0748 12.1909L10.986 12.7653C11.3218 12.977 11.7595 12.928 12.0403 12.6473L12.6464 12.0412C12.9271 11.7604 12.9761 11.3227 12.7644 10.9869L12.1902 10.076C12.3768 9.73688 12.5278 9.37515 12.638 8.99596L13.6879 8.75794C14.0751 8.67015 14.35 8.32601 14.35 7.92897V7.07183C14.35 6.6748 14.0751 6.33065 13.6879 6.24287L12.6381 6.00488C12.528 5.62578 12.3771 5.26414 12.1906 4.92507L12.7648 4.01407C12.9766 3.6782 12.9276 3.2405 12.6468 2.95975L12.0407 2.35366C11.76 2.07292 11.3223 2.02392 10.9864 2.23565L10.0755 2.80989C9.73622 2.62328 9.37437 2.47229 8.99505 2.36209L8.75705 1.31231C8.66927 0.925096 8.32512 0.650238 7.92809 0.650238H7.07095ZM4.92053 3.81251C5.44724 3.44339 6.05665 3.18424 6.71543 3.06839L7.07095 1.50024H7.92809L8.28355 3.06816C8.94267 3.18387 9.5524 3.44302 10.0794 3.81224L11.4397 2.9547L12.0458 3.56079L11.1882 4.92117C11.5573 5.44798 11.8164 6.0575 11.9321 6.71638L13.5 7.07183V7.92897L11.932 8.28444C11.8162 8.94342 11.557 9.55301 11.1878 10.0798L12.0453 11.4402L11.4392 12.0462L10.0787 11.1886C9.55192 11.5576 8.94241 11.8166 8.28355 11.9323L7.92809 13.5002H7.07095L6.71543 11.932C6.0569 11.8162 5.44772 11.5572 4.92116 11.1883L3.56055 12.046L2.95445 11.4399L3.81213 10.0794C3.4431 9.55266 3.18403 8.94326 3.06825 8.2845L1.50002 7.92897V7.07183L3.06818 6.71632C3.18388 6.05765 3.44283 5.44833 3.81171 4.92165L2.95398 3.561L3.56008 2.95491L4.92053 3.81251ZM9.02496 7.50008C9.02496 8.34226 8.34223 9.02499 7.50005 9.02499C6.65786 9.02499 5.97513 8.34226 5.97513 7.50008C5.97513 6.65789 6.65786 5.97516 7.50005 5.97516C8.34223 5.97516 9.02496 6.65789 9.02496 7.50008ZM9.92496 7.50008C9.92496 8.83932 8.83929 9.92499 7.50005 9.92499C6.1608 9.92499 5.07513 8.83932 5.07513 7.50008C5.07513 6.16084 6.1608 5.07516 7.50005 5.07516C8.83929 5.07516 9.92496 6.16084 9.92496 7.50008Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2u = ["color"];
+	var HeadingIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2u);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.75432 2.0502C8.50579 2.0502 8.30432 2.25167 8.30432 2.5002C8.30432 2.74873 8.50579 2.9502 8.75432 2.9502H9.94997V7.05004H5.04997V2.9502H6.25432C6.50285 2.9502 6.70432 2.74873 6.70432 2.5002C6.70432 2.25167 6.50285 2.0502 6.25432 2.0502H2.75432C2.50579 2.0502 2.30432 2.25167 2.30432 2.5002C2.30432 2.74873 2.50579 2.9502 2.75432 2.9502H3.94997V12.0502H2.75432C2.50579 12.0502 2.30432 12.2517 2.30432 12.5002C2.30432 12.7487 2.50579 12.9502 2.75432 12.9502H6.25432C6.50285 12.9502 6.70432 12.7487 6.70432 12.5002C6.70432 12.2517 6.50285 12.0502 6.25432 12.0502H5.04997V7.95004H9.94997V12.0502H8.75432C8.50579 12.0502 8.30432 12.2517 8.30432 12.5002C8.30432 12.7487 8.50579 12.9502 8.75432 12.9502H12.2543C12.5028 12.9502 12.7043 12.7487 12.7043 12.5002C12.7043 12.2517 12.5028 12.0502 12.2543 12.0502H11.05V2.9502H12.2543C12.5028 2.9502 12.7043 2.74873 12.7043 2.5002C12.7043 2.25167 12.5028 2.0502 12.2543 2.0502H8.75432Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2C = ["color"];
+	var ImageIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2C);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5C1 1.67157 1.67157 1 2.5 1ZM2.5 2C2.22386 2 2 2.22386 2 2.5V8.3636L3.6818 6.6818C3.76809 6.59551 3.88572 6.54797 4.00774 6.55007C4.12975 6.55216 4.24568 6.60372 4.32895 6.69293L7.87355 10.4901L10.6818 7.6818C10.8575 7.50607 11.1425 7.50607 11.3182 7.6818L13 9.3636V2.5C13 2.22386 12.7761 2 12.5 2H2.5ZM2 12.5V9.6364L3.98887 7.64753L7.5311 11.4421L8.94113 13H2.5C2.22386 13 2 12.7761 2 12.5ZM12.5 13H10.155L8.48336 11.153L11 8.6364L13 10.6364V12.5C13 12.7761 12.7761 13 12.5 13ZM6.64922 5.5C6.64922 5.03013 7.03013 4.64922 7.5 4.64922C7.96987 4.64922 8.35078 5.03013 8.35078 5.5C8.35078 5.96987 7.96987 6.35078 7.5 6.35078C7.03013 6.35078 6.64922 5.96987 6.64922 5.5ZM7.5 3.74922C6.53307 3.74922 5.74922 4.53307 5.74922 5.5C5.74922 6.46693 6.53307 7.25078 7.5 7.25078C8.46693 7.25078 9.25078 6.46693 9.25078 5.5C9.25078 4.53307 8.46693 3.74922 7.5 3.74922Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2D = ["color"];
+	var InfoCircledIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2D);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.49991 0.876892C3.84222 0.876892 0.877075 3.84204 0.877075 7.49972C0.877075 11.1574 3.84222 14.1226 7.49991 14.1226C11.1576 14.1226 14.1227 11.1574 14.1227 7.49972C14.1227 3.84204 11.1576 0.876892 7.49991 0.876892ZM1.82707 7.49972C1.82707 4.36671 4.36689 1.82689 7.49991 1.82689C10.6329 1.82689 13.1727 4.36671 13.1727 7.49972C13.1727 10.6327 10.6329 13.1726 7.49991 13.1726C4.36689 13.1726 1.82707 10.6327 1.82707 7.49972ZM8.24992 4.49999C8.24992 4.9142 7.91413 5.24999 7.49992 5.24999C7.08571 5.24999 6.74992 4.9142 6.74992 4.49999C6.74992 4.08577 7.08571 3.74999 7.49992 3.74999C7.91413 3.74999 8.24992 4.08577 8.24992 4.49999ZM6.00003 5.99999H6.50003H7.50003C7.77618 5.99999 8.00003 6.22384 8.00003 6.49999V9.99999H8.50003H9.00003V11H8.50003H7.50003H6.50003H6.00003V9.99999H6.50003H7.00003V6.99999H6.50003H6.00003V5.99999Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2K = ["color"];
+	var LayoutIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2K);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M9 2H6V13H9V2ZM10 2V13H12.5C12.7761 13 13 12.7761 13 12.5V2.5C13 2.22386 12.7761 2 12.5 2H10ZM2.5 2H5V13H2.5C2.22386 13 2 12.7761 2 12.5V2.5C2 2.22386 2.22386 2 2.5 2ZM2.5 1C1.67157 1 1 1.67157 1 2.5V12.5C1 13.3284 1.67157 14 2.5 14H12.5C13.3284 14 14 13.3284 14 12.5V2.5C14 1.67157 13.3284 1 12.5 1H2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2T = ["color"];
+	var Link2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2T);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.51194 3.00541C9.18829 2.54594 10.0435 2.53694 10.6788 2.95419C10.8231 3.04893 10.9771 3.1993 11.389 3.61119C11.8009 4.02307 11.9513 4.17714 12.046 4.32141C12.4633 4.95675 12.4543 5.81192 11.9948 6.48827C11.8899 6.64264 11.7276 6.80811 11.3006 7.23511L10.6819 7.85383C10.4867 8.04909 10.4867 8.36567 10.6819 8.56093C10.8772 8.7562 11.1938 8.7562 11.389 8.56093L12.0077 7.94221L12.0507 7.89929C12.4203 7.52976 12.6568 7.2933 12.822 7.0502C13.4972 6.05623 13.5321 4.76252 12.8819 3.77248C12.7233 3.53102 12.4922 3.30001 12.1408 2.94871L12.0961 2.90408L12.0515 2.85942C11.7002 2.508 11.4692 2.27689 11.2277 2.11832C10.2377 1.46813 8.94398 1.50299 7.95001 2.17822C7.70691 2.34336 7.47044 2.57991 7.1009 2.94955L7.058 2.99247L6.43928 3.61119C6.24401 3.80645 6.24401 4.12303 6.43928 4.31829C6.63454 4.51355 6.95112 4.51355 7.14638 4.31829L7.7651 3.69957C8.1921 3.27257 8.35757 3.11027 8.51194 3.00541ZM4.31796 7.14672C4.51322 6.95146 4.51322 6.63487 4.31796 6.43961C4.12269 6.24435 3.80611 6.24435 3.61085 6.43961L2.99213 7.05833L2.94922 7.10124C2.57957 7.47077 2.34303 7.70724 2.17788 7.95035C1.50265 8.94432 1.4678 10.238 2.11799 11.2281C2.27656 11.4695 2.50766 11.7005 2.8591 12.0518L2.90374 12.0965L2.94837 12.1411C3.29967 12.4925 3.53068 12.7237 3.77214 12.8822C4.76219 13.5324 6.05589 13.4976 7.04986 12.8223C7.29296 12.6572 7.52943 12.4206 7.89896 12.051L7.89897 12.051L7.94188 12.0081L8.5606 11.3894C8.75586 11.1941 8.75586 10.8775 8.5606 10.6823C8.36533 10.487 8.04875 10.487 7.85349 10.6823L7.23477 11.301C6.80777 11.728 6.6423 11.8903 6.48794 11.9951C5.81158 12.4546 4.95642 12.4636 4.32107 12.0464C4.17681 11.9516 4.02274 11.8012 3.61085 11.3894C3.19896 10.9775 3.0486 10.8234 2.95385 10.6791C2.53661 10.0438 2.54561 9.18863 3.00507 8.51227C3.10993 8.35791 3.27224 8.19244 3.69924 7.76544L4.31796 7.14672ZM9.62172 6.08558C9.81698 5.89032 9.81698 5.57373 9.62172 5.37847C9.42646 5.18321 9.10988 5.18321 8.91461 5.37847L5.37908 8.91401C5.18382 9.10927 5.18382 9.42585 5.37908 9.62111C5.57434 9.81637 5.89092 9.81637 6.08619 9.62111L9.62172 6.08558Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2Z = ["color"];
+	var ListBulletIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2Z);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M1.5 5.25C1.91421 5.25 2.25 4.91421 2.25 4.5C2.25 4.08579 1.91421 3.75 1.5 3.75C1.08579 3.75 0.75 4.08579 0.75 4.5C0.75 4.91421 1.08579 5.25 1.5 5.25ZM4 4.5C4 4.22386 4.22386 4 4.5 4H13.5C13.7761 4 14 4.22386 14 4.5C14 4.77614 13.7761 5 13.5 5H4.5C4.22386 5 4 4.77614 4 4.5ZM4.5 7C4.22386 7 4 7.22386 4 7.5C4 7.77614 4.22386 8 4.5 8H13.5C13.7761 8 14 7.77614 14 7.5C14 7.22386 13.7761 7 13.5 7H4.5ZM4.5 10C4.22386 10 4 10.2239 4 10.5C4 10.7761 4.22386 11 4.5 11H13.5C13.7761 11 14 10.7761 14 10.5C14 10.2239 13.7761 10 13.5 10H4.5ZM2.25 7.5C2.25 7.91421 1.91421 8.25 1.5 8.25C1.08579 8.25 0.75 7.91421 0.75 7.5C0.75 7.08579 1.08579 6.75 1.5 6.75C1.91421 6.75 2.25 7.08579 2.25 7.5ZM1.5 11.25C1.91421 11.25 2.25 10.9142 2.25 10.5C2.25 10.0858 1.91421 9.75 1.5 9.75C1.08579 9.75 0.75 10.0858 0.75 10.5C0.75 10.9142 1.08579 11.25 1.5 11.25Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3a = ["color"];
+	var MixerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3a);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 3C4.67157 3 4 3.67157 4 4.5C4 5.32843 4.67157 6 5.5 6C6.32843 6 7 5.32843 7 4.5C7 3.67157 6.32843 3 5.5 3ZM3 5C3.01671 5 3.03323 4.99918 3.04952 4.99758C3.28022 6.1399 4.28967 7 5.5 7C6.71033 7 7.71978 6.1399 7.95048 4.99758C7.96677 4.99918 7.98329 5 8 5H13.5C13.7761 5 14 4.77614 14 4.5C14 4.22386 13.7761 4 13.5 4H8C7.98329 4 7.96677 4.00082 7.95048 4.00242C7.71978 2.86009 6.71033 2 5.5 2C4.28967 2 3.28022 2.86009 3.04952 4.00242C3.03323 4.00082 3.01671 4 3 4H1.5C1.22386 4 1 4.22386 1 4.5C1 4.77614 1.22386 5 1.5 5H3ZM11.9505 10.9976C11.7198 12.1399 10.7103 13 9.5 13C8.28967 13 7.28022 12.1399 7.04952 10.9976C7.03323 10.9992 7.01671 11 7 11H1.5C1.22386 11 1 10.7761 1 10.5C1 10.2239 1.22386 10 1.5 10H7C7.01671 10 7.03323 10.0008 7.04952 10.0024C7.28022 8.8601 8.28967 8 9.5 8C10.7103 8 11.7198 8.8601 11.9505 10.0024C11.9668 10.0008 11.9833 10 12 10H13.5C13.7761 10 14 10.2239 14 10.5C14 10.7761 13.7761 11 13.5 11H12C11.9833 11 11.9668 10.9992 11.9505 10.9976ZM8 10.5C8 9.67157 8.67157 9 9.5 9C10.3284 9 11 9.67157 11 10.5C11 11.3284 10.3284 12 9.5 12C8.67157 12 8 11.3284 8 10.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3n = ["color"];
+	var Pencil1Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3n);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11.8536 1.14645C11.6583 0.951184 11.3417 0.951184 11.1465 1.14645L3.71455 8.57836C3.62459 8.66832 3.55263 8.77461 3.50251 8.89155L2.04044 12.303C1.9599 12.491 2.00189 12.709 2.14646 12.8536C2.29103 12.9981 2.50905 13.0401 2.69697 12.9596L6.10847 11.4975C6.2254 11.4474 6.3317 11.3754 6.42166 11.2855L13.8536 3.85355C14.0488 3.65829 14.0488 3.34171 13.8536 3.14645L11.8536 1.14645ZM4.42166 9.28547L11.5 2.20711L12.7929 3.5L5.71455 10.5784L4.21924 11.2192L3.78081 10.7808L4.42166 9.28547Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3x = ["color"];
+	var PlusIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3x);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3B = ["color"];
+	var QuoteIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3B);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M9.42503 3.44136C10.0561 3.23654 10.7837 3.2402 11.3792 3.54623C12.7532 4.25224 13.3477 6.07191 12.7946 8C12.5465 8.8649 12.1102 9.70472 11.1861 10.5524C10.262 11.4 8.98034 11.9 8.38571 11.9C8.17269 11.9 8 11.7321 8 11.525C8 11.3179 8.17644 11.15 8.38571 11.15C9.06497 11.15 9.67189 10.7804 10.3906 10.236C10.9406 9.8193 11.3701 9.28633 11.608 8.82191C12.0628 7.93367 12.0782 6.68174 11.3433 6.34901C10.9904 6.73455 10.5295 6.95946 9.97725 6.95946C8.7773 6.95946 8.0701 5.99412 8.10051 5.12009C8.12957 4.28474 8.66032 3.68954 9.42503 3.44136ZM3.42503 3.44136C4.05614 3.23654 4.78366 3.2402 5.37923 3.54623C6.7532 4.25224 7.34766 6.07191 6.79462 8C6.54654 8.8649 6.11019 9.70472 5.1861 10.5524C4.26201 11.4 2.98034 11.9 2.38571 11.9C2.17269 11.9 2 11.7321 2 11.525C2 11.3179 2.17644 11.15 2.38571 11.15C3.06497 11.15 3.67189 10.7804 4.39058 10.236C4.94065 9.8193 5.37014 9.28633 5.60797 8.82191C6.06282 7.93367 6.07821 6.68174 5.3433 6.34901C4.99037 6.73455 4.52948 6.95946 3.97725 6.95946C2.7773 6.95946 2.0701 5.99412 2.10051 5.12009C2.12957 4.28474 2.66032 3.68954 3.42503 3.44136Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3D = ["color"];
+	var ReaderIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3D);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M4.2 1H4.17741H4.1774C3.86936 0.999988 3.60368 0.999978 3.38609 1.02067C3.15576 1.04257 2.92825 1.09113 2.71625 1.22104C2.51442 1.34472 2.34473 1.51442 2.22104 1.71625C2.09113 1.92825 2.04257 2.15576 2.02067 2.38609C1.99998 2.60367 1.99999 2.86935 2 3.17738V3.1774V3.2V11.8V11.8226V11.8226C1.99999 12.1307 1.99998 12.3963 2.02067 12.6139C2.04257 12.8442 2.09113 13.0717 2.22104 13.2837C2.34473 13.4856 2.51442 13.6553 2.71625 13.779C2.92825 13.9089 3.15576 13.9574 3.38609 13.9793C3.60368 14 3.86937 14 4.17741 14H4.2H10.8H10.8226C11.1306 14 11.3963 14 11.6139 13.9793C11.8442 13.9574 12.0717 13.9089 12.2837 13.779C12.4856 13.6553 12.6553 13.4856 12.779 13.2837C12.9089 13.0717 12.9574 12.8442 12.9793 12.6139C13 12.3963 13 12.1306 13 11.8226V11.8V3.2V3.17741C13 2.86936 13 2.60368 12.9793 2.38609C12.9574 2.15576 12.9089 1.92825 12.779 1.71625C12.6553 1.51442 12.4856 1.34472 12.2837 1.22104C12.0717 1.09113 11.8442 1.04257 11.6139 1.02067C11.3963 0.999978 11.1306 0.999988 10.8226 1H10.8H4.2ZM3.23875 2.07368C3.26722 2.05623 3.32362 2.03112 3.48075 2.01618C3.64532 2.00053 3.86298 2 4.2 2H10.8C11.137 2 11.3547 2.00053 11.5193 2.01618C11.6764 2.03112 11.7328 2.05623 11.7613 2.07368C11.8285 2.11491 11.8851 2.17147 11.9263 2.23875C11.9438 2.26722 11.9689 2.32362 11.9838 2.48075C11.9995 2.64532 12 2.86298 12 3.2V11.8C12 12.137 11.9995 12.3547 11.9838 12.5193C11.9689 12.6764 11.9438 12.7328 11.9263 12.7613C11.8851 12.8285 11.8285 12.8851 11.7613 12.9263C11.7328 12.9438 11.6764 12.9689 11.5193 12.9838C11.3547 12.9995 11.137 13 10.8 13H4.2C3.86298 13 3.64532 12.9995 3.48075 12.9838C3.32362 12.9689 3.26722 12.9438 3.23875 12.9263C3.17147 12.8851 3.11491 12.8285 3.07368 12.7613C3.05624 12.7328 3.03112 12.6764 3.01618 12.5193C3.00053 12.3547 3 12.137 3 11.8V3.2C3 2.86298 3.00053 2.64532 3.01618 2.48075C3.03112 2.32362 3.05624 2.26722 3.07368 2.23875C3.11491 2.17147 3.17147 2.11491 3.23875 2.07368ZM5 10C4.72386 10 4.5 10.2239 4.5 10.5C4.5 10.7761 4.72386 11 5 11H8C8.27614 11 8.5 10.7761 8.5 10.5C8.5 10.2239 8.27614 10 8 10H5ZM4.5 7.5C4.5 7.22386 4.72386 7 5 7H10C10.2761 7 10.5 7.22386 10.5 7.5C10.5 7.77614 10.2761 8 10 8H5C4.72386 8 4.5 7.77614 4.5 7.5ZM5 4C4.72386 4 4.5 4.22386 4.5 4.5C4.5 4.77614 4.72386 5 5 5H10C10.2761 5 10.5 4.77614 10.5 4.5C10.5 4.22386 10.2761 4 10 4H5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3V = ["color"];
+	var Share1Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3V);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5 7.50003C5 8.32845 4.32843 9.00003 3.5 9.00003C2.67157 9.00003 2 8.32845 2 7.50003C2 6.6716 2.67157 6.00003 3.5 6.00003C4.32843 6.00003 5 6.6716 5 7.50003ZM5.71313 8.66388C5.29445 9.45838 4.46048 10 3.5 10C2.11929 10 1 8.88074 1 7.50003C1 6.11931 2.11929 5.00003 3.5 5.00003C4.46048 5.00003 5.29445 5.54167 5.71313 6.33616L9.10424 4.21671C9.03643 3.98968 9 3.74911 9 3.50003C9 2.11932 10.1193 1.00003 11.5 1.00003C12.8807 1.00003 14 2.11932 14 3.50003C14 4.88074 12.8807 6.00003 11.5 6.00003C10.6915 6.00003 9.97264 5.61624 9.51566 5.0209L5.9853 7.22738C5.99502 7.31692 6 7.40789 6 7.50003C6 7.59216 5.99502 7.68312 5.9853 7.77267L9.51567 9.97915C9.97265 9.38382 10.6915 9.00003 11.5 9.00003C12.8807 9.00003 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5C9 11.2509 9.03643 11.0104 9.10425 10.7833L5.71313 8.66388ZM11.5 5.00003C12.3284 5.00003 13 4.32846 13 3.50003C13 2.6716 12.3284 2.00003 11.5 2.00003C10.6716 2.00003 10 2.6716 10 3.50003C10 4.32846 10.6716 5.00003 11.5 5.00003ZM13 11.5C13 12.3285 12.3284 13 11.5 13C10.6716 13 10 12.3285 10 11.5C10 10.6716 10.6716 10 11.5 10C12.3284 10 13 10.6716 13 11.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4l = ["color"];
+	var TableIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4l);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2H12.5C12.7761 2 13 2.22386 13 2.5V5H8V2ZM7 5V2H2.5C2.22386 2 2 2.22386 2 2.5V5H7ZM2 6V9H7V6H2ZM8 6H13V9H8V6ZM8 10H13V12.5C13 12.7761 12.7761 13 12.5 13H8V10ZM2 12.5V10H7V13H2.5C2.22386 13 2 12.7761 2 12.5ZM1 2.5C1 1.67157 1.67157 1 2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4n = ["color"];
+	var TextIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4n);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.94993 2.95002L3.94993 4.49998C3.94993 4.74851 3.74845 4.94998 3.49993 4.94998C3.2514 4.94998 3.04993 4.74851 3.04993 4.49998V2.50004C3.04993 2.45246 3.05731 2.40661 3.07099 2.36357C3.12878 2.18175 3.29897 2.05002 3.49993 2.05002H11.4999C11.6553 2.05002 11.7922 2.12872 11.8731 2.24842C11.9216 2.32024 11.9499 2.40682 11.9499 2.50002L11.9499 2.50004V4.49998C11.9499 4.74851 11.7485 4.94998 11.4999 4.94998C11.2514 4.94998 11.0499 4.74851 11.0499 4.49998V2.95002H8.04993V12.05H9.25428C9.50281 12.05 9.70428 12.2515 9.70428 12.5C9.70428 12.7486 9.50281 12.95 9.25428 12.95H5.75428C5.50575 12.95 5.30428 12.7486 5.30428 12.5C5.30428 12.2515 5.50575 12.05 5.75428 12.05H6.94993V2.95002H3.94993Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4r = ["color"];
+	var TextAlignLeftIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4r);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2 4.5C2 4.22386 2.22386 4 2.5 4H12.5C12.7761 4 13 4.22386 13 4.5C13 4.77614 12.7761 5 12.5 5H2.5C2.22386 5 2 4.77614 2 4.5ZM2 7.5C2 7.22386 2.22386 7 2.5 7H7.5C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8H2.5C2.22386 8 2 7.77614 2 7.5ZM2 10.5C2 10.2239 2.22386 10 2.5 10H10.5C10.7761 10 11 10.2239 11 10.5C11 10.7761 10.7761 11 10.5 11H2.5C2.22386 11 2 10.7761 2 10.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4G = ["color"];
+	var TrashIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4G);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 1C5.22386 1 5 1.22386 5 1.5C5 1.77614 5.22386 2 5.5 2H9.5C9.77614 2 10 1.77614 10 1.5C10 1.22386 9.77614 1 9.5 1H5.5ZM3 3.5C3 3.22386 3.22386 3 3.5 3H5H10H11.5C11.7761 3 12 3.22386 12 3.5C12 3.77614 11.7761 4 11.5 4H11V12C11 12.5523 10.5523 13 10 13H5C4.44772 13 4 12.5523 4 12V4L3.5 4C3.22386 4 3 3.77614 3 3.5ZM5 4H10V12H5V4Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4P = ["color"];
+	var ValueIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4P);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M0.877075 7.49988C0.877075 3.84219 3.84222 0.877045 7.49991 0.877045C11.1576 0.877045 14.1227 3.84219 14.1227 7.49988C14.1227 11.1575 11.1576 14.1227 7.49991 14.1227C3.84222 14.1227 0.877075 11.1575 0.877075 7.49988ZM7.49991 1.82704C4.36689 1.82704 1.82708 4.36686 1.82708 7.49988C1.82708 10.6329 4.36689 13.1727 7.49991 13.1727C10.6329 13.1727 13.1727 10.6329 13.1727 7.49988C13.1727 4.36686 10.6329 1.82704 7.49991 1.82704Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4W = ["color"];
+	var ViewVerticalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4W);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2H13.5C13.7761 2 14 2.22386 14 2.5V12.5C14 12.7761 13.7761 13 13.5 13H8V2ZM7 2H1.5C1.22386 2 1 2.22386 1 2.5V12.5C1 12.7761 1.22386 13 1.5 13H7V2ZM0 2.5C0 1.67157 0.671573 1 1.5 1H13.5C14.3284 1 15 1.67157 15 2.5V12.5C15 13.3284 14.3284 14 13.5 14H1.5C0.671573 14 0 13.3284 0 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+
+	const ATTRIBUTES = { fillRule: "fill-rule", clipRule: "clip-rule", strokeWidth: "stroke-width", strokeLinecap: "stroke-linecap", strokeLinejoin: "stroke-linejoin" };
+	const escapeAttribute = (value) => String(value).replaceAll("&", "&amp;").replaceAll("\"", "&quot;");
+	function markup(node) {
+	  if (node === null || node === undefined || node === false) return ""
+	  if (typeof node !== "object") return String(node)
+	  if (Array.isArray(node)) return node.map(markup).join("")
+	  const attributes = Object.entries(node.props)
+	    .filter(([name, value]) => name !== "ref" && name !== "children" && value !== undefined && value !== null)
+	    .map(([name, value]) => ` ${ATTRIBUTES[name] ?? name}="${escapeAttribute(value)}"`)
+	    .join("");
+	  return `<${node.tag}${attributes}>${markup(node.children)}</${node.tag}>`
+	}
+	const svg = (Icon) => markup(Icon.render({ "aria-hidden": "true", focusable: "false", class: "vowel-icon" }, null));
+	const ICONS = {
+	  gear: svg(GearIcon),
+	  plus: svg(PlusIcon),
+	  file: svg(FileIcon),
+	  filePlus: svg(FilePlusIcon),
+	  folderPlus: svg(ArchiveIcon),
+	  more: svg(DotsHorizontalIcon),
+	  close: svg(Cross2Icon),
+	  text: svg(TextIcon),
+	  date: svg(CalendarIcon),
+	  boolean: svg(CheckboxIcon),
+	  list: svg(ListBulletIcon),
+	  code: svg(CodeIcon),
+	  long: svg(TextAlignLeftIcon),
+	  object: svg(ComponentInstanceIcon),
+	  link: svg(Link2Icon),
+	  image: svg(ImageIcon),
+	  number: svg(ValueIcon),
+	  grip: svg(DragHandleDots2Icon),
+	  chevronDown: svg(ChevronDownIcon),
+	  chevronRight: svg(ChevronRightIcon),
+	  trash: svg(TrashIcon),
+	  copy: svg(CopyIcon),
+	  edit: svg(Pencil1Icon),
+	  page: svg(ReaderIcon),
+	  table: svg(TableIcon),
+	  board: svg(ViewVerticalIcon),
+	  info: svg(InfoCircledIcon),
+	  tip: svg(CheckCircledIcon),
+	  warning: svg(ExclamationTriangleIcon),
+	  share: svg(Share1Icon),
+	  quote: svg(QuoteIcon),
+	  heading: svg(HeadingIcon),
+	  divider: svg(DividerHorizontalIcon),
+	  listing: svg(LayoutIcon),
+	  select: svg(MixerHorizontalIcon)
+	};
+
+	const ENTRY = ":is(#nav-global, #nav-local) li:not(.vowel-nav-insert, .more, [aria-label='Social links'] li)";
+	function folderURL(href) {
+	  const url = new URL(href, location.href).pathname.replace(/\.html$/, "").replace(/\/$/, "");
+	  return url.slice(0, url.lastIndexOf("/")) || "/"
+	}
+	function folderLabel(entry) {
+	  const parent = entry.parentElement?.closest("li");
+	  const link = parent?.querySelector(":scope > a");
+	  return link?.textContent.trim() || "the site's root"
+	}
+	function insertRow(entry) {
+	  const link = entry.querySelector(":scope > a[href]");
+	  const href = link?.getAttribute("href");
+	  if (!href?.startsWith("/")) return null
+	  const row = document.createElement("li");
+	  row.className = "vowel-nav-insert";
+	  row.dataset.vowelClient = "";
+	  const button = document.createElement("button");
+	  button.type = "button";
+	  const label = folderLabel(entry);
+	  button.title = `A new page in ${label}`;
+	  button.innerHTML = `${ICONS.plus}<span>New page</span>`;
+	  button.addEventListener("click", (event) => {
+	    event.preventDefault();
+	    event.stopPropagation();
+	    remove();
+	    const parentURL = folderURL(href);
+	    newPage(parentURL === "/" ? { kind: "page" } : { kind: "page", parentURL, parentLabel: label });
+	  });
+	  row.append(button);
+	  return row
+	}
+	let current = null;
+	let hideTimer = null;
+	function remove() {
+	  current?.row.remove();
+	  current = null;
+	}
+	function onpointerover(event) {
+	  const target = event.target instanceof Element ? event.target : null;
+	  if (!target) return
+	  if (target.closest(".vowel-nav-insert")) {
+	    clearTimeout(hideTimer);
+	    return
 	  }
+	  const entry = target.closest(ENTRY);
+	  if (!entry) {
+	    clearTimeout(hideTimer);
+	    if (current) hideTimer = setTimeout(remove, 250);
+	    return
+	  }
+	  clearTimeout(hideTimer);
+	  if (current?.entry === entry) return
+	  remove();
+	  const row = insertRow(entry);
+	  if (!row) return
+	  entry.after(row);
+	  current = { entry, row };
 	}
 	function injectNavTools() {
-	  const run = () => document.querySelectorAll("nav#nav-global, nav#nav-local").forEach(decorate);
-	  run();
-	  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
+	  document.addEventListener("pointerover", onpointerover);
 	}
 
 	var CHROME_CSS = `
+/* Surfaces: menus, bars, dialogs. The theme's menu roles, else the
+   page's own colors. */
+.vowel-surface,
 .vowel-menu {
-  color: #37352f;
-  background: #fff;
-  border-radius: 6px;
-  box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px, rgb(15 15 15 / 0.2) 0 9px 24px;
-  font: 14px/1.4 system-ui, sans-serif;
+  color: var(--color-text-body, CanvasText);
+  background: var(--color-background-menu, Canvas);
+  border: 1px solid var(--color-border-menu, color-mix(in oklab, currentColor 15%, transparent));
+  border-radius: var(--borderradius-loose, 0.5em);
+  box-shadow: 0 0.25em 1em color-mix(in oklab, CanvasText 12%, transparent);
+  font: inherit;
+  line-height: 1.4;
 }
 
-html[data-vowel-editing] main > :is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)),
-html[data-vowel-editing] main > figure:has(> [itemprop=image]) {
-  display: none;
+.vowel-menu {
+  display: grid;
+  padding: 0.25em;
 }
 
-html[data-vowel-editing] main > h1 {
-  outline: none;
-  cursor: text;
+/* Text: inherited. Set apart only by grey. */
+.vowel-grey {
+  color: color-mix(in oklab, currentColor 55%, transparent);
 }
 
-html[data-vowel-editing] main > h1:empty::before {
-  content: attr(data-placeholder);
-  opacity: 0.3;
-}
-
-.vowel-nav-tools {
-  padding: 4px 0 8px;
-}
-
-.vowel-nav-tools button {
-  inline-size: 100%;
-  padding: 6px 10px;
-  font: 500 14px/1.4 system-ui, sans-serif;
+/* Buttons are quiet: no fill until hovered. */
+.vowel-button {
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+  padding: 0.35em 0.6em;
+  font: inherit;
   text-align: start;
   color: inherit;
   background: none;
   border: 0;
-  border-radius: 4px;
-  opacity: 0.6;
+  border-radius: var(--borderradius-tight, 0.25em);
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in oklab, currentColor 8%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--editing, Highlight);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: color-mix(in oklab, currentColor 35%, transparent);
+    cursor: default;
+  }
+
+  &.primary {
+    color: var(--color-background-body, Canvas);
+    background: var(--color-link-body, LinkText);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);
+    }
+  }
+
+  &.danger:hover:not(:disabled) {
+    color: var(--color-icon-alert-danger, #c4554d);
+  }
+
+  &.icon-only {
+    padding: 0.4em;
+  }
 }
 
-.vowel-nav-tools button:hover {
-  opacity: 1;
-  background: color-mix(in oklab, currentColor 8%, transparent);
+/* A menu's items fill its width. */
+.vowel-menu>.vowel-button {
+  inline-size: 100%;
 }
 
-:is(#nav-global, #nav-local) li:has(> .vowel-nav-add) {
-  position: relative;
-}
-
-.vowel-nav-add {
-  position: absolute;
-  inset-block-start: 0.15em;
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  inline-size: 1.4em;
-  block-size: 1.4em;
-  padding: 0;
-  font: 16px/1 system-ui, sans-serif;
-  color: inherit;
-  background: color-mix(in oklab, Canvas 85%, transparent);
+.vowel-separator {
+  block-size: 1px;
+  margin: 0.25em 0;
+  background: color-mix(in oklab, currentColor 12%, transparent);
   border: 0;
-  border-radius: 4px;
-  opacity: 0;
-  cursor: pointer;
 }
 
-li:hover > .vowel-nav-add,
-.vowel-nav-add:focus-visible {
-  opacity: 0.6;
+/* Fields look like text until they are used. */
+.vowel-field {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  padding: 0.3em 0.5em;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
+  border-radius: var(--borderradius-tight, 0.25em);
+
+  &:hover {
+    border-color: color-mix(in oklab, currentColor 30%, transparent);
+  }
+
+  &:focus {
+    outline: 2px solid var(--editing, Highlight);
+    outline-offset: -1px;
+    border-color: transparent;
+  }
 }
 
-.vowel-nav-add:hover {
-  opacity: 1 !important;
-  background: color-mix(in oklab, currentColor 12%, Canvas);
+/* Radix's icons are 15 by 15, drawn at the text's size. */
+.vowel-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+/* The page's own metadata is edited in place (Properties.svelte), so
+   the build's copy is hidden while the editor's stands in for it. */
+html[data-vowel-editing] main>:is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)):not([data-vowel-client]),
+html[data-vowel-editing] main>figure:has(>[itemprop=image]) {
+  display: none;
+}
+
+html[data-vowel-editing] main>h1 {
+  outline: none;
+  cursor: text;
+}
+
+html[data-vowel-editing] main>h1:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.3;
+}
+
+/* "New page" between a nav's entries (nav.js): it appears after the
+   entry under the pointer, and moves the entries after it down. */
+/* A block, not one of the wiki's grid entries (a toggle's column, then
+   the link's), so its button is as wide as the list. */
+:is(#nav-global, #nav-local) li.vowel-nav-insert {
+  display: block;
+  list-style: none;
+
+  &>button {
+    display: flex;
+    gap: 0.4em;
+    align-items: center;
+    inline-size: 100%;
+    padding: 0.15em 0.4em;
+    white-space: nowrap;
+    font: inherit;
+    text-align: start;
+    color: color-mix(in oklab, currentColor 55%, transparent);
+    background: none;
+    border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
+    border-radius: var(--borderradius-tight, 0.25em);
+    cursor: pointer;
+
+    &:hover {
+      color: inherit;
+      background: color-mix(in oklab, currentColor 8%, transparent);
+    }
+  }
 }
 `;
 
-	var root$9 = from_html(`<button type="button" class="svelte-9fczuw"><span class="icon svelte-9fczuw"> </span> </button>`);
+	var root$9 = from_html(`<button type="button" class="svelte-9fczuw"><span class="icon svelte-9fczuw"></span> </button>`);
 	var root_1$9 = from_html(`<div class="vowel-menu dropdown svelte-9fczuw"></div>`);
 	var root_2$8 = from_html(`<div class="turn svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <span class="divider svelte-9fczuw"></span>`, 1);
 	var root_3$8 = from_html(`<button type="button"><span> </span></button>`);
 	var root_4$6 = from_html(`<span class="divider svelte-9fczuw"></span> <button type="button" title="Link (⌘K)">Link</button>`, 1);
-	var root_5$5 = from_html(`<div class="vowel-format vowel-menu svelte-9fczuw" data-vowel-client=""><!> <!> <!></div>`);
+	var root_5$6 = from_html(`<div class="vowel-format vowel-menu svelte-9fczuw" data-vowel-client=""><!> <!> <!></div>`);
 
 	const $$css$a = {
 		hash: 'svelte-9fczuw',
-		code: '.vowel-format.svelte-9fczuw {position:fixed;z-index:1000;display:flex;align-items:center;gap:1px;padding:4px;}button.svelte-9fczuw {display:inline-flex;align-items:center;gap:6px;min-inline-size:28px;block-size:32px;justify-content:center;padding:0 9px;font:500 14px/1 system-ui, sans-serif;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-9fczuw:hover {background:rgb(55 53 47 / 0.08);}.mark.on.svelte-9fczuw {color:#2383e2;}.divider.svelte-9fczuw {inline-size:1px;block-size:20px;margin-inline:3px;background:rgb(55 53 47 / 0.16);}.turn.svelte-9fczuw {position:relative;}.dropdown.svelte-9fczuw {position:absolute;inset-block-start:34px;inset-inline-start:0;display:grid;inline-size:220px;padding:4px;}.dropdown.svelte-9fczuw button:where(.svelte-9fczuw) {justify-content:flex-start;font-weight:400;}.icon.svelte-9fczuw {inline-size:26px;font-size:13px;font-weight:600;text-align:center;opacity:0.7;}'
+		code: '.vowel-format.svelte-9fczuw {position:fixed;z-index:1000;display:flex;align-items:center;gap:1px;padding:4px;}button.svelte-9fczuw {display:inline-flex;align-items:center;gap:6px;min-inline-size:28px;block-size:32px;justify-content:center;padding:0 9px;font:inherit;font-weight:500;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-9fczuw:hover {background:color-mix(in oklab, currentColor 8%, transparent);}.mark.on.svelte-9fczuw {color:var(--color-link-body, LinkText);}.divider.svelte-9fczuw {inline-size:1px;block-size:20px;margin-inline:3px;background:color-mix(in oklab, currentColor 16%, transparent);}.turn.svelte-9fczuw {position:relative;}.dropdown.svelte-9fczuw {position:absolute;inset-block-start:34px;inset-inline-start:0;display:grid;inline-size:220px;padding:4px;}.dropdown.svelte-9fczuw button:where(.svelte-9fczuw) {justify-content:flex-start;font-weight:400;}.icon.svelte-9fczuw {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}'
 	};
 
 	function FormatBar($$anchor, $$props) {
@@ -14172,7 +15071,7 @@ li:hover > .vowel-nav-add,
 
 		user_effect(() => {
 			if (!get$1(visible)) {
-				set$1(position, null);
+				set(position, null);
 
 				return;
 			}
@@ -14185,7 +15084,7 @@ li:hover > .vowel-nav-add,
 
 				if (!rect || !rect.width) return;
 
-				set$1(
+				set(
 					position,
 					{
 						top: Math.max(8, rect.top - 46),
@@ -14212,10 +15111,10 @@ li:hover > .vowel-nav-add,
 		});
 
 		let menuOpen = state(false);
-		const turnable = BLOCK_KINDS.filter((kind) => !["image", "listing", "divider"].includes(kind.id));
+		const turnable = BLOCK_KINDS.filter((kind) => !["image", "listing", "divider", "page"].includes(kind.id));
 
 		async function turn(kind) {
-			set$1(menuOpen, false);
+			set(menuOpen, false);
 
 			const place = blockAt($$props.session.selection);
 
@@ -14264,16 +15163,16 @@ li:hover > .vowel-nav-add,
 		var fragment = comment();
 
 		event('pointerdown', $window, (event) => {
-			if (!event.target.closest?.(".vowel-format")) set$1(dragging, true);
+			if (!event.target.closest?.(".vowel-format")) set(dragging, true);
 		});
 
-		event('pointerup', $window, () => set$1(dragging, false));
+		event('pointerup', $window, () => set(dragging, false));
 
 		var node = first_child(fragment);
 
 		{
 			var consequent_3 = ($$anchor) => {
-				var div = root_5$5();
+				var div = root_5$6();
 				var node_1 = child(div);
 
 				{
@@ -14291,13 +15190,11 @@ li:hover > .vowel-nav-add,
 								each(div_2, 21, () => turnable, index, ($$anchor, kind) => {
 									var button_1 = root$9();
 									var span = child(button_1);
-									var text_1 = only_child(span, true);
-									var text_2 = sibling(span, 1, true);
 
-									template_effect(() => {
-										set_text(text_1, get$1(kind).icon);
-										set_text(text_2, get$1(kind).label);
-									});
+									html(span, () => ICONS[get$1(kind).icon], true);
+
+									var text_1 = sibling(span, 1, true);
+									template_effect(() => set_text(text_1, get$1(kind).label));
 
 									delegated('mousedown', button_1, (event) => {
 										event.preventDefault();
@@ -14317,7 +15214,7 @@ li:hover > .vowel-nav-add,
 
 						delegated('mousedown', button, (event) => {
 							event.preventDefault();
-							set$1(menuOpen, !get$1(menuOpen));
+							set(menuOpen, !get$1(menuOpen));
 						});
 
 						append($$anchor, fragment_1);
@@ -14334,14 +15231,14 @@ li:hover > .vowel-nav-add,
 					var button_2 = root_3$8();
 					let classes;
 					var span_1 = child(button_2);
-					var text_3 = only_child(span_1, true);
+					var text_2 = only_child(span_1, true);
 
 					template_effect(
 						($0) => {
 							classes = set_class(button_2, 1, 'mark svelte-9fczuw', null, classes, { on: $0 });
 							set_attribute(button_2, 'title', get$1(mark).title);
 							set_style(span_1, get$1(mark).style);
-							set_text(text_3, get$1(mark).label);
+							set_text(text_2, get$1(mark).label);
 						},
 						[() => get$1(marks).has(get$1(mark).type)]
 					);
@@ -14394,17 +15291,17 @@ li:hover > .vowel-nav-add,
 	delegate(['mousedown']);
 
 	var root$8 = from_html(`<div class="vowel-drop-line svelte-16s9cnx" data-vowel-client=""></div>`);
-	var root_1$8 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" class="svelte-16s9cnx">+</button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx">⋮⋮</button></div>`);
-	var root_2$7 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"> </span><span class="text svelte-16s9cnx"><span class="label"> </span><span class="hint svelte-16s9cnx"> </span></span></button>`);
+	var root_1$8 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
+	var root_2$7 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="text svelte-16s9cnx"><span class="label"> </span><span class="hint svelte-16s9cnx"> </span></span></button>`);
 	var root_3$7 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" aria-label="Add a block"></div>`, 1);
-	var root_4$5 = from_html(`<button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"> </span> </button>`);
-	var root_5$4 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
-	var root_6$4 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client=""><button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx">›</span></button> <!> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">⧉</span>Duplicate</button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">M↓</span>Edit as markdown</button> <div class="separator svelte-16s9cnx"></div> <button type="button" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div>`, 1);
-	var root_7$3 = from_html(`<!> <!> <!>`, 1);
+	var root_4$5 = from_html(`<button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span> </button>`);
+	var root_5$5 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
+	var root_6$5 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client=""><button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx">›</span></button> <!> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Duplicate</button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Edit as markdown</button> <div class="separator svelte-16s9cnx"></div> <button type="button" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div>`, 1);
+	var root_7$5 = from_html(`<!> <!> <!>`, 1);
 
 	const $$css$9 = {
 		hash: 'svelte-16s9cnx',
-		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:18px/1 system-ui, sans-serif;color:rgb(55 53 47 / 0.35);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {font-size:13px;letter-spacing:-3px;cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:rgb(55 53 47 / 0.7);background:rgb(55 53 47 / 0.08);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:999;}.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1000;display:grid;inline-size:260px;padding:6px;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:14px system-ui, sans-serif;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:rgb(55 53 47 / 0.08);}.icon.svelte-16s9cnx {inline-size:26px;font-size:13px;font-weight:600;text-align:center;opacity:0.6;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:13px system-ui, sans-serif;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid rgb(55 53 47 / 0.12);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:rgb(55 53 47 / 0.09);}\n\n  /* The kinds are a long list, so it scrolls, and keeps to the window. */.vowel-add-menu.svelte-16s9cnx {inline-size:320px;max-block-size:min(420px, calc(100vh - 16px));overflow-y:auto;}.text.svelte-16s9cnx {display:grid;}.hint.svelte-16s9cnx {font-size:13px;opacity:0.55;}.danger.svelte-16s9cnx:hover {color:#eb5757;}'
+		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:999;}.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1000;display:grid;inline-size:260px;padding:6px;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}\n\n  /* The kinds are a long list, so it scrolls, and keeps to the window. */.vowel-add-menu.svelte-16s9cnx {inline-size:320px;max-block-size:min(420px, calc(100vh - 16px));overflow-y:auto;}.text.svelte-16s9cnx {display:grid;}.hint.svelte-16s9cnx {opacity:0.55;}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
 	};
 
 	function BlockHandle($$anchor, $$props) {
@@ -14435,7 +15332,7 @@ li:hover > .vowel-nav-add,
 			const editorRect = host.getBoundingClientRect();
 
 			if (event.clientX < editorRect.left - 90 || event.clientX > editorRect.right + 20) {
-				set$1(hovered, null);
+				set(hovered, null);
 
 				return;
 			}
@@ -14456,7 +15353,7 @@ li:hover > .vowel-nav-add,
 			const paddingTop = parseFloat(style.paddingTop) || 0;
 			const marginTop = parseFloat(style.marginTop) || 0;
 
-			set$1(
+			set(
 				hovered,
 				{
 					index,
@@ -14482,7 +15379,7 @@ li:hover > .vowel-nav-add,
 
 			const top = Math.max(8, Math.min(get$1(hovered).top, window.innerHeight - 436));
 
-			set$1(
+			set(
 				menu,
 				{
 					...get$1(place),
@@ -14493,7 +15390,7 @@ li:hover > .vowel-nav-add,
 				true
 			);
 
-			set$1(turnOpen, false);
+			set(turnOpen, false);
 		}
 
 		async function addKind(kind) {
@@ -14523,7 +15420,7 @@ li:hover > .vowel-nav-add,
 
 			$$props.session.apply(tr);
 
-			set$1(
+			set(
 				menu,
 				{
 					...get$1(place),
@@ -14533,12 +15430,12 @@ li:hover > .vowel-nav-add,
 				true
 			);
 
-			set$1(turnOpen, false);
+			set(turnOpen, false);
 		}
 
 		function close() {
-			set$1(menu, null);
-			set$1(turnOpen, false);
+			set(menu, null);
+			set(turnOpen, false);
 		}
 
 		async function act(action) {
@@ -14560,7 +15457,7 @@ li:hover > .vowel-nav-add,
 			const from = get$1(place).index;
 			const startY = event.clientY;
 
-			set$1(drag, { from, to: from, moved: false, line: null }, true);
+			set(drag, { from, to: from, moved: false, line: null }, true);
 
 			const move = (moveEvent) => {
 				if (Math.abs(moveEvent.clientY - startY) < 4 && !get$1(drag).moved) return;
@@ -14572,7 +15469,7 @@ li:hover > .vowel-nav-add,
 				const edge = to === elements.length ? rects.at(-1).bottom : rects[to].top;
 				const editor = document.getElementById("content").getBoundingClientRect();
 
-				set$1(
+				set(
 					drag,
 					{
 						from,
@@ -14590,7 +15487,7 @@ li:hover > .vowel-nav-add,
 
 				const finished = get$1(drag);
 
-				set$1(drag, null);
+				set(drag, null);
 
 				if (!finished.moved) {
 					openMenu(event);
@@ -14617,8 +15514,8 @@ li:hover > .vowel-nav-add,
 			window.addEventListener("pointerup", up);
 		}
 
-		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image"].includes(kind.id));
-		var fragment = root_7$3();
+		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image", "page"].includes(kind.id));
+		var fragment = root_7$5();
 
 		event('pointermove', $window, onpointermove);
 
@@ -14626,7 +15523,7 @@ li:hover > .vowel-nav-add,
 			if (get$1(menu) && event.key === "Escape") close();
 		});
 
-		event('scroll', $window, () => set$1(hovered, null));
+		event('scroll', $window, () => set(hovered, null));
 
 		var node = first_child(fragment);
 
@@ -14649,7 +15546,12 @@ li:hover > .vowel-nav-add,
 			var consequent_1 = ($$anchor) => {
 				var div_1 = root_1$8();
 				var button = child(div_1);
+
+				html(button, () => ICONS.plus, true);
+
 				var button_1 = sibling(button, 2);
+
+				html(button_1, () => ICONS.grip, true);
 				template_effect(() => set_style(div_1, `top: ${get$1(hovered).top ?? ''}px; left: ${get$1(hovered).left ?? ''}px`));
 				delegated('mousedown', button, add);
 				delegated('pointerdown', button_1, ongrip);
@@ -14672,17 +15574,18 @@ li:hover > .vowel-nav-add,
 				each(div_3, 21, () => BLOCK_KINDS, index, ($$anchor, kind) => {
 					var button_2 = root_2$7();
 					var span = child(button_2);
-					var text = only_child(span, true);
+
+					html(span, () => ICONS[get$1(kind).icon], true);
+
 					var span_1 = sibling(span);
 					var span_2 = child(span_1);
-					var text_1 = only_child(span_2, true);
+					var text = only_child(span_2, true);
 					var span_3 = sibling(span_2);
-					var text_2 = only_child(span_3, true);
+					var text_1 = only_child(span_3, true);
 
 					template_effect(() => {
-						set_text(text, get$1(kind).icon);
-						set_text(text_1, get$1(kind).label);
-						set_text(text_2, get$1(kind).hint);
+						set_text(text, get$1(kind).label);
+						set_text(text_1, get$1(kind).hint);
 					});
 
 					delegated('mousedown', button_2, (event) => {
@@ -14698,7 +15601,7 @@ li:hover > .vowel-nav-add,
 			};
 
 			var consequent_4 = ($$anchor) => {
-				var fragment_2 = root_6$4();
+				var fragment_2 = root_6$5();
 				var div_4 = first_child(fragment_2);
 				var div_5 = sibling(div_4, 2);
 				var button_3 = child(div_5);
@@ -14706,18 +15609,16 @@ li:hover > .vowel-nav-add,
 
 				{
 					var consequent_3 = ($$anchor) => {
-						var div_6 = root_5$4();
+						var div_6 = root_5$5();
 
 						each(div_6, 21, () => turnable, index, ($$anchor, kind) => {
 							var button_4 = root_4$5();
 							var span_4 = child(button_4);
-							var text_3 = only_child(span_4, true);
-							var text_4 = sibling(span_4, 1, true);
 
-							template_effect(() => {
-								set_text(text_3, get$1(kind).icon);
-								set_text(text_4, get$1(kind).label);
-							});
+							html(span_4, () => ICONS[get$1(kind).icon], true);
+
+							var text_2 = sibling(span_4, 1, true);
+							template_effect(() => set_text(text_2, get$1(kind).label));
 
 							delegated('mousedown', button_4, (event) => {
 								event.preventDefault();
@@ -14735,16 +15636,24 @@ li:hover > .vowel-nav-add,
 				}
 
 				var button_5 = sibling(node_3, 2);
+				var span_5 = child(button_5);
+
+				html(span_5, () => ICONS.copy, true);
+
 				var button_6 = sibling(button_5, 2);
 				var button_7 = sibling(button_6, 2);
 				var button_8 = sibling(button_7, 2);
+				var span_6 = child(button_8);
+
+				html(span_6, () => ICONS.edit, true);
+
 				var button_9 = sibling(button_8, 4);
 				template_effect(() => set_style(div_5, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`));
 				delegated('mousedown', div_4, close);
 
 				delegated('mousedown', button_3, (event) => {
 					event.preventDefault();
-					set$1(turnOpen, !get$1(turnOpen));
+					set(turnOpen, !get$1(turnOpen));
 				});
 
 				delegated('mousedown', button_5, (event) => {
@@ -14791,7 +15700,7 @@ li:hover > .vowel-nav-add,
 
 	const $$css$8 = {
 		hash: 'svelte-4djlkz',
-		code: '.vowel-notes.svelte-4djlkz {margin-block-start:2rem;font:14px/1.5 system-ui, sans-serif;color:rgb(55 53 47 / 0.8);}summary.svelte-4djlkz {cursor:pointer;color:rgb(55 53 47 / 0.55);}summary.svelte-4djlkz span:where(.svelte-4djlkz) {padding:0 8px;font-size:13px;background:rgb(55 53 47 / 0.08);border-radius:8px;}.note.svelte-4djlkz {display:flex;gap:6px;margin-block-start:6px;}textarea.svelte-4djlkz {flex:1;min-block-size:2.2em;padding:7px 10px;font:14px/1.5 ui-monospace, monospace;color:inherit;background:rgb(55 53 47 / 0.04);border:1px solid transparent;border-radius:4px;resize:none;}textarea.svelte-4djlkz:focus {outline:none;border-color:rgb(35 131 226 / 0.5);background:#fff;}button.svelte-4djlkz {align-self:start;inline-size:28px;block-size:28px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0.5;}button.svelte-4djlkz:hover {opacity:1;background:rgb(55 53 47 / 0.08);}'
+		code: '.vowel-notes.svelte-4djlkz {margin-block-start:2rem;font:inherit;color:color-mix(in oklab, currentColor 80%, transparent);}summary.svelte-4djlkz {cursor:pointer;color:color-mix(in oklab, currentColor 55%, transparent);}summary.svelte-4djlkz span:where(.svelte-4djlkz) {padding:0 8px;background:color-mix(in oklab, currentColor 8%, transparent);border-radius:8px;}.note.svelte-4djlkz {display:flex;gap:6px;margin-block-start:6px;}textarea.svelte-4djlkz {flex:1;min-block-size:2.2em;padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);color:inherit;background:color-mix(in oklab, currentColor 4%, transparent);border:1px solid transparent;border-radius:4px;resize:none;}textarea.svelte-4djlkz:focus {outline:none;border-color:rgb(35 131 226 / 0.5);background:var(--color-background-menu, Canvas);}button.svelte-4djlkz {align-self:start;inline-size:28px;block-size:28px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0.5;}button.svelte-4djlkz:hover {opacity:1;background:color-mix(in oklab, currentColor 8%, transparent);}'
 	};
 
 	function Notes($$anchor, $$props) {
@@ -14851,7 +15760,7 @@ li:hover > .vowel-nav-add,
 					append($$anchor, fragment_1);
 				});
 				template_effect(() => set_text(text, get$1(visible).length));
-				bind_property('open', 'toggle', details, ($$value) => set$1(open, $$value), () => get$1(open));
+				bind_property('open', 'toggle', details, ($$value) => set(open, $$value), () => get$1(open));
 				append($$anchor, details);
 			};
 
@@ -14873,7 +15782,7 @@ li:hover > .vowel-nav-add,
 
 	const $$css$7 = {
 		hash: 'svelte-panfzf',
-		code: '.vowel-linkmenu.svelte-panfzf {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:6px;}.heading.svelte-panfzf {padding:8px 10px 6px;font-size:13px;font-weight:600;color:rgb(55 53 47 / 0.5);}button.svelte-panfzf {display:grid;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-panfzf {background:rgb(55 53 47 / 0.08);}.name.svelte-panfzf {font-size:14px;}.where.svelte-panfzf {font-size:13px;color:rgb(55 53 47 / 0.55);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+		code: '.vowel-linkmenu.svelte-panfzf {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:6px;}.heading.svelte-panfzf {padding:8px 10px 6px;font-weight:600;color:color-mix(in oklab, currentColor 50%, transparent);}button.svelte-panfzf {display:grid;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-panfzf {background:color-mix(in oklab, currentColor 8%, transparent);}.where.svelte-panfzf {color:color-mix(in oklab, currentColor 55%, transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
 	};
 
 	function LinkMenu($$anchor, $$props) {
@@ -14923,7 +15832,7 @@ li:hover > .vowel-nav-add,
 			if (!key || loadedFor === key) return;
 
 			loadedFor = key;
-			command("editor-pages", {}).then((result) => set$1(pages, result.pages, true)).catch(() => {});
+			command("editor-pages", {}).then((result) => set(pages, result.pages, true)).catch(() => {});
 		});
 
 		const items = user_derived(() => {
@@ -14947,7 +15856,7 @@ li:hover > .vowel-nav-add,
 		user_effect(() => {
 			if (!get$1(state$1)) return;
 
-			set$1(active, 0);
+			set(active, 0);
 			get$1(state$1).caret;
 
 			requestAnimationFrame(() => {
@@ -14960,7 +15869,7 @@ li:hover > .vowel-nav-add,
 				const height = 300;
 				const top = below + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : below;
 
-				set$1(position, { top, left: Math.min(rect.left, window.innerWidth - 320) }, true);
+				set(position, { top, left: Math.min(rect.left, window.innerWidth - 320) }, true);
 			});
 		});
 
@@ -15024,17 +15933,17 @@ li:hover > .vowel-nav-add,
 
 		function onkeydown(event) {
 			if (!get$1(state$1) || !get$1(items).length) {
-				if (get$1(state$1) && event.key === "Escape") set$1(dismissedAt, get$1(state$1).key, true);
+				if (get$1(state$1) && event.key === "Escape") set(dismissedAt, get$1(state$1).key, true);
 
 				return;
 			}
 
 			const keys = {
-				ArrowDown: () => set$1(active, (get$1(active) + 1) % get$1(items).length),
-				ArrowUp: () => set$1(active, (get$1(active) - 1 + get$1(items).length) % get$1(items).length),
+				ArrowDown: () => set(active, (get$1(active) + 1) % get$1(items).length),
+				ArrowUp: () => set(active, (get$1(active) - 1 + get$1(items).length) % get$1(items).length),
 				Enter: () => choose(get$1(items)[get$1(active)]),
 				Tab: () => choose(get$1(items)[get$1(active)]),
-				Escape: () => set$1(dismissedAt, get$1(state$1).key, true)
+				Escape: () => set(dismissedAt, get$1(state$1).key, true)
 			};
 
 			const action = keys[event.key];
@@ -15101,7 +16010,7 @@ li:hover > .vowel-nav-add,
 						choose(get$1(item));
 					});
 
-					event('mouseenter', button, () => set$1(active, index, true));
+					event('mouseenter', button, () => set(active, index, true));
 					append($$anchor, button);
 				});
 				template_effect(() => set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`));
@@ -15123,7 +16032,7 @@ li:hover > .vowel-nav-add,
 
 	const $$css$6 = {
 		hash: 'svelte-1t9rrf1',
-		code: '\n  /* Svedit\'s root takes section#content\'s place in <main>, so it takes\n     page.css\'s rule for it too. Svedit names every element of its own\n     as an anchor, inline, so the caret\'s boundary is its root. */main>.svedit {min-inline-size:0;anchor-name:--vowel-editor;}\n\n  /* The blocks look as the page does: every rule here is about editing\n     itself, never the page\'s typography. */.svedit,\n  .svedit [contenteditable] {outline:none;}.svedit [data-type="node_array"] {--node-caret-boundary-x: --vowel-editor;}\n\n  /* The theme lays out a list\'s items, and a quote\'s and an alert\'s\n     blocks, as a flex column with a gap. Svedit\'s node array stands\n     between them and their blocks, so it takes the same layout, and\n     the gap the theme (or the author) gave its parent. section#content\n     is a node array itself, and needs nothing. */.svedit :is(blockquote, aside, ul, ol) > [data-type="node_array"] {display:flex;flex-direction:column;gap:inherit;}.svedit [data-placeholder]:empty::before,\n  .svedit .placeholder {color:color-mix(in oklab, currentColor 35%, transparent);}.svedit li[data-type="node"] {display:list-item;}.svedit :is(.vowel-wikilink, .vowel-hashtag) {color:var(--color-link-body, LinkText);text-decoration:underline;text-decoration-color:color-mix(in oklab, currentColor 35%, transparent);text-underline-offset:0.2em;cursor:text;}.svedit .vowel-wikilink.unresolved {text-decoration-style:dashed;opacity:0.75;}.svedit .vowel-link {color:var(--color-link, LinkText);text-decoration:underline;text-underline-offset:0.15em;cursor:text;}.svedit .vowel-raw,\n  .svedit .vowel-image {position:relative;margin:0;border-radius:4px;outline:1px solid transparent;transition:outline-color 120ms, background 120ms;}.svedit .vowel-raw:hover,\n  .svedit .vowel-image:hover {outline-color:color-mix(in oklab, currentColor 15%, transparent);background:color-mix(in oklab, currentColor 3%, transparent);}.svedit .vowel-raw-source {margin:0;padding:0.75em 1em;font-size:0.85em;white-space:pre-wrap;opacity:0.75;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-raw-edit {position:absolute;inset-block-start:6px;inset-inline-end:6px;padding:4px 10px;font:500 13px/1.6 system-ui, sans-serif;color:#37352f;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;box-shadow:0 1px 2px rgb(15 15 15 / 0.1);opacity:0;cursor:pointer;transition:opacity 120ms;}.svedit .vowel-raw:hover .vowel-raw-edit,\n  .svedit .vowel-image:hover .vowel-raw-edit {opacity:1;}.svedit .vowel-image img {max-inline-size:100%;block-size:auto;}.svedit .vowel-image-empty {padding:2em;text-align:center;font:14px system-ui, sans-serif;opacity:0.6;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-code-bar {display:flex;justify-content:flex-end;margin-block-end:-1.9em;padding:6px 8px;}.svedit .vowel-code-bar button {position:relative;z-index:1;padding:3px 8px;font:13px system-ui, sans-serif;color:inherit;background:transparent;border:0;border-radius:3px;opacity:0.55;cursor:pointer;}.svedit .vowel-code-bar button:hover {opacity:1;background:color-mix(in oklab, currentColor 10%, transparent);}'
+		code: '\n  /* Svedit\'s root takes section#content\'s place in <main>, so it takes\n     page.css\'s rule for it too. Svedit names every element of its own\n     as an anchor, inline, so the caret\'s boundary is its root. */main>.svedit {min-inline-size:0;anchor-name:--vowel-editor;}\n\n  /* The blocks look as the page does: every rule here is about editing\n     itself, never the page\'s typography. */.svedit,\n  .svedit [contenteditable] {outline:none;}.svedit [data-type="node_array"] {--node-caret-boundary-x: --vowel-editor;}\n\n  /* The theme lays out a list\'s items, and a quote\'s and an alert\'s\n     blocks, as a flex column with a gap. Svedit\'s node array stands\n     between them and their blocks, so it takes the same layout, and\n     the gap the theme (or the author) gave its parent. section#content\n     is a node array itself, and needs nothing. */.svedit :is(blockquote, aside, ul, ol) > [data-type="node_array"] {display:flex;flex-direction:column;gap:inherit;}.svedit [data-placeholder]:empty::before,\n  .svedit .placeholder {color:color-mix(in oklab, currentColor 35%, transparent);}.svedit li[data-type="node"] {display:list-item;}.svedit :is(.vowel-wikilink, .vowel-hashtag) {color:var(--color-link-body, LinkText);text-decoration:underline;text-decoration-color:color-mix(in oklab, currentColor 35%, transparent);text-underline-offset:0.2em;cursor:text;}.svedit .vowel-wikilink.unresolved {text-decoration-style:dashed;opacity:0.75;}.svedit .vowel-link {color:var(--color-link, LinkText);text-decoration:underline;text-underline-offset:0.15em;cursor:text;}.svedit .vowel-raw,\n  .svedit .vowel-image {position:relative;margin:0;border-radius:4px;outline:1px solid transparent;transition:outline-color 120ms, background 120ms;}.svedit .vowel-raw:hover,\n  .svedit .vowel-image:hover {outline-color:color-mix(in oklab, currentColor 15%, transparent);background:color-mix(in oklab, currentColor 3%, transparent);}.svedit .vowel-raw-source {margin:0;padding:0.75em 1em;font-size:0.85em;white-space:pre-wrap;opacity:0.75;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-raw-edit {position:absolute;inset-block-start:6px;inset-inline-end:6px;padding:4px 10px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;box-shadow:0 1px 2px rgb(15 15 15 / 0.1);opacity:0;cursor:pointer;transition:opacity 120ms;}.svedit .vowel-raw:hover .vowel-raw-edit,\n  .svedit .vowel-image:hover .vowel-raw-edit {opacity:1;}.svedit .vowel-image img {max-inline-size:100%;block-size:auto;}.svedit .vowel-image-empty {padding:2em;text-align:center;font:inherit;opacity:0.6;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-code-bar {display:flex;justify-content:flex-end;margin-block-end:-1.9em;padding:6px 8px;}.svedit .vowel-code-bar button {position:relative;z-index:1;padding:3px 8px;font:inherit;color:inherit;background:transparent;border:0;border-radius:3px;opacity:0.55;cursor:pointer;}.svedit .vowel-code-bar button:hover {opacity:1;background:color-mix(in oklab, currentColor 10%, transparent);}'
 	};
 
 	function Editor($$anchor, $$props) {
@@ -15359,8 +16268,9 @@ li:hover > .vowel-nav-add,
 		});
 
 		// A link is a span while editing; clicking it edits it, and with ⌘ or
-		// Ctrl it opens. A link inside a block shown as the page renders it
-		// (a listing, a card) only opens with ⌘ or Ctrl.
+		// Ctrl it opens. A link inside a block shown as the page renders it (a
+		// listing's titles, a card) isn't text to edit, so a click follows it,
+		// after saving; one to another site opens as it would on the page.
 		function onclick(event) {
 			const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag");
 
@@ -15392,7 +16302,16 @@ li:hover > .vowel-nav-add,
 				return;
 			}
 
+			if (link.target === "_blank") return;
+
 			event.preventDefault();
+			follow(href);
+		}
+
+		async function follow(href) {
+			if (dirtyState()) await save();
+
+			location.href = href;
 		}
 
 		// Files dropped onto the page are uploaded beside it.
@@ -15484,6747 +16403,89 @@ li:hover > .vowel-nav-add,
 		pop();
 	}
 
-	const ALIAS = Symbol.for('yaml.alias');
-	const DOC = Symbol.for('yaml.document');
-	const MAP = Symbol.for('yaml.map');
-	const PAIR = Symbol.for('yaml.pair');
-	const SCALAR$1 = Symbol.for('yaml.scalar');
-	const SEQ = Symbol.for('yaml.seq');
-	const NODE_TYPE = Symbol.for('yaml.node.type');
-	const isAlias = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === ALIAS;
-	const isDocument = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === DOC;
-	const isMap = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === MAP;
-	const isPair = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === PAIR;
-	const isScalar = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === SCALAR$1;
-	const isSeq = (node) => !!node && typeof node === 'object' && node[NODE_TYPE] === SEQ;
-	function isCollection(node) {
-	    if (node && typeof node === 'object')
-	        switch (node[NODE_TYPE]) {
-	            case MAP:
-	            case SEQ:
-	                return true;
-	        }
-	    return false;
-	}
-	function isNode(node) {
-	    if (node && typeof node === 'object')
-	        switch (node[NODE_TYPE]) {
-	            case ALIAS:
-	            case MAP:
-	            case SCALAR$1:
-	            case SEQ:
-	                return true;
-	        }
-	    return false;
-	}
-	const hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
-
-	const BREAK = Symbol('break visit');
-	const SKIP = Symbol('skip children');
-	const REMOVE = Symbol('remove node');
-	function visit(node, visitor) {
-	    const visitor_ = initVisitor(visitor);
-	    if (isDocument(node)) {
-	        const cd = visit_(null, node.contents, visitor_, Object.freeze([node]));
-	        if (cd === REMOVE)
-	            node.contents = null;
-	    }
-	    else
-	        visit_(null, node, visitor_, Object.freeze([]));
-	}
-	visit.BREAK = BREAK;
-	visit.SKIP = SKIP;
-	visit.REMOVE = REMOVE;
-	function visit_(key, node, visitor, path) {
-	    const ctrl = callVisitor(key, node, visitor, path);
-	    if (isNode(ctrl) || isPair(ctrl)) {
-	        replaceNode(key, path, ctrl);
-	        return visit_(key, ctrl, visitor, path);
-	    }
-	    if (typeof ctrl !== 'symbol') {
-	        if (isCollection(node)) {
-	            path = Object.freeze(path.concat(node));
-	            for (let i = 0; i < node.items.length; ++i) {
-	                const ci = visit_(i, node.items[i], visitor, path);
-	                if (typeof ci === 'number')
-	                    i = ci - 1;
-	                else if (ci === BREAK)
-	                    return BREAK;
-	                else if (ci === REMOVE) {
-	                    node.items.splice(i, 1);
-	                    i -= 1;
-	                }
-	            }
-	        }
-	        else if (isPair(node)) {
-	            path = Object.freeze(path.concat(node));
-	            const ck = visit_('key', node.key, visitor, path);
-	            if (ck === BREAK)
-	                return BREAK;
-	            else if (ck === REMOVE)
-	                node.key = null;
-	            const cv = visit_('value', node.value, visitor, path);
-	            if (cv === BREAK)
-	                return BREAK;
-	            else if (cv === REMOVE)
-	                node.value = null;
-	        }
-	    }
-	    return ctrl;
-	}
-	function initVisitor(visitor) {
-	    if (typeof visitor === 'object' &&
-	        (visitor.Collection || visitor.Node || visitor.Value)) {
-	        return Object.assign({
-	            Alias: visitor.Node,
-	            Map: visitor.Node,
-	            Scalar: visitor.Node,
-	            Seq: visitor.Node
-	        }, visitor.Value && {
-	            Map: visitor.Value,
-	            Scalar: visitor.Value,
-	            Seq: visitor.Value
-	        }, visitor.Collection && {
-	            Map: visitor.Collection,
-	            Seq: visitor.Collection
-	        }, visitor);
-	    }
-	    return visitor;
-	}
-	function callVisitor(key, node, visitor, path) {
-	    if (typeof visitor === 'function')
-	        return visitor(key, node, path);
-	    if (isMap(node))
-	        return visitor.Map?.(key, node, path);
-	    if (isSeq(node))
-	        return visitor.Seq?.(key, node, path);
-	    if (isPair(node))
-	        return visitor.Pair?.(key, node, path);
-	    if (isScalar(node))
-	        return visitor.Scalar?.(key, node, path);
-	    if (isAlias(node))
-	        return visitor.Alias?.(key, node, path);
-	    return undefined;
-	}
-	function replaceNode(key, path, node) {
-	    const parent = path[path.length - 1];
-	    if (isCollection(parent)) {
-	        parent.items[key] = node;
-	    }
-	    else if (isPair(parent)) {
-	        if (key === 'key')
-	            parent.key = node;
-	        else
-	            parent.value = node;
-	    }
-	    else if (isDocument(parent)) {
-	        parent.contents = node;
-	    }
-	    else {
-	        const pt = isAlias(parent) ? 'alias' : 'scalar';
-	        throw new Error(`Cannot replace node with ${pt} parent`);
-	    }
-	}
-
-	const escapeChars = {
-	    '!': '%21',
-	    ',': '%2C',
-	    '[': '%5B',
-	    ']': '%5D',
-	    '{': '%7B',
-	    '}': '%7D'
-	};
-	const escapeTagName = (tn) => tn.replace(/[!,[\]{}]/g, ch => escapeChars[ch]);
-	class Directives {
-	    constructor(yaml, tags) {
-	        this.docStart = null;
-	        this.docEnd = false;
-	        this.yaml = Object.assign({}, Directives.defaultYaml, yaml);
-	        this.tags = Object.assign({}, Directives.defaultTags, tags);
-	    }
-	    clone() {
-	        const copy = new Directives(this.yaml, this.tags);
-	        copy.docStart = this.docStart;
-	        return copy;
-	    }
-	    atDocument() {
-	        const res = new Directives(this.yaml, this.tags);
-	        switch (this.yaml.version) {
-	            case '1.1':
-	                this.atNextDocument = true;
-	                break;
-	            case '1.2':
-	                this.atNextDocument = false;
-	                this.yaml = {
-	                    explicit: Directives.defaultYaml.explicit,
-	                    version: '1.2'
-	                };
-	                this.tags = Object.assign({}, Directives.defaultTags);
-	                break;
-	        }
-	        return res;
-	    }
-	    add(line, onError) {
-	        if (this.atNextDocument) {
-	            this.yaml = { explicit: Directives.defaultYaml.explicit, version: '1.1' };
-	            this.tags = Object.assign({}, Directives.defaultTags);
-	            this.atNextDocument = false;
-	        }
-	        const parts = line.trim().split(/[ \t]+/);
-	        const name = parts.shift();
-	        switch (name) {
-	            case '%TAG': {
-	                if (parts.length !== 2) {
-	                    onError(0, '%TAG directive should contain exactly two parts');
-	                    if (parts.length < 2)
-	                        return false;
-	                }
-	                const [handle, prefix] = parts;
-	                this.tags[handle] = prefix;
-	                return true;
-	            }
-	            case '%YAML': {
-	                this.yaml.explicit = true;
-	                if (parts.length !== 1) {
-	                    onError(0, '%YAML directive should contain exactly one part');
-	                    return false;
-	                }
-	                const [version] = parts;
-	                if (version === '1.1' || version === '1.2') {
-	                    this.yaml.version = version;
-	                    return true;
-	                }
-	                else {
-	                    const isValid = /^\d+\.\d+$/.test(version);
-	                    onError(6, `Unsupported YAML version ${version}`, isValid);
-	                    return false;
-	                }
-	            }
-	            default:
-	                onError(0, `Unknown directive ${name}`, true);
-	                return false;
-	        }
-	    }
-	    tagName(source, onError) {
-	        if (source === '!')
-	            return '!';
-	        if (source[0] !== '!') {
-	            onError(`Not a valid tag: ${source}`);
-	            return null;
-	        }
-	        if (source[1] === '<') {
-	            const verbatim = source.slice(2, -1);
-	            if (verbatim === '!' || verbatim === '!!') {
-	                onError(`Verbatim tags aren't resolved, so ${source} is invalid.`);
-	                return null;
-	            }
-	            if (source[source.length - 1] !== '>')
-	                onError('Verbatim tags must end with a >');
-	            return verbatim;
-	        }
-	        const [, handle, suffix] = source.match(/^(.*!)([^!]*)$/s);
-	        if (!suffix)
-	            onError(`The ${source} tag has no suffix`);
-	        const prefix = this.tags[handle];
-	        if (prefix) {
-	            try {
-	                return prefix + decodeURIComponent(suffix);
-	            }
-	            catch (error) {
-	                onError(String(error));
-	                return null;
-	            }
-	        }
-	        if (handle === '!')
-	            return source;
-	        onError(`Could not resolve tag: ${source}`);
-	        return null;
-	    }
-	    tagString(tag) {
-	        for (const [handle, prefix] of Object.entries(this.tags)) {
-	            if (tag.startsWith(prefix))
-	                return handle + escapeTagName(tag.substring(prefix.length));
-	        }
-	        return tag[0] === '!' ? tag : `!<${tag}>`;
-	    }
-	    toString(doc) {
-	        const lines = this.yaml.explicit
-	            ? [`%YAML ${this.yaml.version || '1.2'}`]
-	            : [];
-	        const tagEntries = Object.entries(this.tags);
-	        let tagNames;
-	        if (doc && tagEntries.length > 0 && isNode(doc.contents)) {
-	            const tags = {};
-	            visit(doc.contents, (_key, node) => {
-	                if (isNode(node) && node.tag)
-	                    tags[node.tag] = true;
-	            });
-	            tagNames = Object.keys(tags);
-	        }
-	        else
-	            tagNames = [];
-	        for (const [handle, prefix] of tagEntries) {
-	            if (handle === '!!' && prefix === 'tag:yaml.org,2002:')
-	                continue;
-	            if (!doc || tagNames.some(tn => tn.startsWith(prefix)))
-	                lines.push(`%TAG ${handle} ${prefix}`);
-	        }
-	        return lines.join('\n');
-	    }
-	}
-	Directives.defaultYaml = { explicit: false, version: '1.2' };
-	Directives.defaultTags = { '!!': 'tag:yaml.org,2002:' };
-
-	function anchorIsValid(anchor) {
-	    if (/[\x00-\x19\s,[\]{}]/.test(anchor)) {
-	        const sa = JSON.stringify(anchor);
-	        const msg = `Anchor must not contain whitespace or control characters: ${sa}`;
-	        throw new Error(msg);
-	    }
-	    return true;
-	}
-	function anchorNames(root) {
-	    const anchors = new Set();
-	    visit(root, {
-	        Value(_key, node) {
-	            if (node.anchor)
-	                anchors.add(node.anchor);
-	        }
-	    });
-	    return anchors;
-	}
-	function findNewAnchor(prefix, exclude) {
-	    for (let i = 1; true; ++i) {
-	        const name = `${prefix}${i}`;
-	        if (!exclude.has(name))
-	            return name;
-	    }
-	}
-	function createNodeAnchors(doc, prefix) {
-	    const aliasObjects = [];
-	    const sourceObjects = new Map();
-	    let prevAnchors = null;
-	    return {
-	        onAnchor: (source) => {
-	            aliasObjects.push(source);
-	            prevAnchors ?? (prevAnchors = anchorNames(doc));
-	            const anchor = findNewAnchor(prefix, prevAnchors);
-	            prevAnchors.add(anchor);
-	            return anchor;
-	        },
-	        setAnchors: () => {
-	            for (const source of aliasObjects) {
-	                const ref = sourceObjects.get(source);
-	                if (typeof ref === 'object' &&
-	                    ref.anchor &&
-	                    (isScalar(ref.node) || isCollection(ref.node))) {
-	                    ref.node.anchor = ref.anchor;
-	                }
-	                else {
-	                    const error = new Error('Failed to resolve repeated object (this should not happen)');
-	                    error.source = source;
-	                    throw error;
-	                }
-	            }
-	        },
-	        sourceObjects
-	    };
-	}
-
-	function applyReviver(reviver, obj, key, val) {
-	    if (val && typeof val === 'object') {
-	        if (Array.isArray(val)) {
-	            for (let i = 0, len = val.length; i < len; ++i) {
-	                const v0 = val[i];
-	                const v1 = applyReviver(reviver, val, String(i), v0);
-	                if (v1 === undefined)
-	                    delete val[i];
-	                else if (v1 !== v0)
-	                    val[i] = v1;
-	            }
-	        }
-	        else if (val instanceof Map) {
-	            for (const k of Array.from(val.keys())) {
-	                const v0 = val.get(k);
-	                const v1 = applyReviver(reviver, val, k, v0);
-	                if (v1 === undefined)
-	                    val.delete(k);
-	                else if (v1 !== v0)
-	                    val.set(k, v1);
-	            }
-	        }
-	        else if (val instanceof Set) {
-	            for (const v0 of Array.from(val)) {
-	                const v1 = applyReviver(reviver, val, v0, v0);
-	                if (v1 === undefined)
-	                    val.delete(v0);
-	                else if (v1 !== v0) {
-	                    val.delete(v0);
-	                    val.add(v1);
-	                }
-	            }
-	        }
-	        else {
-	            for (const [k, v0] of Object.entries(val)) {
-	                const v1 = applyReviver(reviver, val, k, v0);
-	                if (v1 === undefined)
-	                    delete val[k];
-	                else if (v1 !== v0)
-	                    val[k] = v1;
-	            }
-	        }
-	    }
-	    return reviver.call(obj, key, val);
-	}
-
-	function toJS(value, arg, ctx) {
-	    if (Array.isArray(value))
-	        return value.map((v, i) => toJS(v, String(i), ctx));
-	    if (value && typeof value.toJSON === 'function') {
-	        if (!ctx || !hasAnchor(value))
-	            return value.toJSON(arg, ctx);
-	        const data = { aliasCount: 0, count: 1, res: undefined };
-	        ctx.anchors.set(value, data);
-	        ctx.onCreate = res => {
-	            data.res = res;
-	            delete ctx.onCreate;
-	        };
-	        const res = value.toJSON(arg, ctx);
-	        if (ctx.onCreate)
-	            ctx.onCreate(res);
-	        return res;
-	    }
-	    if (typeof value === 'bigint' && !ctx?.keep)
-	        return Number(value);
-	    return value;
-	}
-
-	class NodeBase {
-	    constructor(type) {
-	        Object.defineProperty(this, NODE_TYPE, { value: type });
-	    }
-	    clone() {
-	        const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
-	        if (this.range)
-	            copy.range = this.range.slice();
-	        return copy;
-	    }
-	    toJS(doc, { mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
-	        if (!isDocument(doc))
-	            throw new TypeError('A document argument is required');
-	        const ctx = {
-	            anchors: new Map(),
-	            doc,
-	            keep: true,
-	            mapAsMap: mapAsMap === true,
-	            mapKeyWarned: false,
-	            maxAliasCount: typeof maxAliasCount === 'number' ? maxAliasCount : 100
-	        };
-	        const res = toJS(this, '', ctx);
-	        if (typeof onAnchor === 'function')
-	            for (const { count, res } of ctx.anchors.values())
-	                onAnchor(res, count);
-	        return typeof reviver === 'function'
-	            ? applyReviver(reviver, { '': res }, '', res)
-	            : res;
-	    }
-	}
-
-	class Alias extends NodeBase {
-	    constructor(source) {
-	        super(ALIAS);
-	        this.source = source;
-	        Object.defineProperty(this, 'tag', {
-	            set() {
-	                throw new Error('Alias nodes cannot have tags');
-	            }
-	        });
-	    }
-	    resolve(doc, ctx) {
-	        if (ctx?.maxAliasCount === 0)
-	            throw new ReferenceError('Alias resolution is disabled');
-	        let nodes;
-	        if (ctx?.aliasResolveCache) {
-	            nodes = ctx.aliasResolveCache;
-	        }
-	        else {
-	            nodes = [];
-	            visit(doc, {
-	                Node: (_key, node) => {
-	                    if (isAlias(node) || hasAnchor(node))
-	                        nodes.push(node);
-	                }
-	            });
-	            if (ctx)
-	                ctx.aliasResolveCache = nodes;
-	        }
-	        let found = undefined;
-	        for (const node of nodes) {
-	            if (node === this)
-	                break;
-	            if (node.anchor === this.source)
-	                found = node;
-	        }
-	        if (found && ctx) {
-	            const { anchors, doc, maxAliasCount } = ctx;
-	            let data = anchors.get(found);
-	            if (!data) {
-	                toJS(found, null, ctx);
-	                data = anchors.get(found);
-	            }
-	            if (data?.res === undefined) {
-	                const msg = 'This should not happen: Alias anchor was not resolved?';
-	                throw new ReferenceError(msg);
-	            }
-	            if (maxAliasCount >= 0) {
-	                data.count += 1;
-	                if (data.aliasCount === 0)
-	                    data.aliasCount = getAliasCount(doc, found, anchors);
-	                if (data.count * data.aliasCount > maxAliasCount) {
-	                    const msg = 'Excessive alias count indicates a resource exhaustion attack';
-	                    throw new ReferenceError(msg);
-	                }
-	            }
-	        }
-	        return found;
-	    }
-	    toJSON(_arg, ctx) {
-	        if (!ctx)
-	            return { source: this.source };
-	        const source = this.resolve(ctx.doc, ctx);
-	        if (!source) {
-	            const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
-	            throw new ReferenceError(msg);
-	        }
-	        return ctx.anchors.get(source).res;
-	    }
-	    toString(ctx, _onComment, _onChompKeep) {
-	        const src = `*${this.source}`;
-	        if (ctx) {
-	            anchorIsValid(this.source);
-	            if (ctx.options.verifyAliasOrder && !ctx.anchors.has(this.source)) {
-	                const msg = `Unresolved alias (the anchor must be set before the alias): ${this.source}`;
-	                throw new Error(msg);
-	            }
-	            if (ctx.implicitKey)
-	                return `${src} `;
-	        }
-	        return src;
-	    }
-	}
-	function getAliasCount(doc, node, anchors) {
-	    if (isAlias(node)) {
-	        const source = node.resolve(doc);
-	        const anchor = anchors && source && anchors.get(source);
-	        return anchor ? anchor.count * anchor.aliasCount : 0;
-	    }
-	    else if (isCollection(node)) {
-	        let count = 0;
-	        for (const item of node.items) {
-	            const c = getAliasCount(doc, item, anchors);
-	            if (c > count)
-	                count = c;
-	        }
-	        return count;
-	    }
-	    else if (isPair(node)) {
-	        const kc = getAliasCount(doc, node.key, anchors);
-	        const vc = getAliasCount(doc, node.value, anchors);
-	        return Math.max(kc, vc);
-	    }
-	    return 1;
-	}
-
-	const isScalarValue = (value) => !value || (typeof value !== 'function' && typeof value !== 'object');
-	class Scalar extends NodeBase {
-	    constructor(value) {
-	        super(SCALAR$1);
-	        this.value = value;
-	    }
-	    toJSON(arg, ctx) {
-	        return ctx?.keep ? this.value : toJS(this.value, arg, ctx);
-	    }
-	    toString() {
-	        return String(this.value);
-	    }
-	}
-	Scalar.BLOCK_FOLDED = 'BLOCK_FOLDED';
-	Scalar.BLOCK_LITERAL = 'BLOCK_LITERAL';
-	Scalar.PLAIN = 'PLAIN';
-	Scalar.QUOTE_DOUBLE = 'QUOTE_DOUBLE';
-	Scalar.QUOTE_SINGLE = 'QUOTE_SINGLE';
-
-	const defaultTagPrefix = 'tag:yaml.org,2002:';
-	function findTagObject(value, tagName, tags) {
-	    if (tagName) {
-	        const match = tags.filter(t => t.tag === tagName);
-	        const tagObj = match.find(t => !t.format) ?? match[0];
-	        if (!tagObj)
-	            throw new Error(`Tag ${tagName} not found`);
-	        return tagObj;
-	    }
-	    return tags.find(t => t.identify?.(value) && !t.format);
-	}
-	function createNode(value, tagName, ctx) {
-	    if (isDocument(value))
-	        value = value.contents;
-	    if (isNode(value))
-	        return value;
-	    if (isPair(value)) {
-	        const map = ctx.schema[MAP].createNode?.(ctx.schema, null, ctx);
-	        map.items.push(value);
-	        return map;
-	    }
-	    if (value instanceof String ||
-	        value instanceof Number ||
-	        value instanceof Boolean ||
-	        (typeof BigInt !== 'undefined' && value instanceof BigInt)
-	    ) {
-	        value = value.valueOf();
-	    }
-	    const { aliasDuplicateObjects, onAnchor, onTagObj, schema, sourceObjects } = ctx;
-	    let ref = undefined;
-	    if (aliasDuplicateObjects && value && typeof value === 'object') {
-	        ref = sourceObjects.get(value);
-	        if (ref) {
-	            ref.anchor ?? (ref.anchor = onAnchor(value));
-	            return new Alias(ref.anchor);
-	        }
-	        else {
-	            ref = { anchor: null, node: null };
-	            sourceObjects.set(value, ref);
-	        }
-	    }
-	    if (tagName?.startsWith('!!'))
-	        tagName = defaultTagPrefix + tagName.slice(2);
-	    let tagObj = findTagObject(value, tagName, schema.tags);
-	    if (!tagObj) {
-	        if (value && typeof value.toJSON === 'function') {
-	            value = value.toJSON();
-	        }
-	        if (!value || typeof value !== 'object') {
-	            const node = new Scalar(value);
-	            if (ref)
-	                ref.node = node;
-	            return node;
-	        }
-	        tagObj =
-	            value instanceof Map
-	                ? schema[MAP]
-	                : Symbol.iterator in Object(value)
-	                    ? schema[SEQ]
-	                    : schema[MAP];
-	    }
-	    if (onTagObj) {
-	        onTagObj(tagObj);
-	        delete ctx.onTagObj;
-	    }
-	    const node = tagObj?.createNode
-	        ? tagObj.createNode(ctx.schema, value, ctx)
-	        : typeof tagObj?.nodeClass?.from === 'function'
-	            ? tagObj.nodeClass.from(ctx.schema, value, ctx)
-	            : new Scalar(value);
-	    if (tagName)
-	        node.tag = tagName;
-	    else if (!tagObj.default)
-	        node.tag = tagObj.tag;
-	    if (ref)
-	        ref.node = node;
-	    return node;
-	}
-
-	function collectionFromPath(schema, path, value) {
-	    let v = value;
-	    for (let i = path.length - 1; i >= 0; --i) {
-	        const k = path[i];
-	        if (typeof k === 'number' && Number.isInteger(k) && k >= 0) {
-	            const a = [];
-	            a[k] = v;
-	            v = a;
-	        }
-	        else {
-	            v = new Map([[k, v]]);
-	        }
-	    }
-	    return createNode(v, undefined, {
-	        aliasDuplicateObjects: false,
-	        keepUndefined: false,
-	        onAnchor: () => {
-	            throw new Error('This should not happen, please report a bug.');
-	        },
-	        schema,
-	        sourceObjects: new Map()
-	    });
-	}
-	const isEmptyPath = (path) => path == null ||
-	    (typeof path === 'object' && !!path[Symbol.iterator]().next().done);
-	class Collection extends NodeBase {
-	    constructor(type, schema) {
-	        super(type);
-	        Object.defineProperty(this, 'schema', {
-	            value: schema,
-	            configurable: true,
-	            enumerable: false,
-	            writable: true
-	        });
-	    }
-	    clone(schema) {
-	        const copy = Object.create(Object.getPrototypeOf(this), Object.getOwnPropertyDescriptors(this));
-	        if (schema)
-	            copy.schema = schema;
-	        copy.items = copy.items.map(it => isNode(it) || isPair(it) ? it.clone(schema) : it);
-	        if (this.range)
-	            copy.range = this.range.slice();
-	        return copy;
-	    }
-	    addIn(path, value) {
-	        if (isEmptyPath(path))
-	            this.add(value);
-	        else {
-	            const [key, ...rest] = path;
-	            const node = this.get(key, true);
-	            if (isCollection(node))
-	                node.addIn(rest, value);
-	            else if (node === undefined && this.schema)
-	                this.set(key, collectionFromPath(this.schema, rest, value));
-	            else
-	                throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
-	        }
-	    }
-	    deleteIn(path) {
-	        const [key, ...rest] = path;
-	        if (rest.length === 0)
-	            return this.delete(key);
-	        const node = this.get(key, true);
-	        if (isCollection(node))
-	            return node.deleteIn(rest);
-	        else
-	            throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
-	    }
-	    getIn(path, keepScalar) {
-	        const [key, ...rest] = path;
-	        const node = this.get(key, true);
-	        if (rest.length === 0)
-	            return !keepScalar && isScalar(node) ? node.value : node;
-	        else
-	            return isCollection(node) ? node.getIn(rest, keepScalar) : undefined;
-	    }
-	    hasAllNullValues(allowScalar) {
-	        return this.items.every(node => {
-	            if (!isPair(node))
-	                return false;
-	            const n = node.value;
-	            return (n == null ||
-	                (allowScalar &&
-	                    isScalar(n) &&
-	                    n.value == null &&
-	                    !n.commentBefore &&
-	                    !n.comment &&
-	                    !n.tag));
-	        });
-	    }
-	    hasIn(path) {
-	        const [key, ...rest] = path;
-	        if (rest.length === 0)
-	            return this.has(key);
-	        const node = this.get(key, true);
-	        return isCollection(node) ? node.hasIn(rest) : false;
-	    }
-	    setIn(path, value) {
-	        const [key, ...rest] = path;
-	        if (rest.length === 0) {
-	            this.set(key, value);
-	        }
-	        else {
-	            const node = this.get(key, true);
-	            if (isCollection(node))
-	                node.setIn(rest, value);
-	            else if (node === undefined && this.schema)
-	                this.set(key, collectionFromPath(this.schema, rest, value));
-	            else
-	                throw new Error(`Expected YAML collection at ${key}. Remaining path: ${rest}`);
-	        }
-	    }
-	}
-
-	const stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, '#');
-	function indentComment(comment, indent) {
-	    if (/^\n+$/.test(comment))
-	        return comment.substring(1);
-	    return indent ? comment.replace(/^(?! *$)/gm, indent) : comment;
-	}
-	const lineComment = (str, indent, comment) => str.endsWith('\n')
-	    ? indentComment(comment, indent)
-	    : comment.includes('\n')
-	        ? '\n' + indentComment(comment, indent)
-	        : (str.endsWith(' ') ? '' : ' ') + comment;
-
-	const FOLD_FLOW = 'flow';
-	const FOLD_BLOCK = 'block';
-	const FOLD_QUOTED = 'quoted';
-	function foldFlowLines(text, indent, mode = 'flow', { indentAtStart, lineWidth = 80, minContentWidth = 20, onFold, onOverflow } = {}) {
-	    if (!lineWidth || lineWidth < 0)
-	        return text;
-	    if (lineWidth < minContentWidth)
-	        minContentWidth = 0;
-	    const endStep = Math.max(1 + minContentWidth, 1 + lineWidth - indent.length);
-	    if (text.length <= endStep)
-	        return text;
-	    const folds = [];
-	    const escapedFolds = {};
-	    let end = lineWidth - indent.length;
-	    if (typeof indentAtStart === 'number') {
-	        if (indentAtStart > lineWidth - Math.max(2, minContentWidth))
-	            folds.push(0);
-	        else
-	            end = lineWidth - indentAtStart;
-	    }
-	    let split = undefined;
-	    let prev = undefined;
-	    let overflow = false;
-	    let i = -1;
-	    let escStart = -1;
-	    let escEnd = -1;
-	    if (mode === FOLD_BLOCK) {
-	        i = consumeMoreIndentedLines(text, i, indent.length);
-	        if (i !== -1)
-	            end = i + endStep;
-	    }
-	    for (let ch; (ch = text[(i += 1)]);) {
-	        if (mode === FOLD_QUOTED && ch === '\\') {
-	            escStart = i;
-	            switch (text[i + 1]) {
-	                case 'x':
-	                    i += 3;
-	                    break;
-	                case 'u':
-	                    i += 5;
-	                    break;
-	                case 'U':
-	                    i += 9;
-	                    break;
-	                default:
-	                    i += 1;
-	            }
-	            escEnd = i;
-	        }
-	        if (ch === '\n') {
-	            if (mode === FOLD_BLOCK)
-	                i = consumeMoreIndentedLines(text, i, indent.length);
-	            end = i + indent.length + endStep;
-	            split = undefined;
-	        }
-	        else {
-	            if (ch === ' ' &&
-	                prev &&
-	                prev !== ' ' &&
-	                prev !== '\n' &&
-	                prev !== '\t') {
-	                const next = text[i + 1];
-	                if (next && next !== ' ' && next !== '\n' && next !== '\t')
-	                    split = i;
-	            }
-	            if (i >= end) {
-	                if (split) {
-	                    folds.push(split);
-	                    end = split + endStep;
-	                    split = undefined;
-	                }
-	                else if (mode === FOLD_QUOTED) {
-	                    while (prev === ' ' || prev === '\t') {
-	                        prev = ch;
-	                        ch = text[(i += 1)];
-	                        overflow = true;
-	                    }
-	                    const j = i > escEnd + 1 ? i - 2 : escStart - 1;
-	                    if (escapedFolds[j])
-	                        return text;
-	                    folds.push(j);
-	                    escapedFolds[j] = true;
-	                    end = j + endStep;
-	                    split = undefined;
-	                }
-	                else {
-	                    overflow = true;
-	                }
-	            }
-	        }
-	        prev = ch;
-	    }
-	    if (overflow && onOverflow)
-	        onOverflow();
-	    if (folds.length === 0)
-	        return text;
-	    if (onFold)
-	        onFold();
-	    let res = text.slice(0, folds[0]);
-	    for (let i = 0; i < folds.length; ++i) {
-	        const fold = folds[i];
-	        const end = folds[i + 1] || text.length;
-	        if (fold === 0)
-	            res = `\n${indent}${text.slice(0, end)}`;
-	        else {
-	            if (mode === FOLD_QUOTED && escapedFolds[fold])
-	                res += `${text[fold]}\\`;
-	            res += `\n${indent}${text.slice(fold + 1, end)}`;
-	        }
-	    }
-	    return res;
-	}
-	function consumeMoreIndentedLines(text, i, indent) {
-	    let end = i;
-	    let start = i + 1;
-	    let ch = text[start];
-	    while (ch === ' ' || ch === '\t') {
-	        if (i < start + indent) {
-	            ch = text[++i];
-	        }
-	        else {
-	            do {
-	                ch = text[++i];
-	            } while (ch && ch !== '\n');
-	            end = i;
-	            start = i + 1;
-	            ch = text[start];
-	        }
-	    }
-	    return end;
-	}
-
-	const getFoldOptions = (ctx, isBlock) => ({
-	    indentAtStart: isBlock ? ctx.indent.length : ctx.indentAtStart,
-	    lineWidth: ctx.options.lineWidth,
-	    minContentWidth: ctx.options.minContentWidth
-	});
-	const containsDocumentMarker = (str) => /^(%|---|\.\.\.)/m.test(str);
-	function lineLengthOverLimit(str, lineWidth, indentLength) {
-	    if (!lineWidth || lineWidth < 0)
-	        return false;
-	    const limit = lineWidth - indentLength;
-	    const strLen = str.length;
-	    if (strLen <= limit)
-	        return false;
-	    for (let i = 0, start = 0; i < strLen; ++i) {
-	        if (str[i] === '\n') {
-	            if (i - start > limit)
-	                return true;
-	            start = i + 1;
-	            if (strLen - start <= limit)
-	                return false;
-	        }
-	    }
-	    return true;
-	}
-	function doubleQuotedString(value, ctx) {
-	    const json = JSON.stringify(value);
-	    if (ctx.options.doubleQuotedAsJSON)
-	        return json;
-	    const { implicitKey } = ctx;
-	    const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
-	    const indent = ctx.indent || (containsDocumentMarker(value) ? '  ' : '');
-	    let str = '';
-	    let start = 0;
-	    for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
-	        if (ch === ' ' && json[i + 1] === '\\' && json[i + 2] === 'n') {
-	            str += json.slice(start, i) + '\\ ';
-	            i += 1;
-	            start = i;
-	            ch = '\\';
-	        }
-	        if (ch === '\\')
-	            switch (json[i + 1]) {
-	                case 'u':
-	                    {
-	                        str += json.slice(start, i);
-	                        const code = json.substr(i + 2, 4);
-	                        switch (code) {
-	                            case '0000':
-	                                str += '\\0';
-	                                break;
-	                            case '0007':
-	                                str += '\\a';
-	                                break;
-	                            case '000b':
-	                                str += '\\v';
-	                                break;
-	                            case '001b':
-	                                str += '\\e';
-	                                break;
-	                            case '0085':
-	                                str += '\\N';
-	                                break;
-	                            case '00a0':
-	                                str += '\\_';
-	                                break;
-	                            case '2028':
-	                                str += '\\L';
-	                                break;
-	                            case '2029':
-	                                str += '\\P';
-	                                break;
-	                            default:
-	                                if (code.substr(0, 2) === '00')
-	                                    str += '\\x' + code.substr(2);
-	                                else
-	                                    str += json.substr(i, 6);
-	                        }
-	                        i += 5;
-	                        start = i + 1;
-	                    }
-	                    break;
-	                case 'n':
-	                    if (implicitKey ||
-	                        json[i + 2] === '"' ||
-	                        json.length < minMultiLineLength) {
-	                        i += 1;
-	                    }
-	                    else {
-	                        str += json.slice(start, i) + '\n\n';
-	                        while (json[i + 2] === '\\' &&
-	                            json[i + 3] === 'n' &&
-	                            json[i + 4] !== '"') {
-	                            str += '\n';
-	                            i += 2;
-	                        }
-	                        str += indent;
-	                        if (json[i + 2] === ' ')
-	                            str += '\\';
-	                        i += 1;
-	                        start = i + 1;
-	                    }
-	                    break;
-	                default:
-	                    i += 1;
-	            }
-	    }
-	    str = start ? str + json.slice(start) : json;
-	    return implicitKey
-	        ? str
-	        : foldFlowLines(str, indent, FOLD_QUOTED, getFoldOptions(ctx, false));
-	}
-	function singleQuotedString(value, ctx) {
-	    if (ctx.options.singleQuote === false ||
-	        (ctx.implicitKey && value.includes('\n')) ||
-	        /[ \t]\n|\n[ \t]/.test(value)
-	    )
-	        return doubleQuotedString(value, ctx);
-	    const indent = ctx.indent || (containsDocumentMarker(value) ? '  ' : '');
-	    const res = "'" + value.replace(/'/g, "''").replace(/\n+/g, `$&\n${indent}`) + "'";
-	    return ctx.implicitKey
-	        ? res
-	        : foldFlowLines(res, indent, FOLD_FLOW, getFoldOptions(ctx, false));
-	}
-	function quotedString(value, ctx) {
-	    const { singleQuote } = ctx.options;
-	    let qs;
-	    if (singleQuote === false)
-	        qs = doubleQuotedString;
-	    else {
-	        const hasDouble = value.includes('"');
-	        const hasSingle = value.includes("'");
-	        if (hasDouble && !hasSingle)
-	            qs = singleQuotedString;
-	        else if (hasSingle && !hasDouble)
-	            qs = doubleQuotedString;
-	        else
-	            qs = singleQuote ? singleQuotedString : doubleQuotedString;
-	    }
-	    return qs(value, ctx);
-	}
-	let blockEndNewlines;
-	try {
-	    blockEndNewlines = new RegExp('(^|(?<!\n))\n+(?!\n|$)', 'g');
-	}
-	catch {
-	    blockEndNewlines = /\n+(?!\n|$)/g;
-	}
-	function blockString({ comment, type, value }, ctx, onComment, onChompKeep) {
-	    const { blockQuote, commentString, lineWidth } = ctx.options;
-	    if (!blockQuote || /\n[\t ]+$/.test(value)) {
-	        return quotedString(value, ctx);
-	    }
-	    const indent = ctx.indent ||
-	        (ctx.forceBlockIndent || containsDocumentMarker(value) ? '  ' : '');
-	    const literal = blockQuote === 'literal'
-	        ? true
-	        : blockQuote === 'folded' || type === Scalar.BLOCK_FOLDED
-	            ? false
-	            : type === Scalar.BLOCK_LITERAL
-	                ? true
-	                : !lineLengthOverLimit(value, lineWidth, indent.length);
-	    if (!value)
-	        return literal ? '|\n' : '>\n';
-	    let chomp;
-	    let endStart;
-	    for (endStart = value.length; endStart > 0; --endStart) {
-	        const ch = value[endStart - 1];
-	        if (ch !== '\n' && ch !== '\t' && ch !== ' ')
-	            break;
-	    }
-	    let end = value.substring(endStart);
-	    const endNlPos = end.indexOf('\n');
-	    if (endNlPos === -1) {
-	        chomp = '-';
-	    }
-	    else if (value === end || endNlPos !== end.length - 1) {
-	        chomp = '+';
-	        if (onChompKeep)
-	            onChompKeep();
-	    }
-	    else {
-	        chomp = '';
-	    }
-	    if (end) {
-	        value = value.slice(0, -end.length);
-	        if (end[end.length - 1] === '\n')
-	            end = end.slice(0, -1);
-	        end = end.replace(blockEndNewlines, `$&${indent}`);
-	    }
-	    let startWithSpace = false;
-	    let startEnd;
-	    let startNlPos = -1;
-	    for (startEnd = 0; startEnd < value.length; ++startEnd) {
-	        const ch = value[startEnd];
-	        if (ch === ' ')
-	            startWithSpace = true;
-	        else if (ch === '\n')
-	            startNlPos = startEnd;
-	        else
-	            break;
-	    }
-	    let start = value.substring(0, startNlPos < startEnd ? startNlPos + 1 : startEnd);
-	    if (start) {
-	        value = value.substring(start.length);
-	        start = start.replace(/\n+/g, `$&${indent}`);
-	    }
-	    const indentSize = indent ? '2' : '1';
-	    let header = (startWithSpace ? indentSize : '') + chomp;
-	    if (comment) {
-	        header += ' ' + commentString(comment.replace(/ ?[\r\n]+/g, ' '));
-	        if (onComment)
-	            onComment();
-	    }
-	    if (!literal) {
-	        const foldedValue = value
-	            .replace(/\n+/g, '\n$&')
-	            .replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, '$1$2')
-	            .replace(/\n+/g, `$&${indent}`);
-	        let literalFallback = false;
-	        const foldOptions = getFoldOptions(ctx, true);
-	        if (blockQuote !== 'folded' && type !== Scalar.BLOCK_FOLDED) {
-	            foldOptions.onOverflow = () => {
-	                literalFallback = true;
-	            };
-	        }
-	        const body = foldFlowLines(`${start}${foldedValue}${end}`, indent, FOLD_BLOCK, foldOptions);
-	        if (!literalFallback)
-	            return `>${header}\n${indent}${body}`;
-	    }
-	    value = value.replace(/\n+/g, `$&${indent}`);
-	    return `|${header}\n${indent}${start}${value}${end}`;
-	}
-	function plainString(item, ctx, onComment, onChompKeep) {
-	    const { type, value } = item;
-	    const { actualString, implicitKey, indent, indentStep, inFlow } = ctx;
-	    if ((implicitKey && value.includes('\n')) ||
-	        (inFlow && /[[\]{},]/.test(value))) {
-	        return quotedString(value, ctx);
-	    }
-	    if (/^[\n\t ,[\]{}#&*!|>'"%@`]|^[?-]$|^[?-][ \t]|[\n:][ \t]|[ \t]\n|[\n\t ]#|[\n\t :]$/.test(value)) {
-	        return implicitKey || inFlow || !value.includes('\n')
-	            ? quotedString(value, ctx)
-	            : blockString(item, ctx, onComment, onChompKeep);
-	    }
-	    if (!implicitKey &&
-	        !inFlow &&
-	        type !== Scalar.PLAIN &&
-	        value.includes('\n')) {
-	        return blockString(item, ctx, onComment, onChompKeep);
-	    }
-	    if (containsDocumentMarker(value)) {
-	        if (indent === '') {
-	            ctx.forceBlockIndent = true;
-	            return blockString(item, ctx, onComment, onChompKeep);
-	        }
-	        else if (implicitKey && indent === indentStep) {
-	            return quotedString(value, ctx);
-	        }
-	    }
-	    const str = value.replace(/\n+/g, `$&\n${indent}`);
-	    if (actualString) {
-	        const test = (tag) => tag.default && tag.tag !== 'tag:yaml.org,2002:str' && tag.test?.test(str);
-	        const { compat, tags } = ctx.doc.schema;
-	        if (tags.some(test) || compat?.some(test))
-	            return quotedString(value, ctx);
-	    }
-	    return implicitKey
-	        ? str
-	        : foldFlowLines(str, indent, FOLD_FLOW, getFoldOptions(ctx, false));
-	}
-	function stringifyString(item, ctx, onComment, onChompKeep) {
-	    const { implicitKey, inFlow } = ctx;
-	    const ss = typeof item.value === 'string'
-	        ? item
-	        : Object.assign({}, item, { value: String(item.value) });
-	    let { type } = item;
-	    if (type !== Scalar.QUOTE_DOUBLE) {
-	        if (/[\x00-\x08\x0b-\x1f\x7f-\x9f\u{D800}-\u{DFFF}]/u.test(ss.value))
-	            type = Scalar.QUOTE_DOUBLE;
-	    }
-	    const _stringify = (_type) => {
-	        switch (_type) {
-	            case Scalar.BLOCK_FOLDED:
-	            case Scalar.BLOCK_LITERAL:
-	                return implicitKey || inFlow
-	                    ? quotedString(ss.value, ctx)
-	                    : blockString(ss, ctx, onComment, onChompKeep);
-	            case Scalar.QUOTE_DOUBLE:
-	                return doubleQuotedString(ss.value, ctx);
-	            case Scalar.QUOTE_SINGLE:
-	                return singleQuotedString(ss.value, ctx);
-	            case Scalar.PLAIN:
-	                return plainString(ss, ctx, onComment, onChompKeep);
-	            default:
-	                return null;
-	        }
-	    };
-	    let res = _stringify(type);
-	    if (res === null) {
-	        const { defaultKeyType, defaultStringType } = ctx.options;
-	        const t = (implicitKey && defaultKeyType) || defaultStringType;
-	        res = _stringify(t);
-	        if (res === null)
-	            throw new Error(`Unsupported default string type ${t}`);
-	    }
-	    return res;
-	}
-
-	function createStringifyContext(doc, options) {
-	    const opt = Object.assign({
-	        blockQuote: true,
-	        commentString: stringifyComment,
-	        defaultKeyType: null,
-	        defaultStringType: 'PLAIN',
-	        directives: null,
-	        doubleQuotedAsJSON: false,
-	        doubleQuotedMinMultiLineLength: 40,
-	        falseStr: 'false',
-	        flowCollectionPadding: true,
-	        indentSeq: true,
-	        lineWidth: 80,
-	        minContentWidth: 20,
-	        nullStr: 'null',
-	        simpleKeys: false,
-	        singleQuote: null,
-	        trailingComma: false,
-	        trueStr: 'true',
-	        verifyAliasOrder: true
-	    }, doc.schema.toStringOptions, options);
-	    let inFlow;
-	    switch (opt.collectionStyle) {
-	        case 'block':
-	            inFlow = false;
-	            break;
-	        case 'flow':
-	            inFlow = true;
-	            break;
-	        default:
-	            inFlow = null;
-	    }
-	    return {
-	        anchors: new Set(),
-	        doc,
-	        flowCollectionPadding: opt.flowCollectionPadding ? ' ' : '',
-	        indent: '',
-	        indentStep: typeof opt.indent === 'number' ? ' '.repeat(opt.indent) : '  ',
-	        inFlow,
-	        options: opt
-	    };
-	}
-	function getTagObject(tags, item) {
-	    if (item.tag) {
-	        const match = tags.filter(t => t.tag === item.tag);
-	        if (match.length > 0)
-	            return match.find(t => t.format === item.format) ?? match[0];
-	    }
-	    let tagObj = undefined;
-	    let obj;
-	    if (isScalar(item)) {
-	        obj = item.value;
-	        let match = tags.filter(t => t.identify?.(obj));
-	        if (match.length > 1) {
-	            const testMatch = match.filter(t => t.test);
-	            if (testMatch.length > 0)
-	                match = testMatch;
-	        }
-	        tagObj =
-	            match.find(t => t.format === item.format) ?? match.find(t => !t.format);
-	    }
-	    else {
-	        obj = item;
-	        tagObj = tags.find(t => t.nodeClass && obj instanceof t.nodeClass);
-	    }
-	    if (!tagObj) {
-	        const name = obj?.constructor?.name ?? (obj === null ? 'null' : typeof obj);
-	        throw new Error(`Tag not resolved for ${name} value`);
-	    }
-	    return tagObj;
-	}
-	function stringifyProps(node, tagObj, { anchors, doc }) {
-	    if (!doc.directives)
-	        return '';
-	    const props = [];
-	    const anchor = (isScalar(node) || isCollection(node)) && node.anchor;
-	    if (anchor && anchorIsValid(anchor)) {
-	        anchors.add(anchor);
-	        props.push(`&${anchor}`);
-	    }
-	    const tag = node.tag ?? (tagObj.default ? null : tagObj.tag);
-	    if (tag)
-	        props.push(doc.directives.tagString(tag));
-	    return props.join(' ');
-	}
-	function stringify$1(item, ctx, onComment, onChompKeep) {
-	    if (isPair(item))
-	        return item.toString(ctx, onComment, onChompKeep);
-	    if (isAlias(item)) {
-	        if (ctx.doc.directives)
-	            return item.toString(ctx);
-	        if (ctx.resolvedAliases?.has(item)) {
-	            throw new TypeError(`Cannot stringify circular structure without alias nodes`);
-	        }
-	        else {
-	            if (ctx.resolvedAliases)
-	                ctx.resolvedAliases.add(item);
-	            else
-	                ctx.resolvedAliases = new Set([item]);
-	            item = item.resolve(ctx.doc);
-	        }
-	    }
-	    let tagObj = undefined;
-	    const node = isNode(item)
-	        ? item
-	        : ctx.doc.createNode(item, { onTagObj: o => (tagObj = o) });
-	    tagObj ?? (tagObj = getTagObject(ctx.doc.schema.tags, node));
-	    const props = stringifyProps(node, tagObj, ctx);
-	    if (props.length > 0)
-	        ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
-	    const str = typeof tagObj.stringify === 'function'
-	        ? tagObj.stringify(node, ctx, onComment, onChompKeep)
-	        : isScalar(node)
-	            ? stringifyString(node, ctx, onComment, onChompKeep)
-	            : node.toString(ctx, onComment, onChompKeep);
-	    if (!props)
-	        return str;
-	    return isScalar(node) || str[0] === '{' || str[0] === '['
-	        ? `${props} ${str}`
-	        : `${props}\n${ctx.indent}${str}`;
-	}
-
-	function stringifyPair({ key, value }, ctx, onComment, onChompKeep) {
-	    const { allNullValues, doc, indent, indentStep, options: { commentString, indentSeq, simpleKeys } } = ctx;
-	    let keyComment = (isNode(key) && key.comment) || null;
-	    if (simpleKeys) {
-	        if (keyComment) {
-	            throw new Error('With simple keys, key nodes cannot have comments');
-	        }
-	        if (isCollection(key) || (!isNode(key) && typeof key === 'object')) {
-	            const msg = 'With simple keys, collection cannot be used as a key value';
-	            throw new Error(msg);
-	        }
-	    }
-	    let explicitKey = !simpleKeys &&
-	        (!key ||
-	            (keyComment && value == null && !ctx.inFlow) ||
-	            isCollection(key) ||
-	            (isScalar(key)
-	                ? key.type === Scalar.BLOCK_FOLDED || key.type === Scalar.BLOCK_LITERAL
-	                : typeof key === 'object'));
-	    ctx = Object.assign({}, ctx, {
-	        allNullValues: false,
-	        implicitKey: !explicitKey && (simpleKeys || !allNullValues),
-	        indent: indent + indentStep
-	    });
-	    let keyCommentDone = false;
-	    let chompKeep = false;
-	    let str = stringify$1(key, ctx, () => (keyCommentDone = true), () => (chompKeep = true));
-	    if (!explicitKey && !ctx.inFlow && str.length > 1024) {
-	        if (simpleKeys)
-	            throw new Error('With simple keys, single line scalar must not span more than 1024 characters');
-	        explicitKey = true;
-	    }
-	    if (ctx.inFlow) {
-	        if (allNullValues || value == null) {
-	            if (keyCommentDone && onComment)
-	                onComment();
-	            return str === '' ? '?' : explicitKey ? `? ${str}` : str;
-	        }
-	    }
-	    else if ((allNullValues && !simpleKeys) || (value == null && explicitKey)) {
-	        str = `? ${str}`;
-	        if (keyComment && !keyCommentDone) {
-	            str += lineComment(str, ctx.indent, commentString(keyComment));
-	        }
-	        else if (chompKeep && onChompKeep)
-	            onChompKeep();
-	        return str;
-	    }
-	    if (keyCommentDone)
-	        keyComment = null;
-	    if (explicitKey) {
-	        if (keyComment)
-	            str += lineComment(str, ctx.indent, commentString(keyComment));
-	        str = `? ${str}\n${indent}:`;
-	    }
-	    else {
-	        str = `${str}:`;
-	        if (keyComment)
-	            str += lineComment(str, ctx.indent, commentString(keyComment));
-	    }
-	    let vsb, vcb, valueComment;
-	    if (isNode(value)) {
-	        vsb = !!value.spaceBefore;
-	        vcb = value.commentBefore;
-	        valueComment = value.comment;
-	    }
-	    else {
-	        vsb = false;
-	        vcb = null;
-	        valueComment = null;
-	        if (value && typeof value === 'object')
-	            value = doc.createNode(value);
-	    }
-	    ctx.implicitKey = false;
-	    if (!explicitKey && !keyComment && isScalar(value))
-	        ctx.indentAtStart = str.length + 1;
-	    chompKeep = false;
-	    if (!indentSeq &&
-	        indentStep.length >= 2 &&
-	        !ctx.inFlow &&
-	        !explicitKey &&
-	        isSeq(value) &&
-	        !value.flow &&
-	        !value.tag &&
-	        !value.anchor) {
-	        ctx.indent = ctx.indent.substring(2);
-	    }
-	    let valueCommentDone = false;
-	    const valueStr = stringify$1(value, ctx, () => (valueCommentDone = true), () => (chompKeep = true));
-	    let ws = ' ';
-	    if (keyComment || vsb || vcb) {
-	        ws = vsb ? '\n' : '';
-	        if (vcb) {
-	            const cs = commentString(vcb);
-	            ws += `\n${indentComment(cs, ctx.indent)}`;
-	        }
-	        if (valueStr === '' && !ctx.inFlow) {
-	            if (ws === '\n' && valueComment)
-	                ws = '\n\n';
-	        }
-	        else {
-	            ws += `\n${ctx.indent}`;
-	        }
-	    }
-	    else if (!explicitKey && isCollection(value)) {
-	        const vs0 = valueStr[0];
-	        const nl0 = valueStr.indexOf('\n');
-	        const hasNewline = nl0 !== -1;
-	        const flow = ctx.inFlow ?? value.flow ?? value.items.length === 0;
-	        if (hasNewline || !flow) {
-	            let hasPropsLine = false;
-	            if (hasNewline && (vs0 === '&' || vs0 === '!')) {
-	                let sp0 = valueStr.indexOf(' ');
-	                if (vs0 === '&' &&
-	                    sp0 !== -1 &&
-	                    sp0 < nl0 &&
-	                    valueStr[sp0 + 1] === '!') {
-	                    sp0 = valueStr.indexOf(' ', sp0 + 1);
-	                }
-	                if (sp0 === -1 || nl0 < sp0)
-	                    hasPropsLine = true;
-	            }
-	            if (!hasPropsLine)
-	                ws = `\n${ctx.indent}`;
-	        }
-	    }
-	    else if (valueStr === '' || valueStr[0] === '\n') {
-	        ws = '';
-	    }
-	    str += ws + valueStr;
-	    if (ctx.inFlow) {
-	        if (valueCommentDone && onComment)
-	            onComment();
-	    }
-	    else if (valueComment && !valueCommentDone) {
-	        str += lineComment(str, ctx.indent, commentString(valueComment));
-	    }
-	    else if (chompKeep && onChompKeep) {
-	        onChompKeep();
-	    }
-	    return str;
-	}
-
-	function warn(logLevel, warning) {
-	    if (logLevel === 'debug' || logLevel === 'warn') {
-	        console.warn(warning);
-	    }
-	}
-
-	const MERGE_KEY = '<<';
-	const merge = {
-	    identify: value => value === MERGE_KEY ||
-	        (typeof value === 'symbol' && value.description === MERGE_KEY),
-	    default: 'key',
-	    tag: 'tag:yaml.org,2002:merge',
-	    test: /^<<$/,
-	    resolve: () => Object.assign(new Scalar(Symbol(MERGE_KEY)), {
-	        addToJSMap: addMergeToJSMap
-	    }),
-	    stringify: () => MERGE_KEY
-	};
-	const isMergeKey = (ctx, key) => (merge.identify(key) ||
-	    (isScalar(key) &&
-	        (!key.type || key.type === Scalar.PLAIN) &&
-	        merge.identify(key.value))) &&
-	    ctx?.doc.schema.tags.some(tag => tag.tag === merge.tag && tag.default);
-	function addMergeToJSMap(ctx, map, value) {
-	    const source = resolveAliasValue(ctx, value);
-	    if (isSeq(source))
-	        for (const it of source.items)
-	            mergeValue(ctx, map, it);
-	    else if (Array.isArray(source))
-	        for (const it of source)
-	            mergeValue(ctx, map, it);
-	    else
-	        mergeValue(ctx, map, source);
-	}
-	function mergeValue(ctx, map, value) {
-	    const source = resolveAliasValue(ctx, value);
-	    if (!isMap(source))
-	        throw new Error('Merge sources must be maps or map aliases');
-	    const srcMap = source.toJSON(null, ctx, Map);
-	    for (const [key, value] of srcMap) {
-	        if (map instanceof Map) {
-	            if (!map.has(key))
-	                map.set(key, value);
-	        }
-	        else if (map instanceof Set) {
-	            map.add(key);
-	        }
-	        else if (!Object.prototype.hasOwnProperty.call(map, key)) {
-	            Object.defineProperty(map, key, {
-	                value,
-	                writable: true,
-	                enumerable: true,
-	                configurable: true
-	            });
-	        }
-	    }
-	    return map;
-	}
-	function resolveAliasValue(ctx, value) {
-	    return ctx && isAlias(value) ? value.resolve(ctx.doc, ctx) : value;
-	}
-
-	function addPairToJSMap(ctx, map, { key, value }) {
-	    if (isNode(key) && key.addToJSMap)
-	        key.addToJSMap(ctx, map, value);
-	    else if (isMergeKey(ctx, key))
-	        addMergeToJSMap(ctx, map, value);
-	    else {
-	        const jsKey = toJS(key, '', ctx);
-	        if (map instanceof Map) {
-	            map.set(jsKey, toJS(value, jsKey, ctx));
-	        }
-	        else if (map instanceof Set) {
-	            map.add(jsKey);
-	        }
-	        else {
-	            const stringKey = stringifyKey(key, jsKey, ctx);
-	            const jsValue = toJS(value, stringKey, ctx);
-	            if (stringKey in map)
-	                Object.defineProperty(map, stringKey, {
-	                    value: jsValue,
-	                    writable: true,
-	                    enumerable: true,
-	                    configurable: true
-	                });
-	            else
-	                map[stringKey] = jsValue;
-	        }
-	    }
-	    return map;
-	}
-	function stringifyKey(key, jsKey, ctx) {
-	    if (jsKey === null)
-	        return '';
-	    if (typeof jsKey !== 'object')
-	        return String(jsKey);
-	    if (isNode(key) && ctx?.doc) {
-	        const strCtx = createStringifyContext(ctx.doc, {});
-	        strCtx.anchors = new Set();
-	        for (const node of ctx.anchors.keys())
-	            strCtx.anchors.add(node.anchor);
-	        strCtx.inFlow = true;
-	        strCtx.inStringifyKey = true;
-	        const strKey = key.toString(strCtx);
-	        if (!ctx.mapKeyWarned) {
-	            let jsonStr = JSON.stringify(strKey);
-	            if (jsonStr.length > 40)
-	                jsonStr = jsonStr.substring(0, 36) + '..."';
-	            warn(ctx.doc.options.logLevel, `Keys with collection values will be stringified due to JS Object restrictions: ${jsonStr}. Set mapAsMap: true to use object keys.`);
-	            ctx.mapKeyWarned = true;
-	        }
-	        return strKey;
-	    }
-	    return JSON.stringify(jsKey);
-	}
-
-	function createPair(key, value, ctx) {
-	    const k = createNode(key, undefined, ctx);
-	    const v = createNode(value, undefined, ctx);
-	    return new Pair(k, v);
-	}
-	class Pair {
-	    constructor(key, value = null) {
-	        Object.defineProperty(this, NODE_TYPE, { value: PAIR });
-	        this.key = key;
-	        this.value = value;
-	    }
-	    clone(schema) {
-	        let { key, value } = this;
-	        if (isNode(key))
-	            key = key.clone(schema);
-	        if (isNode(value))
-	            value = value.clone(schema);
-	        return new Pair(key, value);
-	    }
-	    toJSON(_, ctx) {
-	        const pair = ctx?.mapAsMap ? new Map() : {};
-	        return addPairToJSMap(ctx, pair, this);
-	    }
-	    toString(ctx, onComment, onChompKeep) {
-	        return ctx?.doc
-	            ? stringifyPair(this, ctx, onComment, onChompKeep)
-	            : JSON.stringify(this);
-	    }
-	}
-
-	function stringifyCollection(collection, ctx, options) {
-	    const flow = ctx.inFlow ?? collection.flow;
-	    const stringify = flow ? stringifyFlowCollection : stringifyBlockCollection;
-	    return stringify(collection, ctx, options);
-	}
-	function stringifyBlockCollection({ comment, items }, ctx, { blockItemPrefix, flowChars, itemIndent, onChompKeep, onComment }) {
-	    const { indent, options: { commentString } } = ctx;
-	    const itemCtx = Object.assign({}, ctx, { indent: itemIndent, type: null });
-	    let chompKeep = false;
-	    const lines = [];
-	    for (let i = 0; i < items.length; ++i) {
-	        const item = items[i];
-	        let comment = null;
-	        if (isNode(item)) {
-	            if (!chompKeep && item.spaceBefore)
-	                lines.push('');
-	            addCommentBefore(ctx, lines, item.commentBefore, chompKeep);
-	            if (item.comment)
-	                comment = item.comment;
-	        }
-	        else if (isPair(item)) {
-	            const ik = isNode(item.key) ? item.key : null;
-	            if (ik) {
-	                if (!chompKeep && ik.spaceBefore)
-	                    lines.push('');
-	                addCommentBefore(ctx, lines, ik.commentBefore, chompKeep);
-	            }
-	        }
-	        chompKeep = false;
-	        let str = stringify$1(item, itemCtx, () => (comment = null), () => (chompKeep = true));
-	        if (comment)
-	            str += lineComment(str, itemIndent, commentString(comment));
-	        if (chompKeep && comment)
-	            chompKeep = false;
-	        lines.push(blockItemPrefix + str);
-	    }
-	    let str;
-	    if (lines.length === 0) {
-	        str = flowChars.start + flowChars.end;
-	    }
-	    else {
-	        str = lines[0];
-	        for (let i = 1; i < lines.length; ++i) {
-	            const line = lines[i];
-	            str += line ? `\n${indent}${line}` : '\n';
-	        }
-	    }
-	    if (comment) {
-	        str += '\n' + indentComment(commentString(comment), indent);
-	        if (onComment)
-	            onComment();
-	    }
-	    else if (chompKeep && onChompKeep)
-	        onChompKeep();
-	    return str;
-	}
-	function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
-	    const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
-	    itemIndent += indentStep;
-	    const itemCtx = Object.assign({}, ctx, {
-	        indent: itemIndent,
-	        inFlow: true,
-	        type: null
-	    });
-	    let reqNewline = false;
-	    let linesAtValue = 0;
-	    const lines = [];
-	    for (let i = 0; i < items.length; ++i) {
-	        const item = items[i];
-	        let comment = null;
-	        if (isNode(item)) {
-	            if (item.spaceBefore)
-	                lines.push('');
-	            addCommentBefore(ctx, lines, item.commentBefore, false);
-	            if (item.comment)
-	                comment = item.comment;
-	        }
-	        else if (isPair(item)) {
-	            const ik = isNode(item.key) ? item.key : null;
-	            if (ik) {
-	                if (ik.spaceBefore)
-	                    lines.push('');
-	                addCommentBefore(ctx, lines, ik.commentBefore, false);
-	                if (ik.comment)
-	                    reqNewline = true;
-	            }
-	            const iv = isNode(item.value) ? item.value : null;
-	            if (iv) {
-	                if (iv.comment)
-	                    comment = iv.comment;
-	                if (iv.commentBefore)
-	                    reqNewline = true;
-	            }
-	            else if (item.value == null && ik?.comment) {
-	                comment = ik.comment;
-	            }
-	        }
-	        if (comment)
-	            reqNewline = true;
-	        let str = stringify$1(item, itemCtx, () => (comment = null));
-	        reqNewline || (reqNewline = lines.length > linesAtValue || str.includes('\n'));
-	        if (i < items.length - 1) {
-	            str += ',';
-	        }
-	        else if (ctx.options.trailingComma) {
-	            if (ctx.options.lineWidth > 0) {
-	                reqNewline || (reqNewline = lines.reduce((sum, line) => sum + line.length + 2, 2) +
-	                    (str.length + 2) >
-	                    ctx.options.lineWidth);
-	            }
-	            if (reqNewline) {
-	                str += ',';
-	            }
-	        }
-	        if (comment)
-	            str += lineComment(str, itemIndent, commentString(comment));
-	        lines.push(str);
-	        linesAtValue = lines.length;
-	    }
-	    const { start, end } = flowChars;
-	    if (lines.length === 0) {
-	        return start + end;
-	    }
-	    else {
-	        if (!reqNewline) {
-	            const len = lines.reduce((sum, line) => sum + line.length + 2, 2);
-	            reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
-	        }
-	        if (reqNewline) {
-	            let str = start;
-	            for (const line of lines)
-	                str += line ? `\n${indentStep}${indent}${line}` : '\n';
-	            return `${str}\n${indent}${end}`;
-	        }
-	        else {
-	            return `${start}${fcPadding}${lines.join(' ')}${fcPadding}${end}`;
-	        }
-	    }
-	}
-	function addCommentBefore({ indent, options: { commentString } }, lines, comment, chompKeep) {
-	    if (comment && chompKeep)
-	        comment = comment.replace(/^\n+/, '');
-	    if (comment) {
-	        const ic = indentComment(commentString(comment), indent);
-	        lines.push(ic.trimStart());
-	    }
-	}
-
-	function findPair(items, key) {
-	    const k = isScalar(key) ? key.value : key;
-	    for (const it of items) {
-	        if (isPair(it)) {
-	            if (it.key === key || it.key === k)
-	                return it;
-	            if (isScalar(it.key) && it.key.value === k)
-	                return it;
-	        }
-	    }
-	    return undefined;
-	}
-	class YAMLMap extends Collection {
-	    static get tagName() {
-	        return 'tag:yaml.org,2002:map';
-	    }
-	    constructor(schema) {
-	        super(MAP, schema);
-	        this.items = [];
-	    }
-	    static from(schema, obj, ctx) {
-	        const { keepUndefined, replacer } = ctx;
-	        const map = new this(schema);
-	        const add = (key, value) => {
-	            if (typeof replacer === 'function')
-	                value = replacer.call(obj, key, value);
-	            else if (Array.isArray(replacer) && !replacer.includes(key))
-	                return;
-	            if (value !== undefined || keepUndefined)
-	                map.items.push(createPair(key, value, ctx));
-	        };
-	        if (obj instanceof Map) {
-	            for (const [key, value] of obj)
-	                add(key, value);
-	        }
-	        else if (obj && typeof obj === 'object') {
-	            for (const key of Object.keys(obj))
-	                add(key, obj[key]);
-	        }
-	        if (typeof schema.sortMapEntries === 'function') {
-	            map.items.sort(schema.sortMapEntries);
-	        }
-	        return map;
-	    }
-	    add(pair, overwrite) {
-	        let _pair;
-	        if (isPair(pair))
-	            _pair = pair;
-	        else if (!pair || typeof pair !== 'object' || !('key' in pair)) {
-	            _pair = new Pair(pair, pair?.value);
-	        }
-	        else
-	            _pair = new Pair(pair.key, pair.value);
-	        const prev = findPair(this.items, _pair.key);
-	        const sortEntries = this.schema?.sortMapEntries;
-	        if (prev) {
-	            if (!overwrite)
-	                throw new Error(`Key ${_pair.key} already set`);
-	            if (isScalar(prev.value) && isScalarValue(_pair.value))
-	                prev.value.value = _pair.value;
-	            else
-	                prev.value = _pair.value;
-	        }
-	        else if (sortEntries) {
-	            const i = this.items.findIndex(item => sortEntries(_pair, item) < 0);
-	            if (i === -1)
-	                this.items.push(_pair);
-	            else
-	                this.items.splice(i, 0, _pair);
-	        }
-	        else {
-	            this.items.push(_pair);
-	        }
-	    }
-	    delete(key) {
-	        const it = findPair(this.items, key);
-	        if (!it)
-	            return false;
-	        const del = this.items.splice(this.items.indexOf(it), 1);
-	        return del.length > 0;
-	    }
-	    get(key, keepScalar) {
-	        const it = findPair(this.items, key);
-	        const node = it?.value;
-	        return (!keepScalar && isScalar(node) ? node.value : node) ?? undefined;
-	    }
-	    has(key) {
-	        return !!findPair(this.items, key);
-	    }
-	    set(key, value) {
-	        this.add(new Pair(key, value), true);
-	    }
-	    toJSON(_, ctx, Type) {
-	        const map = Type ? new Type() : ctx?.mapAsMap ? new Map() : {};
-	        if (ctx?.onCreate)
-	            ctx.onCreate(map);
-	        for (const item of this.items)
-	            addPairToJSMap(ctx, map, item);
-	        return map;
-	    }
-	    toString(ctx, onComment, onChompKeep) {
-	        if (!ctx)
-	            return JSON.stringify(this);
-	        for (const item of this.items) {
-	            if (!isPair(item))
-	                throw new Error(`Map items must all be pairs; found ${JSON.stringify(item)} instead`);
-	        }
-	        if (!ctx.allNullValues && this.hasAllNullValues(false))
-	            ctx = Object.assign({}, ctx, { allNullValues: true });
-	        return stringifyCollection(this, ctx, {
-	            blockItemPrefix: '',
-	            flowChars: { start: '{', end: '}' },
-	            itemIndent: ctx.indent || '',
-	            onChompKeep,
-	            onComment
-	        });
-	    }
-	}
-
-	const map = {
-	    collection: 'map',
-	    default: true,
-	    nodeClass: YAMLMap,
-	    tag: 'tag:yaml.org,2002:map',
-	    resolve(map, onError) {
-	        if (!isMap(map))
-	            onError('Expected a mapping for this tag');
-	        return map;
-	    },
-	    createNode: (schema, obj, ctx) => YAMLMap.from(schema, obj, ctx)
-	};
-
-	class YAMLSeq extends Collection {
-	    static get tagName() {
-	        return 'tag:yaml.org,2002:seq';
-	    }
-	    constructor(schema) {
-	        super(SEQ, schema);
-	        this.items = [];
-	    }
-	    add(value) {
-	        this.items.push(value);
-	    }
-	    delete(key) {
-	        const idx = asItemIndex(key);
-	        if (typeof idx !== 'number')
-	            return false;
-	        const del = this.items.splice(idx, 1);
-	        return del.length > 0;
-	    }
-	    get(key, keepScalar) {
-	        const idx = asItemIndex(key);
-	        if (typeof idx !== 'number')
-	            return undefined;
-	        const it = this.items[idx];
-	        return !keepScalar && isScalar(it) ? it.value : it;
-	    }
-	    has(key) {
-	        const idx = asItemIndex(key);
-	        return typeof idx === 'number' && idx < this.items.length;
-	    }
-	    set(key, value) {
-	        const idx = asItemIndex(key);
-	        if (typeof idx !== 'number')
-	            throw new Error(`Expected a valid index, not ${key}.`);
-	        const prev = this.items[idx];
-	        if (isScalar(prev) && isScalarValue(value))
-	            prev.value = value;
-	        else
-	            this.items[idx] = value;
-	    }
-	    toJSON(_, ctx) {
-	        const seq = [];
-	        if (ctx?.onCreate)
-	            ctx.onCreate(seq);
-	        let i = 0;
-	        for (const item of this.items)
-	            seq.push(toJS(item, String(i++), ctx));
-	        return seq;
-	    }
-	    toString(ctx, onComment, onChompKeep) {
-	        if (!ctx)
-	            return JSON.stringify(this);
-	        return stringifyCollection(this, ctx, {
-	            blockItemPrefix: '- ',
-	            flowChars: { start: '[', end: ']' },
-	            itemIndent: (ctx.indent || '') + '  ',
-	            onChompKeep,
-	            onComment
-	        });
-	    }
-	    static from(schema, obj, ctx) {
-	        const { replacer } = ctx;
-	        const seq = new this(schema);
-	        if (obj && Symbol.iterator in Object(obj)) {
-	            let i = 0;
-	            for (let it of obj) {
-	                if (typeof replacer === 'function') {
-	                    const key = obj instanceof Set ? it : String(i++);
-	                    it = replacer.call(obj, key, it);
-	                }
-	                seq.items.push(createNode(it, undefined, ctx));
-	            }
-	        }
-	        return seq;
-	    }
-	}
-	function asItemIndex(key) {
-	    let idx = isScalar(key) ? key.value : key;
-	    if (idx && typeof idx === 'string')
-	        idx = Number(idx);
-	    return typeof idx === 'number' && Number.isInteger(idx) && idx >= 0
-	        ? idx
-	        : null;
-	}
-
-	const seq = {
-	    collection: 'seq',
-	    default: true,
-	    nodeClass: YAMLSeq,
-	    tag: 'tag:yaml.org,2002:seq',
-	    resolve(seq, onError) {
-	        if (!isSeq(seq))
-	            onError('Expected a sequence for this tag');
-	        return seq;
-	    },
-	    createNode: (schema, obj, ctx) => YAMLSeq.from(schema, obj, ctx)
-	};
-
-	const string = {
-	    identify: value => typeof value === 'string',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:str',
-	    resolve: str => str,
-	    stringify(item, ctx, onComment, onChompKeep) {
-	        ctx = Object.assign({ actualString: true }, ctx);
-	        return stringifyString(item, ctx, onComment, onChompKeep);
-	    }
-	};
-
-	const nullTag = {
-	    identify: value => value == null,
-	    createNode: () => new Scalar(null),
-	    default: true,
-	    tag: 'tag:yaml.org,2002:null',
-	    test: /^(?:~|[Nn]ull|NULL)?$/,
-	    resolve: () => new Scalar(null),
-	    stringify: ({ source }, ctx) => typeof source === 'string' && nullTag.test.test(source)
-	        ? source
-	        : ctx.options.nullStr
-	};
-
-	const boolTag = {
-	    identify: value => typeof value === 'boolean',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:bool',
-	    test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
-	    resolve: str => new Scalar(str[0] === 't' || str[0] === 'T'),
-	    stringify({ source, value }, ctx) {
-	        if (source && boolTag.test.test(source)) {
-	            const sv = source[0] === 't' || source[0] === 'T';
-	            if (value === sv)
-	                return source;
-	        }
-	        return value ? ctx.options.trueStr : ctx.options.falseStr;
-	    }
-	};
-
-	function stringifyNumber({ format, minFractionDigits, tag, value }) {
-	    if (typeof value === 'bigint')
-	        return String(value);
-	    const num = typeof value === 'number' ? value : Number(value);
-	    if (!isFinite(num))
-	        return isNaN(num) ? '.nan' : num < 0 ? '-.inf' : '.inf';
-	    let n = Object.is(value, -0) ? '-0' : JSON.stringify(value);
-	    if (!format &&
-	        minFractionDigits &&
-	        (!tag || tag === 'tag:yaml.org,2002:float') &&
-	        /^-?\d/.test(n) &&
-	        !n.includes('e')) {
-	        let i = n.indexOf('.');
-	        if (i < 0) {
-	            i = n.length;
-	            n += '.';
-	        }
-	        let d = minFractionDigits - (n.length - i - 1);
-	        while (d-- > 0)
-	            n += '0';
-	    }
-	    return n;
-	}
-
-	const floatNaN$1 = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
-	    resolve: str => str.slice(-3).toLowerCase() === 'nan'
-	        ? NaN
-	        : str[0] === '-'
-	            ? Number.NEGATIVE_INFINITY
-	            : Number.POSITIVE_INFINITY,
-	    stringify: stringifyNumber
-	};
-	const floatExp$1 = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    format: 'EXP',
-	    test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+$/,
-	    resolve: str => parseFloat(str),
-	    stringify(node) {
-	        const num = Number(node.value);
-	        return isFinite(num) ? num.toExponential() : stringifyNumber(node);
-	    }
-	};
-	const float$1 = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
-	    resolve(str) {
-	        const node = new Scalar(parseFloat(str));
-	        const dot = str.indexOf('.');
-	        if (dot !== -1 && str[str.length - 1] === '0')
-	            node.minFractionDigits = str.length - dot - 1;
-	        return node;
-	    },
-	    stringify: stringifyNumber
-	};
-
-	const intIdentify$2 = (value) => typeof value === 'bigint' || Number.isInteger(value);
-	const intResolve$1 = (str, offset, radix, { intAsBigInt }) => (intAsBigInt ? BigInt(str) : parseInt(str.substring(offset), radix));
-	function intStringify$1(node, radix, prefix) {
-	    const { value } = node;
-	    if (intIdentify$2(value) && value >= 0)
-	        return prefix + value.toString(radix);
-	    return stringifyNumber(node);
-	}
-	const intOct$1 = {
-	    identify: value => intIdentify$2(value) && value >= 0,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'OCT',
-	    test: /^0o[0-7]+$/,
-	    resolve: (str, _onError, opt) => intResolve$1(str, 2, 8, opt),
-	    stringify: node => intStringify$1(node, 8, '0o')
-	};
-	const int$1 = {
-	    identify: intIdentify$2,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    test: /^[-+]?[0-9]+$/,
-	    resolve: (str, _onError, opt) => intResolve$1(str, 0, 10, opt),
-	    stringify: stringifyNumber
-	};
-	const intHex$1 = {
-	    identify: value => intIdentify$2(value) && value >= 0,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'HEX',
-	    test: /^0x[0-9a-fA-F]+$/,
-	    resolve: (str, _onError, opt) => intResolve$1(str, 2, 16, opt),
-	    stringify: node => intStringify$1(node, 16, '0x')
-	};
-
-	const schema$2 = [
-	    map,
-	    seq,
-	    string,
-	    nullTag,
-	    boolTag,
-	    intOct$1,
-	    int$1,
-	    intHex$1,
-	    floatNaN$1,
-	    floatExp$1,
-	    float$1
-	];
-
-	function intIdentify$1(value) {
-	    return typeof value === 'bigint' || Number.isInteger(value);
-	}
-	const stringifyJSON = ({ value }) => JSON.stringify(value);
-	const jsonScalars = [
-	    {
-	        identify: value => typeof value === 'string',
-	        default: true,
-	        tag: 'tag:yaml.org,2002:str',
-	        resolve: str => str,
-	        stringify: stringifyJSON
-	    },
-	    {
-	        identify: value => value == null,
-	        createNode: () => new Scalar(null),
-	        default: true,
-	        tag: 'tag:yaml.org,2002:null',
-	        test: /^null$/,
-	        resolve: () => null,
-	        stringify: stringifyJSON
-	    },
-	    {
-	        identify: value => typeof value === 'boolean',
-	        default: true,
-	        tag: 'tag:yaml.org,2002:bool',
-	        test: /^true$|^false$/,
-	        resolve: str => str === 'true',
-	        stringify: stringifyJSON
-	    },
-	    {
-	        identify: intIdentify$1,
-	        default: true,
-	        tag: 'tag:yaml.org,2002:int',
-	        test: /^-?(?:0|[1-9][0-9]*)$/,
-	        resolve: (str, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str) : parseInt(str, 10),
-	        stringify: ({ value }) => intIdentify$1(value) ? value.toString() : JSON.stringify(value)
-	    },
-	    {
-	        identify: value => typeof value === 'number',
-	        default: true,
-	        tag: 'tag:yaml.org,2002:float',
-	        test: /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/,
-	        resolve: str => parseFloat(str),
-	        stringify: stringifyJSON
-	    }
-	];
-	const jsonError = {
-	    default: true,
-	    tag: '',
-	    test: /^/,
-	    resolve(str, onError) {
-	        onError(`Unresolved plain scalar ${JSON.stringify(str)}`);
-	        return str;
-	    }
-	};
-	const schema$1 = [map, seq].concat(jsonScalars, jsonError);
-
-	const binary = {
-	    identify: value => value instanceof Uint8Array,
-	    default: false,
-	    tag: 'tag:yaml.org,2002:binary',
-	    resolve(src, onError) {
-	        if (typeof atob === 'function') {
-	            const str = atob(src.replace(/[\n\r]/g, ''));
-	            const buffer = new Uint8Array(str.length);
-	            for (let i = 0; i < str.length; ++i)
-	                buffer[i] = str.charCodeAt(i);
-	            return buffer;
-	        }
-	        else {
-	            onError('This environment does not support reading binary tags; either Buffer or atob is required');
-	            return src;
-	        }
-	    },
-	    stringify({ comment, type, value }, ctx, onComment, onChompKeep) {
-	        if (!value)
-	            return '';
-	        const buf = value;
-	        let str;
-	        if (typeof btoa === 'function') {
-	            let s = '';
-	            for (let i = 0; i < buf.length; ++i)
-	                s += String.fromCharCode(buf[i]);
-	            str = btoa(s);
-	        }
-	        else {
-	            throw new Error('This environment does not support writing binary tags; either Buffer or btoa is required');
-	        }
-	        type ?? (type = Scalar.BLOCK_LITERAL);
-	        if (type !== Scalar.QUOTE_DOUBLE) {
-	            const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
-	            const n = Math.ceil(str.length / lineWidth);
-	            const lines = new Array(n);
-	            for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
-	                lines[i] = str.substr(o, lineWidth);
-	            }
-	            str = lines.join(type === Scalar.BLOCK_LITERAL ? '\n' : ' ');
-	        }
-	        return stringifyString({ comment, type, value: str }, ctx, onComment, onChompKeep);
-	    }
-	};
-
-	function resolvePairs(seq, onError) {
-	    if (isSeq(seq)) {
-	        for (let i = 0; i < seq.items.length; ++i) {
-	            let item = seq.items[i];
-	            if (isPair(item))
-	                continue;
-	            else if (isMap(item)) {
-	                if (item.items.length > 1)
-	                    onError('Each pair must have its own sequence indicator');
-	                const pair = item.items[0] || new Pair(new Scalar(null));
-	                if (item.commentBefore)
-	                    pair.key.commentBefore = pair.key.commentBefore
-	                        ? `${item.commentBefore}\n${pair.key.commentBefore}`
-	                        : item.commentBefore;
-	                if (item.comment) {
-	                    const cn = pair.value ?? pair.key;
-	                    cn.comment = cn.comment
-	                        ? `${item.comment}\n${cn.comment}`
-	                        : item.comment;
-	                }
-	                item = pair;
-	            }
-	            seq.items[i] = isPair(item) ? item : new Pair(item);
-	        }
-	    }
-	    else
-	        onError('Expected a sequence for this tag');
-	    return seq;
-	}
-	function createPairs(schema, iterable, ctx) {
-	    const { replacer } = ctx;
-	    const pairs = new YAMLSeq(schema);
-	    pairs.tag = 'tag:yaml.org,2002:pairs';
-	    let i = 0;
-	    if (iterable && Symbol.iterator in Object(iterable))
-	        for (let it of iterable) {
-	            if (typeof replacer === 'function')
-	                it = replacer.call(iterable, String(i++), it);
-	            let key, value;
-	            if (Array.isArray(it)) {
-	                if (it.length === 2) {
-	                    key = it[0];
-	                    value = it[1];
-	                }
-	                else
-	                    throw new TypeError(`Expected [key, value] tuple: ${it}`);
-	            }
-	            else if (it && it instanceof Object) {
-	                const keys = Object.keys(it);
-	                if (keys.length === 1) {
-	                    key = keys[0];
-	                    value = it[key];
-	                }
-	                else {
-	                    throw new TypeError(`Expected tuple with one key, not ${keys.length} keys`);
-	                }
-	            }
-	            else {
-	                key = it;
-	            }
-	            pairs.items.push(createPair(key, value, ctx));
-	        }
-	    return pairs;
-	}
-	const pairs = {
-	    collection: 'seq',
-	    default: false,
-	    tag: 'tag:yaml.org,2002:pairs',
-	    resolve: resolvePairs,
-	    createNode: createPairs
-	};
-
-	class YAMLOMap extends YAMLSeq {
-	    constructor() {
-	        super();
-	        this.add = YAMLMap.prototype.add.bind(this);
-	        this.delete = YAMLMap.prototype.delete.bind(this);
-	        this.get = YAMLMap.prototype.get.bind(this);
-	        this.has = YAMLMap.prototype.has.bind(this);
-	        this.set = YAMLMap.prototype.set.bind(this);
-	        this.tag = YAMLOMap.tag;
-	    }
-	    toJSON(_, ctx) {
-	        if (!ctx)
-	            return super.toJSON(_);
-	        const map = new Map();
-	        if (ctx?.onCreate)
-	            ctx.onCreate(map);
-	        for (const pair of this.items) {
-	            let key, value;
-	            if (isPair(pair)) {
-	                key = toJS(pair.key, '', ctx);
-	                value = toJS(pair.value, key, ctx);
-	            }
-	            else {
-	                key = toJS(pair, '', ctx);
-	            }
-	            if (map.has(key))
-	                throw new Error('Ordered maps must not include duplicate keys');
-	            map.set(key, value);
-	        }
-	        return map;
-	    }
-	    static from(schema, iterable, ctx) {
-	        const pairs = createPairs(schema, iterable, ctx);
-	        const omap = new this();
-	        omap.items = pairs.items;
-	        return omap;
-	    }
-	}
-	YAMLOMap.tag = 'tag:yaml.org,2002:omap';
-	const omap = {
-	    collection: 'seq',
-	    identify: value => value instanceof Map,
-	    nodeClass: YAMLOMap,
-	    default: false,
-	    tag: 'tag:yaml.org,2002:omap',
-	    resolve(seq, onError) {
-	        const pairs = resolvePairs(seq, onError);
-	        const seenKeys = [];
-	        for (const { key } of pairs.items) {
-	            if (isScalar(key)) {
-	                if (seenKeys.includes(key.value)) {
-	                    onError(`Ordered maps must not include duplicate keys: ${key.value}`);
-	                }
-	                else {
-	                    seenKeys.push(key.value);
-	                }
-	            }
-	        }
-	        return Object.assign(new YAMLOMap(), pairs);
-	    },
-	    createNode: (schema, iterable, ctx) => YAMLOMap.from(schema, iterable, ctx)
-	};
-
-	function boolStringify({ value, source }, ctx) {
-	    const boolObj = value ? trueTag : falseTag;
-	    if (source && boolObj.test.test(source))
-	        return source;
-	    return value ? ctx.options.trueStr : ctx.options.falseStr;
-	}
-	const trueTag = {
-	    identify: value => value === true,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:bool',
-	    test: /^(?:Y|y|[Yy]es|YES|[Tt]rue|TRUE|[Oo]n|ON)$/,
-	    resolve: () => new Scalar(true),
-	    stringify: boolStringify
-	};
-	const falseTag = {
-	    identify: value => value === false,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:bool',
-	    test: /^(?:N|n|[Nn]o|NO|[Ff]alse|FALSE|[Oo]ff|OFF)$/,
-	    resolve: () => new Scalar(false),
-	    stringify: boolStringify
-	};
-
-	const floatNaN = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
-	    resolve: (str) => str.slice(-3).toLowerCase() === 'nan'
-	        ? NaN
-	        : str[0] === '-'
-	            ? Number.NEGATIVE_INFINITY
-	            : Number.POSITIVE_INFINITY,
-	    stringify: stringifyNumber
-	};
-	const floatExp = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    format: 'EXP',
-	    test: /^[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+$/,
-	    resolve: (str) => parseFloat(str.replace(/_/g, '')),
-	    stringify(node) {
-	        const num = Number(node.value);
-	        return isFinite(num) ? num.toExponential() : stringifyNumber(node);
-	    }
-	};
-	const float = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
-	    resolve(str) {
-	        const node = new Scalar(parseFloat(str.replace(/_/g, '')));
-	        const dot = str.indexOf('.');
-	        if (dot !== -1) {
-	            const f = str.substring(dot + 1).replace(/_/g, '');
-	            if (f[f.length - 1] === '0')
-	                node.minFractionDigits = f.length;
-	        }
-	        return node;
-	    },
-	    stringify: stringifyNumber
-	};
-
-	const intIdentify = (value) => typeof value === 'bigint' || Number.isInteger(value);
-	function intResolve(str, offset, radix, { intAsBigInt }) {
-	    const sign = str[0];
-	    if (sign === '-' || sign === '+')
-	        offset += 1;
-	    str = str.substring(offset).replace(/_/g, '');
-	    if (intAsBigInt) {
-	        switch (radix) {
-	            case 2:
-	                str = `0b${str}`;
-	                break;
-	            case 8:
-	                str = `0o${str}`;
-	                break;
-	            case 16:
-	                str = `0x${str}`;
-	                break;
-	        }
-	        const n = BigInt(str);
-	        return sign === '-' ? BigInt(-1) * n : n;
-	    }
-	    const n = parseInt(str, radix);
-	    return sign === '-' ? -1 * n : n;
-	}
-	function intStringify(node, radix, prefix) {
-	    const { value } = node;
-	    if (intIdentify(value)) {
-	        const str = value.toString(radix);
-	        return value < 0 ? '-' + prefix + str.substr(1) : prefix + str;
-	    }
-	    return stringifyNumber(node);
-	}
-	const intBin = {
-	    identify: intIdentify,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'BIN',
-	    test: /^[-+]?0b[0-1_]+$/,
-	    resolve: (str, _onError, opt) => intResolve(str, 2, 2, opt),
-	    stringify: node => intStringify(node, 2, '0b')
-	};
-	const intOct = {
-	    identify: intIdentify,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'OCT',
-	    test: /^[-+]?0[0-7_]+$/,
-	    resolve: (str, _onError, opt) => intResolve(str, 1, 8, opt),
-	    stringify: node => intStringify(node, 8, '0')
-	};
-	const int = {
-	    identify: intIdentify,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    test: /^[-+]?[0-9][0-9_]*$/,
-	    resolve: (str, _onError, opt) => intResolve(str, 0, 10, opt),
-	    stringify: stringifyNumber
-	};
-	const intHex = {
-	    identify: intIdentify,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'HEX',
-	    test: /^[-+]?0x[0-9a-fA-F_]+$/,
-	    resolve: (str, _onError, opt) => intResolve(str, 2, 16, opt),
-	    stringify: node => intStringify(node, 16, '0x')
-	};
-
-	class YAMLSet extends YAMLMap {
-	    constructor(schema) {
-	        super(schema);
-	        this.tag = YAMLSet.tag;
-	    }
-	    add(key) {
-	        let pair;
-	        if (isPair(key))
-	            pair = key;
-	        else if (key &&
-	            typeof key === 'object' &&
-	            'key' in key &&
-	            'value' in key &&
-	            key.value === null)
-	            pair = new Pair(key.key, null);
-	        else
-	            pair = new Pair(key, null);
-	        const prev = findPair(this.items, pair.key);
-	        if (!prev)
-	            this.items.push(pair);
-	    }
-	    get(key, keepPair) {
-	        const pair = findPair(this.items, key);
-	        return !keepPair && isPair(pair)
-	            ? isScalar(pair.key)
-	                ? pair.key.value
-	                : pair.key
-	            : pair;
-	    }
-	    set(key, value) {
-	        if (typeof value !== 'boolean')
-	            throw new Error(`Expected boolean value for set(key, value) in a YAML set, not ${typeof value}`);
-	        const prev = findPair(this.items, key);
-	        if (prev && !value) {
-	            this.items.splice(this.items.indexOf(prev), 1);
-	        }
-	        else if (!prev && value) {
-	            this.items.push(new Pair(key));
-	        }
-	    }
-	    toJSON(_, ctx) {
-	        return super.toJSON(_, ctx, Set);
-	    }
-	    toString(ctx, onComment, onChompKeep) {
-	        if (!ctx)
-	            return JSON.stringify(this);
-	        if (this.hasAllNullValues(true))
-	            return super.toString(Object.assign({}, ctx, { allNullValues: true }), onComment, onChompKeep);
-	        else
-	            throw new Error('Set items must all have null values');
-	    }
-	    static from(schema, iterable, ctx) {
-	        const { replacer } = ctx;
-	        const set = new this(schema);
-	        if (iterable && Symbol.iterator in Object(iterable))
-	            for (let value of iterable) {
-	                if (typeof replacer === 'function')
-	                    value = replacer.call(iterable, value, value);
-	                set.items.push(createPair(value, null, ctx));
-	            }
-	        return set;
-	    }
-	}
-	YAMLSet.tag = 'tag:yaml.org,2002:set';
-	const set = {
-	    collection: 'map',
-	    identify: value => value instanceof Set,
-	    nodeClass: YAMLSet,
-	    default: false,
-	    tag: 'tag:yaml.org,2002:set',
-	    createNode: (schema, iterable, ctx) => YAMLSet.from(schema, iterable, ctx),
-	    resolve(map, onError) {
-	        if (isMap(map)) {
-	            if (map.hasAllNullValues(true))
-	                return Object.assign(new YAMLSet(), map);
-	            else
-	                onError('Set items must all have null values');
-	        }
-	        else
-	            onError('Expected a mapping for this tag');
-	        return map;
-	    }
-	};
-
-	function parseSexagesimal(str, asBigInt) {
-	    const sign = str[0];
-	    const parts = sign === '-' || sign === '+' ? str.substring(1) : str;
-	    const num = (n) => asBigInt ? BigInt(n) : Number(n);
-	    const res = parts
-	        .replace(/_/g, '')
-	        .split(':')
-	        .reduce((res, p) => res * num(60) + num(p), num(0));
-	    return (sign === '-' ? num(-1) * res : res);
-	}
-	function stringifySexagesimal(node) {
-	    let { value } = node;
-	    let num = (n) => n;
-	    if (typeof value === 'bigint')
-	        num = n => BigInt(n);
-	    else if (isNaN(value) || !isFinite(value))
-	        return stringifyNumber(node);
-	    let sign = '';
-	    if (value < 0) {
-	        sign = '-';
-	        value *= num(-1);
-	    }
-	    const _60 = num(60);
-	    const parts = [value % _60];
-	    if (value < 60) {
-	        parts.unshift(0);
-	    }
-	    else {
-	        value = (value - parts[0]) / _60;
-	        parts.unshift(value % _60);
-	        if (value >= 60) {
-	            value = (value - parts[0]) / _60;
-	            parts.unshift(value);
-	        }
-	    }
-	    return (sign +
-	        parts
-	            .map(n => String(n).padStart(2, '0'))
-	            .join(':')
-	            .replace(/000000\d*$/, '')
-	    );
-	}
-	const intTime = {
-	    identify: value => typeof value === 'bigint' || Number.isInteger(value),
-	    default: true,
-	    tag: 'tag:yaml.org,2002:int',
-	    format: 'TIME',
-	    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+$/,
-	    resolve: (str, _onError, { intAsBigInt }) => parseSexagesimal(str, intAsBigInt),
-	    stringify: stringifySexagesimal
-	};
-	const floatTime = {
-	    identify: value => typeof value === 'number',
-	    default: true,
-	    tag: 'tag:yaml.org,2002:float',
-	    format: 'TIME',
-	    test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*$/,
-	    resolve: str => parseSexagesimal(str, false),
-	    stringify: stringifySexagesimal
-	};
-	const timestamp = {
-	    identify: value => value instanceof Date,
-	    default: true,
-	    tag: 'tag:yaml.org,2002:timestamp',
-	    test: RegExp('^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})' +
-	        '(?:' +
-	        '(?:t|T|[ \\t]+)' +
-	        '([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}(\\.[0-9]+)?)' +
-	        '(?:[ \\t]*(Z|[-+][012]?[0-9](?::[0-9]{2})?))?' +
-	        ')?$'),
-	    resolve(str) {
-	        const match = str.match(timestamp.test);
-	        if (!match)
-	            throw new Error('!!timestamp expects a date, starting with yyyy-mm-dd');
-	        const [, year, month, day, hour, minute, second] = match.map(Number);
-	        const millisec = match[7] ? Number((match[7] + '00').substr(1, 3)) : 0;
-	        let date = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
-	        const tz = match[8];
-	        if (tz && tz !== 'Z') {
-	            let d = parseSexagesimal(tz, false);
-	            if (Math.abs(d) < 30)
-	                d *= 60;
-	            date -= 60000 * d;
-	        }
-	        return new Date(date);
-	    },
-	    stringify: ({ value }) => value?.toISOString().replace(/(T00:00:00)?\.000Z$/, '') ?? ''
-	};
-
-	const schema = [
-	    map,
-	    seq,
-	    string,
-	    nullTag,
-	    trueTag,
-	    falseTag,
-	    intBin,
-	    intOct,
-	    int,
-	    intHex,
-	    floatNaN,
-	    floatExp,
-	    float,
-	    binary,
-	    merge,
-	    omap,
-	    pairs,
-	    set,
-	    intTime,
-	    floatTime,
-	    timestamp
-	];
-
-	const schemas = new Map([
-	    ['core', schema$2],
-	    ['failsafe', [map, seq, string]],
-	    ['json', schema$1],
-	    ['yaml11', schema],
-	    ['yaml-1.1', schema]
+	var rest_excludes = new Set([
+		'$$slots',
+		'$$events',
+		'$$legacy',
+		'value',
+		'tag',
+		'multiline',
+		'placeholder',
+		'onchange',
+		'onblur',
+		'label',
+		'class'
 	]);
-	const tagsByName = {
-	    binary,
-	    bool: boolTag,
-	    float: float$1,
-	    floatExp: floatExp$1,
-	    floatNaN: floatNaN$1,
-	    floatTime,
-	    int: int$1,
-	    intHex: intHex$1,
-	    intOct: intOct$1,
-	    intTime,
-	    map,
-	    merge,
-	    null: nullTag,
-	    omap,
-	    pairs,
-	    seq,
-	    set,
-	    timestamp
-	};
-	const coreKnownTags = {
-	    'tag:yaml.org,2002:binary': binary,
-	    'tag:yaml.org,2002:merge': merge,
-	    'tag:yaml.org,2002:omap': omap,
-	    'tag:yaml.org,2002:pairs': pairs,
-	    'tag:yaml.org,2002:set': set,
-	    'tag:yaml.org,2002:timestamp': timestamp
-	};
-	function getTags(customTags, schemaName, addMergeTag) {
-	    const schemaTags = schemas.get(schemaName);
-	    if (schemaTags && !customTags) {
-	        return addMergeTag && !schemaTags.includes(merge)
-	            ? schemaTags.concat(merge)
-	            : schemaTags.slice();
-	    }
-	    let tags = schemaTags;
-	    if (!tags) {
-	        if (Array.isArray(customTags))
-	            tags = [];
-	        else {
-	            const keys = Array.from(schemas.keys())
-	                .filter(key => key !== 'yaml11')
-	                .map(key => JSON.stringify(key))
-	                .join(', ');
-	            throw new Error(`Unknown schema "${schemaName}"; use one of ${keys} or define customTags array`);
-	        }
-	    }
-	    if (Array.isArray(customTags)) {
-	        for (const tag of customTags)
-	            tags = tags.concat(tag);
-	    }
-	    else if (typeof customTags === 'function') {
-	        tags = customTags(tags.slice());
-	    }
-	    if (addMergeTag)
-	        tags = tags.concat(merge);
-	    return tags.reduce((tags, tag) => {
-	        const tagObj = typeof tag === 'string' ? tagsByName[tag] : tag;
-	        if (!tagObj) {
-	            const tagName = JSON.stringify(tag);
-	            const keys = Object.keys(tagsByName)
-	                .map(key => JSON.stringify(key))
-	                .join(', ');
-	            throw new Error(`Unknown custom tag ${tagName}; use one of ${keys}`);
-	        }
-	        if (!tags.includes(tagObj))
-	            tags.push(tagObj);
-	        return tags;
-	    }, []);
-	}
 
-	const sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
-	class Schema {
-	    constructor({ compat, customTags, merge, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
-	        this.compat = Array.isArray(compat)
-	            ? getTags(compat, 'compat')
-	            : compat
-	                ? getTags(null, compat)
-	                : null;
-	        this.name = (typeof schema === 'string' && schema) || 'core';
-	        this.knownTags = resolveKnownTags ? coreKnownTags : {};
-	        this.tags = getTags(customTags, this.name, merge);
-	        this.toStringOptions = toStringDefaults ?? null;
-	        Object.defineProperty(this, MAP, { value: map });
-	        Object.defineProperty(this, SCALAR$1, { value: string });
-	        Object.defineProperty(this, SEQ, { value: seq });
-	        this.sortMapEntries =
-	            typeof sortMapEntries === 'function'
-	                ? sortMapEntries
-	                : sortMapEntries === true
-	                    ? sortMapEntriesByKey
-	                    : null;
-	    }
-	    clone() {
-	        const copy = Object.create(Schema.prototype, Object.getOwnPropertyDescriptors(this));
-	        copy.tags = this.tags.slice();
-	        return copy;
-	    }
-	}
-
-	function stringifyDocument(doc, options) {
-	    const lines = [];
-	    let hasDirectives = options.directives === true;
-	    if (options.directives !== false && doc.directives) {
-	        const dir = doc.directives.toString(doc);
-	        if (dir) {
-	            lines.push(dir);
-	            hasDirectives = true;
-	        }
-	        else if (doc.directives.docStart)
-	            hasDirectives = true;
-	    }
-	    if (hasDirectives)
-	        lines.push('---');
-	    const ctx = createStringifyContext(doc, options);
-	    const { commentString } = ctx.options;
-	    if (doc.commentBefore) {
-	        if (lines.length !== 1)
-	            lines.unshift('');
-	        const cs = commentString(doc.commentBefore);
-	        lines.unshift(indentComment(cs, ''));
-	    }
-	    let chompKeep = false;
-	    let contentComment = null;
-	    if (doc.contents) {
-	        if (isNode(doc.contents)) {
-	            if (doc.contents.spaceBefore && hasDirectives)
-	                lines.push('');
-	            if (doc.contents.commentBefore) {
-	                const cs = commentString(doc.contents.commentBefore);
-	                lines.push(indentComment(cs, ''));
-	            }
-	            ctx.forceBlockIndent = !!doc.comment;
-	            contentComment = doc.contents.comment;
-	        }
-	        const onChompKeep = contentComment ? undefined : () => (chompKeep = true);
-	        let body = stringify$1(doc.contents, ctx, () => (contentComment = null), onChompKeep);
-	        if (contentComment)
-	            body += lineComment(body, '', commentString(contentComment));
-	        if ((body[0] === '|' || body[0] === '>') &&
-	            lines[lines.length - 1] === '---') {
-	            lines[lines.length - 1] = `--- ${body}`;
-	        }
-	        else
-	            lines.push(body);
-	    }
-	    else {
-	        lines.push(stringify$1(doc.contents, ctx));
-	    }
-	    if (doc.directives?.docEnd) {
-	        if (doc.comment) {
-	            const cs = commentString(doc.comment);
-	            if (cs.includes('\n')) {
-	                lines.push('...');
-	                lines.push(indentComment(cs, ''));
-	            }
-	            else {
-	                lines.push(`... ${cs}`);
-	            }
-	        }
-	        else {
-	            lines.push('...');
-	        }
-	    }
-	    else {
-	        let dc = doc.comment;
-	        if (dc && chompKeep)
-	            dc = dc.replace(/^\n+/, '');
-	        if (dc) {
-	            if ((!chompKeep || contentComment) && lines[lines.length - 1] !== '')
-	                lines.push('');
-	            lines.push(indentComment(commentString(dc), ''));
-	        }
-	    }
-	    return lines.join('\n') + '\n';
-	}
-
-	class Document {
-	    constructor(value, replacer, options) {
-	        this.commentBefore = null;
-	        this.comment = null;
-	        this.errors = [];
-	        this.warnings = [];
-	        Object.defineProperty(this, NODE_TYPE, { value: DOC });
-	        let _replacer = null;
-	        if (typeof replacer === 'function' || Array.isArray(replacer)) {
-	            _replacer = replacer;
-	        }
-	        else if (options === undefined && replacer) {
-	            options = replacer;
-	            replacer = undefined;
-	        }
-	        const opt = Object.assign({
-	            intAsBigInt: false,
-	            keepSourceTokens: false,
-	            logLevel: 'warn',
-	            prettyErrors: true,
-	            strict: true,
-	            stringKeys: false,
-	            uniqueKeys: true,
-	            version: '1.2'
-	        }, options);
-	        this.options = opt;
-	        let { version } = opt;
-	        if (options?._directives) {
-	            this.directives = options._directives.atDocument();
-	            if (this.directives.yaml.explicit)
-	                version = this.directives.yaml.version;
-	        }
-	        else
-	            this.directives = new Directives({ version });
-	        this.setSchema(version, options);
-	        this.contents =
-	            value === undefined ? null : this.createNode(value, _replacer, options);
-	    }
-	    clone() {
-	        const copy = Object.create(Document.prototype, {
-	            [NODE_TYPE]: { value: DOC }
-	        });
-	        copy.commentBefore = this.commentBefore;
-	        copy.comment = this.comment;
-	        copy.errors = this.errors.slice();
-	        copy.warnings = this.warnings.slice();
-	        copy.options = Object.assign({}, this.options);
-	        if (this.directives)
-	            copy.directives = this.directives.clone();
-	        copy.schema = this.schema.clone();
-	        copy.contents = isNode(this.contents)
-	            ? this.contents.clone(copy.schema)
-	            : this.contents;
-	        if (this.range)
-	            copy.range = this.range.slice();
-	        return copy;
-	    }
-	    add(value) {
-	        if (assertCollection(this.contents))
-	            this.contents.add(value);
-	    }
-	    addIn(path, value) {
-	        if (assertCollection(this.contents))
-	            this.contents.addIn(path, value);
-	    }
-	    createAlias(node, name) {
-	        if (!node.anchor) {
-	            const prev = anchorNames(this);
-	            node.anchor =
-	                !name || prev.has(name) ? findNewAnchor(name || 'a', prev) : name;
-	        }
-	        return new Alias(node.anchor);
-	    }
-	    createNode(value, replacer, options) {
-	        let _replacer = undefined;
-	        if (typeof replacer === 'function') {
-	            value = replacer.call({ '': value }, '', value);
-	            _replacer = replacer;
-	        }
-	        else if (Array.isArray(replacer)) {
-	            const keyToStr = (v) => typeof v === 'number' || v instanceof String || v instanceof Number;
-	            const asStr = replacer.filter(keyToStr).map(String);
-	            if (asStr.length > 0)
-	                replacer = replacer.concat(asStr);
-	            _replacer = replacer;
-	        }
-	        else if (options === undefined && replacer) {
-	            options = replacer;
-	            replacer = undefined;
-	        }
-	        const { aliasDuplicateObjects, anchorPrefix, flow, keepUndefined, onTagObj, tag } = options ?? {};
-	        const { onAnchor, setAnchors, sourceObjects } = createNodeAnchors(this,
-	        anchorPrefix || 'a');
-	        const ctx = {
-	            aliasDuplicateObjects: aliasDuplicateObjects ?? true,
-	            keepUndefined: keepUndefined ?? false,
-	            onAnchor,
-	            onTagObj,
-	            replacer: _replacer,
-	            schema: this.schema,
-	            sourceObjects
-	        };
-	        const node = createNode(value, tag, ctx);
-	        if (flow && isCollection(node))
-	            node.flow = true;
-	        setAnchors();
-	        return node;
-	    }
-	    createPair(key, value, options = {}) {
-	        const k = this.createNode(key, null, options);
-	        const v = this.createNode(value, null, options);
-	        return new Pair(k, v);
-	    }
-	    delete(key) {
-	        return assertCollection(this.contents) ? this.contents.delete(key) : false;
-	    }
-	    deleteIn(path) {
-	        if (isEmptyPath(path)) {
-	            if (this.contents == null)
-	                return false;
-	            this.contents = null;
-	            return true;
-	        }
-	        return assertCollection(this.contents)
-	            ? this.contents.deleteIn(path)
-	            : false;
-	    }
-	    get(key, keepScalar) {
-	        return isCollection(this.contents)
-	            ? this.contents.get(key, keepScalar)
-	            : undefined;
-	    }
-	    getIn(path, keepScalar) {
-	        if (isEmptyPath(path))
-	            return !keepScalar && isScalar(this.contents)
-	                ? this.contents.value
-	                : this.contents;
-	        return isCollection(this.contents)
-	            ? this.contents.getIn(path, keepScalar)
-	            : undefined;
-	    }
-	    has(key) {
-	        return isCollection(this.contents) ? this.contents.has(key) : false;
-	    }
-	    hasIn(path) {
-	        if (isEmptyPath(path))
-	            return this.contents !== undefined;
-	        return isCollection(this.contents) ? this.contents.hasIn(path) : false;
-	    }
-	    set(key, value) {
-	        if (this.contents == null) {
-	            this.contents = collectionFromPath(this.schema, [key], value);
-	        }
-	        else if (assertCollection(this.contents)) {
-	            this.contents.set(key, value);
-	        }
-	    }
-	    setIn(path, value) {
-	        if (isEmptyPath(path)) {
-	            this.contents = value;
-	        }
-	        else if (this.contents == null) {
-	            this.contents = collectionFromPath(this.schema, Array.from(path), value);
-	        }
-	        else if (assertCollection(this.contents)) {
-	            this.contents.setIn(path, value);
-	        }
-	    }
-	    setSchema(version, options = {}) {
-	        if (typeof version === 'number')
-	            version = String(version);
-	        let opt;
-	        switch (version) {
-	            case '1.1':
-	                if (this.directives)
-	                    this.directives.yaml.version = '1.1';
-	                else
-	                    this.directives = new Directives({ version: '1.1' });
-	                opt = { resolveKnownTags: false, schema: 'yaml-1.1' };
-	                break;
-	            case '1.2':
-	            case 'next':
-	                if (this.directives)
-	                    this.directives.yaml.version = version;
-	                else
-	                    this.directives = new Directives({ version });
-	                opt = { resolveKnownTags: true, schema: 'core' };
-	                break;
-	            case null:
-	                if (this.directives)
-	                    delete this.directives;
-	                opt = null;
-	                break;
-	            default: {
-	                const sv = JSON.stringify(version);
-	                throw new Error(`Expected '1.1', '1.2' or null as first argument, but found: ${sv}`);
-	            }
-	        }
-	        if (options.schema instanceof Object)
-	            this.schema = options.schema;
-	        else if (opt)
-	            this.schema = new Schema(Object.assign(opt, options));
-	        else
-	            throw new Error(`With a null YAML version, the { schema: Schema } option is required`);
-	    }
-	    toJS({ json, jsonArg, mapAsMap, maxAliasCount, onAnchor, reviver } = {}) {
-	        const ctx = {
-	            anchors: new Map(),
-	            doc: this,
-	            keep: !json,
-	            mapAsMap: mapAsMap === true,
-	            mapKeyWarned: false,
-	            maxAliasCount: typeof maxAliasCount === 'number' ? maxAliasCount : 100
-	        };
-	        const res = toJS(this.contents, jsonArg ?? '', ctx);
-	        if (typeof onAnchor === 'function')
-	            for (const { count, res } of ctx.anchors.values())
-	                onAnchor(res, count);
-	        return typeof reviver === 'function'
-	            ? applyReviver(reviver, { '': res }, '', res)
-	            : res;
-	    }
-	    toJSON(jsonArg, onAnchor) {
-	        return this.toJS({ json: true, jsonArg, mapAsMap: false, onAnchor });
-	    }
-	    toString(options = {}) {
-	        if (this.errors.length > 0)
-	            throw new Error('Document with errors cannot be stringified');
-	        if ('indent' in options &&
-	            (!Number.isInteger(options.indent) || Number(options.indent) <= 0)) {
-	            const s = JSON.stringify(options.indent);
-	            throw new Error(`"indent" option must be a positive integer, not ${s}`);
-	        }
-	        return stringifyDocument(this, options);
-	    }
-	}
-	function assertCollection(contents) {
-	    if (isCollection(contents))
-	        return true;
-	    throw new Error('Expected a YAML collection as document contents');
-	}
-
-	class YAMLError extends Error {
-	    constructor(name, pos, code, message) {
-	        super();
-	        this.name = name;
-	        this.code = code;
-	        this.message = message;
-	        this.pos = pos;
-	    }
-	}
-	class YAMLParseError extends YAMLError {
-	    constructor(pos, code, message) {
-	        super('YAMLParseError', pos, code, message);
-	    }
-	}
-	class YAMLWarning extends YAMLError {
-	    constructor(pos, code, message) {
-	        super('YAMLWarning', pos, code, message);
-	    }
-	}
-	const prettifyError = (src, lc) => (error) => {
-	    if (error.pos[0] === -1)
-	        return;
-	    error.linePos = error.pos.map(pos => lc.linePos(pos));
-	    const { line, col } = error.linePos[0];
-	    error.message += ` at line ${line}, column ${col}`;
-	    let ci = col - 1;
-	    let lineStr = src
-	        .substring(lc.lineStarts[line - 1], lc.lineStarts[line])
-	        .replace(/[\n\r]+$/, '');
-	    if (ci >= 60 && lineStr.length > 80) {
-	        const trimStart = Math.min(ci - 39, lineStr.length - 79);
-	        lineStr = '…' + lineStr.substring(trimStart);
-	        ci -= trimStart - 1;
-	    }
-	    if (lineStr.length > 80)
-	        lineStr = lineStr.substring(0, 79) + '…';
-	    if (line > 1 && /^ *$/.test(lineStr.substring(0, ci))) {
-	        let prev = src.substring(lc.lineStarts[line - 2], lc.lineStarts[line - 1]);
-	        if (prev.length > 80)
-	            prev = prev.substring(0, 79) + '…\n';
-	        lineStr = prev + lineStr;
-	    }
-	    if (/[^ ]/.test(lineStr)) {
-	        let count = 1;
-	        const end = error.linePos[1];
-	        if (end?.line === line && end.col > col) {
-	            count = Math.max(1, Math.min(end.col - col, 80 - ci));
-	        }
-	        const pointer = ' '.repeat(ci) + '^'.repeat(count);
-	        error.message += `:\n\n${lineStr}\n${pointer}\n`;
-	    }
-	};
-
-	function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
-	    let spaceBefore = false;
-	    let atNewline = startOnNewline;
-	    let hasSpace = startOnNewline;
-	    let comment = '';
-	    let commentSep = '';
-	    let hasNewline = false;
-	    let reqSpace = false;
-	    let tab = null;
-	    let anchor = null;
-	    let tag = null;
-	    let newlineAfterProp = null;
-	    let comma = null;
-	    let found = null;
-	    let start = null;
-	    for (const token of tokens) {
-	        if (reqSpace) {
-	            if (token.type !== 'space' &&
-	                token.type !== 'newline' &&
-	                token.type !== 'comma')
-	                onError(token.offset, 'MISSING_CHAR', 'Tags and anchors must be separated from the next token by white space');
-	            reqSpace = false;
-	        }
-	        if (tab) {
-	            if (atNewline && token.type !== 'comment' && token.type !== 'newline') {
-	                onError(tab, 'TAB_AS_INDENT', 'Tabs are not allowed as indentation');
-	            }
-	            tab = null;
-	        }
-	        switch (token.type) {
-	            case 'space':
-	                if (!flow &&
-	                    (indicator !== 'doc-start' || next?.type !== 'flow-collection') &&
-	                    token.source.includes('\t')) {
-	                    tab = token;
-	                }
-	                hasSpace = true;
-	                break;
-	            case 'comment': {
-	                if (!hasSpace)
-	                    onError(token, 'MISSING_CHAR', 'Comments must be separated from other tokens by white space characters');
-	                const cb = token.source.substring(1) || ' ';
-	                if (!comment)
-	                    comment = cb;
-	                else
-	                    comment += commentSep + cb;
-	                commentSep = '';
-	                atNewline = false;
-	                break;
-	            }
-	            case 'newline':
-	                if (atNewline) {
-	                    if (comment)
-	                        comment += token.source;
-	                    else if (!found || indicator !== 'seq-item-ind')
-	                        spaceBefore = true;
-	                }
-	                else
-	                    commentSep += token.source;
-	                atNewline = true;
-	                hasNewline = true;
-	                if (anchor || tag)
-	                    newlineAfterProp = token;
-	                hasSpace = true;
-	                break;
-	            case 'anchor':
-	                if (anchor)
-	                    onError(token, 'MULTIPLE_ANCHORS', 'A node can have at most one anchor');
-	                if (token.source.endsWith(':'))
-	                    onError(token.offset + token.source.length - 1, 'BAD_ALIAS', 'Anchor ending in : is ambiguous', true);
-	                anchor = token;
-	                start ?? (start = token.offset);
-	                atNewline = false;
-	                hasSpace = false;
-	                reqSpace = true;
-	                break;
-	            case 'tag': {
-	                if (tag)
-	                    onError(token, 'MULTIPLE_TAGS', 'A node can have at most one tag');
-	                tag = token;
-	                start ?? (start = token.offset);
-	                atNewline = false;
-	                hasSpace = false;
-	                reqSpace = true;
-	                break;
-	            }
-	            case indicator:
-	                if (anchor || tag)
-	                    onError(token, 'BAD_PROP_ORDER', `Anchors and tags must be after the ${token.source} indicator`);
-	                if (found)
-	                    onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${token.source} in ${flow ?? 'collection'}`);
-	                found = token;
-	                atNewline =
-	                    indicator === 'seq-item-ind' || indicator === 'explicit-key-ind';
-	                hasSpace = false;
-	                break;
-	            case 'comma':
-	                if (flow) {
-	                    if (comma)
-	                        onError(token, 'UNEXPECTED_TOKEN', `Unexpected , in ${flow}`);
-	                    comma = token;
-	                    atNewline = false;
-	                    hasSpace = false;
-	                    break;
-	                }
-	            default:
-	                onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${token.type} token`);
-	                atNewline = false;
-	                hasSpace = false;
-	        }
-	    }
-	    const last = tokens[tokens.length - 1];
-	    const end = last ? last.offset + last.source.length : offset;
-	    if (reqSpace &&
-	        next &&
-	        next.type !== 'space' &&
-	        next.type !== 'newline' &&
-	        next.type !== 'comma' &&
-	        (next.type !== 'scalar' || next.source !== '')) {
-	        onError(next.offset, 'MISSING_CHAR', 'Tags and anchors must be separated from the next token by white space');
-	    }
-	    if (tab &&
-	        ((atNewline && tab.indent <= parentIndent) ||
-	            next?.type === 'block-map' ||
-	            next?.type === 'block-seq'))
-	        onError(tab, 'TAB_AS_INDENT', 'Tabs are not allowed as indentation');
-	    return {
-	        comma,
-	        found,
-	        spaceBefore,
-	        comment,
-	        hasNewline,
-	        anchor,
-	        tag,
-	        newlineAfterProp,
-	        end,
-	        start: start ?? end
-	    };
-	}
-
-	function containsNewline(key) {
-	    if (!key)
-	        return null;
-	    switch (key.type) {
-	        case 'alias':
-	        case 'scalar':
-	        case 'double-quoted-scalar':
-	        case 'single-quoted-scalar':
-	            if (key.source.includes('\n'))
-	                return true;
-	            if (key.end)
-	                for (const st of key.end)
-	                    if (st.type === 'newline')
-	                        return true;
-	            return false;
-	        case 'flow-collection':
-	            for (const it of key.items) {
-	                for (const st of it.start)
-	                    if (st.type === 'newline')
-	                        return true;
-	                if (it.sep)
-	                    for (const st of it.sep)
-	                        if (st.type === 'newline')
-	                            return true;
-	                if (containsNewline(it.key) || containsNewline(it.value))
-	                    return true;
-	            }
-	            return false;
-	        default:
-	            return true;
-	    }
-	}
-
-	function flowIndentCheck(indent, fc, onError) {
-	    if (fc?.type === 'flow-collection') {
-	        const end = fc.end[0];
-	        if (end.indent === indent &&
-	            (end.source === ']' || end.source === '}') &&
-	            containsNewline(fc)) {
-	            const msg = 'Flow end indicator should be more indented than parent';
-	            onError(end, 'BAD_INDENT', msg, true);
-	        }
-	    }
-	}
-
-	function mapIncludes(ctx, items, search) {
-	    const { uniqueKeys } = ctx.options;
-	    if (uniqueKeys === false)
-	        return false;
-	    const isEqual = typeof uniqueKeys === 'function'
-	        ? uniqueKeys
-	        : (a, b) => a === b || (isScalar(a) && isScalar(b) && a.value === b.value);
-	    return items.some(pair => isEqual(pair.key, search));
-	}
-
-	const startColMsg = 'All mapping items must start at the same column';
-	function resolveBlockMap({ composeNode, composeEmptyNode }, ctx, bm, onError, tag) {
-	    const NodeClass = tag?.nodeClass ?? YAMLMap;
-	    const map = new NodeClass(ctx.schema);
-	    if (ctx.atRoot)
-	        ctx.atRoot = false;
-	    let offset = bm.offset;
-	    let commentEnd = null;
-	    for (const collItem of bm.items) {
-	        const { start, key, sep, value } = collItem;
-	        const keyProps = resolveProps(start, {
-	            indicator: 'explicit-key-ind',
-	            next: key ?? sep?.[0],
-	            offset,
-	            onError,
-	            parentIndent: bm.indent,
-	            startOnNewline: true
-	        });
-	        const implicitKey = !keyProps.found;
-	        if (implicitKey) {
-	            if (key) {
-	                if (key.type === 'block-seq')
-	                    onError(offset, 'BLOCK_AS_IMPLICIT_KEY', 'A block sequence may not be used as an implicit map key');
-	                else if ('indent' in key && key.indent !== bm.indent)
-	                    onError(offset, 'BAD_INDENT', startColMsg);
-	            }
-	            if (!keyProps.anchor && !keyProps.tag && !sep) {
-	                commentEnd = keyProps.end;
-	                if (keyProps.comment) {
-	                    if (map.comment)
-	                        map.comment += '\n' + keyProps.comment;
-	                    else
-	                        map.comment = keyProps.comment;
-	                }
-	                continue;
-	            }
-	            if (keyProps.newlineAfterProp || containsNewline(key)) {
-	                onError(key ?? start[start.length - 1], 'MULTILINE_IMPLICIT_KEY', 'Implicit keys need to be on a single line');
-	            }
-	        }
-	        else if (keyProps.found?.indent !== bm.indent) {
-	            onError(offset, 'BAD_INDENT', startColMsg);
-	        }
-	        ctx.atKey = true;
-	        const keyStart = keyProps.end;
-	        const keyNode = key
-	            ? composeNode(ctx, key, keyProps, onError)
-	            : composeEmptyNode(ctx, keyStart, start, null, keyProps, onError);
-	        if (ctx.schema.compat)
-	            flowIndentCheck(bm.indent, key, onError);
-	        ctx.atKey = false;
-	        if (mapIncludes(ctx, map.items, keyNode))
-	            onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique');
-	        const valueProps = resolveProps(sep ?? [], {
-	            indicator: 'map-value-ind',
-	            next: value,
-	            offset: keyNode.range[2],
-	            onError,
-	            parentIndent: bm.indent,
-	            startOnNewline: !key || key.type === 'block-scalar'
-	        });
-	        offset = valueProps.end;
-	        if (valueProps.found) {
-	            if (implicitKey) {
-	                if (value?.type === 'block-map' && !valueProps.hasNewline)
-	                    onError(offset, 'BLOCK_AS_IMPLICIT_KEY', 'Nested mappings are not allowed in compact mappings');
-	                if (ctx.options.strict &&
-	                    keyProps.start < valueProps.found.offset - 1024)
-	                    onError(keyNode.range, 'KEY_OVER_1024_CHARS', 'The : indicator must be at most 1024 chars after the start of an implicit block mapping key');
-	            }
-	            const valueNode = value
-	                ? composeNode(ctx, value, valueProps, onError)
-	                : composeEmptyNode(ctx, offset, sep, null, valueProps, onError);
-	            if (ctx.schema.compat)
-	                flowIndentCheck(bm.indent, value, onError);
-	            offset = valueNode.range[2];
-	            const pair = new Pair(keyNode, valueNode);
-	            if (ctx.options.keepSourceTokens)
-	                pair.srcToken = collItem;
-	            map.items.push(pair);
-	        }
-	        else {
-	            if (implicitKey)
-	                onError(keyNode.range, 'MISSING_CHAR', 'Implicit map keys need to be followed by map values');
-	            if (valueProps.comment) {
-	                if (keyNode.comment)
-	                    keyNode.comment += '\n' + valueProps.comment;
-	                else
-	                    keyNode.comment = valueProps.comment;
-	            }
-	            const pair = new Pair(keyNode);
-	            if (ctx.options.keepSourceTokens)
-	                pair.srcToken = collItem;
-	            map.items.push(pair);
-	        }
-	    }
-	    if (commentEnd && commentEnd < offset)
-	        onError(commentEnd, 'IMPOSSIBLE', 'Map comment with trailing content');
-	    map.range = [bm.offset, offset, commentEnd ?? offset];
-	    return map;
-	}
-
-	function resolveBlockSeq({ composeNode, composeEmptyNode }, ctx, bs, onError, tag) {
-	    const NodeClass = tag?.nodeClass ?? YAMLSeq;
-	    const seq = new NodeClass(ctx.schema);
-	    if (ctx.atRoot)
-	        ctx.atRoot = false;
-	    if (ctx.atKey)
-	        ctx.atKey = false;
-	    let offset = bs.offset;
-	    let commentEnd = null;
-	    for (const { start, value } of bs.items) {
-	        const props = resolveProps(start, {
-	            indicator: 'seq-item-ind',
-	            next: value,
-	            offset,
-	            onError,
-	            parentIndent: bs.indent,
-	            startOnNewline: true
-	        });
-	        if (!props.found) {
-	            if (props.anchor || props.tag || value) {
-	                if (value?.type === 'block-seq')
-	                    onError(props.end, 'BAD_INDENT', 'All sequence items must start at the same column');
-	                else
-	                    onError(offset, 'MISSING_CHAR', 'Sequence item without - indicator');
-	            }
-	            else {
-	                commentEnd = props.end;
-	                if (props.comment)
-	                    seq.comment = props.comment;
-	                continue;
-	            }
-	        }
-	        const node = value
-	            ? composeNode(ctx, value, props, onError)
-	            : composeEmptyNode(ctx, props.end, start, null, props, onError);
-	        if (ctx.schema.compat)
-	            flowIndentCheck(bs.indent, value, onError);
-	        offset = node.range[2];
-	        seq.items.push(node);
-	    }
-	    seq.range = [bs.offset, offset, commentEnd ?? offset];
-	    return seq;
-	}
-
-	function resolveEnd(end, offset, reqSpace, onError) {
-	    let comment = '';
-	    if (end) {
-	        let hasSpace = false;
-	        let sep = '';
-	        for (const token of end) {
-	            const { source, type } = token;
-	            switch (type) {
-	                case 'space':
-	                    hasSpace = true;
-	                    break;
-	                case 'comment': {
-	                    if (reqSpace && !hasSpace)
-	                        onError(token, 'MISSING_CHAR', 'Comments must be separated from other tokens by white space characters');
-	                    const cb = source.substring(1) || ' ';
-	                    if (!comment)
-	                        comment = cb;
-	                    else
-	                        comment += sep + cb;
-	                    sep = '';
-	                    break;
-	                }
-	                case 'newline':
-	                    if (comment)
-	                        sep += source;
-	                    hasSpace = true;
-	                    break;
-	                default:
-	                    onError(token, 'UNEXPECTED_TOKEN', `Unexpected ${type} at node end`);
-	            }
-	            offset += source.length;
-	        }
-	    }
-	    return { comment, offset };
-	}
-
-	const blockMsg = 'Block collections are not allowed within flow collections';
-	const isBlock = (token) => token && (token.type === 'block-map' || token.type === 'block-seq');
-	function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
-	    const isMap = fc.start.source === '{';
-	    const fcName = isMap ? 'flow map' : 'flow sequence';
-	    const NodeClass = (tag?.nodeClass ?? (isMap ? YAMLMap : YAMLSeq));
-	    const coll = new NodeClass(ctx.schema);
-	    coll.flow = true;
-	    const atRoot = ctx.atRoot;
-	    if (atRoot)
-	        ctx.atRoot = false;
-	    if (ctx.atKey)
-	        ctx.atKey = false;
-	    let offset = fc.offset + fc.start.source.length;
-	    for (let i = 0; i < fc.items.length; ++i) {
-	        const collItem = fc.items[i];
-	        const { start, key, sep, value } = collItem;
-	        const props = resolveProps(start, {
-	            flow: fcName,
-	            indicator: 'explicit-key-ind',
-	            next: key ?? sep?.[0],
-	            offset,
-	            onError,
-	            parentIndent: fc.indent,
-	            startOnNewline: false
-	        });
-	        if (!props.found) {
-	            if (!props.anchor && !props.tag && !sep && !value) {
-	                if (i === 0 && props.comma)
-	                    onError(props.comma, 'UNEXPECTED_TOKEN', `Unexpected , in ${fcName}`);
-	                else if (i < fc.items.length - 1)
-	                    onError(props.start, 'UNEXPECTED_TOKEN', `Unexpected empty item in ${fcName}`);
-	                if (props.comment) {
-	                    if (coll.comment)
-	                        coll.comment += '\n' + props.comment;
-	                    else
-	                        coll.comment = props.comment;
-	                }
-	                offset = props.end;
-	                continue;
-	            }
-	            if (!isMap && ctx.options.strict && containsNewline(key))
-	                onError(key,
-	                'MULTILINE_IMPLICIT_KEY', 'Implicit keys of flow sequence pairs need to be on a single line');
-	        }
-	        if (i === 0) {
-	            if (props.comma)
-	                onError(props.comma, 'UNEXPECTED_TOKEN', `Unexpected , in ${fcName}`);
-	        }
-	        else {
-	            if (!props.comma)
-	                onError(props.start, 'MISSING_CHAR', `Missing , between ${fcName} items`);
-	            if (props.comment) {
-	                let prevItemComment = '';
-	                loop: for (const st of start) {
-	                    switch (st.type) {
-	                        case 'comma':
-	                        case 'space':
-	                            break;
-	                        case 'comment':
-	                            prevItemComment = st.source.substring(1);
-	                            break loop;
-	                        default:
-	                            break loop;
-	                    }
-	                }
-	                if (prevItemComment) {
-	                    let prev = coll.items[coll.items.length - 1];
-	                    if (isPair(prev))
-	                        prev = prev.value ?? prev.key;
-	                    if (prev.comment)
-	                        prev.comment += '\n' + prevItemComment;
-	                    else
-	                        prev.comment = prevItemComment;
-	                    props.comment = props.comment.substring(prevItemComment.length + 1);
-	                }
-	            }
-	        }
-	        if (!isMap && !sep && !props.found) {
-	            const valueNode = value
-	                ? composeNode(ctx, value, props, onError)
-	                : composeEmptyNode(ctx, props.end, sep, null, props, onError);
-	            coll.items.push(valueNode);
-	            offset = valueNode.range[2];
-	            if (isBlock(value))
-	                onError(valueNode.range, 'BLOCK_IN_FLOW', blockMsg);
-	        }
-	        else {
-	            ctx.atKey = true;
-	            const keyStart = props.end;
-	            const keyNode = key
-	                ? composeNode(ctx, key, props, onError)
-	                : composeEmptyNode(ctx, keyStart, start, null, props, onError);
-	            if (isBlock(key))
-	                onError(keyNode.range, 'BLOCK_IN_FLOW', blockMsg);
-	            ctx.atKey = false;
-	            const valueProps = resolveProps(sep ?? [], {
-	                flow: fcName,
-	                indicator: 'map-value-ind',
-	                next: value,
-	                offset: keyNode.range[2],
-	                onError,
-	                parentIndent: fc.indent,
-	                startOnNewline: false
-	            });
-	            if (valueProps.found) {
-	                if (!isMap && !props.found && ctx.options.strict) {
-	                    if (sep)
-	                        for (const st of sep) {
-	                            if (st === valueProps.found)
-	                                break;
-	                            if (st.type === 'newline') {
-	                                onError(st, 'MULTILINE_IMPLICIT_KEY', 'Implicit keys of flow sequence pairs need to be on a single line');
-	                                break;
-	                            }
-	                        }
-	                    if (props.start < valueProps.found.offset - 1024)
-	                        onError(valueProps.found, 'KEY_OVER_1024_CHARS', 'The : indicator must be at most 1024 chars after the start of an implicit flow sequence key');
-	                }
-	            }
-	            else if (value) {
-	                if ('source' in value && value.source?.[0] === ':')
-	                    onError(value, 'MISSING_CHAR', `Missing space after : in ${fcName}`);
-	                else
-	                    onError(valueProps.start, 'MISSING_CHAR', `Missing , or : between ${fcName} items`);
-	            }
-	            const valueNode = value
-	                ? composeNode(ctx, value, valueProps, onError)
-	                : valueProps.found
-	                    ? composeEmptyNode(ctx, valueProps.end, sep, null, valueProps, onError)
-	                    : null;
-	            if (valueNode) {
-	                if (isBlock(value))
-	                    onError(valueNode.range, 'BLOCK_IN_FLOW', blockMsg);
-	            }
-	            else if (valueProps.comment) {
-	                if (keyNode.comment)
-	                    keyNode.comment += '\n' + valueProps.comment;
-	                else
-	                    keyNode.comment = valueProps.comment;
-	            }
-	            const pair = new Pair(keyNode, valueNode);
-	            if (ctx.options.keepSourceTokens)
-	                pair.srcToken = collItem;
-	            if (isMap) {
-	                const map = coll;
-	                if (mapIncludes(ctx, map.items, keyNode))
-	                    onError(keyStart, 'DUPLICATE_KEY', 'Map keys must be unique');
-	                map.items.push(pair);
-	            }
-	            else {
-	                const map = new YAMLMap(ctx.schema);
-	                map.flow = true;
-	                map.items.push(pair);
-	                const endRange = (valueNode ?? keyNode).range;
-	                map.range = [keyNode.range[0], endRange[1], endRange[2]];
-	                coll.items.push(map);
-	            }
-	            offset = valueNode ? valueNode.range[2] : valueProps.end;
-	        }
-	    }
-	    const expectedEnd = isMap ? '}' : ']';
-	    const [ce, ...ee] = fc.end;
-	    let cePos = offset;
-	    if (ce?.source === expectedEnd)
-	        cePos = ce.offset + ce.source.length;
-	    else {
-	        const name = fcName[0].toUpperCase() + fcName.substring(1);
-	        const msg = atRoot
-	            ? `${name} must end with a ${expectedEnd}`
-	            : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
-	        onError(offset, atRoot ? 'MISSING_CHAR' : 'BAD_INDENT', msg);
-	        if (ce && ce.source.length !== 1)
-	            ee.unshift(ce);
-	    }
-	    if (ee.length > 0) {
-	        const end = resolveEnd(ee, cePos, ctx.options.strict, onError);
-	        if (end.comment) {
-	            if (coll.comment)
-	                coll.comment += '\n' + end.comment;
-	            else
-	                coll.comment = end.comment;
-	        }
-	        coll.range = [fc.offset, cePos, end.offset];
-	    }
-	    else {
-	        coll.range = [fc.offset, cePos, cePos];
-	    }
-	    return coll;
-	}
-
-	function resolveCollection(CN, ctx, token, onError, tagName, tag) {
-	    const coll = token.type === 'block-map'
-	        ? resolveBlockMap(CN, ctx, token, onError, tag)
-	        : token.type === 'block-seq'
-	            ? resolveBlockSeq(CN, ctx, token, onError, tag)
-	            : resolveFlowCollection(CN, ctx, token, onError, tag);
-	    const Coll = coll.constructor;
-	    if (tagName === '!' || tagName === Coll.tagName) {
-	        coll.tag = Coll.tagName;
-	        return coll;
-	    }
-	    if (tagName)
-	        coll.tag = tagName;
-	    return coll;
-	}
-	function composeCollection(CN, ctx, token, props, onError) {
-	    const tagToken = props.tag;
-	    const tagName = !tagToken
-	        ? null
-	        : ctx.directives.tagName(tagToken.source, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg));
-	    if (token.type === 'block-seq') {
-	        const { anchor, newlineAfterProp: nl } = props;
-	        const lastProp = anchor && tagToken
-	            ? anchor.offset > tagToken.offset
-	                ? anchor
-	                : tagToken
-	            : (anchor ?? tagToken);
-	        if (lastProp && (!nl || nl.offset < lastProp.offset)) {
-	            const message = 'Missing newline after block sequence props';
-	            onError(lastProp, 'MISSING_CHAR', message);
-	        }
-	    }
-	    const expType = token.type === 'block-map'
-	        ? 'map'
-	        : token.type === 'block-seq'
-	            ? 'seq'
-	            : token.start.source === '{'
-	                ? 'map'
-	                : 'seq';
-	    if (!tagToken ||
-	        !tagName ||
-	        tagName === '!' ||
-	        (tagName === YAMLMap.tagName && expType === 'map') ||
-	        (tagName === YAMLSeq.tagName && expType === 'seq')) {
-	        return resolveCollection(CN, ctx, token, onError, tagName);
-	    }
-	    let tag = ctx.schema.tags.find(t => t.tag === tagName && t.collection === expType);
-	    if (!tag) {
-	        const kt = ctx.schema.knownTags[tagName];
-	        if (kt?.collection === expType) {
-	            ctx.schema.tags.push(Object.assign({}, kt, { default: false }));
-	            tag = kt;
-	        }
-	        else {
-	            if (kt) {
-	                onError(tagToken, 'BAD_COLLECTION_TYPE', `${kt.tag} used for ${expType} collection, but expects ${kt.collection ?? 'scalar'}`, true);
-	            }
-	            else {
-	                onError(tagToken, 'TAG_RESOLVE_FAILED', `Unresolved tag: ${tagName}`, true);
-	            }
-	            return resolveCollection(CN, ctx, token, onError, tagName);
-	        }
-	    }
-	    const coll = resolveCollection(CN, ctx, token, onError, tagName, tag);
-	    const res = tag.resolve?.(coll, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg), ctx.options) ?? coll;
-	    const node = isNode(res)
-	        ? res
-	        : new Scalar(res);
-	    node.range = coll.range;
-	    node.tag = tagName;
-	    if (tag?.format)
-	        node.format = tag.format;
-	    return node;
-	}
-
-	function resolveBlockScalar(ctx, scalar, onError) {
-	    const start = scalar.offset;
-	    const header = parseBlockScalarHeader(scalar, ctx.options.strict, onError);
-	    if (!header)
-	        return { value: '', type: null, comment: '', range: [start, start, start] };
-	    const type = header.mode === '>' ? Scalar.BLOCK_FOLDED : Scalar.BLOCK_LITERAL;
-	    const lines = scalar.source ? splitLines(scalar.source) : [];
-	    let chompStart = lines.length;
-	    for (let i = lines.length - 1; i >= 0; --i) {
-	        const content = lines[i][1];
-	        if (content === '' || content === '\r')
-	            chompStart = i;
-	        else
-	            break;
-	    }
-	    if (chompStart === 0) {
-	        const value = header.chomp === '+' && lines.length > 0
-	            ? '\n'.repeat(Math.max(1, lines.length - 1))
-	            : '';
-	        let end = start + header.length;
-	        if (scalar.source)
-	            end += scalar.source.length;
-	        return { value, type, comment: header.comment, range: [start, end, end] };
-	    }
-	    let trimIndent = scalar.indent + header.indent;
-	    let offset = scalar.offset + header.length;
-	    let contentStart = 0;
-	    for (let i = 0; i < chompStart; ++i) {
-	        const [indent, content] = lines[i];
-	        if (content === '' || content === '\r') {
-	            if (header.indent === 0 && indent.length > trimIndent)
-	                trimIndent = indent.length;
-	        }
-	        else {
-	            if (indent.length < trimIndent) {
-	                const message = 'Block scalars with more-indented leading empty lines must use an explicit indentation indicator';
-	                onError(offset + indent.length, 'MISSING_CHAR', message);
-	            }
-	            if (header.indent === 0)
-	                trimIndent = indent.length;
-	            contentStart = i;
-	            if (trimIndent === 0 && !ctx.atRoot) {
-	                const message = 'Block scalar values in collections must be indented';
-	                onError(offset, 'BAD_INDENT', message);
-	            }
-	            break;
-	        }
-	        offset += indent.length + content.length + 1;
-	    }
-	    for (let i = lines.length - 1; i >= chompStart; --i) {
-	        if (lines[i][0].length > trimIndent)
-	            chompStart = i + 1;
-	    }
-	    let value = '';
-	    let sep = '';
-	    let prevMoreIndented = false;
-	    for (let i = 0; i < contentStart; ++i)
-	        value += lines[i][0].slice(trimIndent) + '\n';
-	    for (let i = contentStart; i < chompStart; ++i) {
-	        let [indent, content] = lines[i];
-	        offset += indent.length + content.length + 1;
-	        const crlf = content[content.length - 1] === '\r';
-	        if (crlf)
-	            content = content.slice(0, -1);
-	        if (content && indent.length < trimIndent) {
-	            const src = header.indent
-	                ? 'explicit indentation indicator'
-	                : 'first line';
-	            const message = `Block scalar lines must not be less indented than their ${src}`;
-	            onError(offset - content.length - (crlf ? 2 : 1), 'BAD_INDENT', message);
-	            indent = '';
-	        }
-	        if (type === Scalar.BLOCK_LITERAL) {
-	            value += sep + indent.slice(trimIndent) + content;
-	            sep = '\n';
-	        }
-	        else if (indent.length > trimIndent || content[0] === '\t') {
-	            if (sep === ' ')
-	                sep = '\n';
-	            else if (!prevMoreIndented && sep === '\n')
-	                sep = '\n\n';
-	            value += sep + indent.slice(trimIndent) + content;
-	            sep = '\n';
-	            prevMoreIndented = true;
-	        }
-	        else if (content === '') {
-	            if (sep === '\n')
-	                value += '\n';
-	            else
-	                sep = '\n';
-	        }
-	        else {
-	            value += sep + content;
-	            sep = ' ';
-	            prevMoreIndented = false;
-	        }
-	    }
-	    switch (header.chomp) {
-	        case '-':
-	            break;
-	        case '+':
-	            for (let i = chompStart; i < lines.length; ++i)
-	                value += '\n' + lines[i][0].slice(trimIndent);
-	            if (value[value.length - 1] !== '\n')
-	                value += '\n';
-	            break;
-	        default:
-	            value += '\n';
-	    }
-	    const end = start + header.length + scalar.source.length;
-	    return { value, type, comment: header.comment, range: [start, end, end] };
-	}
-	function parseBlockScalarHeader({ offset, props }, strict, onError) {
-	    if (props[0].type !== 'block-scalar-header') {
-	        onError(props[0], 'IMPOSSIBLE', 'Block scalar header not found');
-	        return null;
-	    }
-	    const { source } = props[0];
-	    const mode = source[0];
-	    let indent = 0;
-	    let chomp = '';
-	    let error = -1;
-	    for (let i = 1; i < source.length; ++i) {
-	        const ch = source[i];
-	        if (!chomp && (ch === '-' || ch === '+'))
-	            chomp = ch;
-	        else {
-	            const n = Number(ch);
-	            if (!indent && n)
-	                indent = n;
-	            else if (error === -1)
-	                error = offset + i;
-	        }
-	    }
-	    if (error !== -1)
-	        onError(error, 'UNEXPECTED_TOKEN', `Block scalar header includes extra characters: ${source}`);
-	    let hasSpace = false;
-	    let comment = '';
-	    let length = source.length;
-	    for (let i = 1; i < props.length; ++i) {
-	        const token = props[i];
-	        switch (token.type) {
-	            case 'space':
-	                hasSpace = true;
-	            case 'newline':
-	                length += token.source.length;
-	                break;
-	            case 'comment':
-	                if (strict && !hasSpace) {
-	                    const message = 'Comments must be separated from other tokens by white space characters';
-	                    onError(token, 'MISSING_CHAR', message);
-	                }
-	                length += token.source.length;
-	                comment = token.source.substring(1);
-	                break;
-	            case 'error':
-	                onError(token, 'UNEXPECTED_TOKEN', token.message);
-	                length += token.source.length;
-	                break;
-	            default: {
-	                const message = `Unexpected token in block scalar header: ${token.type}`;
-	                onError(token, 'UNEXPECTED_TOKEN', message);
-	                const ts = token.source;
-	                if (ts && typeof ts === 'string')
-	                    length += ts.length;
-	            }
-	        }
-	    }
-	    return { mode, indent, chomp, comment, length };
-	}
-	function splitLines(source) {
-	    const split = source.split(/\n( *)/);
-	    const first = split[0];
-	    const m = first.match(/^( *)/);
-	    const line0 = m?.[1]
-	        ? [m[1], first.slice(m[1].length)]
-	        : ['', first];
-	    const lines = [line0];
-	    for (let i = 1; i < split.length; i += 2)
-	        lines.push([split[i], split[i + 1]]);
-	    return lines;
-	}
-
-	function resolveFlowScalar(scalar, strict, onError) {
-	    const { offset, type, source, end } = scalar;
-	    let _type;
-	    let value;
-	    const _onError = (rel, code, msg) => onError(offset + rel, code, msg);
-	    switch (type) {
-	        case 'scalar':
-	            _type = Scalar.PLAIN;
-	            value = plainValue(source, _onError);
-	            break;
-	        case 'single-quoted-scalar':
-	            _type = Scalar.QUOTE_SINGLE;
-	            value = singleQuotedValue(source, _onError);
-	            break;
-	        case 'double-quoted-scalar':
-	            _type = Scalar.QUOTE_DOUBLE;
-	            value = doubleQuotedValue(source, _onError);
-	            break;
-	        default:
-	            onError(scalar, 'UNEXPECTED_TOKEN', `Expected a flow scalar value, but found: ${type}`);
-	            return {
-	                value: '',
-	                type: null,
-	                comment: '',
-	                range: [offset, offset + source.length, offset + source.length]
-	            };
-	    }
-	    const valueEnd = offset + source.length;
-	    const re = resolveEnd(end, valueEnd, strict, onError);
-	    return {
-	        value,
-	        type: _type,
-	        comment: re.comment,
-	        range: [offset, valueEnd, re.offset]
-	    };
-	}
-	function plainValue(source, onError) {
-	    let badChar = '';
-	    switch (source[0]) {
-	        case '\t':
-	            badChar = 'a tab character';
-	            break;
-	        case ',':
-	            badChar = 'flow indicator character ,';
-	            break;
-	        case '%':
-	            badChar = 'directive indicator character %';
-	            break;
-	        case '|':
-	        case '>': {
-	            badChar = `block scalar indicator ${source[0]}`;
-	            break;
-	        }
-	        case '@':
-	        case '`': {
-	            badChar = `reserved character ${source[0]}`;
-	            break;
-	        }
-	    }
-	    if (badChar)
-	        onError(0, 'BAD_SCALAR_START', `Plain value cannot start with ${badChar}`);
-	    return unfoldLines(source);
-	}
-	function singleQuotedValue(source, onError) {
-	    if (source[source.length - 1] !== "'" || source.length === 1)
-	        onError(source.length, 'MISSING_CHAR', "Missing closing 'quote");
-	    return unfoldLines(source.slice(1, -1)).replace(/''/g, "'");
-	}
-	function unfoldLines(source) {
-	    const line = /(.*?)\r?\n/sy;
-	    let match = line.exec(source);
-	    if (!match)
-	        return source;
-	    let trimEnd, trimBoth;
-	    try {
-	        trimEnd = new RegExp('(?<![ \t])[ \t]+$');
-	        trimBoth = new RegExp('^[ \t]+|(?<![ \t])[ \t]+$', 'g');
-	    }
-	    catch {
-	        trimEnd = /[ \t]+$/;
-	        trimBoth = /^[ \t]+|[ \t]+$/g;
-	    }
-	    let res = match[1].replace(trimEnd, '');
-	    let sep = ' ';
-	    let pos = line.lastIndex;
-	    while ((match = line.exec(source))) {
-	        const lm = match[1].replace(trimBoth, '');
-	        if (lm === '') {
-	            if (sep === '\n')
-	                res += sep;
-	            else
-	                sep = '\n';
-	        }
-	        else {
-	            res += sep + lm;
-	            sep = ' ';
-	        }
-	        pos = line.lastIndex;
-	    }
-	    const last = /[ \t]*(.*)/sy;
-	    last.lastIndex = pos;
-	    match = last.exec(source);
-	    return res + sep + (match?.[1] ?? '');
-	}
-	function doubleQuotedValue(source, onError) {
-	    let res = '';
-	    for (let i = 1; i < source.length - 1; ++i) {
-	        const ch = source[i];
-	        if (ch === '\r' && source[i + 1] === '\n')
-	            continue;
-	        if (ch === '\n') {
-	            const { fold, offset } = foldNewline(source, i);
-	            res += fold;
-	            i = offset;
-	        }
-	        else if (ch === '\\') {
-	            let next = source[++i];
-	            const cc = escapeCodes[next];
-	            if (cc)
-	                res += cc;
-	            else if (next === '\n') {
-	                next = source[i + 1];
-	                while (next === ' ' || next === '\t')
-	                    next = source[++i + 1];
-	            }
-	            else if (next === '\r' && source[i + 1] === '\n') {
-	                next = source[++i + 1];
-	                while (next === ' ' || next === '\t')
-	                    next = source[++i + 1];
-	            }
-	            else if (next === 'x' || next === 'u' || next === 'U') {
-	                const length = next === 'x' ? 2 : next === 'u' ? 4 : 8;
-	                res += parseCharCode(source, i + 1, length, onError);
-	                i += length;
-	            }
-	            else {
-	                const raw = source.substr(i - 1, 2);
-	                onError(i - 1, 'BAD_DQ_ESCAPE', `Invalid escape sequence ${raw}`);
-	                res += raw;
-	            }
-	        }
-	        else if (ch === ' ' || ch === '\t') {
-	            const wsStart = i;
-	            let next = source[i + 1];
-	            while (next === ' ' || next === '\t')
-	                next = source[++i + 1];
-	            if (next !== '\n' && !(next === '\r' && source[i + 2] === '\n'))
-	                res += i > wsStart ? source.slice(wsStart, i + 1) : ch;
-	        }
-	        else {
-	            res += ch;
-	        }
-	    }
-	    if (source[source.length - 1] !== '"' || source.length === 1)
-	        onError(source.length, 'MISSING_CHAR', 'Missing closing "quote');
-	    return res;
-	}
-	function foldNewline(source, offset) {
-	    let fold = '';
-	    let ch = source[offset + 1];
-	    while (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
-	        if (ch === '\r' && source[offset + 2] !== '\n')
-	            break;
-	        if (ch === '\n')
-	            fold += '\n';
-	        offset += 1;
-	        ch = source[offset + 1];
-	    }
-	    if (!fold)
-	        fold = ' ';
-	    return { fold, offset };
-	}
-	const escapeCodes = {
-	    '0': '\0',
-	    a: '\x07',
-	    b: '\b',
-	    e: '\x1b',
-	    f: '\f',
-	    n: '\n',
-	    r: '\r',
-	    t: '\t',
-	    v: '\v',
-	    N: '\u0085',
-	    _: '\u00a0',
-	    L: '\u2028',
-	    P: '\u2029',
-	    ' ': ' ',
-	    '"': '"',
-	    '/': '/',
-	    '\\': '\\',
-	    '\t': '\t'
-	};
-	function parseCharCode(source, offset, length, onError) {
-	    const cc = source.substr(offset, length);
-	    const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-	    const code = ok ? parseInt(cc, 16) : NaN;
-	    try {
-	        return String.fromCodePoint(code);
-	    }
-	    catch {
-	        const raw = source.substr(offset - 2, length + 2);
-	        onError(offset - 2, 'BAD_DQ_ESCAPE', `Invalid escape sequence ${raw}`);
-	        return raw;
-	    }
-	}
-
-	function composeScalar(ctx, token, tagToken, onError) {
-	    const { value, type, comment, range } = token.type === 'block-scalar'
-	        ? resolveBlockScalar(ctx, token, onError)
-	        : resolveFlowScalar(token, ctx.options.strict, onError);
-	    const tagName = tagToken
-	        ? ctx.directives.tagName(tagToken.source, msg => onError(tagToken, 'TAG_RESOLVE_FAILED', msg))
-	        : null;
-	    let tag;
-	    if (ctx.options.stringKeys && ctx.atKey) {
-	        tag = ctx.schema[SCALAR$1];
-	    }
-	    else if (tagName)
-	        tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
-	    else if (token.type === 'scalar')
-	        tag = findScalarTagByTest(ctx, value, token, onError);
-	    else
-	        tag = ctx.schema[SCALAR$1];
-	    let scalar;
-	    try {
-	        const res = tag.resolve(value, msg => onError(tagToken ?? token, 'TAG_RESOLVE_FAILED', msg), ctx.options);
-	        scalar = isScalar(res) ? res : new Scalar(res);
-	    }
-	    catch (error) {
-	        const msg = error instanceof Error ? error.message : String(error);
-	        onError(tagToken ?? token, 'TAG_RESOLVE_FAILED', msg);
-	        scalar = new Scalar(value);
-	    }
-	    scalar.range = range;
-	    scalar.source = value;
-	    if (type)
-	        scalar.type = type;
-	    if (tagName)
-	        scalar.tag = tagName;
-	    if (tag.format)
-	        scalar.format = tag.format;
-	    if (comment)
-	        scalar.comment = comment;
-	    return scalar;
-	}
-	function findScalarTagByName(schema, value, tagName, tagToken, onError) {
-	    if (tagName === '!')
-	        return schema[SCALAR$1];
-	    const matchWithTest = [];
-	    for (const tag of schema.tags) {
-	        if (!tag.collection && tag.tag === tagName) {
-	            if (tag.default && tag.test)
-	                matchWithTest.push(tag);
-	            else
-	                return tag;
-	        }
-	    }
-	    for (const tag of matchWithTest)
-	        if (tag.test?.test(value))
-	            return tag;
-	    const kt = schema.knownTags[tagName];
-	    if (kt && !kt.collection) {
-	        schema.tags.push(Object.assign({}, kt, { default: false, test: undefined }));
-	        return kt;
-	    }
-	    onError(tagToken, 'TAG_RESOLVE_FAILED', `Unresolved tag: ${tagName}`, tagName !== 'tag:yaml.org,2002:str');
-	    return schema[SCALAR$1];
-	}
-	function findScalarTagByTest({ atKey, directives, schema }, value, token, onError) {
-	    const tag = schema.tags.find(tag => (tag.default === true || (atKey && tag.default === 'key')) &&
-	        tag.test?.test(value)) || schema[SCALAR$1];
-	    if (schema.compat) {
-	        const compat = schema.compat.find(tag => tag.default && tag.test?.test(value)) ??
-	            schema[SCALAR$1];
-	        if (tag.tag !== compat.tag) {
-	            const ts = directives.tagString(tag.tag);
-	            const cs = directives.tagString(compat.tag);
-	            const msg = `Value may be parsed as either ${ts} or ${cs}`;
-	            onError(token, 'TAG_RESOLVE_FAILED', msg, true);
-	        }
-	    }
-	    return tag;
-	}
-
-	function emptyScalarPosition(offset, before, pos) {
-	    if (before) {
-	        pos ?? (pos = before.length);
-	        for (let i = pos - 1; i >= 0; --i) {
-	            let st = before[i];
-	            switch (st.type) {
-	                case 'space':
-	                case 'comment':
-	                case 'newline':
-	                    offset -= st.source.length;
-	                    continue;
-	            }
-	            st = before[++i];
-	            while (st?.type === 'space') {
-	                offset += st.source.length;
-	                st = before[++i];
-	            }
-	            break;
-	        }
-	    }
-	    return offset;
-	}
-
-	const CN = { composeNode, composeEmptyNode };
-	function composeNode(ctx, token, props, onError) {
-	    const atKey = ctx.atKey;
-	    const { spaceBefore, comment, anchor, tag } = props;
-	    let node;
-	    let isSrcToken = true;
-	    switch (token.type) {
-	        case 'alias':
-	            node = composeAlias(ctx, token, onError);
-	            if (anchor || tag)
-	                onError(token, 'ALIAS_PROPS', 'An alias node must not specify any properties');
-	            break;
-	        case 'scalar':
-	        case 'single-quoted-scalar':
-	        case 'double-quoted-scalar':
-	        case 'block-scalar':
-	            node = composeScalar(ctx, token, tag, onError);
-	            if (anchor)
-	                node.anchor = anchor.source.substring(1);
-	            break;
-	        case 'block-map':
-	        case 'block-seq':
-	        case 'flow-collection':
-	            try {
-	                node = composeCollection(CN, ctx, token, props, onError);
-	                if (anchor)
-	                    node.anchor = anchor.source.substring(1);
-	            }
-	            catch (error) {
-	                const message = error instanceof Error ? error.message : String(error);
-	                onError(token, 'RESOURCE_EXHAUSTION', message);
-	            }
-	            break;
-	        default: {
-	            const message = token.type === 'error'
-	                ? token.message
-	                : `Unsupported token (type: ${token.type})`;
-	            onError(token, 'UNEXPECTED_TOKEN', message);
-	            isSrcToken = false;
-	        }
-	    }
-	    node ?? (node = composeEmptyNode(ctx, token.offset, undefined, null, props, onError));
-	    if (anchor && node.anchor === '')
-	        onError(anchor, 'BAD_ALIAS', 'Anchor cannot be an empty string');
-	    if (atKey &&
-	        ctx.options.stringKeys &&
-	        (!isScalar(node) ||
-	            typeof node.value !== 'string' ||
-	            (node.tag && node.tag !== 'tag:yaml.org,2002:str'))) {
-	        const msg = 'With stringKeys, all keys must be strings';
-	        onError(tag ?? token, 'NON_STRING_KEY', msg);
-	    }
-	    if (spaceBefore)
-	        node.spaceBefore = true;
-	    if (comment) {
-	        if (token.type === 'scalar' && token.source === '')
-	            node.comment = comment;
-	        else
-	            node.commentBefore = comment;
-	    }
-	    if (ctx.options.keepSourceTokens && isSrcToken)
-	        node.srcToken = token;
-	    return node;
-	}
-	function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor, tag, end }, onError) {
-	    const token = {
-	        type: 'scalar',
-	        offset: emptyScalarPosition(offset, before, pos),
-	        indent: -1,
-	        source: ''
-	    };
-	    const node = composeScalar(ctx, token, tag, onError);
-	    if (anchor) {
-	        node.anchor = anchor.source.substring(1);
-	        if (node.anchor === '')
-	            onError(anchor, 'BAD_ALIAS', 'Anchor cannot be an empty string');
-	    }
-	    if (spaceBefore)
-	        node.spaceBefore = true;
-	    if (comment) {
-	        node.comment = comment;
-	        node.range[2] = end;
-	    }
-	    return node;
-	}
-	function composeAlias({ options }, { offset, source, end }, onError) {
-	    const alias = new Alias(source.substring(1));
-	    if (alias.source === '')
-	        onError(offset, 'BAD_ALIAS', 'Alias cannot be an empty string');
-	    if (alias.source.endsWith(':'))
-	        onError(offset + source.length - 1, 'BAD_ALIAS', 'Alias ending in : is ambiguous', true);
-	    const valueEnd = offset + source.length;
-	    const re = resolveEnd(end, valueEnd, options.strict, onError);
-	    alias.range = [offset, valueEnd, re.offset];
-	    if (re.comment)
-	        alias.comment = re.comment;
-	    return alias;
-	}
-
-	function composeDoc(options, directives, { offset, start, value, end }, onError) {
-	    const opts = Object.assign({ _directives: directives }, options);
-	    const doc = new Document(undefined, opts);
-	    const ctx = {
-	        atKey: false,
-	        atRoot: true,
-	        directives: doc.directives,
-	        options: doc.options,
-	        schema: doc.schema
-	    };
-	    const props = resolveProps(start, {
-	        indicator: 'doc-start',
-	        next: value ?? end?.[0],
-	        offset,
-	        onError,
-	        parentIndent: 0,
-	        startOnNewline: true
-	    });
-	    if (props.found) {
-	        doc.directives.docStart = true;
-	        if (value &&
-	            (value.type === 'block-map' || value.type === 'block-seq') &&
-	            !props.hasNewline)
-	            onError(props.end, 'MISSING_CHAR', 'Block collection cannot start on same line with directives-end marker');
-	    }
-	    doc.contents = value
-	        ? composeNode(ctx, value, props, onError)
-	        : composeEmptyNode(ctx, props.end, start, null, props, onError);
-	    const contentEnd = doc.contents.range[2];
-	    const re = resolveEnd(end, contentEnd, false, onError);
-	    if (re.comment)
-	        doc.comment = re.comment;
-	    doc.range = [offset, contentEnd, re.offset];
-	    return doc;
-	}
-
-	function getErrorPos(src) {
-	    if (typeof src === 'number')
-	        return [src, src + 1];
-	    if (Array.isArray(src))
-	        return src.length === 2 ? src : [src[0], src[1]];
-	    const { offset, source } = src;
-	    return [offset, offset + (typeof source === 'string' ? source.length : 1)];
-	}
-	function parsePrelude(prelude) {
-	    let comment = '';
-	    let atComment = false;
-	    let afterEmptyLine = false;
-	    for (let i = 0; i < prelude.length; ++i) {
-	        const source = prelude[i];
-	        switch (source[0]) {
-	            case '#':
-	                comment +=
-	                    (comment === '' ? '' : afterEmptyLine ? '\n\n' : '\n') +
-	                        (source.substring(1) || ' ');
-	                atComment = true;
-	                afterEmptyLine = false;
-	                break;
-	            case '%':
-	                if (prelude[i + 1]?.[0] !== '#')
-	                    i += 1;
-	                atComment = false;
-	                break;
-	            default:
-	                if (!atComment)
-	                    afterEmptyLine = true;
-	                atComment = false;
-	        }
-	    }
-	    return { comment, afterEmptyLine };
-	}
-	class Composer {
-	    constructor(options = {}) {
-	        this.doc = null;
-	        this.atDirectives = false;
-	        this.prelude = [];
-	        this.errors = [];
-	        this.warnings = [];
-	        this.onError = (source, code, message, warning) => {
-	            const pos = getErrorPos(source);
-	            if (warning)
-	                this.warnings.push(new YAMLWarning(pos, code, message));
-	            else
-	                this.errors.push(new YAMLParseError(pos, code, message));
-	        };
-	        this.directives = new Directives({ version: options.version || '1.2' });
-	        this.options = options;
-	    }
-	    decorate(doc, afterDoc) {
-	        const { comment, afterEmptyLine } = parsePrelude(this.prelude);
-	        if (comment) {
-	            const dc = doc.contents;
-	            if (afterDoc) {
-	                doc.comment = doc.comment ? `${doc.comment}\n${comment}` : comment;
-	            }
-	            else if (afterEmptyLine || doc.directives.docStart || !dc) {
-	                doc.commentBefore = comment;
-	            }
-	            else if (isCollection(dc) && !dc.flow && dc.items.length > 0) {
-	                let it = dc.items[0];
-	                if (isPair(it))
-	                    it = it.key;
-	                const cb = it.commentBefore;
-	                it.commentBefore = cb ? `${comment}\n${cb}` : comment;
-	            }
-	            else {
-	                const cb = dc.commentBefore;
-	                dc.commentBefore = cb ? `${comment}\n${cb}` : comment;
-	            }
-	        }
-	        if (afterDoc) {
-	            for (let i = 0; i < this.errors.length; ++i)
-	                doc.errors.push(this.errors[i]);
-	            for (let i = 0; i < this.warnings.length; ++i)
-	                doc.warnings.push(this.warnings[i]);
-	        }
-	        else {
-	            doc.errors = this.errors;
-	            doc.warnings = this.warnings;
-	        }
-	        this.prelude = [];
-	        this.errors = [];
-	        this.warnings = [];
-	    }
-	    streamInfo() {
-	        return {
-	            comment: parsePrelude(this.prelude).comment,
-	            directives: this.directives,
-	            errors: this.errors,
-	            warnings: this.warnings
-	        };
-	    }
-	    *compose(tokens, forceDoc = false, endOffset = -1) {
-	        for (const token of tokens)
-	            yield* this.next(token);
-	        yield* this.end(forceDoc, endOffset);
-	    }
-	    *next(token) {
-	        switch (token.type) {
-	            case 'directive':
-	                this.directives.add(token.source, (offset, message, warning) => {
-	                    const pos = getErrorPos(token);
-	                    pos[0] += offset;
-	                    this.onError(pos, 'BAD_DIRECTIVE', message, warning);
-	                });
-	                this.prelude.push(token.source);
-	                this.atDirectives = true;
-	                break;
-	            case 'document': {
-	                const doc = composeDoc(this.options, this.directives, token, this.onError);
-	                if (this.atDirectives && !doc.directives.docStart)
-	                    this.onError(token, 'MISSING_CHAR', 'Missing directives-end/doc-start indicator line');
-	                this.decorate(doc, false);
-	                if (this.doc)
-	                    yield this.doc;
-	                this.doc = doc;
-	                this.atDirectives = false;
-	                break;
-	            }
-	            case 'byte-order-mark':
-	            case 'space':
-	                break;
-	            case 'comment':
-	            case 'newline':
-	                this.prelude.push(token.source);
-	                break;
-	            case 'error': {
-	                const msg = token.source
-	                    ? `${token.message}: ${JSON.stringify(token.source)}`
-	                    : token.message;
-	                const error = new YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', msg);
-	                if (this.atDirectives || !this.doc)
-	                    this.errors.push(error);
-	                else
-	                    this.doc.errors.push(error);
-	                break;
-	            }
-	            case 'doc-end': {
-	                if (!this.doc) {
-	                    const msg = 'Unexpected doc-end without preceding document';
-	                    this.errors.push(new YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', msg));
-	                    break;
-	                }
-	                this.doc.directives.docEnd = true;
-	                const end = resolveEnd(token.end, token.offset + token.source.length, this.doc.options.strict, this.onError);
-	                this.decorate(this.doc, true);
-	                if (end.comment) {
-	                    const dc = this.doc.comment;
-	                    this.doc.comment = dc ? `${dc}\n${end.comment}` : end.comment;
-	                }
-	                this.doc.range[2] = end.offset;
-	                break;
-	            }
-	            default:
-	                this.errors.push(new YAMLParseError(getErrorPos(token), 'UNEXPECTED_TOKEN', `Unsupported token ${token.type}`));
-	        }
-	    }
-	    *end(forceDoc = false, endOffset = -1) {
-	        if (this.doc) {
-	            this.decorate(this.doc, true);
-	            yield this.doc;
-	            this.doc = null;
-	        }
-	        else if (forceDoc) {
-	            const opts = Object.assign({ _directives: this.directives }, this.options);
-	            const doc = new Document(undefined, opts);
-	            if (this.atDirectives)
-	                this.onError(endOffset, 'MISSING_CHAR', 'Missing directives-end indicator line');
-	            doc.range = [0, endOffset, endOffset];
-	            this.decorate(doc, false);
-	            yield doc;
-	        }
-	    }
-	}
-
-	const BOM = '\u{FEFF}';
-	const DOCUMENT = '\x02';
-	const FLOW_END = '\x18';
-	const SCALAR = '\x1f';
-	function tokenType(source) {
-	    switch (source) {
-	        case BOM:
-	            return 'byte-order-mark';
-	        case DOCUMENT:
-	            return 'doc-mode';
-	        case FLOW_END:
-	            return 'flow-error-end';
-	        case SCALAR:
-	            return 'scalar';
-	        case '---':
-	            return 'doc-start';
-	        case '...':
-	            return 'doc-end';
-	        case '':
-	        case '\n':
-	        case '\r\n':
-	            return 'newline';
-	        case '-':
-	            return 'seq-item-ind';
-	        case '?':
-	            return 'explicit-key-ind';
-	        case ':':
-	            return 'map-value-ind';
-	        case '{':
-	            return 'flow-map-start';
-	        case '}':
-	            return 'flow-map-end';
-	        case '[':
-	            return 'flow-seq-start';
-	        case ']':
-	            return 'flow-seq-end';
-	        case ',':
-	            return 'comma';
-	    }
-	    switch (source[0]) {
-	        case ' ':
-	        case '\t':
-	            return 'space';
-	        case '#':
-	            return 'comment';
-	        case '%':
-	            return 'directive-line';
-	        case '*':
-	            return 'alias';
-	        case '&':
-	            return 'anchor';
-	        case '!':
-	            return 'tag';
-	        case "'":
-	            return 'single-quoted-scalar';
-	        case '"':
-	            return 'double-quoted-scalar';
-	        case '|':
-	        case '>':
-	            return 'block-scalar-header';
-	    }
-	    return null;
-	}
-
-	function isEmpty(ch) {
-	    switch (ch) {
-	        case undefined:
-	        case ' ':
-	        case '\n':
-	        case '\r':
-	        case '\t':
-	            return true;
-	        default:
-	            return false;
-	    }
-	}
-	const hexDigits = new Set('0123456789ABCDEFabcdef');
-	const tagChars = new Set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-#;/?:@&=+$_.!~*'()");
-	const flowIndicatorChars = new Set(',[]{}');
-	const invalidAnchorChars = new Set(' ,[]{}\n\r\t');
-	const isNotAnchorChar = (ch) => !ch || invalidAnchorChars.has(ch);
-	class Lexer {
-	    constructor() {
-	        this.atEnd = false;
-	        this.blockScalarIndent = -1;
-	        this.blockScalarKeep = false;
-	        this.buffer = '';
-	        this.flowKey = false;
-	        this.flowLevel = 0;
-	        this.indentNext = 0;
-	        this.indentValue = 0;
-	        this.lineEndPos = null;
-	        this.next = null;
-	        this.pos = 0;
-	    }
-	    *lex(source, incomplete = false) {
-	        if (source) {
-	            if (typeof source !== 'string')
-	                throw TypeError('source is not a string');
-	            this.buffer = this.buffer ? this.buffer + source : source;
-	            this.lineEndPos = null;
-	        }
-	        this.atEnd = !incomplete;
-	        let next = this.next ?? 'stream';
-	        while (next && (incomplete || this.hasChars(1)))
-	            next = yield* this.parseNext(next);
-	    }
-	    atLineEnd() {
-	        let i = this.pos;
-	        let ch = this.buffer[i];
-	        while (ch === ' ' || ch === '\t')
-	            ch = this.buffer[++i];
-	        if (!ch || ch === '#' || ch === '\n')
-	            return true;
-	        if (ch === '\r')
-	            return this.buffer[i + 1] === '\n';
-	        return false;
-	    }
-	    charAt(n) {
-	        return this.buffer[this.pos + n];
-	    }
-	    continueScalar(offset) {
-	        let ch = this.buffer[offset];
-	        if (this.indentNext > 0) {
-	            let indent = 0;
-	            while (ch === ' ')
-	                ch = this.buffer[++indent + offset];
-	            if (ch === '\r') {
-	                const next = this.buffer[indent + offset + 1];
-	                if (next === '\n' || (!next && !this.atEnd))
-	                    return offset + indent + 1;
-	            }
-	            return ch === '\n' || indent >= this.indentNext || (!ch && !this.atEnd)
-	                ? offset + indent
-	                : -1;
-	        }
-	        if (ch === '-' || ch === '.') {
-	            const dt = this.buffer.substr(offset, 3);
-	            if ((dt === '---' || dt === '...') && isEmpty(this.buffer[offset + 3]))
-	                return -1;
-	        }
-	        return offset;
-	    }
-	    getLine() {
-	        let end = this.lineEndPos;
-	        if (typeof end !== 'number' || (end !== -1 && end < this.pos)) {
-	            end = this.buffer.indexOf('\n', this.pos);
-	            this.lineEndPos = end;
-	        }
-	        if (end === -1)
-	            return this.atEnd ? this.buffer.substring(this.pos) : null;
-	        if (this.buffer[end - 1] === '\r')
-	            end -= 1;
-	        return this.buffer.substring(this.pos, end);
-	    }
-	    hasChars(n) {
-	        return this.pos + n <= this.buffer.length;
-	    }
-	    setNext(state) {
-	        this.buffer = this.buffer.substring(this.pos);
-	        this.pos = 0;
-	        this.lineEndPos = null;
-	        this.next = state;
-	        return null;
-	    }
-	    peek(n) {
-	        return this.buffer.substr(this.pos, n);
-	    }
-	    *parseNext(next) {
-	        switch (next) {
-	            case 'stream':
-	                return yield* this.parseStream();
-	            case 'line-start':
-	                return yield* this.parseLineStart();
-	            case 'block-start':
-	                return yield* this.parseBlockStart();
-	            case 'doc':
-	                return yield* this.parseDocument();
-	            case 'flow':
-	                return yield* this.parseFlowCollection();
-	            case 'quoted-scalar':
-	                return yield* this.parseQuotedScalar();
-	            case 'block-scalar':
-	                return yield* this.parseBlockScalar();
-	            case 'plain-scalar':
-	                return yield* this.parsePlainScalar();
-	        }
-	    }
-	    *parseStream() {
-	        let line = this.getLine();
-	        if (line === null)
-	            return this.setNext('stream');
-	        if (line[0] === BOM) {
-	            yield* this.pushCount(1);
-	            line = line.substring(1);
-	        }
-	        if (line[0] === '%') {
-	            let dirEnd = line.length;
-	            let cs = line.indexOf('#');
-	            while (cs !== -1) {
-	                const ch = line[cs - 1];
-	                if (ch === ' ' || ch === '\t') {
-	                    dirEnd = cs - 1;
-	                    break;
-	                }
-	                else {
-	                    cs = line.indexOf('#', cs + 1);
-	                }
-	            }
-	            while (true) {
-	                const ch = line[dirEnd - 1];
-	                if (ch === ' ' || ch === '\t')
-	                    dirEnd -= 1;
-	                else
-	                    break;
-	            }
-	            const n = (yield* this.pushCount(dirEnd)) + (yield* this.pushSpaces(true));
-	            yield* this.pushCount(line.length - n);
-	            this.pushNewline();
-	            return 'stream';
-	        }
-	        if (this.atLineEnd()) {
-	            const sp = yield* this.pushSpaces(true);
-	            yield* this.pushCount(line.length - sp);
-	            yield* this.pushNewline();
-	            return 'stream';
-	        }
-	        yield DOCUMENT;
-	        return yield* this.parseLineStart();
-	    }
-	    *parseLineStart() {
-	        const ch = this.charAt(0);
-	        if (!ch && !this.atEnd)
-	            return this.setNext('line-start');
-	        if (ch === '-' || ch === '.') {
-	            if (!this.atEnd && !this.hasChars(4))
-	                return this.setNext('line-start');
-	            const s = this.peek(3);
-	            if ((s === '---' || s === '...') && isEmpty(this.charAt(3))) {
-	                yield* this.pushCount(3);
-	                this.indentValue = 0;
-	                this.indentNext = 0;
-	                return s === '---' ? 'doc' : 'stream';
-	            }
-	        }
-	        this.indentValue = yield* this.pushSpaces(false);
-	        if (this.indentNext > this.indentValue && !isEmpty(this.charAt(1)))
-	            this.indentNext = this.indentValue;
-	        return yield* this.parseBlockStart();
-	    }
-	    *parseBlockStart() {
-	        const [ch0, ch1] = this.peek(2);
-	        if (!ch1 && !this.atEnd)
-	            return this.setNext('block-start');
-	        if ((ch0 === '-' || ch0 === '?' || ch0 === ':') && isEmpty(ch1)) {
-	            const n = (yield* this.pushCount(1)) + (yield* this.pushSpaces(true));
-	            this.indentNext = this.indentValue + 1;
-	            this.indentValue += n;
-	            return 'block-start';
-	        }
-	        return 'doc';
-	    }
-	    *parseDocument() {
-	        yield* this.pushSpaces(true);
-	        const line = this.getLine();
-	        if (line === null)
-	            return this.setNext('doc');
-	        let n = yield* this.pushIndicators();
-	        switch (line[n]) {
-	            case '#':
-	                yield* this.pushCount(line.length - n);
-	            case undefined:
-	                yield* this.pushNewline();
-	                return yield* this.parseLineStart();
-	            case '{':
-	            case '[':
-	                yield* this.pushCount(1);
-	                this.flowKey = false;
-	                this.flowLevel = 1;
-	                return 'flow';
-	            case '}':
-	            case ']':
-	                yield* this.pushCount(1);
-	                return 'doc';
-	            case '*':
-	                yield* this.pushUntil(isNotAnchorChar);
-	                return 'doc';
-	            case '"':
-	            case "'":
-	                return yield* this.parseQuotedScalar();
-	            case '|':
-	            case '>':
-	                n += yield* this.parseBlockScalarHeader();
-	                n += yield* this.pushSpaces(true);
-	                yield* this.pushCount(line.length - n);
-	                yield* this.pushNewline();
-	                return yield* this.parseBlockScalar();
-	            default:
-	                return yield* this.parsePlainScalar();
-	        }
-	    }
-	    *parseFlowCollection() {
-	        let nl, sp;
-	        let indent = -1;
-	        do {
-	            nl = yield* this.pushNewline();
-	            if (nl > 0) {
-	                sp = yield* this.pushSpaces(false);
-	                this.indentValue = indent = sp;
-	            }
-	            else {
-	                sp = 0;
-	            }
-	            sp += yield* this.pushSpaces(true);
-	        } while (nl + sp > 0);
-	        const line = this.getLine();
-	        if (line === null)
-	            return this.setNext('flow');
-	        if ((indent !== -1 && indent < this.indentNext && line[0] !== '#') ||
-	            (indent === 0 &&
-	                (line.startsWith('---') || line.startsWith('...')) &&
-	                isEmpty(line[3]))) {
-	            const atFlowEndMarker = indent === this.indentNext - 1 &&
-	                this.flowLevel === 1 &&
-	                (line[0] === ']' || line[0] === '}');
-	            if (!atFlowEndMarker) {
-	                this.flowLevel = 0;
-	                yield FLOW_END;
-	                return yield* this.parseLineStart();
-	            }
-	        }
-	        let n = 0;
-	        while (line[n] === ',') {
-	            n += yield* this.pushCount(1);
-	            n += yield* this.pushSpaces(true);
-	            this.flowKey = false;
-	        }
-	        n += yield* this.pushIndicators();
-	        switch (line[n]) {
-	            case undefined:
-	                return 'flow';
-	            case '#':
-	                yield* this.pushCount(line.length - n);
-	                return 'flow';
-	            case '{':
-	            case '[':
-	                yield* this.pushCount(1);
-	                this.flowKey = false;
-	                this.flowLevel += 1;
-	                return 'flow';
-	            case '}':
-	            case ']':
-	                yield* this.pushCount(1);
-	                this.flowKey = true;
-	                this.flowLevel -= 1;
-	                return this.flowLevel ? 'flow' : 'doc';
-	            case '*':
-	                yield* this.pushUntil(isNotAnchorChar);
-	                return 'flow';
-	            case '"':
-	            case "'":
-	                this.flowKey = true;
-	                return yield* this.parseQuotedScalar();
-	            case ':': {
-	                const next = this.charAt(1);
-	                if (this.flowKey || isEmpty(next) || next === ',') {
-	                    this.flowKey = false;
-	                    yield* this.pushCount(1);
-	                    yield* this.pushSpaces(true);
-	                    return 'flow';
-	                }
-	            }
-	            default:
-	                this.flowKey = false;
-	                return yield* this.parsePlainScalar();
-	        }
-	    }
-	    *parseQuotedScalar() {
-	        const quote = this.charAt(0);
-	        let end = this.buffer.indexOf(quote, this.pos + 1);
-	        if (quote === "'") {
-	            while (end !== -1 && this.buffer[end + 1] === "'")
-	                end = this.buffer.indexOf("'", end + 2);
-	        }
-	        else {
-	            while (end !== -1) {
-	                let n = 0;
-	                while (this.buffer[end - 1 - n] === '\\')
-	                    n += 1;
-	                if (n % 2 === 0)
-	                    break;
-	                end = this.buffer.indexOf('"', end + 1);
-	            }
-	        }
-	        const qb = this.buffer.substring(0, end);
-	        let nl = qb.indexOf('\n', this.pos);
-	        if (nl !== -1) {
-	            while (nl !== -1) {
-	                const cs = this.continueScalar(nl + 1);
-	                if (cs === -1)
-	                    break;
-	                nl = qb.indexOf('\n', cs);
-	            }
-	            if (nl !== -1) {
-	                end = nl - (qb[nl - 1] === '\r' ? 2 : 1);
-	            }
-	        }
-	        if (end === -1) {
-	            if (!this.atEnd)
-	                return this.setNext('quoted-scalar');
-	            end = this.buffer.length;
-	        }
-	        yield* this.pushToIndex(end + 1, false);
-	        return this.flowLevel ? 'flow' : 'doc';
-	    }
-	    *parseBlockScalarHeader() {
-	        this.blockScalarIndent = -1;
-	        this.blockScalarKeep = false;
-	        let i = this.pos;
-	        while (true) {
-	            const ch = this.buffer[++i];
-	            if (ch === '+')
-	                this.blockScalarKeep = true;
-	            else if (ch > '0' && ch <= '9')
-	                this.blockScalarIndent = Number(ch) - 1;
-	            else if (ch !== '-')
-	                break;
-	        }
-	        return yield* this.pushUntil(ch => isEmpty(ch) || ch === '#');
-	    }
-	    *parseBlockScalar() {
-	        let nl = this.pos - 1;
-	        let indent = 0;
-	        let ch;
-	        loop: for (let i = this.pos; (ch = this.buffer[i]); ++i) {
-	            switch (ch) {
-	                case ' ':
-	                    indent += 1;
-	                    break;
-	                case '\n':
-	                    nl = i;
-	                    indent = 0;
-	                    break;
-	                case '\r': {
-	                    const next = this.buffer[i + 1];
-	                    if (!next && !this.atEnd)
-	                        return this.setNext('block-scalar');
-	                    if (next === '\n')
-	                        break;
-	                }
-	                default:
-	                    break loop;
-	            }
-	        }
-	        if (!ch && !this.atEnd)
-	            return this.setNext('block-scalar');
-	        if (indent >= this.indentNext) {
-	            if (this.blockScalarIndent === -1)
-	                this.indentNext = indent;
-	            else {
-	                this.indentNext =
-	                    this.blockScalarIndent + (this.indentNext === 0 ? 1 : this.indentNext);
-	            }
-	            do {
-	                const cs = this.continueScalar(nl + 1);
-	                if (cs === -1)
-	                    break;
-	                nl = this.buffer.indexOf('\n', cs);
-	            } while (nl !== -1);
-	            if (nl === -1) {
-	                if (!this.atEnd)
-	                    return this.setNext('block-scalar');
-	                nl = this.buffer.length;
-	            }
-	        }
-	        let i = nl + 1;
-	        ch = this.buffer[i];
-	        while (ch === ' ')
-	            ch = this.buffer[++i];
-	        if (ch === '\t') {
-	            while (ch === '\t' || ch === ' ' || ch === '\r' || ch === '\n')
-	                ch = this.buffer[++i];
-	            nl = i - 1;
-	        }
-	        else if (!this.blockScalarKeep) {
-	            do {
-	                let i = nl - 1;
-	                let ch = this.buffer[i];
-	                if (ch === '\r')
-	                    ch = this.buffer[--i];
-	                const lastChar = i;
-	                while (ch === ' ')
-	                    ch = this.buffer[--i];
-	                if (ch === '\n' && i >= this.pos && i + 1 + indent > lastChar)
-	                    nl = i;
-	                else
-	                    break;
-	            } while (true);
-	        }
-	        yield SCALAR;
-	        yield* this.pushToIndex(nl + 1, true);
-	        return yield* this.parseLineStart();
-	    }
-	    *parsePlainScalar() {
-	        const inFlow = this.flowLevel > 0;
-	        let end = this.pos - 1;
-	        let i = this.pos - 1;
-	        let ch;
-	        while ((ch = this.buffer[++i])) {
-	            if (ch === ':') {
-	                const next = this.buffer[i + 1];
-	                if (isEmpty(next) || (inFlow && flowIndicatorChars.has(next)))
-	                    break;
-	                end = i;
-	            }
-	            else if (isEmpty(ch)) {
-	                let next = this.buffer[i + 1];
-	                if (ch === '\r') {
-	                    if (next === '\n') {
-	                        i += 1;
-	                        ch = '\n';
-	                        next = this.buffer[i + 1];
-	                    }
-	                    else
-	                        end = i;
-	                }
-	                if (next === '#' || (inFlow && flowIndicatorChars.has(next)))
-	                    break;
-	                if (ch === '\n') {
-	                    const cs = this.continueScalar(i + 1);
-	                    if (cs === -1)
-	                        break;
-	                    i = Math.max(i, cs - 2);
-	                }
-	            }
-	            else {
-	                if (inFlow && flowIndicatorChars.has(ch))
-	                    break;
-	                end = i;
-	            }
-	        }
-	        if (!ch && !this.atEnd)
-	            return this.setNext('plain-scalar');
-	        yield SCALAR;
-	        yield* this.pushToIndex(end + 1, true);
-	        return inFlow ? 'flow' : 'doc';
-	    }
-	    *pushCount(n) {
-	        if (n > 0) {
-	            yield this.buffer.substr(this.pos, n);
-	            this.pos += n;
-	            return n;
-	        }
-	        return 0;
-	    }
-	    *pushToIndex(i, allowEmpty) {
-	        const s = this.buffer.slice(this.pos, i);
-	        if (s) {
-	            yield s;
-	            this.pos += s.length;
-	            return s.length;
-	        }
-	        else if (allowEmpty)
-	            yield '';
-	        return 0;
-	    }
-	    *pushIndicators() {
-	        let n = 0;
-	        loop: while (true) {
-	            switch (this.charAt(0)) {
-	                case '!':
-	                    n += yield* this.pushTag();
-	                    n += yield* this.pushSpaces(true);
-	                    continue loop;
-	                case '&':
-	                    n += yield* this.pushUntil(isNotAnchorChar);
-	                    n += yield* this.pushSpaces(true);
-	                    continue loop;
-	                case '-':
-	                case '?':
-	                case ':': {
-	                    const inFlow = this.flowLevel > 0;
-	                    const ch1 = this.charAt(1);
-	                    if (isEmpty(ch1) || (inFlow && flowIndicatorChars.has(ch1))) {
-	                        if (!inFlow)
-	                            this.indentNext = this.indentValue + 1;
-	                        else if (this.flowKey)
-	                            this.flowKey = false;
-	                        n += yield* this.pushCount(1);
-	                        n += yield* this.pushSpaces(true);
-	                        continue loop;
-	                    }
-	                }
-	            }
-	            break loop;
-	        }
-	        return n;
-	    }
-	    *pushTag() {
-	        if (this.charAt(1) === '<') {
-	            let i = this.pos + 2;
-	            let ch = this.buffer[i];
-	            while (!isEmpty(ch) && ch !== '>')
-	                ch = this.buffer[++i];
-	            return yield* this.pushToIndex(ch === '>' ? i + 1 : i, false);
-	        }
-	        else {
-	            let i = this.pos + 1;
-	            let ch = this.buffer[i];
-	            while (ch) {
-	                if (tagChars.has(ch))
-	                    ch = this.buffer[++i];
-	                else if (ch === '%' &&
-	                    hexDigits.has(this.buffer[i + 1]) &&
-	                    hexDigits.has(this.buffer[i + 2])) {
-	                    ch = this.buffer[(i += 3)];
-	                }
-	                else
-	                    break;
-	            }
-	            return yield* this.pushToIndex(i, false);
-	        }
-	    }
-	    *pushNewline() {
-	        const ch = this.buffer[this.pos];
-	        if (ch === '\n')
-	            return yield* this.pushCount(1);
-	        else if (ch === '\r' && this.charAt(1) === '\n')
-	            return yield* this.pushCount(2);
-	        else
-	            return 0;
-	    }
-	    *pushSpaces(allowTabs) {
-	        let i = this.pos - 1;
-	        let ch;
-	        do {
-	            ch = this.buffer[++i];
-	        } while (ch === ' ' || (allowTabs && ch === '\t'));
-	        const n = i - this.pos;
-	        if (n > 0) {
-	            yield this.buffer.substr(this.pos, n);
-	            this.pos = i;
-	        }
-	        return n;
-	    }
-	    *pushUntil(test) {
-	        let i = this.pos;
-	        let ch = this.buffer[i];
-	        while (!test(ch))
-	            ch = this.buffer[++i];
-	        return yield* this.pushToIndex(i, false);
-	    }
-	}
-
-	class LineCounter {
-	    constructor() {
-	        this.lineStarts = [];
-	        this.addNewLine = (offset) => this.lineStarts.push(offset);
-	        this.linePos = (offset) => {
-	            let low = 0;
-	            let high = this.lineStarts.length;
-	            while (low < high) {
-	                const mid = (low + high) >> 1;
-	                if (this.lineStarts[mid] < offset)
-	                    low = mid + 1;
-	                else
-	                    high = mid;
-	            }
-	            if (this.lineStarts[low] === offset)
-	                return { line: low + 1, col: 1 };
-	            if (low === 0)
-	                return { line: 0, col: offset };
-	            const start = this.lineStarts[low - 1];
-	            return { line: low, col: offset - start + 1 };
-	        };
-	    }
-	}
-
-	function includesToken(list, type) {
-	    for (let i = 0; i < list.length; ++i)
-	        if (list[i].type === type)
-	            return true;
-	    return false;
-	}
-	function findNonEmptyIndex(list) {
-	    for (let i = 0; i < list.length; ++i) {
-	        switch (list[i].type) {
-	            case 'space':
-	            case 'comment':
-	            case 'newline':
-	                break;
-	            default:
-	                return i;
-	        }
-	    }
-	    return -1;
-	}
-	function isFlowToken(token) {
-	    switch (token?.type) {
-	        case 'alias':
-	        case 'scalar':
-	        case 'single-quoted-scalar':
-	        case 'double-quoted-scalar':
-	        case 'flow-collection':
-	            return true;
-	        default:
-	            return false;
-	    }
-	}
-	function getPrevProps(parent) {
-	    switch (parent.type) {
-	        case 'document':
-	            return parent.start;
-	        case 'block-map': {
-	            const it = parent.items[parent.items.length - 1];
-	            return it.sep ?? it.start;
-	        }
-	        case 'block-seq':
-	            return parent.items[parent.items.length - 1].start;
-	        default:
-	            return [];
-	    }
-	}
-	function getFirstKeyStartProps(prev) {
-	    if (prev.length === 0)
-	        return [];
-	    let i = prev.length;
-	    loop: while (--i >= 0) {
-	        switch (prev[i].type) {
-	            case 'doc-start':
-	            case 'explicit-key-ind':
-	            case 'map-value-ind':
-	            case 'seq-item-ind':
-	            case 'newline':
-	                break loop;
-	        }
-	    }
-	    while (prev[++i]?.type === 'space') {
-	    }
-	    return prev.splice(i, prev.length);
-	}
-	function arrayPushArray(target, source) {
-	    if (source.length < 1e5)
-	        Array.prototype.push.apply(target, source);
-	    else
-	        for (let i = 0; i < source.length; ++i)
-	            target.push(source[i]);
-	}
-	function fixFlowSeqItems(fc) {
-	    if (fc.start.type === 'flow-seq-start') {
-	        for (const it of fc.items) {
-	            if (it.sep &&
-	                !it.value &&
-	                !includesToken(it.start, 'explicit-key-ind') &&
-	                !includesToken(it.sep, 'map-value-ind')) {
-	                if (it.key)
-	                    it.value = it.key;
-	                delete it.key;
-	                if (isFlowToken(it.value)) {
-	                    if (it.value.end)
-	                        arrayPushArray(it.value.end, it.sep);
-	                    else
-	                        it.value.end = it.sep;
-	                }
-	                else
-	                    arrayPushArray(it.start, it.sep);
-	                delete it.sep;
-	            }
-	        }
-	    }
-	}
-	class Parser {
-	    constructor(onNewLine) {
-	        this.atNewLine = true;
-	        this.atScalar = false;
-	        this.indent = 0;
-	        this.offset = 0;
-	        this.onKeyLine = false;
-	        this.stack = [];
-	        this.source = '';
-	        this.type = '';
-	        this.lexer = new Lexer();
-	        this.onNewLine = onNewLine;
-	    }
-	    *parse(source, incomplete = false) {
-	        if (this.onNewLine && this.offset === 0)
-	            this.onNewLine(0);
-	        for (const lexeme of this.lexer.lex(source, incomplete))
-	            yield* this.next(lexeme);
-	        if (!incomplete)
-	            yield* this.end();
-	    }
-	    *next(source) {
-	        this.source = source;
-	        if (this.atScalar) {
-	            this.atScalar = false;
-	            yield* this.step();
-	            this.offset += source.length;
-	            return;
-	        }
-	        const type = tokenType(source);
-	        if (!type) {
-	            const message = `Not a YAML token: ${source}`;
-	            yield* this.pop({ type: 'error', offset: this.offset, message, source });
-	            this.offset += source.length;
-	        }
-	        else if (type === 'scalar') {
-	            this.atNewLine = false;
-	            this.atScalar = true;
-	            this.type = 'scalar';
-	        }
-	        else {
-	            this.type = type;
-	            yield* this.step();
-	            switch (type) {
-	                case 'newline':
-	                    this.atNewLine = true;
-	                    this.indent = 0;
-	                    if (this.onNewLine)
-	                        this.onNewLine(this.offset + source.length);
-	                    break;
-	                case 'space':
-	                    if (this.atNewLine && source[0] === ' ')
-	                        this.indent += source.length;
-	                    break;
-	                case 'explicit-key-ind':
-	                case 'map-value-ind':
-	                case 'seq-item-ind':
-	                    if (this.atNewLine)
-	                        this.indent += source.length;
-	                    break;
-	                case 'doc-mode':
-	                case 'flow-error-end':
-	                    return;
-	                default:
-	                    this.atNewLine = false;
-	            }
-	            this.offset += source.length;
-	        }
-	    }
-	    *end() {
-	        while (this.stack.length > 0)
-	            yield* this.pop();
-	    }
-	    get sourceToken() {
-	        const st = {
-	            type: this.type,
-	            offset: this.offset,
-	            indent: this.indent,
-	            source: this.source
-	        };
-	        return st;
-	    }
-	    *step() {
-	        const top = this.peek(1);
-	        if (this.type === 'doc-end' && top?.type !== 'doc-end') {
-	            while (this.stack.length > 0)
-	                yield* this.pop();
-	            this.stack.push({
-	                type: 'doc-end',
-	                offset: this.offset,
-	                source: this.source
-	            });
-	            return;
-	        }
-	        if (!top)
-	            return yield* this.stream();
-	        switch (top.type) {
-	            case 'document':
-	                return yield* this.document(top);
-	            case 'alias':
-	            case 'scalar':
-	            case 'single-quoted-scalar':
-	            case 'double-quoted-scalar':
-	                return yield* this.scalar(top);
-	            case 'block-scalar':
-	                return yield* this.blockScalar(top);
-	            case 'block-map':
-	                return yield* this.blockMap(top);
-	            case 'block-seq':
-	                return yield* this.blockSequence(top);
-	            case 'flow-collection':
-	                return yield* this.flowCollection(top);
-	            case 'doc-end':
-	                return yield* this.documentEnd(top);
-	        }
-	        yield* this.pop();
-	    }
-	    peek(n) {
-	        return this.stack[this.stack.length - n];
-	    }
-	    *pop(error) {
-	        const token = error ?? this.stack.pop();
-	        if (!token) {
-	            const message = 'Tried to pop an empty stack';
-	            yield { type: 'error', offset: this.offset, source: '', message };
-	        }
-	        else if (this.stack.length === 0) {
-	            yield token;
-	        }
-	        else {
-	            const top = this.peek(1);
-	            if (token.type === 'block-scalar') {
-	                token.indent = 'indent' in top ? top.indent : 0;
-	            }
-	            else if (token.type === 'flow-collection' && top.type === 'document') {
-	                token.indent = 0;
-	            }
-	            if (token.type === 'flow-collection')
-	                fixFlowSeqItems(token);
-	            switch (top.type) {
-	                case 'document':
-	                    top.value = token;
-	                    break;
-	                case 'block-scalar':
-	                    top.props.push(token);
-	                    break;
-	                case 'block-map': {
-	                    const it = top.items[top.items.length - 1];
-	                    if (it.value) {
-	                        top.items.push({ start: [], key: token, sep: [] });
-	                        this.onKeyLine = true;
-	                        return;
-	                    }
-	                    else if (it.sep) {
-	                        it.value = token;
-	                    }
-	                    else {
-	                        Object.assign(it, { key: token, sep: [] });
-	                        this.onKeyLine = !it.explicitKey;
-	                        return;
-	                    }
-	                    break;
-	                }
-	                case 'block-seq': {
-	                    const it = top.items[top.items.length - 1];
-	                    if (it.value)
-	                        top.items.push({ start: [], value: token });
-	                    else
-	                        it.value = token;
-	                    break;
-	                }
-	                case 'flow-collection': {
-	                    const it = top.items[top.items.length - 1];
-	                    if (!it || it.value)
-	                        top.items.push({ start: [], key: token, sep: [] });
-	                    else if (it.sep)
-	                        it.value = token;
-	                    else
-	                        Object.assign(it, { key: token, sep: [] });
-	                    return;
-	                }
-	                default:
-	                    yield* this.pop();
-	                    yield* this.pop(token);
-	            }
-	            if ((top.type === 'document' ||
-	                top.type === 'block-map' ||
-	                top.type === 'block-seq') &&
-	                (token.type === 'block-map' || token.type === 'block-seq')) {
-	                const last = token.items[token.items.length - 1];
-	                if (last &&
-	                    !last.sep &&
-	                    !last.value &&
-	                    last.start.length > 0 &&
-	                    findNonEmptyIndex(last.start) === -1 &&
-	                    (token.indent === 0 ||
-	                        last.start.every(st => st.type !== 'comment' || st.indent < token.indent))) {
-	                    if (top.type === 'document')
-	                        top.end = last.start;
-	                    else
-	                        top.items.push({ start: last.start });
-	                    token.items.splice(-1, 1);
-	                }
-	            }
-	        }
-	    }
-	    *stream() {
-	        switch (this.type) {
-	            case 'directive-line':
-	                yield { type: 'directive', offset: this.offset, source: this.source };
-	                return;
-	            case 'byte-order-mark':
-	            case 'space':
-	            case 'comment':
-	            case 'newline':
-	                yield this.sourceToken;
-	                return;
-	            case 'doc-mode':
-	            case 'doc-start': {
-	                const doc = {
-	                    type: 'document',
-	                    offset: this.offset,
-	                    start: []
-	                };
-	                if (this.type === 'doc-start')
-	                    doc.start.push(this.sourceToken);
-	                this.stack.push(doc);
-	                return;
-	            }
-	        }
-	        yield {
-	            type: 'error',
-	            offset: this.offset,
-	            message: `Unexpected ${this.type} token in YAML stream`,
-	            source: this.source
-	        };
-	    }
-	    *document(doc) {
-	        if (doc.value)
-	            return yield* this.lineEnd(doc);
-	        switch (this.type) {
-	            case 'doc-start': {
-	                if (findNonEmptyIndex(doc.start) !== -1) {
-	                    yield* this.pop();
-	                    yield* this.step();
-	                }
-	                else
-	                    doc.start.push(this.sourceToken);
-	                return;
-	            }
-	            case 'anchor':
-	            case 'tag':
-	            case 'space':
-	            case 'comment':
-	            case 'newline':
-	                doc.start.push(this.sourceToken);
-	                return;
-	        }
-	        const bv = this.startBlockValue(doc);
-	        if (bv)
-	            this.stack.push(bv);
-	        else {
-	            yield {
-	                type: 'error',
-	                offset: this.offset,
-	                message: `Unexpected ${this.type} token in YAML document`,
-	                source: this.source
-	            };
-	        }
-	    }
-	    *scalar(scalar) {
-	        if (this.type === 'map-value-ind') {
-	            const prev = getPrevProps(this.peek(2));
-	            const start = getFirstKeyStartProps(prev);
-	            let sep;
-	            if (scalar.end) {
-	                sep = scalar.end;
-	                sep.push(this.sourceToken);
-	                delete scalar.end;
-	            }
-	            else
-	                sep = [this.sourceToken];
-	            const map = {
-	                type: 'block-map',
-	                offset: scalar.offset,
-	                indent: scalar.indent,
-	                items: [{ start, key: scalar, sep }]
-	            };
-	            this.onKeyLine = true;
-	            this.stack[this.stack.length - 1] = map;
-	        }
-	        else
-	            yield* this.lineEnd(scalar);
-	    }
-	    *blockScalar(scalar) {
-	        switch (this.type) {
-	            case 'space':
-	            case 'comment':
-	            case 'newline':
-	                scalar.props.push(this.sourceToken);
-	                return;
-	            case 'scalar':
-	                scalar.source = this.source;
-	                this.atNewLine = true;
-	                this.indent = 0;
-	                if (this.onNewLine) {
-	                    let nl = this.source.indexOf('\n') + 1;
-	                    while (nl !== 0) {
-	                        this.onNewLine(this.offset + nl);
-	                        nl = this.source.indexOf('\n', nl) + 1;
-	                    }
-	                }
-	                yield* this.pop();
-	                break;
-	            default:
-	                yield* this.pop();
-	                yield* this.step();
-	        }
-	    }
-	    *blockMap(map) {
-	        const it = map.items[map.items.length - 1];
-	        switch (this.type) {
-	            case 'newline':
-	                this.onKeyLine = false;
-	                if (it.value) {
-	                    const end = 'end' in it.value ? it.value.end : undefined;
-	                    const last = Array.isArray(end) ? end[end.length - 1] : undefined;
-	                    if (last?.type === 'comment')
-	                        end?.push(this.sourceToken);
-	                    else
-	                        map.items.push({ start: [this.sourceToken] });
-	                }
-	                else if (it.sep) {
-	                    it.sep.push(this.sourceToken);
-	                }
-	                else {
-	                    it.start.push(this.sourceToken);
-	                }
-	                return;
-	            case 'space':
-	            case 'comment':
-	                if (it.value) {
-	                    map.items.push({ start: [this.sourceToken] });
-	                }
-	                else if (it.sep) {
-	                    it.sep.push(this.sourceToken);
-	                }
-	                else {
-	                    if (this.atIndentedComment(it.start, map.indent)) {
-	                        const prev = map.items[map.items.length - 2];
-	                        const end = prev?.value?.end;
-	                        if (Array.isArray(end)) {
-	                            arrayPushArray(end, it.start);
-	                            end.push(this.sourceToken);
-	                            map.items.pop();
-	                            return;
-	                        }
-	                    }
-	                    it.start.push(this.sourceToken);
-	                }
-	                return;
-	        }
-	        if (this.indent >= map.indent) {
-	            const atMapIndent = !this.onKeyLine && this.indent === map.indent;
-	            const atNextItem = atMapIndent &&
-	                (it.sep || it.explicitKey) &&
-	                this.type !== 'seq-item-ind';
-	            let start = [];
-	            if (atNextItem && it.sep && !it.value) {
-	                const nl = [];
-	                for (let i = 0; i < it.sep.length; ++i) {
-	                    const st = it.sep[i];
-	                    switch (st.type) {
-	                        case 'newline':
-	                            nl.push(i);
-	                            break;
-	                        case 'space':
-	                            break;
-	                        case 'comment':
-	                            if (st.indent > map.indent)
-	                                nl.length = 0;
-	                            break;
-	                        default:
-	                            nl.length = 0;
-	                    }
-	                }
-	                if (nl.length >= 2)
-	                    start = it.sep.splice(nl[1]);
-	            }
-	            switch (this.type) {
-	                case 'anchor':
-	                case 'tag':
-	                    if (atNextItem || it.value) {
-	                        start.push(this.sourceToken);
-	                        map.items.push({ start });
-	                        this.onKeyLine = true;
-	                    }
-	                    else if (it.sep) {
-	                        it.sep.push(this.sourceToken);
-	                    }
-	                    else {
-	                        it.start.push(this.sourceToken);
-	                    }
-	                    return;
-	                case 'explicit-key-ind':
-	                    if (!it.sep && !it.explicitKey) {
-	                        it.start.push(this.sourceToken);
-	                        it.explicitKey = true;
-	                    }
-	                    else if (atNextItem || it.value) {
-	                        start.push(this.sourceToken);
-	                        map.items.push({ start, explicitKey: true });
-	                    }
-	                    else {
-	                        this.stack.push({
-	                            type: 'block-map',
-	                            offset: this.offset,
-	                            indent: this.indent,
-	                            items: [{ start: [this.sourceToken], explicitKey: true }]
-	                        });
-	                    }
-	                    this.onKeyLine = true;
-	                    return;
-	                case 'map-value-ind':
-	                    if (it.explicitKey) {
-	                        if (!it.sep) {
-	                            if (includesToken(it.start, 'newline')) {
-	                                Object.assign(it, { key: null, sep: [this.sourceToken] });
-	                            }
-	                            else {
-	                                const start = getFirstKeyStartProps(it.start);
-	                                this.stack.push({
-	                                    type: 'block-map',
-	                                    offset: this.offset,
-	                                    indent: this.indent,
-	                                    items: [{ start, key: null, sep: [this.sourceToken] }]
-	                                });
-	                            }
-	                        }
-	                        else if (it.value) {
-	                            map.items.push({ start: [], key: null, sep: [this.sourceToken] });
-	                        }
-	                        else if (includesToken(it.sep, 'map-value-ind')) {
-	                            this.stack.push({
-	                                type: 'block-map',
-	                                offset: this.offset,
-	                                indent: this.indent,
-	                                items: [{ start, key: null, sep: [this.sourceToken] }]
-	                            });
-	                        }
-	                        else if (isFlowToken(it.key) &&
-	                            !includesToken(it.sep, 'newline')) {
-	                            const start = getFirstKeyStartProps(it.start);
-	                            const key = it.key;
-	                            const sep = it.sep;
-	                            sep.push(this.sourceToken);
-	                            delete it.key;
-	                            delete it.sep;
-	                            this.stack.push({
-	                                type: 'block-map',
-	                                offset: this.offset,
-	                                indent: this.indent,
-	                                items: [{ start, key, sep }]
-	                            });
-	                        }
-	                        else if (start.length > 0) {
-	                            it.sep = it.sep.concat(start, this.sourceToken);
-	                        }
-	                        else {
-	                            it.sep.push(this.sourceToken);
-	                        }
-	                    }
-	                    else {
-	                        if (!it.sep) {
-	                            Object.assign(it, { key: null, sep: [this.sourceToken] });
-	                        }
-	                        else if (it.value || atNextItem) {
-	                            map.items.push({ start, key: null, sep: [this.sourceToken] });
-	                        }
-	                        else if (includesToken(it.sep, 'map-value-ind')) {
-	                            this.stack.push({
-	                                type: 'block-map',
-	                                offset: this.offset,
-	                                indent: this.indent,
-	                                items: [{ start: [], key: null, sep: [this.sourceToken] }]
-	                            });
-	                        }
-	                        else {
-	                            it.sep.push(this.sourceToken);
-	                        }
-	                    }
-	                    this.onKeyLine = true;
-	                    return;
-	                case 'alias':
-	                case 'scalar':
-	                case 'single-quoted-scalar':
-	                case 'double-quoted-scalar': {
-	                    const fs = this.flowScalar(this.type);
-	                    if (atNextItem || it.value) {
-	                        map.items.push({ start, key: fs, sep: [] });
-	                        this.onKeyLine = true;
-	                    }
-	                    else if (it.sep) {
-	                        this.stack.push(fs);
-	                    }
-	                    else {
-	                        Object.assign(it, { key: fs, sep: [] });
-	                        this.onKeyLine = true;
-	                    }
-	                    return;
-	                }
-	                default: {
-	                    const bv = this.startBlockValue(map);
-	                    if (bv) {
-	                        if (bv.type === 'block-seq') {
-	                            if (!it.explicitKey &&
-	                                it.sep &&
-	                                !includesToken(it.sep, 'newline')) {
-	                                yield* this.pop({
-	                                    type: 'error',
-	                                    offset: this.offset,
-	                                    message: 'Unexpected block-seq-ind on same line with key',
-	                                    source: this.source
-	                                });
-	                                return;
-	                            }
-	                        }
-	                        else if (atMapIndent) {
-	                            map.items.push({ start });
-	                        }
-	                        this.stack.push(bv);
-	                        return;
-	                    }
-	                }
-	            }
-	        }
-	        yield* this.pop();
-	        yield* this.step();
-	    }
-	    *blockSequence(seq) {
-	        const it = seq.items[seq.items.length - 1];
-	        switch (this.type) {
-	            case 'newline':
-	                if (it.value) {
-	                    const end = 'end' in it.value ? it.value.end : undefined;
-	                    const last = Array.isArray(end) ? end[end.length - 1] : undefined;
-	                    if (last?.type === 'comment')
-	                        end?.push(this.sourceToken);
-	                    else
-	                        seq.items.push({ start: [this.sourceToken] });
-	                }
-	                else
-	                    it.start.push(this.sourceToken);
-	                return;
-	            case 'space':
-	            case 'comment':
-	                if (it.value)
-	                    seq.items.push({ start: [this.sourceToken] });
-	                else {
-	                    if (this.atIndentedComment(it.start, seq.indent)) {
-	                        const prev = seq.items[seq.items.length - 2];
-	                        const end = prev?.value?.end;
-	                        if (Array.isArray(end)) {
-	                            arrayPushArray(end, it.start);
-	                            end.push(this.sourceToken);
-	                            seq.items.pop();
-	                            return;
-	                        }
-	                    }
-	                    it.start.push(this.sourceToken);
-	                }
-	                return;
-	            case 'anchor':
-	            case 'tag':
-	                if (it.value || this.indent <= seq.indent)
-	                    break;
-	                it.start.push(this.sourceToken);
-	                return;
-	            case 'seq-item-ind':
-	                if (this.indent !== seq.indent)
-	                    break;
-	                if (it.value || includesToken(it.start, 'seq-item-ind'))
-	                    seq.items.push({ start: [this.sourceToken] });
-	                else
-	                    it.start.push(this.sourceToken);
-	                return;
-	        }
-	        if (this.indent > seq.indent) {
-	            const bv = this.startBlockValue(seq);
-	            if (bv) {
-	                this.stack.push(bv);
-	                return;
-	            }
-	        }
-	        yield* this.pop();
-	        yield* this.step();
-	    }
-	    *flowCollection(fc) {
-	        const it = fc.items[fc.items.length - 1];
-	        if (this.type === 'flow-error-end') {
-	            let top;
-	            do {
-	                yield* this.pop();
-	                top = this.peek(1);
-	            } while (top?.type === 'flow-collection');
-	        }
-	        else if (fc.end.length === 0) {
-	            switch (this.type) {
-	                case 'comma':
-	                case 'explicit-key-ind':
-	                    if (!it || it.sep)
-	                        fc.items.push({ start: [this.sourceToken] });
-	                    else
-	                        it.start.push(this.sourceToken);
-	                    return;
-	                case 'map-value-ind':
-	                    if (!it || it.value)
-	                        fc.items.push({ start: [], key: null, sep: [this.sourceToken] });
-	                    else if (it.sep)
-	                        it.sep.push(this.sourceToken);
-	                    else
-	                        Object.assign(it, { key: null, sep: [this.sourceToken] });
-	                    return;
-	                case 'space':
-	                case 'comment':
-	                case 'newline':
-	                case 'anchor':
-	                case 'tag':
-	                    if (!it || it.value)
-	                        fc.items.push({ start: [this.sourceToken] });
-	                    else if (it.sep)
-	                        it.sep.push(this.sourceToken);
-	                    else
-	                        it.start.push(this.sourceToken);
-	                    return;
-	                case 'alias':
-	                case 'scalar':
-	                case 'single-quoted-scalar':
-	                case 'double-quoted-scalar': {
-	                    const fs = this.flowScalar(this.type);
-	                    if (!it || it.value)
-	                        fc.items.push({ start: [], key: fs, sep: [] });
-	                    else if (it.sep)
-	                        this.stack.push(fs);
-	                    else
-	                        Object.assign(it, { key: fs, sep: [] });
-	                    return;
-	                }
-	                case 'flow-map-end':
-	                case 'flow-seq-end':
-	                    fc.end.push(this.sourceToken);
-	                    return;
-	            }
-	            const bv = this.startBlockValue(fc);
-	            if (bv)
-	                this.stack.push(bv);
-	            else {
-	                yield* this.pop();
-	                yield* this.step();
-	            }
-	        }
-	        else {
-	            const parent = this.peek(2);
-	            if (parent.type === 'block-map' &&
-	                ((this.type === 'map-value-ind' && parent.indent === fc.indent) ||
-	                    (this.type === 'newline' &&
-	                        !parent.items[parent.items.length - 1].sep))) {
-	                yield* this.pop();
-	                yield* this.step();
-	            }
-	            else if (this.type === 'map-value-ind' &&
-	                parent.type !== 'flow-collection') {
-	                const prev = getPrevProps(parent);
-	                const start = getFirstKeyStartProps(prev);
-	                fixFlowSeqItems(fc);
-	                const sep = fc.end.splice(1, fc.end.length);
-	                sep.push(this.sourceToken);
-	                const map = {
-	                    type: 'block-map',
-	                    offset: fc.offset,
-	                    indent: fc.indent,
-	                    items: [{ start, key: fc, sep }]
-	                };
-	                this.onKeyLine = true;
-	                this.stack[this.stack.length - 1] = map;
-	            }
-	            else {
-	                yield* this.lineEnd(fc);
-	            }
-	        }
-	    }
-	    flowScalar(type) {
-	        if (this.onNewLine) {
-	            let nl = this.source.indexOf('\n') + 1;
-	            while (nl !== 0) {
-	                this.onNewLine(this.offset + nl);
-	                nl = this.source.indexOf('\n', nl) + 1;
-	            }
-	        }
-	        return {
-	            type,
-	            offset: this.offset,
-	            indent: this.indent,
-	            source: this.source
-	        };
-	    }
-	    startBlockValue(parent) {
-	        switch (this.type) {
-	            case 'alias':
-	            case 'scalar':
-	            case 'single-quoted-scalar':
-	            case 'double-quoted-scalar':
-	                return this.flowScalar(this.type);
-	            case 'block-scalar-header':
-	                return {
-	                    type: 'block-scalar',
-	                    offset: this.offset,
-	                    indent: this.indent,
-	                    props: [this.sourceToken],
-	                    source: ''
-	                };
-	            case 'flow-map-start':
-	            case 'flow-seq-start':
-	                return {
-	                    type: 'flow-collection',
-	                    offset: this.offset,
-	                    indent: this.indent,
-	                    start: this.sourceToken,
-	                    items: [],
-	                    end: []
-	                };
-	            case 'seq-item-ind':
-	                return {
-	                    type: 'block-seq',
-	                    offset: this.offset,
-	                    indent: this.indent,
-	                    items: [{ start: [this.sourceToken] }]
-	                };
-	            case 'explicit-key-ind': {
-	                this.onKeyLine = true;
-	                const prev = getPrevProps(parent);
-	                const start = getFirstKeyStartProps(prev);
-	                start.push(this.sourceToken);
-	                return {
-	                    type: 'block-map',
-	                    offset: this.offset,
-	                    indent: this.indent,
-	                    items: [{ start, explicitKey: true }]
-	                };
-	            }
-	            case 'map-value-ind': {
-	                this.onKeyLine = true;
-	                const prev = getPrevProps(parent);
-	                const start = getFirstKeyStartProps(prev);
-	                return {
-	                    type: 'block-map',
-	                    offset: this.offset,
-	                    indent: this.indent,
-	                    items: [{ start, key: null, sep: [this.sourceToken] }]
-	                };
-	            }
-	        }
-	        return null;
-	    }
-	    atIndentedComment(start, indent) {
-	        if (this.type !== 'comment')
-	            return false;
-	        if (this.indent <= indent)
-	            return false;
-	        return start.every(st => st.type === 'newline' || st.type === 'space');
-	    }
-	    *documentEnd(docEnd) {
-	        if (this.type !== 'doc-mode') {
-	            if (docEnd.end)
-	                docEnd.end.push(this.sourceToken);
-	            else
-	                docEnd.end = [this.sourceToken];
-	            if (this.type === 'newline')
-	                yield* this.pop();
-	        }
-	    }
-	    *lineEnd(token) {
-	        switch (this.type) {
-	            case 'comma':
-	            case 'doc-start':
-	            case 'doc-end':
-	            case 'flow-seq-end':
-	            case 'flow-map-end':
-	            case 'map-value-ind':
-	                yield* this.pop();
-	                yield* this.step();
-	                break;
-	            case 'newline':
-	                this.onKeyLine = false;
-	            case 'space':
-	            case 'comment':
-	            default:
-	                if (token.end)
-	                    token.end.push(this.sourceToken);
-	                else
-	                    token.end = [this.sourceToken];
-	                if (this.type === 'newline')
-	                    yield* this.pop();
-	        }
-	    }
-	}
-
-	function parseOptions(options) {
-	    const prettyErrors = options.prettyErrors !== false;
-	    const lineCounter = options.lineCounter || (prettyErrors && new LineCounter()) || null;
-	    return { lineCounter, prettyErrors };
-	}
-	function parseDocument(source, options = {}) {
-	    const { lineCounter, prettyErrors } = parseOptions(options);
-	    const parser = new Parser(lineCounter?.addNewLine);
-	    const composer = new Composer(options);
-	    let doc = null;
-	    for (const _doc of composer.compose(parser.parse(source), true, source.length)) {
-	        if (!doc)
-	            doc = _doc;
-	        else if (doc.options.logLevel !== 'silent') {
-	            doc.errors.push(new YAMLParseError(_doc.range.slice(0, 2), 'MULTIPLE_DOCS', 'Source contains multiple documents; please use YAML.parseAllDocuments()'));
-	            break;
-	        }
-	    }
-	    if (prettyErrors && lineCounter) {
-	        doc.errors.forEach(prettifyError(source, lineCounter));
-	        doc.warnings.forEach(prettifyError(source, lineCounter));
-	    }
-	    return doc;
-	}
-	function parse(src, reviver, options) {
-	    let _reviver = undefined;
-	    const doc = parseDocument(src, options);
-	    if (!doc)
-	        return null;
-	    doc.warnings.forEach(warning => warn(doc.options.logLevel, warning));
-	    if (doc.errors.length > 0) {
-	        if (doc.options.logLevel !== 'silent')
-	            throw doc.errors[0];
-	        else
-	            doc.errors = [];
-	    }
-	    return doc.toJS(Object.assign({ reviver: _reviver }, options));
-	}
-	function stringify(value, replacer, options) {
-	    let _replacer = null;
-	    if (Array.isArray(replacer)) {
-	        _replacer = replacer;
-	    }
-	    if (value === undefined) {
-	        const { keepUndefined } = {};
-	        if (!keepUndefined)
-	            return undefined;
-	    }
-	    if (isDocument(value) && !_replacer)
-	        return value.toString(options);
-	    return new Document(value, _replacer, options).toString(options);
-	}
-
-	var root$4 = from_html(`<input type="checkbox" class="svelte-l04ti1"/>`);
-	var root_1$5 = from_html(`<input type="number" class="svelte-l04ti1"/>`);
-	var root_2$5 = from_html(`<input type="date" class="svelte-l04ti1"/>`);
-	var root_3$5 = from_html(`<option> </option>`);
-	var root_4$4 = from_html(`<select class="svelte-l04ti1"></select>`);
-	var root_5$3 = from_html(`<span class="tag svelte-l04ti1"> <button type="button" class="svelte-l04ti1">×</button></span>`);
-	var root_6$3 = from_html(`<div class="tags svelte-l04ti1"><!> <input class="tag-input svelte-l04ti1"/></div>`);
-	var root_7$2 = from_html(`<textarea class="code svelte-l04ti1"></textarea>`);
-	var root_8$1 = from_html(`<textarea rows="2" placeholder="Empty" class="svelte-l04ti1"></textarea>`);
-	var root_9$1 = from_html(`<input type="text" placeholder="Empty" class="svelte-l04ti1"/>`);
-	var root_10$1 = from_html(`<button type="button" class="remove svelte-l04ti1">×</button>`);
-	var root_11$1 = from_html(`<div class="row svelte-l04ti1"><div class="name svelte-l04ti1"><span class="icon svelte-l04ti1"> </span> </div> <div class="value svelte-l04ti1"><!></div> <!></div>`);
-	var root_12$1 = from_html(`<button type="button" class="svelte-l04ti1"> </button>`);
-	var root_13$1 = from_html(`<div class="chips svelte-l04ti1"></div>`);
-	var root_14$1 = from_html(`<div class="add-form svelte-l04ti1"><input type="text" placeholder="Property name" list="vowel-property-names" class="svelte-l04ti1"/> <datalist id="vowel-property-names"></datalist> <button type="button" class="svelte-l04ti1">Add</button> <button type="button" class="svelte-l04ti1">Cancel</button></div> <!>`, 1);
-	var root_15$1 = from_html(`<button type="button" class="add svelte-l04ti1">+ Add a property</button>`);
-	var root_16$1 = from_html(`<div class="vowel-properties-table svelte-l04ti1"><!> <!></div>`);
-
-	const $$css$5 = {
-		hash: 'svelte-l04ti1',
-		code: '.vowel-properties-table.svelte-l04ti1 {display:grid;gap:1px;font:14px/1.4 system-ui, sans-serif;color:#37352f;}.row.svelte-l04ti1 {display:grid;grid-template-columns:minmax(8rem, 11rem) 1fr 24px;align-items:start;gap:6px;border-radius:4px;}.row.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.03);}.name.svelte-l04ti1 {display:flex;gap:6px;align-items:center;padding:6px 8px;overflow:hidden;color:rgb(55 53 47 / 0.65);white-space:nowrap;text-overflow:ellipsis;}.icon.svelte-l04ti1 {inline-size:18px;font-size:13px;text-align:center;opacity:0.7;}.value.svelte-l04ti1 {min-inline-size:0;}input[type="text"].svelte-l04ti1,\n  input[type="number"].svelte-l04ti1,\n  input[type="date"].svelte-l04ti1,\n  select.svelte-l04ti1,\n  textarea.svelte-l04ti1,\n  .tag-input.svelte-l04ti1 {box-sizing:border-box;inline-size:100%;padding:6px 8px;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:4px;}input.svelte-l04ti1:hover,\n  select.svelte-l04ti1:hover,\n  textarea.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.05);}input.svelte-l04ti1:focus,\n  select.svelte-l04ti1:focus,\n  textarea.svelte-l04ti1:focus {outline:none;background:#fff;border-color:rgb(35 131 226 / 0.55);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}input[type="checkbox"].svelte-l04ti1 {margin:8px 6px;accent-color:#2383e2;}textarea.svelte-l04ti1 {resize:vertical;}.code.svelte-l04ti1 {font:13px/1.5 ui-monospace, monospace;}.tags.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 6px;}.tag.svelte-l04ti1 {display:inline-flex;gap:2px;align-items:center;padding:0 4px 0 8px;font-size:14px;background:rgb(35 131 226 / 0.12);border-radius:3px;}.tag.svelte-l04ti1 button:where(.svelte-l04ti1) {padding:0 6px;color:inherit;background:none;border:0;cursor:pointer;opacity:0.5;}.tag-input.svelte-l04ti1 {flex:1;min-inline-size:6rem;inline-size:auto;}.remove.svelte-l04ti1 {margin-block-start:4px;inline-size:28px;block-size:28px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0;}.row.svelte-l04ti1:hover .remove:where(.svelte-l04ti1) {opacity:0.45;}.remove.svelte-l04ti1:hover {opacity:1 !important;background:rgb(55 53 47 / 0.08);}.add.svelte-l04ti1 {justify-self:start;padding:6px 8px;font:inherit;color:rgb(55 53 47 / 0.5);background:none;border:0;border-radius:4px;cursor:pointer;}.add.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.06);}.add-form.svelte-l04ti1 {display:flex;gap:6px;padding:4px 0;}.add-form.svelte-l04ti1 input:where(.svelte-l04ti1) {max-inline-size:16rem;border-color:rgb(55 53 47 / 0.16);}.add-form.svelte-l04ti1 button:where(.svelte-l04ti1),\n  .chips.svelte-l04ti1 button:where(.svelte-l04ti1) {padding:4px 10px;font:inherit;font-size:14px;color:inherit;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}.chips.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:4px;padding-block-end:6px;}.chips.svelte-l04ti1 button:where(.svelte-l04ti1) {font-size:13px;color:rgb(55 53 47 / 0.75);}'
-	};
-
-	function PropertyTable($$anchor, $$props) {
+	function Editable($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$5);
 
-		// Frontmatter as Notion's property rows. `data` is the file's
-		// frontmatter; `edits` collects what changed ({set, unset}), which a
-		// save merges into the YAML key by key (plugins/editor/source.js), so
-		// comments and key order survive. `hidden` keys have their own UI.
-		let edits = prop($$props, 'edits', 15),
-			hidden = prop($$props, 'hidden', 19, () => []),
-			suggestions = prop($$props, 'suggestions', 19, () => []),
-			readonly = prop($$props, 'readonly', 3, false);
+		// Text edited in place, in the element the page shows it in. Its text
+		// is set once, when it is made (remount to show a new value), so the
+		// caret is never moved by a re-render. Enter ends a one-line value.
+		let value = prop($$props, 'value', 3, ""),
+			tag = prop($$props, 'tag', 3, "span"),
+			multiline = prop($$props, 'multiline', 3, false),
+			placeholder = prop($$props, 'placeholder', 3, "Empty"),
+			onblur = prop($$props, 'onblur', 3, () => {}),
+			label = prop($$props, 'label', 3, ""),
+			className = prop($$props, 'class', 3, ""),
+			rest = rest_props($$props, rest_excludes);
 
-		const value = (key) => key in edits().set ? edits().set[key] : $$props.data[key];
-
-		const keys = user_derived(() => [
-			...Object.keys($$props.data).filter((key) => !edits().unset.includes(key)),
-			...Object.keys(edits().set).filter((key) => !(key in $$props.data))
-		].filter((key) => !hidden().includes(key)));
-
-		function set(key, next) {
-			edits({
-				set: { ...edits().set, [key]: next },
-				unset: edits().unset.filter((item) => item !== key)
-			});
+		function text(element) {
+			element.textContent = untrack(() => value() ?? "");
 		}
 
-		function unset(key) {
-			const { [key]: _, ...rest } = edits().set;
-
-			edits({
-				set: rest,
-				unset: key in $$props.data ? [...edits().unset, key] : edits().unset
-			});
-		}
-
-		/** What a value looks like, and so how it is edited. */
-		function kindOf(key, current) {
-			const suggestion = suggestions().find((item) => item.key === key);
-
-			if (suggestion?.kind) return suggestion.kind;
-			if (typeof current === "boolean") return "boolean";
-			if (typeof current === "number") return "number";
-			if (Array.isArray(current) && current.every((item) => item === null || typeof item !== "object")) return "tags";
-			if (current && typeof current === "object") return "yaml";
-			if ((/date$|^date|_at$/).test(key) || typeof current === "string" && (/^\d{4}-\d{2}-\d{2}$/).test(current)) return "date";
-			if (typeof current === "string" && (current.length > 60 || current.includes("\n"))) return "long";
-
-			return "text";
-		}
-
-		const ICONS = {
-			boolean: "☑",
-			number: "#",
-			tags: "≡",
-			yaml: "{}",
-			date: "◷",
-			long: "¶",
-			text: "Aa",
-			select: "◉"
-		};
-
-		function addTag(key, event) {
-			if (event.key !== "Enter" && event.key !== ",") return;
-
-			event.preventDefault();
-
-			const text = event.currentTarget.value.trim();
-
-			if (!text) return;
-
-			set(key, [...value(key) ?? [], text]);
-			event.currentTarget.value = "";
-		}
-
-		function yamlText(current) {
-			return stringify(current).trimEnd();
-		}
-
-		function setYAML(key, text, element) {
-			try {
-				set(key, parse(text));
-				element.setCustomValidity("");
-			} catch(error) {
-				element.setCustomValidity(error.message);
-				element.reportValidity();
-			}
-		}
-
-		// Adding a property: a name, and its kind for the empty value.
-		let adding = state(false);
-
-		let newKey = state("");
-		const available = user_derived(() => suggestions().filter((item) => !get$1(keys).includes(item.key) && !hidden().includes(item.key)));
-
-		const EMPTY = {
-			text: "",
-			long: "",
-			date: new Date().toISOString().slice(0, 10),
-			boolean: true,
-			number: 0,
-			tags: [],
-			yaml: {},
-			select: ""
-		};
-
-		function add(key, kind = "text") {
-			const name = key.trim().replace(/\s+/g, "_").toLowerCase();
-
-			if (!name) return;
-
-			if (get$1(keys).includes(name)) {
-				set$1(adding, false);
-
-				return;
+		function onkeydown(event) {
+			if (event.key === "Enter" && !multiline()) {
+				event.preventDefault();
+				event.currentTarget.blur();
 			}
 
-			const suggestion = suggestions().find((item) => item.key === name);
-
-			set(name, suggestion?.default ?? EMPTY[suggestion?.kind ?? kind]);
-			set$1(adding, false);
-			set$1(newKey, "");
+			if (event.key === "Escape") event.currentTarget.blur();
 		}
 
-		var div = root_16$1();
-		var node = child(div);
+		var fragment = comment();
+		var node = first_child(fragment);
 
-		each(node, 16, () => get$1(keys), (key) => key, ($$anchor, key) => {
-			const current = user_derived(() => value(key));
-			const kind = user_derived(() => kindOf(key, get$1(current)));
-			const suggestion = user_derived(() => suggestions().find((item) => item.key === key));
-			var div_1 = root_11$1();
-			var div_2 = child(div_1);
-			var span = child(div_2);
-			var text_1 = only_child(span, true);
-			var text_2 = sibling(span, 1, true);
+		element(node, tag, false, ($$element, $$anchor) => {
+			attach($$element, () => text);
 
-			var div_3 = sibling(div_2, 2);
-			var node_1 = child(div_3);
+			var event_handler = (event) => $$props.onchange(event.currentTarget.textContent);
+			var event_handler_1 = (event) => onblur()(event.currentTarget.textContent);
 
-			{
-				var consequent = ($$anchor) => {
-					var input = root$4();
-
-					template_effect(
-						($0) => {
-							set_checked(input, $0);
-							input.disabled = readonly();
-						},
-						[() => Boolean(get$1(current))]
-					);
-
-					delegated('change', input, (event) => set(key, event.currentTarget.checked));
-					append($$anchor, input);
-				};
-
-				var consequent_1 = ($$anchor) => {
-					var input_1 = root_1$5();
-
-					template_effect(() => {
-						set_value(input_1, get$1(current) ?? "");
-						input_1.disabled = readonly();
-					});
-
-					delegated('change', input_1, (event) => set(key, event.currentTarget.value === "" ? null : Number(event.currentTarget.value)));
-					append($$anchor, input_1);
-				};
-
-				var consequent_2 = ($$anchor) => {
-					var input_2 = root_2$5();
-
-					template_effect(
-						($0) => {
-							set_value(input_2, $0);
-							input_2.disabled = readonly();
-						},
-						[
-							() => typeof get$1(current) === "string" ? get$1(current).slice(0, 10) : ""
-						]
-					);
-
-					delegated('change', input_2, (event) => set(key, event.currentTarget.value || null));
-					append($$anchor, input_2);
-				};
-
-				var consequent_3 = ($$anchor) => {
-					var select = root_4$4();
-
-					each(
-						select,
-						21,
-						() => [
-							...new Set([
-								...get$1(suggestion).options ?? [],
-								...get$1(current) ? [get$1(current)] : []
-							])
-						],
-						index,
-						($$anchor, option) => {
-							var option_1 = root_3$5();
-							var text_3 = only_child(option_1, true);
-							var option_1_value = {};
-
-							template_effect(() => {
-								set_text(text_3, get$1(option));
-
-								if (option_1_value !== (option_1_value = get$1(option))) {
-									option_1.value = (option_1.__value = option_1_value) ?? '';
-								}
-							});
-
-							append($$anchor, option_1);
-						}
-					);
-
-					var select_value;
-
-					init_select(select);
-
-					template_effect(() => {
-						select.disabled = readonly();
-
-						if (select_value !== (select_value = get$1(current) ?? "")) {
-							(
-								select.value = (select.__value = select_value) ?? '',
-								select_option(select, select_value)
-							);
-						}
-					});
-
-					delegated('change', select, (event) => set(key, event.currentTarget.value));
-					append($$anchor, select);
-				};
-
-				var consequent_4 = ($$anchor) => {
-					var div_4 = root_6$3();
-					var node_2 = child(div_4);
-
-					each(node_2, 17, () => get$1(current) ?? [], index, ($$anchor, tag, index) => {
-						var span_1 = root_5$3();
-						var text_4 = child(span_1);
-						var button = sibling(text_4);
-
-						template_effect(() => {
-							set_text(text_4, get$1(tag));
-							set_attribute(button, 'aria-label', `Remove ${get$1(tag) ?? ''}`);
-						});
-
-						delegated('click', button, () => set(key, get$1(current).filter((_, position) => position !== index)));
-						append($$anchor, span_1);
-					});
-
-					var input_3 = sibling(node_2, 2);
-
-					template_effect(() => {
-						set_attribute(input_3, 'placeholder', get$1(current)?.length ? "" : "Empty");
-						input_3.disabled = readonly();
-					});
-
-					delegated('keydown', input_3, (event) => addTag(key, event));
-
-					event('blur', input_3, (event) => {
-						if (event.currentTarget.value.trim()) {
-							set(key, [...get$1(current) ?? [], event.currentTarget.value.trim()]);
-							event.currentTarget.value = "";
-						}
-					});
-
-					append($$anchor, div_4);
-				};
-
-				var consequent_5 = ($$anchor) => {
-					var textarea = root_7$2();
-
-					template_effect(
-						($0, $1) => {
-							set_attribute(textarea, 'rows', $0);
-							textarea.disabled = readonly();
-							set_value(textarea, $1);
-						},
-						[
-							() => Math.min(8, yamlText(get$1(current)).split("\n").length),
-							() => yamlText(get$1(current))
-						]
-					);
-
-					delegated('change', textarea, (event) => setYAML(key, event.currentTarget.value, event.currentTarget));
-					append($$anchor, textarea);
-				};
-
-				var consequent_6 = ($$anchor) => {
-					var textarea_1 = root_8$1();
-
-					template_effect(() => {
-						set_value(textarea_1, get$1(current) ?? "");
-						textarea_1.disabled = readonly();
-					});
-
-					delegated('input', textarea_1, (event) => set(key, event.currentTarget.value));
-					append($$anchor, textarea_1);
-				};
-
-				var alternate = ($$anchor) => {
-					var input_4 = root_9$1();
-
-					template_effect(() => {
-						set_value(input_4, get$1(current) ?? "");
-						input_4.disabled = readonly();
-					});
-
-					delegated('input', input_4, (event) => set(key, event.currentTarget.value));
-					append($$anchor, input_4);
-				};
-
-				if_block(node_1, ($$render) => {
-					if (get$1(kind) === "boolean") $$render(consequent); else if (get$1(kind) === "number") $$render(consequent_1, 1); else if (get$1(kind) === "date") $$render(consequent_2, 2); else if (get$1(kind) === "select") $$render(consequent_3, 3); else if (get$1(kind) === "tags") $$render(consequent_4, 4); else if (get$1(kind) === "yaml") $$render(consequent_5, 5); else if (get$1(kind) === "long") $$render(consequent_6, 6); else $$render(alternate, -1);
-				});
-			}
-
-			var node_3 = sibling(div_3, 2);
-
-			{
-				var consequent_7 = ($$anchor) => {
-					var button_1 = root_10$1();
-
-					template_effect(() => set_attribute(button_1, 'title', `Remove ${key ?? ''}`));
-					delegated('click', button_1, () => unset(key));
-					append($$anchor, button_1);
-				};
-
-				if_block(node_3, ($$render) => {
-					if (!readonly()) $$render(consequent_7);
-				});
-			}
-
-			template_effect(() => {
-				set_attribute(div_2, 'title', get$1(suggestion)?.hint ?? key);
-				set_text(text_1, ICONS[get$1(kind)]);
-				set_text(text_2, get$1(suggestion)?.label ?? key);
-			});
-
-			append($$anchor, div_1);
+			attribute_effect($$element, () => ({
+				class: `vowel-editable ${className() ?? ''}`,
+				contenteditable: 'plaintext-only',
+				role: 'textbox',
+				tabindex: '0',
+				'aria-label': label(),
+				'aria-multiline': multiline(),
+				'data-placeholder': placeholder(),
+				spellcheck: 'true',
+				...rest,
+				oninput: event_handler,
+				onblur: event_handler_1,
+				onkeydown
+			}));
 		});
 
-		var node_4 = sibling(node, 2);
-
-		{
-			var consequent_10 = ($$anchor) => {
-				var fragment = comment();
-				var node_5 = first_child(fragment);
-
-				{
-					var consequent_9 = ($$anchor) => {
-						var fragment_1 = root_14$1();
-						var div_5 = first_child(fragment_1);
-						var input_5 = child(div_5);
-						attach(input_5, () => (element) => element.focus());
-
-						var datalist = sibling(input_5, 2);
-
-						each(datalist, 21, () => get$1(available), index, ($$anchor, item) => {
-							var option_2 = root_3$5();
-							var text_5 = only_child(option_2, true);
-							var option_2_value = {};
-
-							template_effect(() => {
-								set_text(text_5, get$1(item).label);
-
-								if (option_2_value !== (option_2_value = get$1(item).key)) {
-									option_2.value = (option_2.__value = option_2_value) ?? '';
-								}
-							});
-
-							append($$anchor, option_2);
-						});
-
-						var button_2 = sibling(datalist, 2);
-						var button_3 = sibling(button_2, 2);
-
-						var node_6 = sibling(div_5, 2);
-
-						{
-							var consequent_8 = ($$anchor) => {
-								var div_6 = root_13$1();
-
-								each(div_6, 21, () => get$1(available).slice(0, 12), index, ($$anchor, item) => {
-									var button_4 = root_12$1();
-									var text_6 = only_child(button_4, true);
-
-									template_effect(() => {
-										set_attribute(button_4, 'title', get$1(item).hint);
-										set_text(text_6, get$1(item).label);
-									});
-
-									delegated('click', button_4, () => add(get$1(item).key));
-									append($$anchor, button_4);
-								});
-								append($$anchor, div_6);
-							};
-
-							if_block(node_6, ($$render) => {
-								if (get$1(available).length) $$render(consequent_8);
-							});
-						}
-
-						delegated('keydown', input_5, (event) => {
-							if (event.key === "Enter") add(get$1(newKey));
-							if (event.key === "Escape") set$1(adding, false);
-						});
-
-						bind_value(input_5, () => get$1(newKey), ($$value) => set$1(newKey, $$value));
-						delegated('click', button_2, () => add(get$1(newKey)));
-						delegated('click', button_3, () => set$1(adding, false));
-						append($$anchor, fragment_1);
-					};
-
-					var alternate_1 = ($$anchor) => {
-						var button_5 = root_15$1();
-
-						delegated('click', button_5, () => set$1(adding, true));
-						append($$anchor, button_5);
-					};
-
-					if_block(node_5, ($$render) => {
-						if (get$1(adding)) $$render(consequent_9); else $$render(alternate_1, -1);
-					});
-				}
-
-				append($$anchor, fragment);
-			};
-
-			if_block(node_4, ($$render) => {
-				if (!readonly()) $$render(consequent_10);
-			});
-		}
-		append($$anchor, div);
+		append($$anchor, fragment);
 		pop();
 	}
 
-	delegate(['change', 'click', 'keydown', 'input']);
+	const SHOWN_KEYS = ["slogan", "date", "image", "description", "tags"];
+	const COMPANIONS = ["image_alt"];
+	function isShown(key) {
+	  if (key === "title" || COMPANIONS.includes(key)) return false
+	  if (SHOWN_KEYS.includes(key)) return true
+	  if (key === "status") {
+	    const status = key in app.data ? app.data.status : app.edits.set.status;
+	    return !app.statuses.includes(status)
+	  }
+	  return !app.expected.includes(key)
+	}
+	const isOption = (key) => key !== "title" && !COMPANIONS.includes(key) && !isShown(key);
 
 	const PAGE_PROPERTIES = [
 	  { key: "description", label: "Description", kind: "long", hint: "A summary for cards, feeds and link previews" },
@@ -22265,33 +16526,263 @@ li:hover > .vowel-nav-add,
 	  { key: "cloudflare_project", label: "Cloudflare project", kind: "text" }
 	];
 
-	var root$3 = from_html(`<p class="warning svelte-14q1s61"> </p>`);
-	var root_1$4 = from_html(`<button type="button" class="toggle svelte-14q1s61"> </button>`);
-	var root_2$4 = from_html(`<textarea rows="2" class="svelte-14q1s61"></textarea>`);
-	var root_3$4 = from_html(`<input type="text" class="svelte-14q1s61"/>`);
-	var root_4$3 = from_html(`<div class="natural svelte-14q1s61"><div class="name svelte-14q1s61" title="Written in the page's text, above the content"><span class="icon svelte-14q1s61">✎</span> <small class="svelte-14q1s61">in text</small></div> <!> <button type="button" class="remove svelte-14q1s61" title="Remove">×</button></div>`);
-	var root_5$2 = from_html(`<!> <!>`, 1);
-	var root_6$2 = from_html(`<div role="group" data-vowel-client="" aria-label="Page properties"><!> <!> <!></div>`);
+	function kindOf(value, key = "") {
+	  if (typeof value === "boolean") return "boolean"
+	  if (typeof value === "number") return "number"
+	  if (Array.isArray(value)) return value.some(item => item && typeof item === "object") ? "objects" : "list"
+	  if (value && typeof value === "object") return "object"
+	  if (/date$|^date|_at$/.test(key) || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))) return "date"
+	  if (typeof value === "string" && (value.length > 60 || value.includes("\n"))) return "long"
+	  return "text"
+	}
+	const EMPTY = {
+	  text: () => "",
+	  long: () => "",
+	  date: () => new Date().toISOString().slice(0, 10),
+	  boolean: () => true,
+	  number: () => 0,
+	  list: () => [],
+	  tags: () => [],
+	  object: () => ({}),
+	  objects: () => [],
+	  select: () => ""
+	};
 
-	const $$css$4 = {
+	const valueView = (
+		$$anchor,
+		current = noop,
+		onchange = noop,
+		label = noop
+	) => {
+		const kind = user_derived(() => kindOf(current()));
+		var fragment = comment();
+		var node = first_child(fragment);
+
+		{
+			var consequent = ($$anchor) => {
+				var fragment_1 = root_1$5();
+				var ul = first_child(fragment_1);
+
+				each(ul, 21, current, index, ($$anchor, item, index) => {
+					var li = root$4();
+					var node_1 = child(li);
+
+					{
+						let $0 = user_derived(() => String(get$1(item) ?? ""));
+						let $1 = user_derived(label);
+
+						Editable(node_1, {
+							get value() {
+								return get$1($0);
+							},
+
+							get label() {
+								return `${get$1($1) ?? ''} ${index + 1}`;
+							},
+							onchange: (text) => onchange()(current().map((old, position) => position === index ? text : old)),
+							onblur: (text) => {
+								if (!text.trim()) onchange()(current().filter((_, position) => position !== index));
+							}
+						});
+					}
+					append($$anchor, li);
+				});
+
+				var button = sibling(ul, 2);
+
+				html(button, () => ICONS.plus, true);
+
+				template_effect(() => {
+					set_attribute(button, 'aria-label', `Add to ${label() ?? ''}`);
+					set_attribute(button, 'title', `Add to ${label() ?? ''}`);
+				});
+
+				delegated('click', button, () => onchange()([...current(), ""]));
+				append($$anchor, fragment_1);
+			};
+
+			var consequent_2 = ($$anchor) => {
+				var fragment_2 = comment();
+				var node_2 = first_child(fragment_2);
+
+				{
+					var consequent_1 = ($$anchor) => {
+						var ul_1 = root_2$5();
+
+						each(ul_1, 21, current, index, ($$anchor, item, index) => {
+							var li_1 = root$4();
+							var node_3 = child(li_1);
+
+							valueView(node_3, () => get$1(item), () => (next) => onchange()(current().map((old, position) => position === index ? next : old)), () => `${label()} ${index + 1}`);
+							append($$anchor, li_1);
+						});
+						append($$anchor, ul_1);
+					};
+
+					var d = user_derived(() => Array.isArray(current()));
+
+					var alternate = ($$anchor) => {
+						var dl = root_4$4();
+
+						each(dl, 21, () => Object.entries(current()), ([key, nested]) => key, ($$anchor, $$item) => {
+							var $$array = user_derived(() => to_array(get$1($$item), 2));
+							let key = () => get$1($$array)[0];
+							let nested = () => get$1($$array)[1];
+							var fragment_3 = root_3$5();
+							var dt = first_child(fragment_3);
+							var text_1 = only_child(dt, true);
+							var dd = sibling(dt, 2);
+							var node_4 = child(dd);
+
+							valueView(node_4, nested, () => (next) => onchange()({ ...current(), [key()]: next }), key);
+							template_effect(() => set_text(text_1, key()));
+							append($$anchor, fragment_3);
+						});
+						append($$anchor, dl);
+					};
+
+					if_block(node_2, ($$render) => {
+						if (get$1(d)) $$render(consequent_1); else $$render(alternate, -1);
+					});
+				}
+
+				append($$anchor, fragment_2);
+			};
+
+			var consequent_3 = ($$anchor) => {
+				var button_1 = root_5$4();
+				var text_2 = only_child(button_1, true);
+
+				template_effect(
+					($0) => {
+						set_attribute(button_1, 'aria-pressed', current());
+						set_attribute(button_1, 'title', `Switch to ${!current()}`);
+						set_text(text_2, $0);
+					},
+					[() => String(current())]
+				);
+
+				delegated('click', button_1, () => onchange()(!current()));
+				append($$anchor, button_1);
+			};
+
+			var consequent_4 = ($$anchor) => {
+				{
+					let $0 = user_derived(() => String(current()));
+
+					Editable($$anchor, {
+						get value() {
+							return get$1($0);
+						},
+
+						get label() {
+							return label();
+						},
+						onchange: (text) => onchange()(text.trim() !== "" && !isNaN(Number(text)) ? Number(text) : text)
+					});
+				}
+			};
+
+			var alternate_1 = ($$anchor) => {
+				{
+					let $0 = user_derived(() => String(current() ?? ""));
+					let $1 = user_derived(() => get$1(kind) === "long");
+
+					Editable($$anchor, {
+						get value() {
+							return get$1($0);
+						},
+
+						get label() {
+							return label();
+						},
+
+						get multiline() {
+							return get$1($1);
+						},
+
+						get onchange() {
+							return onchange();
+						}
+					});
+				}
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(kind) === "list") $$render(consequent); else if (get$1(kind) === "object" || get$1(kind) === "objects") $$render(consequent_2, 1); else if (get$1(kind) === "boolean") $$render(consequent_3, 2); else if (get$1(kind) === "number") $$render(consequent_4, 3); else $$render(alternate_1, -1);
+			});
+		}
+
+		append($$anchor, fragment);
+	};
+
+	var root$4 = from_html(`<li><!></li>`);
+	var root_1$5 = from_html(`<ul></ul> <button type="button" class="vowel-button icon-only vowel-grey vowel-add svelte-14q1s61"></button>`, 1);
+	var root_2$5 = from_html(`<ul></ul>`);
+	var root_3$5 = from_html(`<dt class="svelte-14q1s61"> </dt> <dd class="svelte-14q1s61"><!></dd>`, 1);
+	var root_4$4 = from_html(`<dl class="svelte-14q1s61"></dl>`);
+	var root_5$4 = from_html(`<button type="button" class="vowel-toggle svelte-14q1s61"> </button>`);
+	var root_6$4 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
+	var root_7$4 = from_html(`<p class="vowel-grey" data-vowel-client=""> </p>`);
+	var root_8$4 = from_html(`<input class="vowel-field" type="date" aria-label="Date"/>`);
+	var root_9$3 = from_html(`<time class="fm_date" itemprop="date"><button type="button" class="vowel-inline svelte-14q1s61" title="Change the date"> </button></time>`);
+	var root_10$3 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><!> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the date"></button></div>`);
+	var root_11$3 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><time itemprop="date"><!></time> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the date"></button></div>`);
+	var root_12$2 = from_html(`<img itemprop="image" alt=""/>`);
+	var root_13$2 = from_html(`<span class="vowel-grey"> </span>`);
+	var root_14$2 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><button type="button" class="vowel-image-button svelte-14q1s61" title="Change the image"><!></button> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the image"></button></div>`);
+	var root_15$2 = from_html(`<p class="fm_description" itemprop="description" data-vowel-client=""><!></p>`);
+	var root_16$2 = from_html(`<p itemprop="description" data-vowel-client=""><!></p>`);
+	var root_17$2 = from_html(`<dl data-vowel-client=""><dt class="svelte-14q1s61"> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61"></button></dt> <dd class="svelte-14q1s61"><!></dd></dl>`);
+	var root_18$2 = from_html(`<option> </option>`);
+	var root_19$1 = from_html(`<input class="vowel-field" type="text" placeholder="Property name" aria-label="Property name" list="vowel-page-property-names"/> <datalist id="vowel-page-property-names"></datalist>`, 1);
+	var root_20$1 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>New property</button>`);
+	var root_21 = from_html(`<div class="vowel-new-property svelte-14q1s61" data-vowel-client=""><!></div>`);
+	var root_22 = from_html(`<!> <!> <!> <!> <!> <!>`, 1);
+
+	const $$css$5 = {
 		hash: 'svelte-14q1s61',
-		code: '.vowel-properties.svelte-14q1s61 {text-align:start;margin-block:0;padding-block-end:0.75rem;border-block-end:1px solid rgb(55 53 47 / 0.09);font:14px/1.4 system-ui, sans-serif;color:#37352f;}.vowel-properties.empty.svelte-14q1s61 {padding:0;border:0;}.toggle.svelte-14q1s61 {display:block;margin:0 0 4px;padding:4px 8px;font:500 13px system-ui, sans-serif;color:rgb(55 53 47 / 0.5);background:none;border:0;border-radius:4px;cursor:pointer;}.toggle.svelte-14q1s61:hover {background:rgb(55 53 47 / 0.06);}.warning.svelte-14q1s61 {padding:8px 10px;color:#9f6b00;background:#fbf3db;border-radius:4px;}.natural.svelte-14q1s61 {display:grid;grid-template-columns:minmax(8rem, 11rem) 1fr 24px;gap:6px;align-items:start;}.name.svelte-14q1s61 {display:flex;gap:6px;align-items:center;padding:6px 8px;color:rgb(55 53 47 / 0.65);}.name.svelte-14q1s61 small:where(.svelte-14q1s61) {font-size:13px;opacity:0.6;}.icon.svelte-14q1s61 {inline-size:18px;font-size:13px;text-align:center;opacity:0.7;}input.svelte-14q1s61,\n  textarea.svelte-14q1s61 {box-sizing:border-box;inline-size:100%;padding:6px 8px;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:4px;resize:vertical;}input.svelte-14q1s61:hover,\n  textarea.svelte-14q1s61:hover {background:rgb(55 53 47 / 0.05);}input.svelte-14q1s61:focus,\n  textarea.svelte-14q1s61:focus {outline:none;background:#fff;border-color:rgb(35 131 226 / 0.55);}.remove.svelte-14q1s61 {margin-block-start:4px;inline-size:28px;block-size:28px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0;}.natural.svelte-14q1s61:hover .remove:where(.svelte-14q1s61) {opacity:0.45;}'
+		code: '\n  /* Only what editing needs: the elements are the page\'s, styled by its\n     theme. */.vowel-editable {outline:none;border-radius:var(--borderradius-tight, 0.25em);}.vowel-editable:hover {background:color-mix(in oklab, currentColor 6%, transparent);}.vowel-editable:focus {background:color-mix(in oklab, currentColor 6%, transparent);box-shadow:0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);}.vowel-editable:empty::before {content:attr(data-placeholder);color:color-mix(in oklab, currentColor 40%, transparent);}.vowel-property.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}.vowel-inline.svelte-14q1s61,\n  .vowel-toggle.svelte-14q1s61,\n  .vowel-image-button.svelte-14q1s61 {padding:0;font:inherit;color:inherit;text-align:inherit;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover {background:color-mix(in oklab, currentColor 6%, transparent);}}.vowel-image-button.svelte-14q1s61 {display:block;flex:1;min-inline-size:0;& img {display:block;max-inline-size:100%;block-size:auto;}}\n\n  /* A remove button shows on hover, beside what it removes. */.remove.svelte-14q1s61 {padding:0.2em;opacity:0;}.vowel-property.svelte-14q1s61:hover .remove:where(.svelte-14q1s61),\n  dl.svelte-14q1s61:hover>dt:where(.svelte-14q1s61)>.remove:where(.svelte-14q1s61),\n  .remove.svelte-14q1s61:focus-visible {opacity:1;}dt.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}\n\n  /* A list\'s "+" follows it on its line, outside it, so the theme\'s\n     separators stay the list\'s own. */dd.svelte-14q1s61:has(>.vowel-add:where(.svelte-14q1s61)) {display:flex;flex-wrap:wrap;gap:0.25em;align-items:baseline;}.vowel-add.svelte-14q1s61 {padding:0.15em;opacity:0;}dl.svelte-14q1s61:hover .vowel-add:where(.svelte-14q1s61),\n  .vowel-add.svelte-14q1s61:focus-visible {opacity:1;}.vowel-new-property.svelte-14q1s61 {display:flex;}'
 	};
 
 	function Properties($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$4);
+		append_styles$1($$anchor, $$css$5);
 
-		// Under the page's title: its frontmatter, and the metadata written in
-		// its text (a date line, an image, a description ended by a rule),
-		// which the page shows above the content and the editor here.
-		const LABELS = { date: "Date", image: "Image", description: "Description" };
+		// The page's metadata, edited where and as the page shows it: the
+		// elements the build renders (plugins/html/index.js's makeFrontmatter)
+		// with the same tags, classes and itemprops, as <main>'s own children,
+		// so the theme styles them as it does on the published page. main.js
+		// mounts this twice: `above` before the breadcrumbs (the slogan, as the
+		// page has it), `below` before the content (the rest). A key that only
+		// instructs the build is in Settings → Page.
+		let part = prop($$props, 'part', 3, "below"),
+			builtImage = prop($$props, 'builtImage', 3, "");
 
-		const natural = user_derived(() => app.natural.filter((entry) => entry.natural !== "end" && !entry.deleted));
-		let open = state(true);
-		const empty = user_derived(() => !get$1(natural).length && !Object.keys(app.data).filter((key) => key !== "title").length && !Object.keys(app.edits.set).length);
+		const value = (key) => key in app.edits.set ? app.edits.set[key] : app.data[key];
+		const has = (key) => key in app.data && !app.edits.unset.includes(key) || key in app.edits.set;
 
-		function remove(entry) {
+		function set$1(key, next) {
+			app.edits = {
+				set: { ...app.edits.set, [key]: next },
+				unset: app.edits.unset.filter((item) => item !== key)
+			};
+		}
+
+		function unset(key) {
+			const { [key]: _, ...rest } = app.edits.set;
+
+			app.edits = {
+				set: rest,
+				unset: key in app.data ? [...app.edits.unset, key] : app.edits.unset
+			};
+		}
+
+		// Metadata written in the text (a date line, an image, a description
+		// over a rule) stands where its frontmatter key would.
+		const natural = (name) => app.natural.find((entry) => entry.natural === name && !entry.deleted);
+
+		function removeNatural(entry) {
 			entry.deleted = true;
 
 			if (entry.natural !== "description") return;
@@ -22302,142 +16793,468 @@ li:hover > .vowel-nav-add,
 			if (end) end.deleted = true;
 		}
 
-		var div = root_6$2();
-		let classes;
-		var node = child(div);
+		// The author's own keys, and tags and status, as the page lists them.
+		const listed = user_derived(() => [
+			...Object.keys(app.data).filter((key) => !app.edits.unset.includes(key)),
+			...Object.keys(app.edits.set).filter((key) => !(key in app.data))
+		].filter((key) => isShown(key) && !["slogan", "date", "image", "description"].includes(key)));
 
-		{
-			var consequent = ($$anchor) => {
-				var p = root$3();
-				var text = only_child(p);
+		/** As the page writes a date: "March 4, 2026", in UTC. */
+		function longDate(text) {
+			const date = new Date(text);
 
-				template_effect(() => set_text(text, `This page's frontmatter isn't valid YAML, so its properties can't be edited here: ${app.yamlError ?? ''}. Fix it in the page source (••• → Edit page source).`));
-				append($$anchor, p);
-			};
+			if (isNaN(date)) return String(text ?? "");
 
-			if_block(node, ($$render) => {
-				if (app.yamlError) $$render(consequent);
+			return date.toLocaleDateString("en-US", {
+				year: "numeric",
+				month: "long",
+				day: "numeric",
+				timeZone: "UTC"
 			});
 		}
 
-		var node_1 = sibling(node, 2);
+		let pickingDate = state(false);
 
-		{
-			var consequent_1 = ($$anchor) => {
-				var button = root_1$4();
-				var text_1 = only_child(button);
+		async function changeImage() {
+			const current = String(value("image") ?? "");
 
-				template_effect(() => {
-					set_attribute(button, 'aria-expanded', get$1(open));
-					set_text(text_1, `${get$1(open) ? "▾" : "▸"} Properties`);
-				});
-
-				delegated('click', button, () => set$1(open, !get$1(open)));
-				append($$anchor, button);
-			};
-
-			if_block(node_1, ($$render) => {
-				if (!get$1(empty)) $$render(consequent_1);
+			const image = await askImage({
+				url: current,
+				alt: String(value("image_alt") ?? ""),
+				caption: ""
 			});
+
+			if (!image) return;
+
+			set$1("image", image.url);
+
+			if (image.alt) set$1("image_alt", image.alt); else if (has("image_alt")) unset("image_alt");
+
+			set(imagePreview, image.preview ?? "", true);
 		}
 
-		var node_2 = sibling(node_1, 2);
+		async function changeNaturalImage(entry) {
+			const match = entry.markdown.match(/^!\[([^\]]*)\]\(([^)\s]+)/);
+			const image = await askImage({ url: match?.[2] ?? "", alt: match?.[1] ?? "", caption: "" });
 
-		{
-			var consequent_3 = ($$anchor) => {
-				var fragment = root_5$2();
-				var node_3 = first_child(fragment);
+			if (!image) return;
 
-				each(node_3, 17, () => get$1(natural), (entry) => entry.key, ($$anchor, entry, $$index) => {
-					var div_1 = root_4$3();
-					var div_2 = child(div_1);
-					var text_2 = sibling(child(div_2));
+			entry.markdown = `![${image.alt}](${image.url})`;
+			set(imagePreview, image.preview ?? "", true);
+		}
 
-					var node_4 = sibling(div_2, 2);
+		let imagePreview = state("");
+
+		// A new property: shown on the page when the page shows it, else an
+		// option, in Settings → Page.
+		let adding = state(false);
+
+		let newKey = state("");
+		const suggestions = user_derived(() => PAGE_PROPERTIES.filter((item) => !has(item.key)));
+
+		function add(name) {
+			const key = name.trim().replace(/\s+/g, "_").toLowerCase();
+
+			set(adding, false);
+			set(newKey, "");
+
+			if (!key || has(key)) return;
+
+			const suggestion = PAGE_PROPERTIES.find((item) => item.key === key);
+
+			set$1(key, suggestion?.default ?? EMPTY[suggestion?.kind ?? "text"]?.() ?? "");
+
+			if (!isOption(key)) return;
+
+			toast(`${suggestion?.label ?? key} tells the build what to do with the page, so it is in Settings → Page.`);
+			window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }));
+		}
+
+		var fragment_6 = comment();
+		var node_5 = first_child(fragment_6);
+
+		key(node_5, () => app.version, ($$anchor) => {
+			var fragment_7 = comment();
+			var node_6 = first_child(fragment_7);
+
+			{
+				var consequent_6 = ($$anchor) => {
+					var fragment_8 = comment();
+					var node_7 = first_child(fragment_8);
 
 					{
-						var consequent_2 = ($$anchor) => {
-							var textarea = root_2$4();
-							bind_value(textarea, () => get$1(entry).markdown, ($$value) => (get$1(entry).markdown = $$value));
-							append($$anchor, textarea);
+						var consequent_5 = ($$anchor) => {
+							var p = root_6$4();
+							var node_8 = child(p);
+
+							{
+								let $0 = user_derived(() => String(value("slogan") ?? ""));
+
+								Editable(node_8, {
+									get value() {
+										return get$1($0);
+									},
+									label: 'Slogan',
+									placeholder: 'Slogan',
+									onchange: (text) => set$1("slogan", text)
+								});
+							}
+							append($$anchor, p);
 						};
 
-						var alternate = ($$anchor) => {
-							var input = root_3$4();
-							bind_value(input, () => get$1(entry).markdown, ($$value) => (get$1(entry).markdown = $$value));
-							append($$anchor, input);
-						};
+						var d_1 = user_derived(() => has("slogan"));
 
-						if_block(node_4, ($$render) => {
-							if (get$1(entry).natural === "description") $$render(consequent_2); else $$render(alternate, -1);
+						if_block(node_7, ($$render) => {
+							if (get$1(d_1)) $$render(consequent_5);
 						});
 					}
 
-					var button_1 = sibling(node_4, 2);
-					template_effect(() => set_text(text_2, `${LABELS[get$1(entry).natural] ?? get$1(entry).natural ?? ''} `));
-					delegated('click', button_1, () => remove(get$1(entry)));
-					append($$anchor, div_1);
-				});
+					append($$anchor, fragment_8);
+				};
 
-				var node_5 = sibling(node_3, 2);
+				var alternate_5 = ($$anchor) => {
+					var fragment_9 = root_22();
+					var node_9 = first_child(fragment_9);
 
-				{
-					let $0 = user_derived(() => Boolean(app.yamlError));
+					{
+						var consequent_7 = ($$anchor) => {
+							var p_1 = root_7$4();
+							var text_3 = only_child(p_1);
 
-					PropertyTable(node_5, {
-						get data() {
-							return app.data;
-						},
-						hidden: ["title"],
-						get suggestions() {
-							return PAGE_PROPERTIES;
-						},
+							template_effect(() => set_text(text_3, `This page's frontmatter isn't valid YAML, so its properties can't be edited: ${app.yamlError ?? ''}. Fix it in the page source (More → Edit page source).`));
+							append($$anchor, p_1);
+						};
 
-						get readonly() {
-							return get$1($0);
-						},
+						if_block(node_9, ($$render) => {
+							if (app.yamlError) $$render(consequent_7);
+						});
+					}
 
-						get edits() {
-							return app.edits;
-						},
+					var node_10 = sibling(node_9, 2);
 
-						set edits($$value) {
-							app.edits = $$value;
+					{
+						var consequent_9 = ($$anchor) => {
+							var div = root_10$3();
+							var node_11 = child(div);
+
+							{
+								var consequent_8 = ($$anchor) => {
+									var input = root_8$4();
+									attach(input, () => (element) => element.focus());
+									template_effect(($0) => set_value(input, $0), [() => String(value("date") ?? "").slice(0, 10)]);
+
+									delegated('change', input, (event) => {
+										if (event.currentTarget.value) set$1("date", event.currentTarget.value);
+									});
+
+									event('blur', input, () => set(pickingDate, false));
+									append($$anchor, input);
+								};
+
+								var alternate_2 = ($$anchor) => {
+									var time = root_9$3();
+									var button_2 = child(time);
+									var text_4 = only_child(button_2, true);
+
+									template_effect(
+										($0, $1) => {
+											set_attribute(time, 'datetime', $0);
+											set_text(text_4, $1);
+										},
+										[
+											() => String(value("date") ?? ""),
+											() => longDate(value("date"))
+										]
+									);
+
+									delegated('click', button_2, () => set(pickingDate, true));
+									append($$anchor, time);
+								};
+
+								if_block(node_11, ($$render) => {
+									if (get$1(pickingDate)) $$render(consequent_8); else $$render(alternate_2, -1);
+								});
+							}
+
+							var button_3 = sibling(node_11, 2);
+
+							html(button_3, () => ICONS.close, true);
+							delegated('click', button_3, () => unset("date"));
+							append($$anchor, div);
+						};
+
+						var d_2 = user_derived(() => has("date"));
+
+						var consequent_10 = ($$anchor) => {
+							const entry = user_derived(() => natural("date"));
+							var div_1 = root_11$3();
+							var time_1 = child(div_1);
+							var node_12 = child(time_1);
+
+							Editable(node_12, {
+								get value() {
+									return get$1(entry).markdown;
+								},
+								label: 'Date, in the text',
+								onchange: (text) => get$1(entry).markdown = text
+							});
+
+							var button_4 = sibling(time_1, 2);
+
+							html(button_4, () => ICONS.close, true);
+							delegated('click', button_4, () => removeNatural(get$1(entry)));
+							append($$anchor, div_1);
+						};
+
+						var d_3 = user_derived(() => natural("date"));
+
+						if_block(node_10, ($$render) => {
+							if (get$1(d_2)) $$render(consequent_9); else if (get$1(d_3)) $$render(consequent_10, 1);
+						});
+					}
+
+					var node_13 = sibling(node_10, 2);
+
+					{
+						var consequent_13 = ($$anchor) => {
+							const entry = user_derived(() => has("image") ? null : natural("image"));
+							var div_2 = root_14$2();
+							var button_5 = child(div_2);
+							var node_14 = child(button_5);
+
+							{
+								var consequent_11 = ($$anchor) => {
+									var img = root_12$2();
+
+									template_effect(() => {
+										set_class(img, 1, clsx(get$1(entry) ? "" : "fm_image"));
+										set_attribute(img, 'src', get$1(imagePreview));
+									});
+
+									append($$anchor, img);
+								};
+
+								var consequent_12 = ($$anchor) => {
+									var fragment_10 = comment();
+									var node_15 = first_child(fragment_10);
+
+									html(node_15, builtImage);
+									append($$anchor, fragment_10);
+								};
+
+								var alternate_3 = ($$anchor) => {
+									var span = root_13$2();
+									var text_5 = only_child(span, true);
+
+									template_effect(($0) => set_text(text_5, $0), [() => get$1(entry) ? get$1(entry).markdown : value("image")]);
+									append($$anchor, span);
+								};
+
+								if_block(node_14, ($$render) => {
+									if (get$1(imagePreview)) $$render(consequent_11); else if (builtImage()) $$render(consequent_12, 1); else $$render(alternate_3, -1);
+								});
+							}
+
+							var button_6 = sibling(button_5, 2);
+
+							html(button_6, () => ICONS.close, true);
+							delegated('click', button_5, () => get$1(entry) ? changeNaturalImage(get$1(entry)) : changeImage());
+
+							delegated('click', button_6, () => {
+								if (get$1(entry)) removeNatural(get$1(entry)); else {
+									unset("image");
+
+									if (has("image_alt")) unset("image_alt");
+								}
+							});
+
+							append($$anchor, div_2);
+						};
+
+						var d_4 = user_derived(() => has("image") || natural("image"));
+
+						if_block(node_13, ($$render) => {
+							if (get$1(d_4)) $$render(consequent_13);
+						});
+					}
+
+					var node_16 = sibling(node_13, 2);
+
+					{
+						var consequent_14 = ($$anchor) => {
+							var p_2 = root_15$2();
+							var node_17 = child(p_2);
+
+							{
+								let $0 = user_derived(() => String(value("description") ?? ""));
+
+								Editable(node_17, {
+									get value() {
+										return get$1($0);
+									},
+									label: 'Description',
+									placeholder: 'Description',
+									multiline: true,
+									onchange: (text) => set$1("description", text)
+								});
+							}
+							append($$anchor, p_2);
+						};
+
+						var d_5 = user_derived(() => has("description"));
+
+						var consequent_15 = ($$anchor) => {
+							const entry = user_derived(() => natural("description"));
+							var p_3 = root_16$2();
+							var node_18 = child(p_3);
+
+							Editable(node_18, {
+								get value() {
+									return get$1(entry).markdown;
+								},
+								label: 'Description, in the text',
+								placeholder: 'Description',
+								multiline: true,
+								onchange: (text) => get$1(entry).markdown = text
+							});
+							append($$anchor, p_3);
+						};
+
+						var d_6 = user_derived(() => natural("description"));
+
+						if_block(node_16, ($$render) => {
+							if (get$1(d_5)) $$render(consequent_14); else if (get$1(d_6)) $$render(consequent_15, 1);
+						});
+					}
+
+					var node_19 = sibling(node_16, 2);
+
+					each(node_19, 16, () => get$1(listed), (key) => key, ($$anchor, key) => {
+						var dl_1 = root_17$2();
+						var dt_1 = child(dl_1);
+						var text_6 = child(dt_1);
+						var button_7 = sibling(text_6);
+
+						html(button_7, () => ICONS.close, true);
+
+						var dd_1 = sibling(dt_1, 2);
+						var node_20 = child(dd_1);
+
+						{
+							let $0 = user_derived(() => key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key));
+
+							valueView(node_20, () => get$1($0), () => (next) => set$1(key, next), () => key);
 						}
+
+						template_effect(() => {
+							set_class(dl_1, 1, `fm_${key ?? ''}`, 'svelte-14q1s61');
+							set_text(text_6, key);
+							set_attribute(button_7, 'aria-label', `Remove ${key ?? ''}`);
+						});
+
+						delegated('click', button_7, () => unset(key));
+						append($$anchor, dl_1);
 					});
-				}
 
-				append($$anchor, fragment);
-			};
+					var node_21 = sibling(node_19, 2);
 
-			if_block(node_2, ($$render) => {
-				if (get$1(open) || get$1(empty)) $$render(consequent_3);
-			});
-		}
-		template_effect(() => classes = set_class(div, 1, 'vowel-properties svelte-14q1s61', null, classes, { empty: get$1(empty) }));
-		append($$anchor, div);
+					{
+						var consequent_17 = ($$anchor) => {
+							var div_3 = root_21();
+							var node_22 = child(div_3);
+
+							{
+								var consequent_16 = ($$anchor) => {
+									var fragment_11 = root_19$1();
+									var input_1 = first_child(fragment_11);
+									attach(input_1, () => (element) => element.focus());
+
+									var datalist = sibling(input_1, 2);
+
+									each(datalist, 21, () => get$1(suggestions), index, ($$anchor, item) => {
+										var option = root_18$2();
+										var text_7 = only_child(option, true);
+										var option_value = {};
+
+										template_effect(() => {
+											set_text(text_7, get$1(item).label);
+
+											if (option_value !== (option_value = get$1(item).key)) {
+												option.value = (option.__value = option_value) ?? '';
+											}
+										});
+
+										append($$anchor, option);
+									});
+
+									delegated('keydown', input_1, (event) => {
+										if (event.key === "Enter") add(get$1(newKey));
+										if (event.key === "Escape") set(adding, false);
+									});
+
+									event('blur', input_1, () => {
+										if (!get$1(newKey).trim()) set(adding, false);
+									});
+
+									bind_value(input_1, () => get$1(newKey), ($$value) => set(newKey, $$value));
+									append($$anchor, fragment_11);
+								};
+
+								var alternate_4 = ($$anchor) => {
+									var button_8 = root_20$1();
+									var node_23 = child(button_8);
+
+									html(node_23, () => ICONS.plus);
+									delegated('click', button_8, () => set(adding, true));
+									append($$anchor, button_8);
+								};
+
+								if_block(node_22, ($$render) => {
+									if (get$1(adding)) $$render(consequent_16); else $$render(alternate_4, -1);
+								});
+							}
+							append($$anchor, div_3);
+						};
+
+						if_block(node_21, ($$render) => {
+							if (!app.yamlError) $$render(consequent_17);
+						});
+					}
+
+					append($$anchor, fragment_9);
+				};
+
+				if_block(node_6, ($$render) => {
+					if (part() === "above") $$render(consequent_6); else $$render(alternate_5, -1);
+				});
+			}
+
+			append($$anchor, fragment_7);
+		});
+
+		append($$anchor, fragment_6);
 		pop();
 	}
 
-	delegate(['click']);
+	delegate(['click', 'change', 'keydown']);
 
-	var root$2 = from_html(`<span class="path svelte-1tbakpk" title="The page's file"> </span>`);
-	var root_1$3 = from_html(`<button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">M↓</span>Edit page source</button> <button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">⧉</span>Copy link</button> <div class="separator svelte-1tbakpk"></div> <button type="button" class="danger svelte-1tbakpk"><span class="icon svelte-1tbakpk">⌫</span>Delete page</button>`, 1);
-	var root_2$3 = from_html(`<div class="vowel-backdrop svelte-1tbakpk" role="presentation"></div> <div class="vowel-menu dropdown svelte-1tbakpk"><button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">＋</span>New subpage</button> <button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">＋</span>New page…</button> <!> <div class="separator svelte-1tbakpk"></div> <p class="keys svelte-1tbakpk">＋ beside a block adds one · ⌘S saves now · ⌥⇧↑↓ moves a block · Tab nests a list item</p></div>`, 1);
-	var root_3$3 = from_html(`<div class="vowel-topbar svelte-1tbakpk" data-vowel-client=""><!> <button type="button"><span class="dot svelte-1tbakpk"></span> </button> <button type="button" class="plain svelte-1tbakpk" title="Site and folder settings">Settings</button> <button type="button" class="plain more svelte-1tbakpk" aria-label="Page menu">•••</button> <!></div>`);
+	var root$3 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
+	var root_1$4 = from_html(`<button type="button" role="menuitem" class="vowel-button"><!>Edit page source</button> <button type="button" role="menuitem" class="vowel-button"><!>Copy link</button> <hr class="vowel-separator"/> <button type="button" role="menuitem" class="vowel-button danger"><!>Delete page</button> <hr class="vowel-separator"/>`, 1);
+	var root_2$4 = from_html(`<div class="backdrop svelte-pawomc" role="presentation"></div> <div class="more vowel-menu svelte-pawomc" role="menu"><!> <p class="keys vowel-grey svelte-pawomc">+ beside a block adds one. ⌘S saves now. ⌥⇧↑↓ moves a block. Tab nests a list item.</p></div>`, 1);
+	var root_3$4 = from_html(`<div class="vowel-page-menu vowel-surface svelte-pawomc" data-vowel-client="" role="toolbar" aria-label="Page"><!> <button type="button"><span class="dot svelte-pawomc" aria-hidden="true"></span> </button> <span class="divider svelte-pawomc" aria-hidden="true"></span> <button type="button" class="vowel-button icon-only" title="New page beside this one" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder beside this page" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only" title="More" aria-label="More"></button> <!></div>`);
 
-	const $$css$3 = {
-		hash: 'svelte-1tbakpk',
-		code: '.vowel-topbar.svelte-1tbakpk {position:fixed;inset-block-start:8px;inset-inline-end:10px;z-index:1500;display:flex;gap:2px;align-items:center;padding:4px;font:14px/1 system-ui, sans-serif;color:#37352f;background:rgb(255 255 255 / 0.92);border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.08) 0 2px 8px;backdrop-filter:blur(8px);}button.svelte-1tbakpk {display:inline-flex;gap:6px;align-items:center;block-size:32px;padding:0 8px;font:inherit;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-1tbakpk:hover {background:rgb(55 53 47 / 0.08);}.path.svelte-1tbakpk {max-inline-size:16rem;padding:0 8px;overflow:hidden;font-size:13px;color:rgb(55 53 47 / 0.45);white-space:nowrap;text-overflow:ellipsis;}.status.svelte-1tbakpk {font-size:14px;color:rgb(55 53 47 / 0.65);}.dot.svelte-1tbakpk {inline-size:7px;block-size:7px;border-radius:50%;background:#9b9a97;}.good.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#4dab9a;}.busy.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#dfab01;}.bad.svelte-1tbakpk {color:#c4554d;}.bad.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#eb5757;}.more.svelte-1tbakpk {letter-spacing:1px;}.vowel-backdrop.svelte-1tbakpk {position:fixed;inset:0;}.dropdown.svelte-1tbakpk {position:absolute;inset-block-start:40px;inset-inline-end:0;display:grid;inline-size:280px;padding:6px;}.dropdown.svelte-1tbakpk button:where(.svelte-1tbakpk) {justify-content:flex-start;}.icon.svelte-1tbakpk {inline-size:20px;font-size:13px;font-weight:600;text-align:center;opacity:0.6;}.separator.svelte-1tbakpk {block-size:1px;margin:4px 0;background:rgb(55 53 47 / 0.09);}.danger.svelte-1tbakpk:hover {color:#eb5757;}.keys.svelte-1tbakpk {margin:0;padding:6px 10px 8px;font-size:13px;line-height:1.5;color:rgb(55 53 47 / 0.5);}'
+	const $$css$4 = {
+		hash: 'svelte-pawomc',
+		code: '.vowel-page-menu.svelte-pawomc {position:fixed;inset-block-end:0.75em;inset-inline-end:0.75em;z-index:1500;display:flex;gap:0.125em;align-items:center;padding:0.25em;}.path.svelte-pawomc {max-inline-size:16em;padding:0 0.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.divider.svelte-pawomc {inline-size:1px;block-size:1.25em;margin:0 0.25em;background:color-mix(in oklab, currentColor 15%, transparent);}.dot.svelte-pawomc {inline-size:0.45em;block-size:0.45em;border-radius:50%;background:color-mix(in oklab, currentColor 40%, transparent);}\n\n  /* The status\'s dot is its one color: how the save went. */.good.svelte-pawomc .dot:where(.svelte-pawomc) {background:#4dab9a;}.busy.svelte-pawomc .dot:where(.svelte-pawomc) {background:#dfab01;}.bad.svelte-pawomc {color:var(--color-icon-alert-danger, #c4554d);}.bad.svelte-pawomc .dot:where(.svelte-pawomc) {background:currentColor;}.backdrop.svelte-pawomc {position:fixed;inset:0;}.more.svelte-pawomc {position:absolute;inset-block-end:calc(100% + 0.5em);inset-inline-end:0;inline-size:18em;}.keys.svelte-pawomc {margin:0;padding:0.35em 0.6em;}'
 	};
 
-	function TopBar($$anchor, $$props) {
+	function PageMenu($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$3);
+		append_styles$1($$anchor, $$css$4);
 
-		// Top right, as Notion's: whether the page is saved, the settings,
-		// and the page's menu.
-		let menu = state(false);
+		// Bottom right: the page's file and whether it is saved, a new page or
+		// folder beside this page, the settings, and "More" for the rest.
+		let more = state(false);
 
 		const STATUS = {
 			saved: "Saved",
@@ -22470,14 +17287,16 @@ li:hover > .vowel-nav-add,
 				app.paused = false;
 				save();
 			}
+
+			if (event.key === "Escape") set(more, false);
 		}
 
 		function run(action) {
-			set$1(menu, false);
+			set(more, false);
 			action();
 		}
 
-		var div = root_3$3();
+		var div = root_3$4();
 
 		event('keydown', $window, onkeydown);
 
@@ -22485,7 +17304,7 @@ li:hover > .vowel-nav-add,
 
 		{
 			var consequent = ($$anchor) => {
-				var span = root$2();
+				var span = root$3();
 				var text = only_child(span, true);
 
 				template_effect(() => set_text(text, app.path));
@@ -22500,26 +17319,48 @@ li:hover > .vowel-nav-add,
 		var button = sibling(node, 2);
 		var text_1 = sibling(child(button), 1, true);
 
-		var button_1 = sibling(button, 2);
+		var button_1 = sibling(button, 4);
+
+		html(button_1, () => ICONS.filePlus, true);
+
 		var button_2 = sibling(button_1, 2);
-		var node_1 = sibling(button_2, 2);
+
+		html(button_2, () => ICONS.folderPlus, true);
+
+		var button_3 = sibling(button_2, 2);
+
+		html(button_3, () => ICONS.gear, true);
+
+		var button_4 = sibling(button_3, 2);
+
+		html(button_4, () => ICONS.more, true);
+
+		var node_1 = sibling(button_4, 2);
 
 		{
 			var consequent_2 = ($$anchor) => {
-				var fragment = root_2$3();
+				var fragment = root_2$4();
 				var div_1 = first_child(fragment);
 				var div_2 = sibling(div_1, 2);
-				var button_3 = child(div_2);
-				var button_4 = sibling(button_3, 2);
-				var node_2 = sibling(button_4, 2);
+				var node_2 = child(div_2);
 
 				{
 					var consequent_1 = ($$anchor) => {
-						var fragment_1 = root_1$3();
+						var fragment_1 = root_1$4();
 						var button_5 = first_child(fragment_1);
-						var button_6 = sibling(button_5, 2);
-						var button_7 = sibling(button_6, 4);
+						var node_3 = child(button_5);
 
+						html(node_3, () => ICONS.code);
+
+						var button_6 = sibling(button_5, 2);
+						var node_4 = child(button_6);
+
+						html(node_4, () => ICONS.copy);
+
+						var button_7 = sibling(button_6, 4);
+						var node_5 = child(button_7);
+
+						html(node_5, () => ICONS.trash);
 						delegated('click', button_5, () => run(editSource));
 						delegated('click', button_6, () => run(() => navigator.clipboard?.writeText(location.href)));
 						delegated('click', button_7, () => run(deletePage));
@@ -22530,27 +17371,20 @@ li:hover > .vowel-nav-add,
 						if (app.path) $$render(consequent_1);
 					});
 				}
-				delegated('mousedown', div_1, () => set$1(menu, false));
-
-				delegated('click', button_3, () => run(() => newPage({
-					parentURL: location.pathname,
-					parentLabel: app.title.value || "this page"
-				})));
-
-				delegated('click', button_4, () => run(() => newPage()));
+				delegated('mousedown', div_1, () => set(more, false));
 				append($$anchor, fragment);
 			};
 
 			if_block(node_1, ($$render) => {
-				if (get$1(menu)) $$render(consequent_2);
+				if (get$1(more)) $$render(consequent_2);
 			});
 		}
 
 		template_effect(() => {
-			set_class(button, 1, `status ${get$1(tone) ?? ''}`, 'svelte-1tbakpk');
+			set_class(button, 1, `vowel-button status ${get$1(tone) ?? ''}`, 'svelte-pawomc');
 			set_attribute(button, 'title', get$1(title));
 			set_text(text_1, get$1(status));
-			set_attribute(button_2, 'aria-expanded', get$1(menu));
+			set_attribute(button_4, 'aria-expanded', get$1(more));
 		});
 
 		delegated('click', button, () => {
@@ -22558,47 +17392,50 @@ li:hover > .vowel-nav-add,
 			save();
 		});
 
-		delegated('click', button_1, function (...$$args) {
+		delegated('click', button_1, () => newPage({ kind: "page" }));
+		delegated('click', button_2, () => newPage({ kind: "folder" }));
+
+		delegated('click', button_3, function (...$$args) {
 			$$props.onsettings?.apply(this, $$args);
 		});
 
-		delegated('click', button_2, () => set$1(menu, !get$1(menu)));
+		delegated('click', button_4, () => set(more, !get$1(more)));
 		append($$anchor, div);
 		pop();
 	}
 
 	delegate(['click', 'mousedown']);
 
-	var root$1 = from_html(`<li><code class="svelte-hnm5fr"> </code></li>`);
-	var root_1$2 = from_html(`<h2 class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
-	var root_2$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit"> </button></div>`, 1);
-	var root_3$2 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
-	var root_4$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_5$1 = from_html(`<button type="button" role="radio"> </button>`);
-	var root_6$1 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
-	var root_7$1 = from_html(`<option> </option>`);
-	var root_8 = from_html(`<h2 class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_9 = from_html(`<button type="button" class="danger-text svelte-hnm5fr">Remove link</button>`);
-	var root_10 = from_html(`<h2 class="svelte-hnm5fr">Link</h2> <label class="svelte-hnm5fr">Link to<input type="text" placeholder="https://…, /a-page, ./file.pdf, #a-heading" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_11 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_12 = from_html(`<h2 class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_13 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
-	var root_14 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
-	var root_15 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
-	var root_16 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><button type="button" role="radio">Page</button> <button type="button" role="radio">Folder</button></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
-	var root_17 = from_html(`<div class="vowel-modal svelte-hnm5fr" data-vowel-client="" role="presentation"><form><!></form></div>`);
-	var root_18 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
+	var root$2 = from_html(`<li><code class="svelte-hnm5fr"> </code></li>`);
+	var root_1$3 = from_html(`<h2 class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
+	var root_2$3 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit"> </button></div>`, 1);
+	var root_3$3 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
+	var root_4$3 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_5$3 = from_html(`<button type="button" role="radio"> </button>`);
+	var root_6$3 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
+	var root_7$3 = from_html(`<option> </option>`);
+	var root_8$3 = from_html(`<h2 class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_9$2 = from_html(`<button type="button" class="danger-text svelte-hnm5fr">Remove link</button>`);
+	var root_10$2 = from_html(`<h2 class="svelte-hnm5fr">Link</h2> <label class="svelte-hnm5fr">Link to<input type="text" placeholder="https://…, /a-page, ./file.pdf, #a-heading" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_11$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_12$1 = from_html(`<h2 class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_13$1 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
+	var root_14$1 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
+	var root_15$1 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
+	var root_16$1 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><button type="button" role="radio">Page</button> <button type="button" role="radio">Folder</button></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
+	var root_17$1 = from_html(`<div class="vowel-modal svelte-hnm5fr" data-vowel-client="" role="presentation"><form><!></form></div>`);
+	var root_18$1 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
 	var root_19 = from_html(`<div data-vowel-client="" role="status"><span> </span> <!></div>`);
 	var root_20 = from_html(`<!> <!>`, 1);
 
-	const $$css$2 = {
+	const $$css$3 = {
 		hash: 'svelte-hnm5fr',
-		code: '.vowel-modal.svelte-hnm5fr {position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-block-start:12vh;background:rgb(15 15 15 / 0.45);font:14px/1.5 system-ui, sans-serif;color:#37352f;}.panel.svelte-hnm5fr {display:grid;gap:12px;inline-size:min(440px, 92vw);max-block-size:76vh;overflow:auto;padding:20px;background:#fff;border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;}.panel.wide.svelte-hnm5fr {inline-size:min(820px, 94vw);}h2.svelte-hnm5fr {margin:0;font:600 16px/1.3 system-ui, sans-serif;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {font-size:13px;color:rgb(55 53 47 / 0.6);}.error.svelte-hnm5fr {padding:8px 10px;color:#c4554d;background:#fdebec;border-radius:4px;}label.svelte-hnm5fr {display:grid;gap:4px;font-size:13px;color:rgb(55 53 47 / 0.65);}input[type="text"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:7px 10px;font:14px system-ui, sans-serif;color:#37352f;background:rgb(242 241 238 / 0.6);border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;}input.svelte-hnm5fr:focus,\n  select.svelte-hnm5fr:focus,\n  textarea.svelte-hnm5fr:focus {outline:none;border-color:rgb(35 131 226 / 0.6);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;}label.check.svelte-hnm5fr {display:flex;gap:8px;align-items:center;font-size:14px;color:#37352f;}.code-line.svelte-hnm5fr {padding:7px 10px;font:13px/1.4 ui-monospace, monospace;background:rgb(242 241 238 / 0.6);border-radius:4px;overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:14px/1.55 ui-monospace, monospace;resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:18px;text-align:center;font-size:14px;color:rgb(55 53 47 / 0.7);border:1px dashed rgb(55 53 47 / 0.25);border-radius:6px;cursor:pointer;}.upload.svelte-hnm5fr:hover {background:rgb(55 53 47 / 0.03);}.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {display:none;}.conflicts.svelte-hnm5fr {display:grid;gap:4px;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:7px 10px;font:13px/1.4 ui-monospace, monospace;white-space:pre-wrap;background:rgb(55 53 47 / 0.05);border-radius:4px;}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-block-start:4px;}button.svelte-hnm5fr {padding:6px 12px;font:500 14px system-ui, sans-serif;color:#37352f;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}button.svelte-hnm5fr:hover {background:rgb(55 53 47 / 0.05);}.primary.svelte-hnm5fr {color:#fff;background:#2383e2;border-color:#2383e2;}.primary.svelte-hnm5fr:hover {background:#0077d4;}.primary.danger.svelte-hnm5fr {background:#eb5757;border-color:#eb5757;}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:#eb5757;}.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:3px;background:rgb(55 53 47 / 0.06);border-radius:6px;}.segmented.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:5px 14px;background:none;border:0;border-radius:4px;}.segmented.svelte-hnm5fr button.on:where(.svelte-hnm5fr) {background:#fff;box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.vowel-toast.svelte-hnm5fr {position:fixed;inset-block-end:20px;inset-inline-start:50%;z-index:2100;display:flex;gap:12px;align-items:center;max-inline-size:min(560px, 90vw);padding:10px 14px;font:14px/1.4 system-ui, sans-serif;color:#fff;background:#2f3437;border-radius:6px;box-shadow:0 6px 20px rgb(15 15 15 / 0.25);transform:translateX(-50%);}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:4px 10px;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}'
+		code: '.vowel-modal.svelte-hnm5fr {position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-block-start:12vh;background:rgb(15 15 15 / 0.45);font:inherit;color:var(--color-text-body, CanvasText);}.panel.svelte-hnm5fr {display:grid;gap:12px;inline-size:min(440px, 92vw);max-block-size:76vh;overflow:auto;padding:20px;background:var(--color-background-menu, Canvas);border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;}.panel.wide.svelte-hnm5fr {inline-size:min(820px, 94vw);}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:8px 10px;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:4px;}label.svelte-hnm5fr {display:grid;gap:4px;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:7px 10px;font:inherit;color:var(--color-text-body, CanvasText);background:rgb(242 241 238 / 0.6);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;}input.svelte-hnm5fr:focus,\n  select.svelte-hnm5fr:focus,\n  textarea.svelte-hnm5fr:focus {outline:none;border-color:rgb(35 131 226 / 0.6);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;}label.check.svelte-hnm5fr {display:flex;gap:8px;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:rgb(242 241 238 / 0.6);border-radius:4px;overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:18px;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:6px;cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {display:none;}.conflicts.svelte-hnm5fr {display:grid;gap:4px;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-block-start:4px;}button.svelte-hnm5fr {padding:6px 12px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;cursor:pointer;}button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}.primary.svelte-hnm5fr {color:#fff;background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:3px;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:6px;}.segmented.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:5px 14px;background:none;border:0;border-radius:4px;}.segmented.svelte-hnm5fr button.on:where(.svelte-hnm5fr) {background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.vowel-toast.svelte-hnm5fr {position:fixed;inset-block-end:20px;inset-inline-start:50%;z-index:2100;display:flex;gap:12px;align-items:center;max-inline-size:min(560px, 90vw);padding:10px 14px;font:inherit;color:#fff;background:#2f3437;border-radius:6px;box-shadow:0 6px 20px rgb(15 15 15 / 0.25);transform:translateX(-50%);}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:4px 10px;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}'
 	};
 
 	function Dialogs($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$2);
+		append_styles$1($$anchor, $$css$3);
 
 		// Every modal the editor asks with (store.svelte.js, ask), and the
 		// toast. One dialog at a time; Escape or the backdrop cancels.
@@ -22609,7 +17446,7 @@ li:hover > .vowel-nav-add,
 		user_effect(() => {
 			if (!get$1(dialog)) return;
 
-			set$1(
+			set(
 				form,
 				{
 					value: get$1(dialog).value ?? "",
@@ -22708,20 +17545,20 @@ li:hover > .vowel-nav-add,
 
 		{
 			var consequent_15 = ($$anchor) => {
-				var div = root_17();
+				var div = root_17$1();
 				var form_1 = child(div);
 				let classes;
 				var node_1 = child(form_1);
 
 				{
 					var consequent = ($$anchor) => {
-						var fragment_1 = root_1$2();
+						var fragment_1 = root_1$3();
 						var p = sibling(first_child(fragment_1), 2);
 						var text_1 = only_child(p);
 						var ul = sibling(p, 2);
 
 						each(ul, 21, () => get$1(dialog).conflicts, index, ($$anchor, text) => {
-							var li = root$1();
+							var li = root$2();
 							var code = child(li);
 							var text_2 = only_child(code);
 							template_effect(($0) => set_text(text_2, `${$0 ?? ''}${get$1(text).length > 140 ? "…" : ""}`), [() => get$1(text).slice(0, 140)]);
@@ -22740,7 +17577,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_1 = ($$anchor) => {
-						var fragment_2 = root_2$2();
+						var fragment_2 = root_2$3();
 						var h2 = first_child(fragment_2);
 						var text_3 = only_child(h2, true);
 						var p_1 = sibling(h2, 2);
@@ -22765,7 +17602,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_3 = ($$anchor) => {
-						var fragment_3 = root_4$2();
+						var fragment_3 = root_4$3();
 						var h2_1 = first_child(fragment_3);
 						var text_6 = only_child(h2_1, true);
 						var label = sibling(h2_1, 2);
@@ -22778,7 +17615,7 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_2 = ($$anchor) => {
-								var p_2 = root_3$2();
+								var p_2 = root_3$3();
 								var text_8 = only_child(p_2, true);
 
 								template_effect(() => set_text(text_8, get$1(dialog).hint));
@@ -22806,7 +17643,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_5 = ($$anchor) => {
-						var fragment_4 = root_8();
+						var fragment_4 = root_8$3();
 						var label_1 = sibling(first_child(fragment_4), 2);
 						var input_1 = sibling(child(label_1));
 						effect(() => bind_value(input_1, () => get$1(form).listing.pages, ($$value) => get$1(form).listing.pages = $$value));
@@ -22815,7 +17652,7 @@ li:hover > .vowel-nav-add,
 						var div_4 = sibling(label_1, 4);
 
 						each(div_4, 21, () => VIEWS, index, ($$anchor, view) => {
-							var button_7 = root_5$1();
+							var button_7 = root_5$3();
 							let classes_2;
 							var text_10 = only_child(button_7, true);
 
@@ -22833,7 +17670,7 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_4 = ($$anchor) => {
-								var fragment_5 = root_6$1();
+								var fragment_5 = root_6$3();
 								var label_2 = first_child(fragment_5);
 								var input_2 = sibling(child(label_2));
 								bind_value(input_2, () => get$1(form).listing.group, ($$value) => get$1(form).listing.group = $$value);
@@ -22854,7 +17691,7 @@ li:hover > .vowel-nav-add,
 						var select = sibling(child(label_4));
 
 						each(select, 21, () => ORDERINGS, index, ($$anchor, ordering) => {
-							var option = root_7$1();
+							var option = root_7$3();
 							var text_12 = only_child(option, true);
 							var option_value = {};
 
@@ -22906,7 +17743,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_7 = ($$anchor) => {
-						var fragment_6 = root_10();
+						var fragment_6 = root_10$2();
 						var label_9 = sibling(first_child(fragment_6), 2);
 						var input_8 = sibling(child(label_9));
 						effect(() => bind_value(input_8, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
@@ -22917,7 +17754,7 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_6 = ($$anchor) => {
-								var button_9 = root_9();
+								var button_9 = root_9$2();
 
 								delegated('click', button_9, () => close(""));
 								append($$anchor, button_9);
@@ -22934,7 +17771,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_8 = ($$anchor) => {
-						var fragment_7 = root_11();
+						var fragment_7 = root_11$2();
 						var h2_2 = first_child(fragment_7);
 						var text_14 = only_child(h2_2, true);
 						var textarea = sibling(h2_2, 2);
@@ -22949,7 +17786,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_9 = ($$anchor) => {
-						var fragment_8 = root_12();
+						var fragment_8 = root_12$1();
 						var label_10 = sibling(first_child(fragment_8), 2);
 						var span = child(label_10);
 						var text_15 = only_child(span, true);
@@ -22988,7 +17825,7 @@ li:hover > .vowel-nav-add,
 					};
 
 					var consequent_14 = ($$anchor) => {
-						var fragment_9 = root_16();
+						var fragment_9 = root_16$1();
 						var h2_3 = first_child(fragment_9);
 						var text_17 = only_child(h2_3);
 						var div_10 = sibling(h2_3, 2);
@@ -23008,11 +17845,11 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_10 = ($$anchor) => {
-								var option_1 = root_7$1();
+								var option_1 = root_7$3();
 								var text_18 = only_child(option_1);
 
 								option_1.value = option_1.__value = 'parent';
-								template_effect(() => set_text(text_18, `Inside ${get$1(dialog).parentLabel ?? ''}`));
+								template_effect(() => set_text(text_18, `In ${get$1(dialog).parentLabel ?? ''}`));
 								append($$anchor, option_1);
 							};
 
@@ -23030,11 +17867,11 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_11 = ($$anchor) => {
-								var label_16 = root_13();
+								var label_16 = root_13$1();
 								var select_2 = sibling(child(label_16));
 
 								each(select_2, 21, () => get$1(dialog).folders, index, ($$anchor, folder) => {
-									var option_3 = root_7$1();
+									var option_3 = root_7$3();
 									var text_19 = only_child(option_3, true);
 									var option_3_value = {};
 
@@ -23064,7 +17901,7 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_12 = ($$anchor) => {
-								var p_5 = root_14();
+								var p_5 = root_14$1();
 								var text_21 = only_child(p_5, true);
 
 								template_effect(() => set_text(text_21, get$1(dialog).error));
@@ -23081,7 +17918,7 @@ li:hover > .vowel-nav-add,
 
 						{
 							var consequent_13 = ($$anchor) => {
-								var button_16 = root_15();
+								var button_16 = root_15$1();
 
 								delegated('click', button_16, () => close({ restore: get$1(dialog).restorable }));
 								append($$anchor, button_16);
@@ -23150,7 +17987,7 @@ li:hover > .vowel-nav-add,
 
 				{
 					var consequent_16 = ($$anchor) => {
-						var button_18 = root_18();
+						var button_18 = root_18$1();
 						var text_23 = only_child(button_18, true);
 
 						template_effect(() => set_text(text_23, ui.toast.action.label));
@@ -23189,225 +18026,708 @@ li:hover > .vowel-nav-add,
 
 	delegate(['mousedown', 'click', 'change', 'input']);
 
-	var root = from_html(`<button type="button"> </button>`);
-	var root_1$1 = from_html(`<p class="hint svelte-fbsbj0"> </p>`);
-	var root_2$1 = from_html(`<p class="warning svelte-fbsbj0"> </p>`);
-	var root_3$1 = from_html(`<!> <!> <!>`, 1);
-	var root_4$1 = from_html(`<div class="vowel-drawer svelte-fbsbj0" role="dialog" data-vowel-client="" aria-label="Settings"><div class="head svelte-fbsbj0"><h2 class="svelte-fbsbj0">Settings</h2> <button type="button" class="close svelte-fbsbj0" aria-label="Close settings">×</button></div> <div class="tabs svelte-fbsbj0" role="tablist"></div> <p class="hint svelte-fbsbj0"> </p> <!> <div class="actions svelte-fbsbj0"><button type="button" class="link svelte-fbsbj0">Typography and colors…</button> <button type="button" class="primary svelte-fbsbj0"> </button></div></div>`);
+	var root$1 = from_html(`<input type="checkbox" class="svelte-kn62vv"/>`);
+	var root_1$2 = from_html(`<input class="vowel-field svelte-kn62vv" type="number"/>`);
+	var root_2$2 = from_html(`<input class="vowel-field svelte-kn62vv" type="date"/>`);
+	var root_3$2 = from_html(`<option> </option>`);
+	var root_4$2 = from_html(`<select class="vowel-field svelte-kn62vv"></select>`);
+	var root_5$2 = from_html(`<button type="button" class="vowel-button icon-only svelte-kn62vv"></button>`);
+	var root_6$2 = from_html(`<span class="word svelte-kn62vv"> <!></span>`);
+	var root_7$2 = from_html(`<input class="vowel-field add-word svelte-kn62vv" placeholder="Add…"/>`);
+	var root_8$2 = from_html(`<div class="words svelte-kn62vv"><!> <!></div>`);
+	var root_9$1 = from_html(`<button type="button" class="vowel-button icon-only remove svelte-kn62vv"></button>`);
+	var root_10$1 = from_html(`<div class="entry svelte-kn62vv"><span class="key vowel-grey svelte-kn62vv"> </span> <!> <!></div>`);
+	var root_11$1 = from_html(`<input class="vowel-field add-key" placeholder="New key…"/>`);
+	var root_12 = from_html(`<div class="nested svelte-kn62vv"><!> <!></div>`);
+	var root_13 = from_html(`<button type="button" class="vowel-button remove-item svelte-kn62vv"><!>Remove</button>`);
+	var root_14 = from_html(`<div class="item svelte-kn62vv"><!> <!></div>`);
+	var root_15 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>Add one</button>`);
+	var root_16 = from_html(`<div class="items svelte-kn62vv"><!> <!></div>`);
+	var root_17 = from_html(`<textarea class="vowel-field svelte-kn62vv" rows="3" placeholder="Empty"></textarea>`);
+	var root_18 = from_html(`<input class="vowel-field svelte-kn62vv" type="text" placeholder="Empty"/>`);
 
-	const $$css$1 = {
-		hash: 'svelte-fbsbj0',
-		code: '.vowel-drawer.svelte-fbsbj0 {position:fixed;inset-block:0;inset-inline-end:0;z-index:1600;display:flex;flex-direction:column;gap:10px;inline-size:min(480px, 100vw);padding:16px 18px;overflow:auto;font:14px/1.45 system-ui, sans-serif;color:#37352f;background:#fff;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) -4px 0 16px;}.head.svelte-fbsbj0 {display:flex;justify-content:space-between;align-items:center;}h2.svelte-fbsbj0 {margin:0;font:600 16px system-ui, sans-serif;}.close.svelte-fbsbj0 {inline-size:28px;block-size:32px;font-size:18px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.tabs.svelte-fbsbj0 {display:flex;gap:4px;border-block-end:1px solid rgb(55 53 47 / 0.09);}.tabs.svelte-fbsbj0 button:where(.svelte-fbsbj0) {padding:7px 10px;font:inherit;color:rgb(55 53 47 / 0.6);background:none;border:0;border-block-end:2px solid transparent;cursor:pointer;}.tabs.svelte-fbsbj0 button.on:where(.svelte-fbsbj0) {color:#37352f;border-block-end-color:#37352f;}.hint.svelte-fbsbj0 {margin:0;font-size:13px;color:rgb(55 53 47 / 0.6);}.warning.svelte-fbsbj0 {margin:0;padding:8px 10px;color:#9f6b00;background:#fbf3db;border-radius:4px;}.actions.svelte-fbsbj0 {display:flex;justify-content:space-between;margin-block-start:auto;padding-block-start:12px;}.actions.svelte-fbsbj0 button:where(.svelte-fbsbj0) {padding:6px 12px;font:500 14px system-ui, sans-serif;color:inherit;background:none;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}.link.svelte-fbsbj0 {border-color:transparent !important;color:#2383e2 !important;}.primary.svelte-fbsbj0 {color:#fff !important;background:#2383e2 !important;border-color:#2383e2 !important;}.primary.svelte-fbsbj0:disabled {opacity:0.45;cursor:default;}'
+	const $$css$2 = {
+		hash: 'svelte-kn62vv',
+		code: 'input[type="text"].svelte-kn62vv,\n  input[type="number"].svelte-kn62vv,\n  input[type="date"].svelte-kn62vv,\n  select.svelte-kn62vv,\n  textarea.svelte-kn62vv {inline-size:100%;}textarea.svelte-kn62vv {resize:vertical;}input[type="checkbox"].svelte-kn62vv {justify-self:start;inline-size:1em;block-size:1em;margin:0.4em 0;accent-color:var(--color-link-body, LinkText);}.words.svelte-kn62vv {display:flex;flex-wrap:wrap;gap:0.25em;align-items:center;}.word.svelte-kn62vv {display:inline-flex;align-items:center;padding-inline-start:0.5em;background:color-mix(in oklab, currentColor 8%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.word.svelte-kn62vv .vowel-button:where(.svelte-kn62vv) {padding:0.25em;}.add-word.svelte-kn62vv {flex:1;min-inline-size:6em;}\n\n  /* An object\'s keys, each beside its value, indented under its key. */.nested.svelte-kn62vv {display:grid;gap:0.25em;padding-inline-start:0.75em;border-inline-start:1px solid color-mix(in oklab, currentColor 15%, transparent);}.entry.svelte-kn62vv {display:grid;grid-template-columns:minmax(5em, 9em) 1fr auto;gap:0.5em;align-items:start;}.key.svelte-kn62vv {padding-block:0.3em;overflow-wrap:anywhere;}.remove.svelte-kn62vv {opacity:0;}.entry.svelte-kn62vv:hover>.remove:where(.svelte-kn62vv),\n  .remove.svelte-kn62vv:focus-visible {opacity:1;}.items.svelte-kn62vv {display:grid;gap:0.5em;}.item.svelte-kn62vv {display:grid;gap:0.25em;padding:0.5em;border:1px solid color-mix(in oklab, currentColor 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.remove-item.svelte-kn62vv {justify-self:end;}'
 	};
 
-	function SettingsDrawer($$anchor, $$props) {
+	function ValueField_1($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$1);
+		append_styles$1($$anchor, $$css$2);
 
-		// The site's settings.md and the page's folder's, as property rows,
-		// saved key by key through the same merge as a page (comments and
-		// key order kept), and the typography and colors panel.
-		const folder = pageFolder();
+		// One value of a settings file, edited as what it is: an object as
+		// nested fields, a list of objects (social_links) as a group per item,
+		// a list of words as chips, and a scalar as a field of its kind.
+		// `onchange` receives the whole new value.
+		let kind = prop($$props, 'kind', 3, null),
+			options = prop($$props, 'options', 19, () => []),
+			readonly = prop($$props, 'readonly', 3, false),
+			label = prop($$props, 'label', 3, "");
 
-		const tabs = [
-			{ id: "site", label: "Site", path: "settings.md" },
-			...folder
-				? [
-					{
-						id: "folder",
-						label: `Folder: ${folder}/`,
-						path: `${folder}/settings.md`
-					}
-				]
-				: []
-		];
+		const shape = user_derived(() => kind() === "tags"
+			? "list"
+			: kind() === "yaml"
+				? kindOf($$props.value)
+				: kind() ?? kindOf($$props.value));
 
-		let tab = state(proxy(tabs[0]));
-		let file = state(null);
-		let edits = state(proxy({ set: {}, unset: [] }));
-		let busy = state(false);
-		const dirty = user_derived(() => Object.keys(get$1(edits).set).length > 0 || get$1(edits).unset.length > 0);
+		// A list may be written as one word (`styles: ./page.css`).
+		const items = user_derived(() => Array.isArray($$props.value)
+			? $$props.value
+			: $$props.value === null || $$props.value === undefined || $$props.value === "" ? [] : [$$props.value]);
 
-		async function load(path) {
-			set$1(file, null);
-			set$1(edits, { set: {}, unset: [] }, true);
+		function addWord(event) {
+			if (event.key !== "Enter" && event.key !== ",") return;
 
-			const opened = await command("editor-open", { path });
+			event.preventDefault();
 
-			set$1(
-				file,
-				opened.missing
-					? { missing: true, hash: null, data: {}, error: null }
-					: {
-						hash: opened.hash,
-						data: opened.frontmatter.data,
-						error: opened.frontmatter.error
-					},
-				true
-			);
+			const word = event.currentTarget.value.trim();
+
+			if (!word) return;
+
+			$$props.onchange([...get$1(items), word]);
+			event.currentTarget.value = "";
 		}
 
-		user_effect(() => {
-			load(get$1(tab).path).catch((error) => toast(error.message, "error"));
-		});
+		const entries = user_derived(() => $$props.value && typeof $$props.value === "object" && !Array.isArray($$props.value) ? Object.entries($$props.value) : []);
 
-		async function save() {
-			set$1(busy, true);
-
-			const result = await command("editor-save", {
-				path: get$1(tab).path,
-				hash: get$1(file).hash,
-				base: [],
-				blocks: [],
-				properties: snapshot(get$1(edits))
-			}).catch((error) => ({ error: "failed", message: error.message }));
-
-			set$1(busy, false);
-
-			if (result.error) {
-				toast(result.message, "error");
-
-				return;
-			}
-
-			toast(get$1(file).missing
-				? `Created ${get$1(tab).path}. The site is rebuilding.`
-				: `Saved ${get$1(tab).path}. The site is rebuilding.`);
-
-			await load(get$1(tab).path);
+		function setEntry(key, next) {
+			$$props.onchange({ ...$$props.value, [key]: next });
 		}
 
-		var div = root_4$1();
-		var div_1 = child(div);
-		var button = sibling(child(div_1), 2);
+		function removeEntry(key) {
+			const { [key]: _, ...rest } = $$props.value;
 
-		var div_2 = sibling(div_1, 2);
+			$$props.onchange(rest);
+		}
 
-		each(div_2, 21, () => tabs, index, ($$anchor, item) => {
-			var button_1 = root();
-			let classes;
-			var text = only_child(button_1, true);
+		function addEntry(event) {
+			if (event.key !== "Enter") return;
 
-			template_effect(() => {
-				classes = set_class(button_1, 1, 'svelte-fbsbj0', null, classes, { on: get$1(tab).id === get$1(item).id });
-				set_text(text, get$1(item).label);
-			});
+			event.preventDefault();
 
-			delegated('click', button_1, () => set$1(tab, get$1(item), true));
-			append($$anchor, button_1);
-		});
+			const key = event.currentTarget.value.trim().replace(/\s+/g, "_");
 
-		var p = sibling(div_2, 2);
-		var text_1 = only_child(p, true);
-		var node = sibling(p, 2);
+			if (!key || key in ($$props.value ?? {})) return;
+
+			$$props.onchange({ ...$$props.value ?? {}, [key]: "" });
+			event.currentTarget.value = "";
+		}
+
+		/** A new item of a list of objects has the first item's keys, empty. */
+		function addItem() {
+			const template = Object.fromEntries(Object.keys(get$1(items)[0] ?? { label: "", url: "" }).map((key) => [key, ""]));
+
+			$$props.onchange([...get$1(items), template]);
+		}
+
+		var fragment = comment();
+		var node = first_child(fragment);
 
 		{
 			var consequent = ($$anchor) => {
-				var p_1 = root_1$1();
-				var text_2 = only_child(p_1);
+				var input = root$1();
 
-				template_effect(() => set_text(text_2, `Reading ${get$1(tab).path ?? ''}…`));
-				append($$anchor, p_1);
+				template_effect(
+					($0) => {
+						set_checked(input, $0);
+						input.disabled = readonly();
+						set_attribute(input, 'aria-label', label());
+					},
+					[() => Boolean($$props.value)]
+				);
+
+				delegated('change', input, (event) => $$props.onchange(event.currentTarget.checked));
+				append($$anchor, input);
 			};
 
-			var alternate = ($$anchor) => {
-				var fragment = root_3$1();
-				var node_1 = first_child(fragment);
+			var consequent_1 = ($$anchor) => {
+				var input_1 = root_1$2();
+
+				template_effect(() => {
+					set_value(input_1, $$props.value ?? "");
+					input_1.disabled = readonly();
+					set_attribute(input_1, 'aria-label', label());
+				});
+
+				delegated('change', input_1, (event) => $$props.onchange(event.currentTarget.value === "" ? null : Number(event.currentTarget.value)));
+				append($$anchor, input_1);
+			};
+
+			var consequent_2 = ($$anchor) => {
+				var input_2 = root_2$2();
+
+				template_effect(
+					($0) => {
+						set_value(input_2, $0);
+						input_2.disabled = readonly();
+						set_attribute(input_2, 'aria-label', label());
+					},
+					[
+						() => typeof $$props.value === "string" ? $$props.value.slice(0, 10) : ""
+					]
+				);
+
+				delegated('change', input_2, (event) => $$props.onchange(event.currentTarget.value || null));
+				append($$anchor, input_2);
+			};
+
+			var consequent_3 = ($$anchor) => {
+				var select = root_4$2();
+
+				each(
+					select,
+					21,
+					() => [
+						...new Set([...options(), ...$$props.value ? [$$props.value] : []])
+					],
+					index,
+					($$anchor, option) => {
+						var option_1 = root_3$2();
+						var text = only_child(option_1, true);
+						var option_1_value = {};
+
+						template_effect(() => {
+							set_text(text, get$1(option));
+
+							if (option_1_value !== (option_1_value = get$1(option))) {
+								option_1.value = (option_1.__value = option_1_value) ?? '';
+							}
+						});
+
+						append($$anchor, option_1);
+					}
+				);
+
+				var select_value;
+
+				init_select(select);
+
+				template_effect(() => {
+					select.disabled = readonly();
+					set_attribute(select, 'aria-label', label());
+
+					if (select_value !== (select_value = $$props.value ?? "")) {
+						(
+							select.value = (select.__value = select_value) ?? '',
+							select_option(select, select_value)
+						);
+					}
+				});
+
+				delegated('change', select, (event) => $$props.onchange(event.currentTarget.value));
+				append($$anchor, select);
+			};
+
+			var consequent_6 = ($$anchor) => {
+				var div = root_8$2();
+				var node_1 = child(div);
+
+				each(node_1, 17, () => get$1(items), index, ($$anchor, word, index) => {
+					var span = root_6$2();
+					var text_1 = child(span);
+					var node_2 = sibling(text_1);
+
+					{
+						var consequent_4 = ($$anchor) => {
+							var button = root_5$2();
+
+							html(button, () => ICONS.close, true);
+							template_effect(() => set_attribute(button, 'aria-label', `Remove ${get$1(word) ?? ''}`));
+							delegated('click', button, () => $$props.onchange(get$1(items).filter((_, position) => position !== index)));
+							append($$anchor, button);
+						};
+
+						if_block(node_2, ($$render) => {
+							if (!readonly()) $$render(consequent_4);
+						});
+					}
+					template_effect(() => set_text(text_1, get$1(word)));
+					append($$anchor, span);
+				});
+
+				var node_3 = sibling(node_1, 2);
 
 				{
-					var consequent_1 = ($$anchor) => {
-						var p_2 = root_1$1();
-						var text_3 = only_child(p_2);
+					var consequent_5 = ($$anchor) => {
+						var input_3 = root_7$2();
 
-						template_effect(() => set_text(text_3, `There is no ${get$1(tab).path ?? ''} yet. Saving creates it.`));
-						append($$anchor, p_2);
+						template_effect(() => set_attribute(input_3, 'aria-label', `Add to ${label() ?? ''}`));
+						delegated('keydown', input_3, addWord);
+
+						event('blur', input_3, (event) => {
+							const word = event.currentTarget.value.trim();
+
+							if (word) {
+								$$props.onchange([...get$1(items), word]);
+								event.currentTarget.value = "";
+							}
+						});
+
+						append($$anchor, input_3);
 					};
 
-					if_block(node_1, ($$render) => {
-						if (get$1(file).missing) $$render(consequent_1);
+					if_block(node_3, ($$render) => {
+						if (!readonly()) $$render(consequent_5);
 					});
 				}
+				append($$anchor, div);
+			};
 
-				var node_2 = sibling(node_1, 2);
+			var consequent_9 = ($$anchor) => {
+				var div_1 = root_12();
+				var node_4 = child(div_1);
 
-				{
-					var consequent_2 = ($$anchor) => {
-						var p_3 = root_2$1();
-						var text_4 = only_child(p_3);
+				each(node_4, 17, () => get$1(entries), ([key, nested]) => key, ($$anchor, $$item) => {
+					var $$array = user_derived(() => to_array(get$1($$item), 2));
+					let key = () => get$1($$array)[0];
+					let nested = () => get$1($$array)[1];
+					var div_2 = root_10$1();
+					var span_1 = child(div_2);
+					var text_2 = only_child(span_1, true);
+					var node_5 = sibling(span_1, 2);
 
-						template_effect(() => set_text(text_4, `${get$1(tab).path ?? ''} isn't valid YAML, so it can't be edited here: ${get$1(file).error ?? ''}`));
-						append($$anchor, p_3);
-					};
-
-					if_block(node_2, ($$render) => {
-						if (get$1(file).error) $$render(consequent_2);
-					});
-				}
-
-				var node_3 = sibling(node_2, 2);
-
-				{
-					let $0 = user_derived(() => Boolean(get$1(file).error));
-
-					PropertyTable(node_3, {
-						get data() {
-							return get$1(file).data;
+					ValueField_1(node_5, {
+						get value() {
+							return nested();
 						},
 
-						get suggestions() {
-							return SETTINGS_PROPERTIES;
+						get label() {
+							return key();
 						},
 
 						get readonly() {
-							return get$1($0);
+							return readonly();
 						},
+						onchange: (next) => setEntry(key(), next)
+					});
 
-						get edits() {
-							return get$1(edits);
-						},
+					var node_6 = sibling(node_5, 2);
 
-						set edits($$value) {
-							set$1(edits, $$value, true);
+					{
+						var consequent_7 = ($$anchor) => {
+							var button_1 = root_9$1();
+
+							html(button_1, () => ICONS.close, true);
+							template_effect(() => set_attribute(button_1, 'aria-label', `Remove ${key() ?? ''}`));
+							delegated('click', button_1, () => removeEntry(key()));
+							append($$anchor, button_1);
+						};
+
+						if_block(node_6, ($$render) => {
+							if (!readonly()) $$render(consequent_7);
+						});
+					}
+					template_effect(() => set_text(text_2, key()));
+					append($$anchor, div_2);
+				});
+
+				var node_7 = sibling(node_4, 2);
+
+				{
+					var consequent_8 = ($$anchor) => {
+						var input_4 = root_11$1();
+
+						template_effect(() => set_attribute(input_4, 'aria-label', `A new key in ${label() ?? ''}`));
+						delegated('keydown', input_4, addEntry);
+						append($$anchor, input_4);
+					};
+
+					if_block(node_7, ($$render) => {
+						if (!readonly()) $$render(consequent_8);
+					});
+				}
+				append($$anchor, div_1);
+			};
+
+			var consequent_12 = ($$anchor) => {
+				var div_3 = root_16();
+				var node_8 = child(div_3);
+
+				each(node_8, 17, () => get$1(items), index, ($$anchor, item, index) => {
+					var div_4 = root_14();
+					var node_9 = child(div_4);
+
+					{
+						let $0 = user_derived(label);
+
+						ValueField_1(node_9, {
+							get value() {
+								return get$1(item);
+							},
+
+							get label() {
+								return `${get$1($0) ?? ''} ${index + 1}`;
+							},
+
+							get readonly() {
+								return readonly();
+							},
+							onchange: (next) => $$props.onchange(get$1(items).map((current, position) => position === index ? next : current))
+						});
+					}
+
+					var node_10 = sibling(node_9, 2);
+
+					{
+						var consequent_10 = ($$anchor) => {
+							var button_2 = root_13();
+							var node_11 = child(button_2);
+
+							html(node_11, () => ICONS.trash);
+							delegated('click', button_2, () => $$props.onchange(get$1(items).filter((_, position) => position !== index)));
+							append($$anchor, button_2);
+						};
+
+						if_block(node_10, ($$render) => {
+							if (!readonly()) $$render(consequent_10);
+						});
+					}
+					append($$anchor, div_4);
+				});
+
+				var node_12 = sibling(node_8, 2);
+
+				{
+					var consequent_11 = ($$anchor) => {
+						var button_3 = root_15();
+						var node_13 = child(button_3);
+
+						html(node_13, () => ICONS.plus);
+						delegated('click', button_3, addItem);
+						append($$anchor, button_3);
+					};
+
+					if_block(node_12, ($$render) => {
+						if (!readonly()) $$render(consequent_11);
+					});
+				}
+				append($$anchor, div_3);
+			};
+
+			var consequent_13 = ($$anchor) => {
+				var textarea = root_17();
+
+				template_effect(() => {
+					set_value(textarea, $$props.value ?? "");
+					textarea.disabled = readonly();
+					set_attribute(textarea, 'aria-label', label());
+				});
+
+				delegated('input', textarea, (event) => $$props.onchange(event.currentTarget.value));
+				append($$anchor, textarea);
+			};
+
+			var alternate = ($$anchor) => {
+				var input_5 = root_18();
+
+				template_effect(() => {
+					set_value(input_5, $$props.value ?? "");
+					input_5.disabled = readonly();
+					set_attribute(input_5, 'aria-label', label());
+				});
+
+				delegated('input', input_5, (event) => $$props.onchange(event.currentTarget.value));
+				append($$anchor, input_5);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(shape) === "boolean") $$render(consequent); else if (get$1(shape) === "number") $$render(consequent_1, 1); else if (get$1(shape) === "date") $$render(consequent_2, 2); else if (get$1(shape) === "select") $$render(consequent_3, 3); else if (get$1(shape) === "list") $$render(consequent_6, 4); else if (get$1(shape) === "object") $$render(consequent_9, 5); else if (get$1(shape) === "objects") $$render(consequent_12, 6); else if (get$1(shape) === "long") $$render(consequent_13, 7); else $$render(alternate, -1);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['change', 'click', 'keydown', 'input']);
+
+	var root = from_html(`<p class="hint vowel-grey svelte-l04ti1"> </p>`);
+	var root_1$1 = from_html(`<button type="button" class="vowel-button icon-only remove svelte-l04ti1"></button>`);
+	var root_2$1 = from_html(`<div class="row svelte-l04ti1"><div class="name svelte-l04ti1"><span class="vowel-grey svelte-l04ti1"></span> <span> </span></div> <div class="value svelte-l04ti1"><!> <!></div> <!></div>`);
+	var root_3$1 = from_html(`<option> </option>`);
+	var root_4$1 = from_html(`<button type="button" class="vowel-button vowel-grey"> </button>`);
+	var root_5$1 = from_html(`<div class="chips svelte-l04ti1"></div>`);
+	var root_6$1 = from_html(`<div class="add-form svelte-l04ti1"><input class="vowel-field svelte-l04ti1" type="text" placeholder="Property name" list="vowel-property-names"/> <datalist id="vowel-property-names"></datalist> <button type="button" class="vowel-button">Add</button> <button type="button" class="vowel-button vowel-grey">Cancel</button></div> <!>`, 1);
+	var root_7$1 = from_html(`<button type="button" class="vowel-button vowel-grey add svelte-l04ti1"><!>New property</button>`);
+	var root_8$1 = from_html(`<div class="vowel-property-table svelte-l04ti1"><!> <!></div>`);
+
+	const $$css$1 = {
+		hash: 'svelte-l04ti1',
+		code: '.vowel-property-table.svelte-l04ti1 {display:grid;gap:0.5em;}.row.svelte-l04ti1 {display:grid;grid-template-columns:minmax(7em, 11em) 1fr auto;gap:0.75em;align-items:start;}.name.svelte-l04ti1 {display:flex;gap:0.5em;align-items:center;padding-block:0.3em;overflow-wrap:anywhere;}.name.svelte-l04ti1>.vowel-grey:where(.svelte-l04ti1) {display:flex;}.value.svelte-l04ti1 {display:grid;gap:0.25em;min-inline-size:0;}.hint.svelte-l04ti1 {margin:0;}.remove.svelte-l04ti1 {opacity:0;}.row.svelte-l04ti1:hover>.remove:where(.svelte-l04ti1),\n  .remove.svelte-l04ti1:focus-visible {opacity:1;}.add.svelte-l04ti1 {justify-self:start;}.add-form.svelte-l04ti1 {display:flex;gap:0.5em;}.add-form.svelte-l04ti1 input:where(.svelte-l04ti1) {flex:1;}.chips.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:0.25em;}'
+	};
+
+	function PropertyTable($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$1);
+
+		// A frontmatter's keys as rows, for the settings: `data` is the file's
+		// frontmatter, `edits` collects what changed ({set, unset}), which a
+		// save merges into the YAML key by key (plugins/editor/source.js), so
+		// comments and key order survive. `include` says which keys are this
+		// table's; `suggestions` are the keys Vowel reads, offered by name.
+		let edits = prop($$props, 'edits', 15),
+			include = prop($$props, 'include', 3, () => true),
+			suggestions = prop($$props, 'suggestions', 19, () => []),
+			readonly = prop($$props, 'readonly', 3, false);
+
+		const value = (key) => key in edits().set ? edits().set[key] : $$props.data[key];
+
+		const keys = user_derived(() => [
+			...Object.keys($$props.data).filter((key) => !edits().unset.includes(key)),
+			...Object.keys(edits().set).filter((key) => !(key in $$props.data))
+		].filter((key) => include()(key)));
+
+		function set$1(key, next) {
+			edits({
+				set: { ...edits().set, [key]: next },
+				unset: edits().unset.filter((item) => item !== key)
+			});
+		}
+
+		function unset(key) {
+			const { [key]: _, ...rest } = edits().set;
+
+			edits({
+				set: rest,
+				unset: key in $$props.data ? [...edits().unset, key] : edits().unset
+			});
+		}
+
+		const suggestionFor = (key) => suggestions().find((item) => item.key === key);
+
+		/** How a key's value is edited: as Vowel reads it, else as it is. */
+		function kindFor(key, current) {
+			const suggested = suggestionFor(key)?.kind;
+
+			if (suggested && suggested !== "yaml") return suggested;
+
+			return kindOf(current, key);
+		}
+
+		const ICON_FOR = {
+			boolean: "boolean",
+			number: "number",
+			list: "list",
+			tags: "list",
+			object: "object",
+			objects: "object",
+			yaml: "object",
+			date: "date",
+			long: "long",
+			select: "select",
+			text: "text"
+		};
+
+		let adding = state(false);
+		let newKey = state("");
+		const available = user_derived(() => suggestions().filter((item) => !get$1(keys).includes(item.key) && include()(item.key)));
+
+		function add(key) {
+			const name = key.trim().replace(/\s+/g, "_").toLowerCase();
+
+			if (!name) return;
+
+			set(adding, false);
+			set(newKey, "");
+
+			if (get$1(keys).includes(name)) return;
+
+			const suggestion = suggestionFor(name);
+
+			set$1(name, suggestion?.default ?? EMPTY[suggestion?.kind ?? "text"]?.() ?? "");
+		}
+
+		var div = root_8$1();
+		var node = child(div);
+
+		each(node, 16, () => get$1(keys), (key) => key, ($$anchor, key) => {
+			const current = user_derived(() => value(key));
+			const kind = user_derived(() => kindFor(key, get$1(current)));
+			const suggestion = user_derived(() => suggestionFor(key));
+			var div_1 = root_2$1();
+			var div_2 = child(div_1);
+			var span = child(div_2);
+
+			html(span, () => ICONS[ICON_FOR[get$1(kind)] ?? "text"], true);
+
+			var span_1 = sibling(span, 2);
+			var text = only_child(span_1, true);
+
+			var div_3 = sibling(div_2, 2);
+			var node_1 = child(div_3);
+
+			{
+				let $0 = user_derived(() => get$1(suggestion)?.options ?? []);
+				let $1 = user_derived(() => get$1(suggestion)?.label ?? key);
+
+				ValueField_1(node_1, {
+					get value() {
+						return get$1(current);
+					},
+
+					get kind() {
+						return get$1(kind);
+					},
+
+					get options() {
+						return get$1($0);
+					},
+
+					get label() {
+						return get$1($1);
+					},
+
+					get readonly() {
+						return readonly();
+					},
+					onchange: (next) => set$1(key, next)
+				});
+			}
+
+			var node_2 = sibling(node_1, 2);
+
+			{
+				var consequent = ($$anchor) => {
+					var p = root();
+					var text_1 = only_child(p, true);
+
+					template_effect(() => set_text(text_1, get$1(suggestion).hint));
+					append($$anchor, p);
+				};
+
+				if_block(node_2, ($$render) => {
+					if (get$1(suggestion)?.hint) $$render(consequent);
+				});
+			}
+
+			var node_3 = sibling(div_3, 2);
+
+			{
+				var consequent_1 = ($$anchor) => {
+					var button = root_1$1();
+
+					html(button, () => ICONS.close, true);
+
+					template_effect(() => {
+						set_attribute(button, 'aria-label', `Remove ${key ?? ''}`);
+						set_attribute(button, 'title', `Remove ${key ?? ''}`);
+					});
+
+					delegated('click', button, () => unset(key));
+					append($$anchor, button);
+				};
+
+				if_block(node_3, ($$render) => {
+					if (!readonly()) $$render(consequent_1);
+				});
+			}
+
+			template_effect(() => {
+				set_attribute(div_2, 'title', get$1(suggestion)?.hint ?? key);
+				set_text(text, get$1(suggestion)?.label ?? key);
+			});
+
+			append($$anchor, div_1);
+		});
+
+		var node_4 = sibling(node, 2);
+
+		{
+			var consequent_4 = ($$anchor) => {
+				var fragment = comment();
+				var node_5 = first_child(fragment);
+
+				{
+					var consequent_3 = ($$anchor) => {
+						var fragment_1 = root_6$1();
+						var div_4 = first_child(fragment_1);
+						var input = child(div_4);
+						attach(input, () => (element) => element.focus());
+
+						var datalist = sibling(input, 2);
+
+						each(datalist, 21, () => get$1(available), index, ($$anchor, item) => {
+							var option = root_3$1();
+							var text_2 = only_child(option, true);
+							var option_value = {};
+
+							template_effect(() => {
+								set_text(text_2, get$1(item).label);
+
+								if (option_value !== (option_value = get$1(item).key)) {
+									option.value = (option.__value = option_value) ?? '';
+								}
+							});
+
+							append($$anchor, option);
+						});
+
+						var button_1 = sibling(datalist, 2);
+						var button_2 = sibling(button_1, 2);
+
+						var node_6 = sibling(div_4, 2);
+
+						{
+							var consequent_2 = ($$anchor) => {
+								var div_5 = root_5$1();
+
+								each(div_5, 21, () => get$1(available).slice(0, 16), index, ($$anchor, item) => {
+									var button_3 = root_4$1();
+									var text_3 = only_child(button_3, true);
+
+									template_effect(() => {
+										set_attribute(button_3, 'title', get$1(item).hint);
+										set_text(text_3, get$1(item).label);
+									});
+
+									delegated('click', button_3, () => add(get$1(item).key));
+									append($$anchor, button_3);
+								});
+								append($$anchor, div_5);
+							};
+
+							if_block(node_6, ($$render) => {
+								if (get$1(available).length) $$render(consequent_2);
+							});
 						}
+
+						delegated('keydown', input, (event) => {
+							if (event.key === "Enter") add(get$1(newKey));
+							if (event.key === "Escape") set(adding, false);
+						});
+
+						bind_value(input, () => get$1(newKey), ($$value) => set(newKey, $$value));
+						delegated('click', button_1, () => add(get$1(newKey)));
+						delegated('click', button_2, () => set(adding, false));
+						append($$anchor, fragment_1);
+					};
+
+					var alternate = ($$anchor) => {
+						var button_4 = root_7$1();
+						var node_7 = child(button_4);
+
+						html(node_7, () => ICONS.plus);
+						delegated('click', button_4, () => set(adding, true));
+						append($$anchor, button_4);
+					};
+
+					if_block(node_5, ($$render) => {
+						if (get$1(adding)) $$render(consequent_3); else $$render(alternate, -1);
 					});
 				}
 
 				append($$anchor, fragment);
 			};
 
-			if_block(node, ($$render) => {
-				if (!get$1(file)) $$render(consequent); else $$render(alternate, -1);
+			if_block(node_4, ($$render) => {
+				if (!readonly()) $$render(consequent_4);
 			});
 		}
-
-		var div_3 = sibling(node, 2);
-		var button_2 = child(div_3);
-		var button_3 = sibling(button_2, 2);
-		var text_5 = only_child(button_3, true);
-
-		template_effect(() => {
-			set_text(text_1, get$1(tab).id === "site"
-				? "settings.md at the site's root. Most settings apply to every page; a folder's own settings.md overrides them for its pages."
-				: `${get$1(tab).path}: settings for every page in ${folder}/ and below it.`);
-
-			button_3.disabled = !get$1(dirty) || get$1(busy);
-			set_text(text_5, get$1(busy) ? "Saving…" : "Save");
-		});
-
-		delegated('click', button, function (...$$args) {
-			$$props.onclose?.apply(this, $$args);
-		});
-
-		delegated('click', button_2, function (...$$args) {
-			$$props.ontheme?.apply(this, $$args);
-		});
-
-		delegated('click', button_3, save);
 		append($$anchor, div);
 		pop();
 	}
 
-	delegate(['click']);
+	delegate(['click', 'keydown']);
 
 	const rampSettings = [
 	  { key: "heading-size", variable: "--fontsize-scale", label: "Heading size", hint: "How much larger h1 is than body text, as a multiple of it", unit: "", min: 0.25, max: 4, step: 0.05, default: 1.5 },
@@ -23441,315 +18761,461 @@ li:hover > .vowel-nav-add,
 
 	const fallbackColors = ["#5119ff", "#00edc6"];
 
-	const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n)?/;
-	function splitFrontmatter(text) {
-	  const match = text.match(FRONTMATTER);
-	  if (!match) return { data: {}, body: text, had: false }
-	  const data = parse(match[1]) || {};
-	  return { data, body: text.slice(match[0].length), had: true }
-	}
-	function themeObject(theme) {
-	  if (theme && typeof theme === "object" && !Array.isArray(theme)) return { ...theme }
-	  if (typeof theme === "string") return { name: theme }
-	  return {}
-	}
-	async function readSettings() {
-	  const { settings } = getSource();
-	  return splitFrontmatter(settings.markdown ?? "")
-	}
-
-	var root_1 = from_html(`<p class="note svelte-14cc0vj">Reading settings.md…</p>`);
-	var root_2 = from_html(`<label class="field svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="text" class="svelte-14cc0vj"/></label>`);
-	var root_3 = from_html(`<label class="field color svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="color" class="svelte-14cc0vj"/> <input type="text" class="hex svelte-14cc0vj" spellcheck="false"/></label>`);
-	var root_4 = from_html(`<label class="slider svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="range" class="svelte-14cc0vj"/> <output class="svelte-14cc0vj"> </output></label>`);
-	var root_5 = from_html(`<section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Site</h3> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Colors</h3> <p class="note svelte-14cc0vj">Two seeds; every shade on the site is generated from them.</p> <!></section> <section class="svelte-14cc0vj"><h3 class="svelte-14cc0vj">Typography</h3> <p class="note svelte-14cc0vj">Previews as you drag. Colors apply on save. A font family is set in your own stylesheet.</p> <!></section>`, 1);
-	var root_6 = from_html(`<p class="error svelte-14cc0vj"> </p>`);
-	var root_7 = from_html(`<aside class="settings-drawer svelte-14cc0vj" aria-label="Site settings" data-vowel-client=""><header class="svelte-14cc0vj"><h2 class="svelte-14cc0vj">Settings</h2> <button class="close svelte-14cc0vj" title="Close settings">&#10005;</button></header> <!> <!> <footer class="svelte-14cc0vj"><button class="save svelte-14cc0vj"> </button></footer></aside>`);
+	var root_1 = from_html(`<button type="button" role="tab"> </button>`);
+	var root_2 = from_html(`<p class="warning svelte-vlncj6"> </p>`);
+	var root_3 = from_html(`<p class="vowel-grey svelte-vlncj6">How the build treats this page. What the page shows (its date, description, tags and your own properties) is edited on the page itself. Saved with the page.</p> <!> <!>`, 1);
+	var root_4 = from_html(`<p class="vowel-grey svelte-vlncj6">Reading settings.md…</p>`);
+	var root_5 = from_html(`<label class="color svelte-vlncj6"><span> </span> <input type="color" class="svelte-vlncj6"/> <input class="vowel-field hex svelte-vlncj6" type="text" spellcheck="false"/></label>`);
+	var root_6 = from_html(`<label class="slider svelte-vlncj6"><span> </span> <input type="range" class="svelte-vlncj6"/> <output class="vowel-grey svelte-vlncj6"> </output></label>`);
+	var root_7 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Colors</h3> <p class="vowel-grey svelte-vlncj6">Two seeds. Every shade on the site is made from them, once saved.</p> <!></div> <div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Typography</h3> <p class="vowel-grey svelte-vlncj6">Shown on the page as you change it. A font family is set in your own stylesheet.</p> <!></div>`, 1);
+	var root_8 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p>`);
+	var root_9 = from_html(`<!> <!> <!>`, 1);
+	var root_10 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p> <!>`, 1);
+	var root_11 = from_html(`<dialog class="vowel-settings vowel-surface svelte-vlncj6" data-vowel-client="" aria-label="Settings"><div class="panel svelte-vlncj6"><div class="head svelte-vlncj6"><h2 class="svelte-vlncj6">Settings</h2> <button type="button" class="vowel-button icon-only" aria-label="Close settings"></button></div> <div class="tabs svelte-vlncj6" role="tablist"></div> <div class="body svelte-vlncj6" role="tabpanel"><!></div> <div class="foot svelte-vlncj6"><span class="vowel-grey svelte-vlncj6"> </span> <button type="button" class="vowel-button">Cancel</button> <button type="button" class="vowel-button primary"> </button></div></div></dialog>`);
 
 	const $$css = {
-		hash: 'svelte-14cc0vj',
-		code: '\n	/* Full height down the left edge. No backdrop and nothing fixed over\n	   the page: the site stays usable while you edit, which is what makes\n	   the live preview worth having. The page is not pushed aside either -\n	   that would mean writing to the host document\'s own layout. */.settings-drawer.svelte-14cc0vj {\n		/* Physical, not logical: the drawer is injected into someone\n		   else\'s document and would flip to the right edge on an RTL\n		   page, which is not what "left" means here. */position:fixed;top:0;bottom:0;left:0;z-index:70;box-sizing:border-box;display:flex;flex-direction:column;width:min(340px, 100vw);padding:16px;overflow-y:auto;overscroll-behavior:contain;color:var(--foreground, #111);background:var(--background, #fff);border-right:1px solid oklch(from var(--foreground, #111) l c h / 0.12);box-shadow:0 0 24px oklch(0% 0 0 / 0.12);font-size:0.8125rem;line-height:1.4;}header.svelte-14cc0vj {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}h2.svelte-14cc0vj {margin:0;font-size:1rem;font-weight:600;letter-spacing:0;}h3.svelte-14cc0vj {margin:0 0 8px;font-size:0.6875rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:oklch(from var(--foreground, #111) l c h / 0.55);}section.svelte-14cc0vj {padding-block:14px;border-top:1px solid oklch(from var(--foreground, #111) l c h / 0.1);}.close.svelte-14cc0vj {flex:none;width:28px;height:32px;padding:0;border:none;border-radius:50%;background:transparent;color:inherit;font-size:0.75rem;cursor:pointer;}\n\n	@media (hover: hover) {.close.svelte-14cc0vj:hover {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.note.svelte-14cc0vj {margin:0 0 10px;color:oklch(from var(--foreground, #111) l c h / 0.6);}.error.svelte-14cc0vj {margin:10px 0 0;color:oklch(0.55 0.2 25);}.field.svelte-14cc0vj {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}.field.svelte-14cc0vj > span:where(.svelte-14cc0vj) {flex:none;width:5.5rem;color:oklch(from var(--foreground, #111) l c h / 0.6);}input[type=\'text\'].svelte-14cc0vj {flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 8px;color:inherit;background:transparent;border:1px solid oklch(from var(--foreground, #111) l c h / 0.2);border-radius:8px;font:inherit;}input[type=\'text\'].svelte-14cc0vj:focus-visible {outline:none;border-color:var(--editing, #2563eb);box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}\n\n	/* The swatch and its hex edit the same value; the swatch is for\n	   choosing, the field is for pasting one you already have. */.field.color.svelte-14cc0vj input[type=\'color\']:where(.svelte-14cc0vj) {flex:none;width:34px;height:30px;padding:3px;background:transparent;border:1px solid oklch(from var(--foreground, #111) l c h / 0.2);border-radius:8px;cursor:pointer;}.hex.svelte-14cc0vj {font-family:ui-monospace, SFMono-Regular, Menlo, monospace;text-transform:lowercase;}.slider.svelte-14cc0vj {display:grid;grid-template-columns:2.25rem 1fr 3.25rem;align-items:center;gap:6px;}.slider.svelte-14cc0vj span:where(.svelte-14cc0vj) {color:oklch(from var(--foreground, #111) l c h / 0.6);}.slider.svelte-14cc0vj input:where(.svelte-14cc0vj) {width:100%;min-width:0;}output.svelte-14cc0vj {font-variant-numeric:tabular-nums;text-align:right;color:oklch(from var(--foreground, #111) l c h / 0.6);}\n\n	/* Sticks to the bottom of the drawer, above the scrolling content. */footer.svelte-14cc0vj {position:sticky;bottom:0;display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;padding-bottom:4px;background:var(--background, #fff);}.save.svelte-14cc0vj {height:32px;padding:0 1rem;border:none;border-radius:9999px;background:var(--editing, #2563eb);color:var(--background, #fff);font-size:0.8125rem;font-weight:600;cursor:pointer;}.save.svelte-14cc0vj:disabled {opacity:0.5;cursor:not-allowed;}'
+		hash: 'svelte-vlncj6',
+		code: '\n  /* A sheet down the inline end of the window, over a light backdrop. */.vowel-settings.svelte-vlncj6 {position:fixed;inset-block:0;inset-inline:auto 0;box-sizing:border-box;inline-size:min(36em, 100vw);max-inline-size:100vw;block-size:100dvh;max-block-size:100dvh;margin:0;padding:0;border-block:0;border-inline-end:0;border-radius:0;&::backdrop {background:color-mix(in oklab, CanvasText 8%, transparent);}}.panel.svelte-vlncj6 {display:flex;flex-direction:column;block-size:100%;}.head.svelte-vlncj6,\n  .tabs.svelte-vlncj6,\n  .body.svelte-vlncj6,\n  .foot.svelte-vlncj6 {padding-inline:1.25em;}.head.svelte-vlncj6 {display:flex;justify-content:space-between;align-items:center;padding-block:0.75em 0.25em;}h2.svelte-vlncj6,\n  h3.svelte-vlncj6 {margin:0;font:inherit;font-weight:bolder;}.tabs.svelte-vlncj6 {display:flex;gap:0.25em;border-block-end:1px solid color-mix(in oklab, currentColor 12%, transparent);}.tabs.svelte-vlncj6 .vowel-button:where(.svelte-vlncj6) {border-radius:0;border-block-end:2px solid transparent;color:color-mix(in oklab, currentColor 55%, transparent);&.on {color:inherit;border-block-end-color:currentColor;}}.body.svelte-vlncj6 {display:grid;align-content:start;gap:0.75em;flex:1;padding-block:1em;overflow-y:auto;}.body.svelte-vlncj6 p:where(.svelte-vlncj6) {margin:0;}.group.svelte-vlncj6 {display:grid;gap:0.5em;padding-block-end:1em;}.warning.svelte-vlncj6 {padding:0.5em 0.75em;background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.color.svelte-vlncj6 {display:grid;grid-template-columns:6em auto 1fr;gap:0.5em;align-items:center;}input[type="color"].svelte-vlncj6 {inline-size:2.5em;block-size:2em;padding:0.15em;background:none;border:1px solid color-mix(in oklab, currentColor 18%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.hex.svelte-vlncj6 {font-family:ui-monospace, monospace;}.slider.svelte-vlncj6 {display:grid;grid-template-columns:6em 1fr 4em;gap:0.5em;align-items:center;}.slider.svelte-vlncj6 input:where(.svelte-vlncj6) {accent-color:var(--color-link-body, LinkText);}output.svelte-vlncj6 {font-variant-numeric:tabular-nums;text-align:end;}.foot.svelte-vlncj6 {display:flex;gap:0.5em;align-items:center;padding-block:0.75em;border-block-start:1px solid color-mix(in oklab, currentColor 12%, transparent);&>span:where(.svelte-vlncj6) {flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}}'
 	};
 
-	function SettingsPanel($$anchor, $$props) {
+	function SettingsModal($$anchor, $$props) {
 		push($$props, true);
 		append_styles$1($$anchor, $$css);
 
-		// The settings drawer.
-		//
-		// Full height down the left edge, and deliberately **not** modal: no
-		// backdrop, the page behind stays scrollable and clickable. Live
-		// preview is the whole point - you drag a slider and watch the
-		// headings resize - so anything that blocks the page would defeat it.
-		//
-		// Every control is derived from data rather than hardcoded: the site
-		// fields from `siteFields` below, the typography controls from the
-		// same table the build emits type.css from (typography.js), so the
-		// variables the panel writes for preview are the ones the sheet reads.
-		let loading = state(true);
+		// Settings, in one modal: this page's options (the keys that instruct
+		// the build, saved with the page), the folder's settings.md and the
+		// site's, and the theme, which is the site's `theme:`. The backdrop is
+		// light, so a typography change shows on the page as it is made.
+		let initial = prop($$props, 'initial', 3, "page");
 
-		let error = state(null);
-		let saving = state(false);
+		const folder = pageFolder();
 
-		// The whole file, so a save rewrites only what changed and leaves
-		// every other key - and the body - alone.
-		let file = state(proxy({ data: {}, body: '' }));
-
-		// Held apart from `data` until a theme field is actually edited, so a
-		// site that wrote `theme: default` keeps that spelling unless it has a
-		// reason not to. Editing only the title must not silently rewrite the
-		// theme into its object form.
-		let editedTheme = state(null);
-
-		const theme = user_derived(() => get$1(editedTheme) ?? themeObject(get$1(file).data.theme));
-		const colors = user_derived(() => [0, 1].map((index) => get$1(theme).colors?.[index] ?? fallbackColors[index]));
-
-		// Top-level frontmatter keys, in the order they read as a form. Only
-		// settings vowel actually consumes are here - `author` is in both demo
-		// settings.md files and is read by nothing, so it isn't offered.
-		const siteFields = [
-			{
-				key: 'name',
-				label: 'Name',
-				hint: 'The site name, shown in the header'
-			},
-
-			{
-				key: 'breadcrumb',
-				label: 'Breadcrumb',
-				hint: 'Label for the site root in navigation'
-			},
-
-			{
-				key: 'domain',
-				label: 'Domain',
-				hint: 'Needed for the sitemap and feed'
-			},
-
-			{
-				key: 'icon',
-				label: 'Icon',
-				hint: 'An emoji, or a path to an image'
-			},
-			{ key: 'logo', label: 'Logo', hint: 'Path to an SVG or image' },
-			{
-				key: 'wordmark',
-				label: 'Wordmark',
-				hint: 'Path to an SVG or image'
-			}
+		const tabs = [
+			...app.path ? [{ id: "page", label: "Page" }] : [],
+			...folder
+				? [
+					{ id: "folder", label: "Folder", path: `${folder}/settings.md` }
+				]
+				: [],
+			{ id: "site", label: "Site", path: "settings.md" },
+			{ id: "theme", label: "Theme", path: "settings.md" }
 		];
 
-		// Setting a variable on the document is the whole of live preview:
-		// TypographyStyles.css computes every heading level from these, so
-		// the ramp recomputes as a slider moves. A key the author unsets goes
-		// back to the sheet's default by removing the override.
-		const preview = user_derived(() => typographyVariables(get$1(theme)));
+		let tab = state(proxy(tabs.find((item) => item.id === initial()) ?? tabs[0]));
+
+		// Each settings file as it was read, and what has changed in it.
+		const files = proxy({});
+
+		let busy = state(false);
+
+		async function load(path) {
+			const opened = await command("editor-open", { path });
+
+			files[path] = {
+				missing: Boolean(opened.missing),
+				hash: opened.missing ? null : opened.hash,
+				data: opened.missing ? {} : opened.frontmatter.data ?? {},
+				error: opened.missing ? null : opened.frontmatter.error,
+				edits: { set: {}, unset: [] }
+			};
+		}
+
+		user_effect(() => {
+			for (const path of new Set(tabs.map((item) => item.path).filter(Boolean))) {
+				load(path).catch((error) => toast(error.message, "error"));
+			}
+		});
+
+		const dirtyFiles = user_derived(() => Object.entries(files).filter(([, file]) => Object.keys(file.edits.set).length || file.edits.unset.length));
+
+		async function save() {
+			set(busy, true);
+
+			for (const [path, file] of get$1(dirtyFiles)) {
+				const result = await command("editor-save", {
+					path,
+					hash: file.hash,
+					base: [],
+					blocks: [],
+					properties: snapshot(file.edits)
+				}).catch((error) => ({ error: "failed", message: error.message }));
+
+				if (result.error) {
+					set(busy, false);
+					toast(result.message, "error");
+
+					return;
+				}
+
+				toast(file.missing
+					? `Created ${path}. The site is rebuilding.`
+					: `Saved ${path}. The site is rebuilding.`);
+
+				await load(path);
+			}
+
+			set(busy, false);
+			keepPreview = true;
+			$$props.onclose();
+		}
+
+		function close() {
+			if (get$1(dirtyFiles).length && !confirm("Close the settings without saving them?")) return;
+
+			$$props.onclose();
+		}
+
+		// The theme: the site's `theme:`, always edited as its object form.
+		const site = user_derived(() => files["settings.md"]);
+
+		function themeObject(value) {
+			if (value && typeof value === "object" && !Array.isArray(value)) return { ...value };
+			if (typeof value === "string") return { name: value };
+
+			return {};
+		}
+
+		const theme = user_derived(() => get$1(site)
+			? themeObject("theme" in get$1(site).edits.set ? get$1(site).edits.set.theme : get$1(site).data.theme)
+			: {});
+
+		const colors = user_derived(() => [0, 1].map((index) => get$1(theme).colors?.[index] ?? fallbackColors[index]));
+
+		function setTheme(key, value) {
+			const { [key]: _, ...rest } = get$1(theme);
+			const next = value === undefined ? rest : { ...rest, [key]: value };
+
+			get$1(site).edits = {
+				set: { ...get$1(site).edits.set, theme: next },
+				unset: get$1(site).edits.unset.filter((item) => item !== "theme")
+			};
+		}
+
+		/** Both seeds are written together: colorhorse takes a pair. */
+		function setColor(index, value) {
+			setTheme("colors", get$1(colors).map((current, position) => position === index ? value : current));
+		}
+
+		// Typography previews on the page as it changes: TypographyStyles.css
+		// computes every heading from these variables. Colors are generated on
+		// the server, so they show once saved. Closed without saving, the
+		// page's own values come back.
+		let keepPreview = false;
 
 		user_effect(() => {
 			const root = document.documentElement;
-			const set = new Set(get$1(preview).map(([name]) => name));
+			const preview = typographyVariables(get$1(theme));
+			const set = new Set(preview.map(([name]) => name));
 
 			for (const { variable } of rampSettings) {
 				if (!set.has(variable)) root.style.removeProperty(variable);
 			}
 
-			for (const [name, value] of get$1(preview)) root.style.setProperty(name, value);
-
-			// The color scheme needs a rebuild to see: the ramps are generated
-			// by colorhorse on the server.
+			for (const [name, value] of preview) root.style.setProperty(name, value);
 		});
 
-		// What settings.md held when the panel opened, so a save sends only
-		// the keys that changed and the rest of the file keeps its comments.
-		let original = {};
+		user_effect(() => () => {
+			if (keepPreview) return;
 
-		user_effect(() => {
-			readSettings().then((result) => {
-				set$1(file, result, true);
-				original = structuredClone(snapshot(result.data));
-			}).catch((e) => set$1(error, e.message, true)).finally(() => set$1(loading, false));
+			for (const { variable } of rampSettings) document.documentElement.style.removeProperty(variable);
 		});
 
-		function setField(key, value) {
-			const data = { ...get$1(file).data };
+		function showModal(element) {
+			element.showModal();
 
-			if (value === '') delete data[key]; else data[key] = value;
-
-			set$1(file, { ...get$1(file), data }, true);
+			return () => element.close();
 		}
 
-		function setTheme(key, value) {
-			// Clearing a field removes the key rather than writing `undefined`,
-			// so the sheet's default takes over and settings.md stays clean.
-			const { [key]: _, ...rest } = get$1(theme);
+		var dialog = root_11();
+		var div = child(dialog);
+		var div_1 = child(div);
+		var button = sibling(child(div_1), 2);
 
-			set$1(editedTheme, value === undefined ? rest : { ...rest, [key]: value }, true);
-		}
+		html(button, () => ICONS.close, true);
 
-		/** Both seeds are written together - colorhorse takes a pair. */
-		function setColor(index, value) {
-			setTheme('colors', get$1(colors).map((current, position) => position === index ? value : current));
-		}
+		var div_2 = sibling(div_1, 2);
 
-		async function save() {
-			set$1(saving, true);
-			set$1(error, null);
+		each(div_2, 21, () => tabs, index, ($$anchor, item) => {
+			var button_1 = root_1();
+			let classes;
+			var text = only_child(button_1, true);
 
-			const data = get$1(editedTheme)
-				? { ...get$1(file).data, theme: get$1(editedTheme) }
-				: get$1(file).data;
-
-			try {
-				const changed = Object.fromEntries(Object.entries(snapshot(data)).filter(([key, value]) => JSON.stringify(original[key]) !== JSON.stringify(value)));
-				const removed = Object.keys(original).filter((key) => !(key in data));
-
-				const result = await command('editor-save', {
-					path: 'settings.md',
-					hash: null,
-					base: [],
-					blocks: [],
-					properties: { set: changed, unset: removed }
-				});
-
-				if (result.error) throw new Error(result.message);
-
-				// No reload: the write lands in sourceFolder, the watcher
-				// rebuilds and votive's live-reload client patches the page - the
-				// same path a hand edit takes.
-				$$props.onclose();
-			} catch(e) {
-				set$1(error, e.message, true);
-			} finally {
-				set$1(saving, false);
-			}
-		}
-
-		var aside = root_7();
-		var header = child(aside);
-		var button = sibling(child(header), 2);
-
-		var node = sibling(header, 2);
-
-		{
-			var consequent = ($$anchor) => {
-				var p = root_1();
-
-				append($$anchor, p);
-			};
-
-			var alternate = ($$anchor) => {
-				var fragment = root_5();
-				var section = first_child(fragment);
-				var node_1 = sibling(child(section), 2);
-
-				each(node_1, 17, () => siteFields, (field) => field.key, ($$anchor, field) => {
-					var label_1 = root_2();
-					var span = child(label_1);
-					var text = only_child(span, true);
-					var input = sibling(span, 2);
-
-					template_effect(() => {
-						set_text(text, get$1(field).label);
-						set_value(input, get$1(file).data[get$1(field).key] ?? '');
-						set_attribute(input, 'placeholder', get$1(field).hint);
-						set_attribute(input, 'title', get$1(field).hint);
-					});
-
-					delegated('input', input, (event) => setField(get$1(field).key, event.currentTarget.value));
-					append($$anchor, label_1);
-				});
-
-				var section_1 = sibling(section, 2);
-				var node_2 = sibling(child(section_1), 4);
-
-				each(node_2, 18, () => ['One', 'Two'], (label) => label, ($$anchor, label, index) => {
-					var label_2 = root_3();
-					var span_1 = child(label_2);
-					var text_1 = only_child(span_1, true);
-					var input_1 = sibling(span_1, 2);
-
-					var input_2 = sibling(input_1, 2);
-
-					template_effect(() => {
-						set_text(text_1, label);
-						set_value(input_1, get$1(colors)[get$1(index)]);
-						set_value(input_2, get$1(colors)[get$1(index)]);
-					});
-
-					delegated('input', input_1, (event) => setColor(get$1(index), event.currentTarget.value));
-					delegated('input', input_2, (event) => setColor(get$1(index), event.currentTarget.value));
-					append($$anchor, label_2);
-				});
-
-				var section_2 = sibling(section_1, 2);
-				var node_3 = sibling(child(section_2), 4);
-
-				each(node_3, 17, () => rampSettings, (setting) => setting.key, ($$anchor, setting) => {
-					const current = user_derived(() => Number(get$1(theme)[get$1(setting).key] ?? get$1(setting).default));
-					var label_3 = root_4();
-					var span_2 = child(label_3);
-					var text_2 = only_child(span_2, true);
-					var input_3 = sibling(span_2, 2);
-
-					var output = sibling(input_3, 2);
-					var text_3 = only_child(output);
-
-					template_effect(() => {
-						set_attribute(label_3, 'title', get$1(setting).hint);
-						set_text(text_2, get$1(setting).label);
-						set_attribute(input_3, 'min', get$1(setting).min);
-						set_attribute(input_3, 'max', get$1(setting).max);
-						set_attribute(input_3, 'step', get$1(setting).step);
-						set_value(input_3, get$1(current));
-						set_text(text_3, `${get$1(current) ?? ''}${get$1(setting).unit ?? ''}`);
-					});
-
-					delegated('input', input_3, (event) => setTheme(get$1(setting).key, Number(event.currentTarget.value)));
-					append($$anchor, label_3);
-				});
-				append($$anchor, fragment);
-			};
-
-			if_block(node, ($$render) => {
-				if (get$1(loading)) $$render(consequent); else $$render(alternate, -1);
+			template_effect(() => {
+				classes = set_class(button_1, 1, 'vowel-button svelte-vlncj6', null, classes, { on: get$1(tab).id === get$1(item).id });
+				set_attribute(button_1, 'aria-selected', get$1(tab).id === get$1(item).id);
+				set_text(text, get$1(item).label);
 			});
-		}
 
-		var node_4 = sibling(node, 2);
+			delegated('click', button_1, () => set(tab, get$1(item), true));
+			append($$anchor, button_1);
+		});
+
+		var div_3 = sibling(div_2, 2);
+		var node = child(div_3);
 
 		{
 			var consequent_1 = ($$anchor) => {
-				var p_1 = root_6();
-				var text_4 = only_child(p_1, true);
+				var fragment = root_3();
+				var node_1 = sibling(first_child(fragment), 2);
 
-				template_effect(() => set_text(text_4, get$1(error)));
-				append($$anchor, p_1);
+				{
+					var consequent = ($$anchor) => {
+						var p = root_2();
+						var text_1 = only_child(p);
+
+						template_effect(() => set_text(text_1, `This page's frontmatter isn't valid YAML: ${app.yamlError ?? ''}`));
+						append($$anchor, p);
+					};
+
+					if_block(node_1, ($$render) => {
+						if (app.yamlError) $$render(consequent);
+					});
+				}
+
+				var node_2 = sibling(node_1, 2);
+
+				{
+					let $0 = user_derived(() => Boolean(app.yamlError));
+
+					PropertyTable(node_2, {
+						get data() {
+							return app.data;
+						},
+
+						get include() {
+							return isOption;
+						},
+
+						get suggestions() {
+							return PAGE_PROPERTIES;
+						},
+
+						get readonly() {
+							return get$1($0);
+						},
+
+						get edits() {
+							return app.edits;
+						},
+
+						set edits($$value) {
+							app.edits = $$value;
+						}
+					});
+				}
+
+				append($$anchor, fragment);
 			};
 
-			if_block(node_4, ($$render) => {
-				if (get$1(error)) $$render(consequent_1);
+			var consequent_3 = ($$anchor) => {
+				var fragment_1 = comment();
+				var node_3 = first_child(fragment_1);
+
+				{
+					var consequent_2 = ($$anchor) => {
+						var p_1 = root_4();
+
+						append($$anchor, p_1);
+					};
+
+					var alternate = ($$anchor) => {
+						var fragment_2 = root_7();
+						var div_4 = first_child(fragment_2);
+						var node_4 = sibling(child(div_4), 4);
+
+						each(node_4, 18, () => ["First", "Second"], (label) => label, ($$anchor, label, index) => {
+							var label_1 = root_5();
+							var span = child(label_1);
+							var text_2 = only_child(span, true);
+							var input = sibling(span, 2);
+
+							var input_1 = sibling(input, 2);
+
+							template_effect(() => {
+								set_text(text_2, label);
+								set_value(input, get$1(colors)[get$1(index)]);
+								set_value(input_1, get$1(colors)[get$1(index)]);
+							});
+
+							delegated('input', input, (event) => setColor(get$1(index), event.currentTarget.value));
+							delegated('input', input_1, (event) => setColor(get$1(index), event.currentTarget.value));
+							append($$anchor, label_1);
+						});
+
+						var div_5 = sibling(div_4, 2);
+						var node_5 = sibling(child(div_5), 4);
+
+						each(node_5, 17, () => rampSettings, (setting) => setting.key, ($$anchor, setting) => {
+							const current = user_derived(() => Number(get$1(theme)[get$1(setting).key] ?? get$1(setting).default));
+							var label_2 = root_6();
+							var span_1 = child(label_2);
+							var text_3 = only_child(span_1, true);
+							var input_2 = sibling(span_1, 2);
+
+							var output = sibling(input_2, 2);
+							var text_4 = only_child(output);
+
+							template_effect(() => {
+								set_attribute(label_2, 'title', get$1(setting).hint);
+								set_text(text_3, get$1(setting).label);
+								set_attribute(input_2, 'min', get$1(setting).min);
+								set_attribute(input_2, 'max', get$1(setting).max);
+								set_attribute(input_2, 'step', get$1(setting).step);
+								set_value(input_2, get$1(current));
+								set_text(text_4, `${get$1(current) ?? ''}${get$1(setting).unit ?? ''}`);
+							});
+
+							delegated('input', input_2, (event) => setTheme(get$1(setting).key, Number(event.currentTarget.value)));
+							append($$anchor, label_2);
+						});
+						append($$anchor, fragment_2);
+					};
+
+					if_block(node_3, ($$render) => {
+						if (!get$1(site)) $$render(consequent_2); else $$render(alternate, -1);
+					});
+				}
+
+				append($$anchor, fragment_1);
+			};
+
+			var alternate_2 = ($$anchor) => {
+				const file = user_derived(() => files[get$1(tab).path]);
+				var fragment_3 = root_10();
+				var p_2 = first_child(fragment_3);
+				var text_5 = only_child(p_2, true);
+				var node_6 = sibling(p_2, 2);
+
+				{
+					var consequent_4 = ($$anchor) => {
+						var p_3 = root_8();
+						var text_6 = only_child(p_3);
+
+						template_effect(() => set_text(text_6, `Reading ${get$1(tab).path ?? ''}…`));
+						append($$anchor, p_3);
+					};
+
+					var alternate_1 = ($$anchor) => {
+						var fragment_4 = root_9();
+						var node_7 = first_child(fragment_4);
+
+						{
+							var consequent_5 = ($$anchor) => {
+								var p_4 = root_8();
+								var text_7 = only_child(p_4);
+
+								template_effect(() => set_text(text_7, `There is no ${get$1(tab).path ?? ''} yet. Saving creates it.`));
+								append($$anchor, p_4);
+							};
+
+							if_block(node_7, ($$render) => {
+								if (get$1(file).missing) $$render(consequent_5);
+							});
+						}
+
+						var node_8 = sibling(node_7, 2);
+
+						{
+							var consequent_6 = ($$anchor) => {
+								var p_5 = root_2();
+								var text_8 = only_child(p_5);
+
+								template_effect(() => set_text(text_8, `${get$1(tab).path ?? ''} isn't valid YAML, so it can't be edited here: ${get$1(file).error ?? ''}`));
+								append($$anchor, p_5);
+							};
+
+							if_block(node_8, ($$render) => {
+								if (get$1(file).error) $$render(consequent_6);
+							});
+						}
+
+						var node_9 = sibling(node_8, 2);
+
+						{
+							let $0 = user_derived(() => SETTINGS_PROPERTIES.filter((item) => item.key !== "theme"));
+							let $1 = user_derived(() => Boolean(get$1(file).error));
+
+							PropertyTable(node_9, {
+								get data() {
+									return get$1(file).data;
+								},
+								include: (key) => key !== "theme",
+								get suggestions() {
+									return get$1($0);
+								},
+
+								get readonly() {
+									return get$1($1);
+								},
+
+								get edits() {
+									return files[get$1(tab).path].edits;
+								},
+
+								set edits($$value) {
+									files[get$1(tab).path].edits = $$value;
+								}
+							});
+						}
+
+						append($$anchor, fragment_4);
+					};
+
+					if_block(node_6, ($$render) => {
+						if (!get$1(file)) $$render(consequent_4); else $$render(alternate_1, -1);
+					});
+				}
+
+				template_effect(() => set_text(text_5, get$1(tab).id === "site"
+					? "The site's settings.md. A folder's own settings.md overrides it for the pages in that folder."
+					: `${get$1(tab).path}: settings for every page in ${folder}/ and below it.`));
+
+				append($$anchor, fragment_3);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(tab).id === "page") $$render(consequent_1); else if (get$1(tab).id === "theme") $$render(consequent_3, 1); else $$render(alternate_2, -1);
 			});
 		}
 
-		var footer = sibling(node_4, 2);
-		var button_1 = child(footer);
-		var text_5 = only_child(button_1, true);
+		var div_6 = sibling(div_3, 2);
+		var span_2 = child(div_6);
+		var text_9 = only_child(span_2, true);
+		var button_2 = sibling(span_2, 2);
+		var button_3 = sibling(button_2, 2);
+		var text_10 = only_child(button_3, true);
+		attach(dialog, () => showModal);
 
-		template_effect(() => {
-			button_1.disabled = get$1(saving) || get$1(loading);
-			set_text(text_5, get$1(saving) ? 'Saving…' : 'Save');
+		template_effect(
+			($0) => {
+				set_text(text_9, $0);
+				button_3.disabled = !get$1(dirtyFiles).length || get$1(busy);
+				set_text(text_10, get$1(busy) ? "Saving…" : "Save");
+			},
+			[
+				() => get$1(dirtyFiles).length
+					? `Unsaved: ${get$1(dirtyFiles).map(([path]) => path).join(", ")}`
+					: ""
+			]
+		);
+
+		event('cancel', dialog, (event) => {
+			event.preventDefault();
+			close();
 		});
 
-		delegated('click', button, function (...$$args) {
-			$$props.onclose?.apply(this, $$args);
+		delegated('mousedown', dialog, (event) => {
+			if (event.target === event.currentTarget) close();
 		});
 
-		delegated('click', button_1, save);
-		append($$anchor, aside);
+		delegated('click', button, close);
+		delegated('click', button_2, close);
+		delegated('click', button_3, save);
+		append($$anchor, dialog);
 		pop();
 	}
 
-	delegate(['click', 'input']);
+	delegate(['mousedown', 'click', 'input']);
 
 	openSocket();
 	const content = document.getElementById("content");
@@ -23759,28 +19225,16 @@ li:hover > .vowel-nav-add,
 	  target.append(host);
 	  return { host, component: mount(Component, { target: host, props }) }
 	}
-	const panels = { drawer: null, theme: null };
-	function closeDrawer() {
-	  if (!panels.drawer) return
-	  unmount(panels.drawer.component);
-	  panels.drawer.host.remove();
-	  panels.drawer = null;
+	let settings = null;
+	function closeSettings() {
+	  if (!settings) return
+	  unmount(settings.component);
+	  settings.host.remove();
+	  settings = null;
 	}
-	function closeTheme() {
-	  if (!panels.theme) return
-	  unmount(panels.theme.component);
-	  panels.theme.host.remove();
-	  panels.theme = null;
-	}
-	function toggleSettings() {
-	  if (panels.drawer) return closeDrawer()
-	  panels.drawer = mountHost(SettingsDrawer, {
-	    onclose: closeDrawer,
-	    ontheme: () => {
-	      closeDrawer();
-	      if (!panels.theme) panels.theme = mountHost(SettingsPanel, { onclose: closeTheme });
-	    }
-	  });
+	function openSettings(initial = "page") {
+	  if (settings) return
+	  settings = mountHost(SettingsModal, { onclose: closeSettings, initial });
 	}
 	function focusFirstBlock() {
 	  const session = app.session;
@@ -23813,7 +19267,8 @@ li:hover > .vowel-nav-add,
 	  document.head.append(style);
 	  listen();
 	  mountHost(Dialogs);
-	  mountHost(TopBar, { onsettings: toggleSettings });
+	  mountHost(PageMenu, { onsettings: () => openSettings() });
+	  window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab));
 	  injectNavTools();
 	  offerUndo();
 	  const opened = await open().catch(error => {
@@ -23825,11 +19280,12 @@ li:hover > .vowel-nav-add,
 	  if (!opened) return
 	  const heading = document.querySelector("main > h1");
 	  if (heading) editTitle(heading);
-	  const properties = document.createElement("div");
-	  properties.dataset.vowelClient = "";
-	  properties.className = "vowel-properties-host";
-	  content.before(properties);
-	  mount(Properties, { target: properties });
+	  const main = content.parentElement;
+	  const breadcrumbs = main.querySelector(":scope > nav[aria-label=Breadcrumbs]");
+	  const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))");
+	  const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : "";
+	  mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } });
+	  mount(Properties, { target: main, anchor: content, props: { part: "below", builtImage } });
 	  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]");
 	  const marker = document.createComment(" the editor ends here ");
 	  placement.footnotes = marker;

@@ -1,4 +1,5 @@
 <script>
+  import { ICONS } from "./icons.js"
   import { BLOCK_KINDS, blockAt } from "./transforms.js"
   import { chooseKind, editLink } from "./actions.js"
 
@@ -46,7 +47,7 @@
   })
 
   let menuOpen = $state(false)
-  const turnable = BLOCK_KINDS.filter(kind => !["image", "listing", "divider"].includes(kind.id))
+  const turnable = BLOCK_KINDS.filter(kind => !["image", "listing", "divider", "page"].includes(kind.id))
 
   async function turn(kind) {
     menuOpen = false
@@ -74,7 +75,7 @@
         {#if menuOpen}
           <div class="vowel-menu dropdown">
             {#each turnable as kind}
-              <button type="button" onmousedown={(event) => { event.preventDefault(); turn(kind) }}><span class="icon">{kind.icon}</span>{kind.label}</button>
+              <button type="button" onmousedown={(event) => { event.preventDefault(); turn(kind) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
             {/each}
           </div>
         {/if}
@@ -109,7 +110,8 @@
     block-size: 32px;
     justify-content: center;
     padding: 0 9px;
-    font: 500 14px/1 system-ui, sans-serif;
+    font: inherit;
+    font-weight: 500;
     color: inherit;
     background: none;
     border: 0;
@@ -118,18 +120,18 @@
   }
 
   button:hover {
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .mark.on {
-    color: #2383e2;
+    color: var(--color-link-body, LinkText);
   }
 
   .divider {
     inline-size: 1px;
     block-size: 20px;
     margin-inline: 3px;
-    background: rgb(55 53 47 / 0.16);
+    background: color-mix(in oklab, currentColor 16%, transparent);
   }
 
   .turn {
@@ -151,10 +153,9 @@
   }
 
   .icon {
-    inline-size: 26px;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-    opacity: 0.7;
+    display: flex;
+    justify-content: center;
+    inline-size: 1.5em;
+    opacity: 0.55;
   }
 </style>

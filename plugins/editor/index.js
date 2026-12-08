@@ -1,6 +1,7 @@
 import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises"
 import path from "node:path"
 import { openFile, mergeEdit, hashOf, serializeBlock } from "./source.js"
+import { EXPECTED, STATUSES } from "../markdown/frontmatter.js"
 
 // The in-page editor's commands: everything it reads from the project
 // and writes to it goes through these, over the dev server's socket.
@@ -105,7 +106,10 @@ function slugOf(title) {
 async function open({ path: filePath }, { config }) {
   const text = await readText(resolve(config, filePath))
   if (text === null) return { missing: true, path: filePath }
-  return { ...openFile(text, filePath), text }
+  // The keys Vowel reads and its statuses, so the editor knows which of
+  // a page's keys the page shows (the author's own) and which instruct
+  // the build, as plugins/html/index.js's genericKeys() decides.
+  return { ...openFile(text, filePath), text, expected: Object.keys(EXPECTED), statuses: STATUSES }
 }
 
 /**

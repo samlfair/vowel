@@ -236,7 +236,7 @@
     background: none;
     border: 0;
     border-radius: 4px;
-    font: 14px/1 system-ui, sans-serif;
+    font: inherit;
     opacity: 0;
     cursor: pointer;
   }
@@ -271,7 +271,6 @@
     display: flex;
     gap: 10px;
     padding: 6px 8px;
-    font-size: 13px;
     white-space: nowrap;
   }
 
@@ -279,17 +278,17 @@
     display: flex;
     gap: 2px;
     align-items: center;
-    color: rgb(55 53 47 / 0.6);
+    color: color-mix(in oklab, currentColor 60%, transparent);
   }
 
   .group + .group {
     padding-inline-start: 10px;
-    border-inline-start: 1px solid rgb(55 53 47 / 0.12);
+    border-inline-start: 1px solid color-mix(in oklab, currentColor 12%, transparent);
   }
 
   .vowel-table-tools button {
     padding: 4px 8px;
-    color: #37352f;
+    color: var(--color-text-body, CanvasText);
     background: none;
     border: 0;
     border-radius: 4px;
@@ -299,7 +298,7 @@
 
   .vowel-table-tools button:hover:not(:disabled),
   .vowel-table-tools button.on {
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .vowel-table-tools button:disabled {

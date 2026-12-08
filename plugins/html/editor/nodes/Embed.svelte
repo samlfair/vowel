@@ -151,7 +151,7 @@
   }
 
   .vowel-embed:hover {
-    outline-color: rgb(55 53 47 / 0.12);
+    outline-color: color-mix(in oklab, currentColor 12%, transparent);
   }
 
   .bar {
@@ -163,9 +163,9 @@
     align-items: center;
     max-inline-size: 100%;
     padding: 4px 6px 4px 10px;
-    font: 13px/1.4 system-ui, sans-serif;
-    color: rgb(55 53 47 / 0.7);
-    background: #fff;
+    font: inherit;
+    color: color-mix(in oklab, currentColor 70%, transparent);
+    background: var(--color-background-menu, Canvas);
     border-radius: 6px;
     box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
     opacity: 0;
@@ -202,19 +202,18 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 13px;
   }
 
   .views {
     display: flex;
     padding: 3px;
-    background: rgb(55 53 47 / 0.06);
+    background: color-mix(in oklab, currentColor 6%, transparent);
     border-radius: 5px;
   }
 
   button {
     padding: 4px 10px;
-    color: #37352f;
+    color: var(--color-text-body, CanvasText);
     background: none;
     border: 0;
     border-radius: 4px;
@@ -223,11 +222,11 @@
   }
 
   button:hover {
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .views button.on {
-    background: #fff;
+    background: var(--color-background-menu, Canvas);
     box-shadow: 0 1px 2px rgb(15 15 15 / 0.15);
   }
 
@@ -240,7 +239,7 @@
     padding: 1em;
     font-size: 0.9em;
     opacity: 0.6;
-    border: 1px dashed rgb(55 53 47 / 0.25);
+    border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
     border-radius: 6px;
   }
 

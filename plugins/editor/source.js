@@ -319,7 +319,9 @@ function editYAML(yaml, { set = {}, unset = [] }) {
   for (const [key, value] of Object.entries(set)) document.set(key, value)
   const empty = !document.contents?.items?.length && !document.commentBefore && !document.comment
   if (empty) return null
-  return String(document)
+  // As an author writes YAML: `[a, b]`, not the library's `[ a, b ]`,
+  // and a long line left whole rather than folded.
+  return document.toString({ flowCollectionPadding: false, lineWidth: 0 })
 }
 
 /**

@@ -23,14 +23,15 @@ async function goWhenBuilt(url) {
 }
 
 /**
- * Asks for a new page's title, kind and folder, and creates it. A name
- * that is taken is said so in the dialog, which stays open; a deleted
- * page by that name can be restored from it.
- * @param {{parentURL?: string, parentLabel?: string}} [where]
+ * Asks for a new page's title, kind and folder, and creates it: beside
+ * this page unless told where. A name that is taken is said so in the
+ * dialog, which stays open; a deleted page by that name can be restored
+ * from it.
+ * @param {{parentURL?: string, parentLabel?: string, kind?: "page" | "folder"}} [where]
  */
 export async function newPage(where = {}) {
   const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }))
-  const state = { titleValue: "", pageKind: "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null }
+  const state = { titleValue: "", pageKind: where.kind ?? "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null }
   for (;;) {
     const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) })
     if (!answer) return
@@ -79,7 +80,7 @@ export async function openInternal(element) {
 }
 
 /** The page's folder, for a new page beside it. */
-function currentFolder() {
+export function currentFolder() {
   const path = app.path ?? ""
   return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
 }

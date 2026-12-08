@@ -34,19 +34,18 @@
 <style>
   .vowel-notes {
     margin-block-start: 2rem;
-    font: 14px/1.5 system-ui, sans-serif;
-    color: rgb(55 53 47 / 0.8);
+    font: inherit;
+    color: color-mix(in oklab, currentColor 80%, transparent);
   }
 
   summary {
     cursor: pointer;
-    color: rgb(55 53 47 / 0.55);
+    color: color-mix(in oklab, currentColor 55%, transparent);
   }
 
   summary span {
     padding: 0 8px;
-    font-size: 13px;
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
     border-radius: 8px;
   }
 
@@ -60,9 +59,10 @@
     flex: 1;
     min-block-size: 2.2em;
     padding: 7px 10px;
-    font: 14px/1.5 ui-monospace, monospace;
+    font: inherit;
+    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     color: inherit;
-    background: rgb(55 53 47 / 0.04);
+    background: color-mix(in oklab, currentColor 4%, transparent);
     border: 1px solid transparent;
     border-radius: 4px;
     resize: none;
@@ -71,7 +71,7 @@
   textarea:focus {
     outline: none;
     border-color: rgb(35 131 226 / 0.5);
-    background: #fff;
+    background: var(--color-background-menu, Canvas);
   }
 
   button {
@@ -88,6 +88,6 @@
 
   button:hover {
     opacity: 1;
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 </style>

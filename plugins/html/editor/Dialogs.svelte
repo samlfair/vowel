@@ -171,7 +171,7 @@
         <label>Title<input type="text" bind:value={form.title} placeholder="Untitled" use:focus /></label>
         <label>Where
           <select bind:value={form.where}>
-            {#if dialog.parentLabel}<option value="parent">Inside {dialog.parentLabel}</option>{/if}
+            {#if dialog.parentLabel}<option value="parent">In {dialog.parentLabel}</option>{/if}
             <option value="folder">In a folder…</option>
           </select>
         </label>
@@ -218,8 +218,8 @@
     place-items: start center;
     padding-block-start: 12vh;
     background: rgb(15 15 15 / 0.45);
-    font: 14px/1.5 system-ui, sans-serif;
-    color: #37352f;
+    font: inherit;
+    color: var(--color-text-body, CanvasText);
   }
 
   .panel {
@@ -229,7 +229,7 @@
     max-block-size: 76vh;
     overflow: auto;
     padding: 20px;
-    background: #fff;
+    background: var(--color-background-menu, Canvas);
     border-radius: 8px;
     box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;
   }
@@ -240,7 +240,8 @@
 
   h2 {
     margin: 0;
-    font: 600 16px/1.3 system-ui, sans-serif;
+    font: inherit;
+    font-weight: 600;
   }
 
   p {
@@ -248,22 +249,20 @@
   }
 
   .hint {
-    font-size: 13px;
-    color: rgb(55 53 47 / 0.6);
+    color: color-mix(in oklab, currentColor 60%, transparent);
   }
 
   .error {
     padding: 8px 10px;
-    color: #c4554d;
-    background: #fdebec;
+    color: var(--color-icon-alert-danger, #c4554d);
+    background: color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);
     border-radius: 4px;
   }
 
   label {
     display: grid;
     gap: 4px;
-    font-size: 13px;
-    color: rgb(55 53 47 / 0.65);
+    color: color-mix(in oklab, currentColor 65%, transparent);
   }
 
   input[type="text"],
@@ -273,10 +272,10 @@
     box-sizing: border-box;
     inline-size: 100%;
     padding: 7px 10px;
-    font: 14px system-ui, sans-serif;
-    color: #37352f;
+    font: inherit;
+    color: var(--color-text-body, CanvasText);
     background: rgb(242 241 238 / 0.6);
-    border: 1px solid rgb(55 53 47 / 0.16);
+    border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
     border-radius: 4px;
   }
 
@@ -298,13 +297,13 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 14px;
-    color: #37352f;
+    color: var(--color-text-body, CanvasText);
   }
 
   .code-line {
     padding: 7px 10px;
-    font: 13px/1.4 ui-monospace, monospace;
+    font: inherit;
+    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     background: rgb(242 241 238 / 0.6);
     border-radius: 4px;
     overflow-wrap: anywhere;
@@ -312,7 +311,8 @@
 
   .code {
     min-block-size: 50vh;
-    font: 14px/1.55 ui-monospace, monospace;
+    font: inherit;
+    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     resize: vertical;
     tab-size: 2;
   }
@@ -321,15 +321,14 @@
     display: block;
     padding: 18px;
     text-align: center;
-    font-size: 14px;
-    color: rgb(55 53 47 / 0.7);
-    border: 1px dashed rgb(55 53 47 / 0.25);
+    color: color-mix(in oklab, currentColor 70%, transparent);
+    border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
     border-radius: 6px;
     cursor: pointer;
   }
 
   .upload:hover {
-    background: rgb(55 53 47 / 0.03);
+    background: color-mix(in oklab, currentColor 3%, transparent);
   }
 
   .upload input {
@@ -347,9 +346,10 @@
   .conflicts code {
     display: block;
     padding: 7px 10px;
-    font: 13px/1.4 ui-monospace, monospace;
+    font: inherit;
+    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     white-space: pre-wrap;
-    background: rgb(55 53 47 / 0.05);
+    background: color-mix(in oklab, currentColor 5%, transparent);
     border-radius: 4px;
   }
 
@@ -363,43 +363,44 @@
 
   button {
     padding: 6px 12px;
-    font: 500 14px system-ui, sans-serif;
-    color: #37352f;
-    background: #fff;
-    border: 1px solid rgb(55 53 47 / 0.16);
+    font: inherit;
+    font-weight: 500;
+    color: var(--color-text-body, CanvasText);
+    background: var(--color-background-menu, Canvas);
+    border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
     border-radius: 4px;
     cursor: pointer;
   }
 
   button:hover {
-    background: rgb(55 53 47 / 0.05);
+    background: color-mix(in oklab, currentColor 5%, transparent);
   }
 
   .primary {
     color: #fff;
-    background: #2383e2;
-    border-color: #2383e2;
+    background: var(--color-link-body, LinkText);
+    border-color: var(--color-link-body, LinkText);
   }
 
   .primary:hover {
-    background: #0077d4;
+    background: color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);
   }
 
   .primary.danger {
-    background: #eb5757;
-    border-color: #eb5757;
+    background: var(--color-icon-alert-danger, #c4554d);
+    border-color: var(--color-icon-alert-danger, #c4554d);
   }
 
   .danger-text {
     margin-inline-end: auto;
-    color: #eb5757;
+    color: var(--color-icon-alert-danger, #c4554d);
   }
 
   .segmented {
     display: inline-flex;
     justify-self: start;
     padding: 3px;
-    background: rgb(55 53 47 / 0.06);
+    background: color-mix(in oklab, currentColor 6%, transparent);
     border-radius: 6px;
   }
 
@@ -411,7 +412,7 @@
   }
 
   .segmented button.on {
-    background: #fff;
+    background: var(--color-background-menu, Canvas);
     box-shadow: 0 1px 2px rgb(15 15 15 / 0.15);
   }
 
@@ -425,7 +426,7 @@
     align-items: center;
     max-inline-size: min(560px, 90vw);
     padding: 10px 14px;
-    font: 14px/1.4 system-ui, sans-serif;
+    font: inherit;
     color: #fff;
     background: #2f3437;
     border-radius: 6px;

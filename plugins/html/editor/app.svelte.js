@@ -20,6 +20,9 @@ export const app = $state({
   version: 0,
   title: { value: "", original: "", source: "filename" },
   data: {},
+  // The keys Vowel reads and its statuses (editor-open), for keys.js.
+  expected: [],
+  statuses: ["published", "draft", "hidden", "deleted"],
   yamlError: null,
   edits: { set: {}, unset: [] },
   natural: [],
@@ -85,6 +88,8 @@ function applyOpened(opened, content) {
   app.hash = opened.hash
   app.data = opened.frontmatter.data ?? {}
   app.yamlError = opened.frontmatter.error
+  if (opened.expected) app.expected = opened.expected
+  if (opened.statuses) app.statuses = opened.statuses
   app.edits = { set: {}, unset: [] }
   const heading = document.querySelector("main > h1")
   const titleValue = opened.title.value ?? heading?.textContent?.trim() ?? ""
@@ -276,6 +281,8 @@ async function run({ force = false } = {}) {
   savedDoc = doc
   app.data = opened.frontmatter.data ?? {}
   app.yamlError = opened.frontmatter.error
+  if (opened.expected) app.expected = opened.expected
+  if (opened.statuses) app.statuses = opened.statuses
 
   // What was edited during the save stays edited.
   const setNow = Object.fromEntries(Object.entries(app.edits.set).filter(([key, value]) => JSON.stringify(edits.set[key]) !== JSON.stringify(value)))

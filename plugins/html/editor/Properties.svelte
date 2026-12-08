@@ -1,151 +1,316 @@
 <script>
   import { app } from "./app.svelte.js"
-  import PropertyTable from "./PropertyTable.svelte"
+  import Editable from "./Editable.svelte"
+  import { askImage } from "./actions.js"
+  import { isShown, isOption } from "./keys.js"
   import { PAGE_PROPERTIES } from "./suggestions.js"
+  import { kindOf, EMPTY } from "./values.js"
+  import { toast } from "./store.svelte.js"
+  import { ICONS } from "./icons.js"
 
-  // Under the page's title: its frontmatter, and the metadata written in
-  // its text (a date line, an image, a description ended by a rule),
-  // which the page shows above the content and the editor here.
-  const LABELS = { date: "Date", image: "Image", description: "Description" }
-  const natural = $derived(app.natural.filter(entry => entry.natural !== "end" && !entry.deleted))
-  let open = $state(true)
-  const empty = $derived(!natural.length && !Object.keys(app.data).filter(key => key !== "title").length && !Object.keys(app.edits.set).length)
+  // The page's metadata, edited where and as the page shows it: the
+  // elements the build renders (plugins/html/index.js's makeFrontmatter)
+  // with the same tags, classes and itemprops, as <main>'s own children,
+  // so the theme styles them as it does on the published page. main.js
+  // mounts this twice: `above` before the breadcrumbs (the slogan, as the
+  // page has it), `below` before the content (the rest). A key that only
+  // instructs the build is in Settings → Page.
+  let { part = "below", builtImage = "" } = $props()
 
-  function remove(entry) {
+  const value = (key) => key in app.edits.set ? app.edits.set[key] : app.data[key]
+  const has = (key) => (key in app.data && !app.edits.unset.includes(key)) || key in app.edits.set
+
+  function set(key, next) {
+    app.edits = { set: { ...app.edits.set, [key]: next }, unset: app.edits.unset.filter(item => item !== key) }
+  }
+
+  function unset(key) {
+    const { [key]: _, ...rest } = app.edits.set
+    app.edits = { set: rest, unset: key in app.data ? [...app.edits.unset, key] : app.edits.unset }
+  }
+
+  // Metadata written in the text (a date line, an image, a description
+  // over a rule) stands where its frontmatter key would.
+  const natural = (name) => app.natural.find(entry => entry.natural === name && !entry.deleted)
+
+  function removeNatural(entry) {
     entry.deleted = true
     if (entry.natural !== "description") return
     const index = app.natural.indexOf(entry)
     const end = app.natural.slice(index + 1).find(item => item.natural === "end")
     if (end) end.deleted = true
   }
+
+  // The author's own keys, and tags and status, as the page lists them.
+  const listed = $derived([
+    ...Object.keys(app.data).filter(key => !app.edits.unset.includes(key)),
+    ...Object.keys(app.edits.set).filter(key => !(key in app.data))
+  ].filter(key => isShown(key) && !["slogan", "date", "image", "description"].includes(key)))
+
+  /** As the page writes a date: "March 4, 2026", in UTC. */
+  function longDate(text) {
+    const date = new Date(text)
+    if (isNaN(date)) return String(text ?? "")
+    return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+  }
+
+  let pickingDate = $state(false)
+
+  async function changeImage() {
+    const current = String(value("image") ?? "")
+    const image = await askImage({ url: current, alt: String(value("image_alt") ?? ""), caption: "" })
+    if (!image) return
+    set("image", image.url)
+    if (image.alt) set("image_alt", image.alt)
+    else if (has("image_alt")) unset("image_alt")
+    imagePreview = image.preview ?? ""
+  }
+
+  async function changeNaturalImage(entry) {
+    const match = entry.markdown.match(/^!\[([^\]]*)\]\(([^)\s]+)/)
+    const image = await askImage({ url: match?.[2] ?? "", alt: match?.[1] ?? "", caption: "" })
+    if (!image) return
+    entry.markdown = `![${image.alt}](${image.url})`
+    imagePreview = image.preview ?? ""
+  }
+
+  let imagePreview = $state("")
+
+  // A new property: shown on the page when the page shows it, else an
+  // option, in Settings → Page.
+  let adding = $state(false)
+  let newKey = $state("")
+  const suggestions = $derived(PAGE_PROPERTIES.filter(item => !has(item.key)))
+
+  function add(name) {
+    const key = name.trim().replace(/\s+/g, "_").toLowerCase()
+    adding = false
+    newKey = ""
+    if (!key || has(key)) return
+    const suggestion = PAGE_PROPERTIES.find(item => item.key === key)
+    set(key, suggestion?.default ?? EMPTY[suggestion?.kind ?? "text"]?.() ?? "")
+    if (!isOption(key)) return
+    toast(`${suggestion?.label ?? key} tells the build what to do with the page, so it is in Settings → Page.`)
+    window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }))
+  }
 </script>
 
-<div class="vowel-properties" role="group" class:empty data-vowel-client aria-label="Page properties">
-  {#if app.yamlError}
-    <p class="warning">This page's frontmatter isn't valid YAML, so its properties can't be edited here: {app.yamlError}. Fix it in the page source (••• → Edit page source).</p>
+{#snippet valueView(current, onchange, label)}
+  {@const kind = kindOf(current)}
+  {#if kind === "list"}
+    <ul>
+      {#each current as item, index}
+        <li><Editable value={String(item ?? "")} label="{label} {index + 1}" onchange={(text) => onchange(current.map((old, position) => (position === index ? text : old)))} onblur={(text) => { if (!text.trim()) onchange(current.filter((_, position) => position !== index)) }} /></li>
+      {/each}
+    </ul>
+    <button type="button" class="vowel-button icon-only vowel-grey vowel-add" aria-label="Add to {label}" title="Add to {label}" onclick={() => onchange([...current, ""])}>{@html ICONS.plus}</button>
+  {:else if kind === "object" || kind === "objects"}
+    {#if Array.isArray(current)}
+      <ul>
+        {#each current as item, index}
+          <li>{@render valueView(item, (next) => onchange(current.map((old, position) => (position === index ? next : old))), `${label} ${index + 1}`)}</li>
+        {/each}
+      </ul>
+    {:else}
+      <dl>
+        {#each Object.entries(current) as [key, nested] (key)}
+          <dt>{key}</dt>
+          <dd>{@render valueView(nested, (next) => onchange({ ...current, [key]: next }), key)}</dd>
+        {/each}
+      </dl>
+    {/if}
+  {:else if kind === "boolean"}
+    <button type="button" class="vowel-toggle" aria-pressed={current} title="Switch to {!current}" onclick={() => onchange(!current)}>{String(current)}</button>
+  {:else if kind === "number"}
+    <Editable value={String(current)} {label} onchange={(text) => onchange(text.trim() !== "" && !isNaN(Number(text)) ? Number(text) : text)} />
+  {:else}
+    <Editable value={String(current ?? "")} {label} multiline={kind === "long"} onchange={onchange} />
   {/if}
-  {#if !empty}
-    <button type="button" class="toggle" onclick={() => (open = !open)} aria-expanded={open}>{open ? "▾" : "▸"} Properties</button>
-  {/if}
-  {#if open || empty}
-    {#each natural as entry (entry.key)}
-      <div class="natural">
-        <div class="name" title="Written in the page's text, above the content"><span class="icon">✎</span>{LABELS[entry.natural] ?? entry.natural} <small>in text</small></div>
-        {#if entry.natural === "description"}
-          <textarea rows="2" bind:value={entry.markdown}></textarea>
+{/snippet}
+
+{#key app.version}
+  {#if part === "above"}
+    {#if has("slogan")}
+      <p class="fm_slogan" itemprop="slogan" data-vowel-client>
+        <Editable value={String(value("slogan") ?? "")} label="Slogan" placeholder="Slogan" onchange={(text) => set("slogan", text)} />
+      </p>
+    {/if}
+  {:else}
+    {#if app.yamlError}
+      <p class="vowel-grey" data-vowel-client>This page's frontmatter isn't valid YAML, so its properties can't be edited: {app.yamlError}. Fix it in the page source (More → Edit page source).</p>
+    {/if}
+
+    {#if has("date")}
+      <div class="vowel-property" data-vowel-client>
+        {#if pickingDate}
+          <input class="vowel-field" type="date" aria-label="Date" value={String(value("date") ?? "").slice(0, 10)} {@attach (element) => element.focus()} onchange={(event) => { if (event.currentTarget.value) set("date", event.currentTarget.value) }} onblur={() => (pickingDate = false)} />
         {:else}
-          <input type="text" bind:value={entry.markdown} />
+          <time class="fm_date" itemprop="date" datetime={String(value("date") ?? "")}><button type="button" class="vowel-inline" title="Change the date" onclick={() => (pickingDate = true)}>{longDate(value("date"))}</button></time>
         {/if}
-        <button type="button" class="remove" title="Remove" onclick={() => remove(entry)}>×</button>
+        <button type="button" class="vowel-button icon-only vowel-grey remove" aria-label="Remove the date" onclick={() => unset("date")}>{@html ICONS.close}</button>
       </div>
+    {:else if natural("date")}
+      {@const entry = natural("date")}
+      <div class="vowel-property" data-vowel-client>
+        <time itemprop="date"><Editable value={entry.markdown} label="Date, in the text" onchange={(text) => (entry.markdown = text)} /></time>
+        <button type="button" class="vowel-button icon-only vowel-grey remove" aria-label="Remove the date" onclick={() => removeNatural(entry)}>{@html ICONS.close}</button>
+      </div>
+    {/if}
+
+    {#if has("image") || natural("image")}
+      {@const entry = has("image") ? null : natural("image")}
+      <div class="vowel-property" data-vowel-client>
+        <button type="button" class="vowel-image-button" title="Change the image" onclick={() => (entry ? changeNaturalImage(entry) : changeImage())}>
+          {#if imagePreview}
+            <img class={entry ? "" : "fm_image"} itemprop="image" src={imagePreview} alt="" />
+          {:else if builtImage}
+            {@html builtImage}
+          {:else}
+            <span class="vowel-grey">{entry ? entry.markdown : value("image")}</span>
+          {/if}
+        </button>
+        <button type="button" class="vowel-button icon-only vowel-grey remove" aria-label="Remove the image" onclick={() => { if (entry) removeNatural(entry); else { unset("image"); if (has("image_alt")) unset("image_alt") } }}>{@html ICONS.close}</button>
+      </div>
+    {/if}
+
+    {#if has("description")}
+      <p class="fm_description" itemprop="description" data-vowel-client>
+        <Editable value={String(value("description") ?? "")} label="Description" placeholder="Description" multiline onchange={(text) => set("description", text)} />
+      </p>
+    {:else if natural("description")}
+      {@const entry = natural("description")}
+      <p itemprop="description" data-vowel-client>
+        <Editable value={entry.markdown} label="Description, in the text" placeholder="Description" multiline onchange={(text) => (entry.markdown = text)} />
+      </p>
+    {/if}
+
+    {#each listed as key (key)}
+      <dl class="fm_{key}" data-vowel-client>
+        <dt>{key}<button type="button" class="vowel-button icon-only vowel-grey remove" aria-label="Remove {key}" onclick={() => unset(key)}>{@html ICONS.close}</button></dt>
+        <dd>{@render valueView(key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key), (next) => set(key, next), key)}</dd>
+      </dl>
     {/each}
-    <PropertyTable data={app.data} bind:edits={app.edits} hidden={["title"]} suggestions={PAGE_PROPERTIES} readonly={Boolean(app.yamlError)} />
+
+    {#if !app.yamlError}
+      <div class="vowel-new-property" data-vowel-client>
+        {#if adding}
+          <input
+            class="vowel-field"
+            type="text"
+            placeholder="Property name"
+            aria-label="Property name"
+            bind:value={newKey}
+            list="vowel-page-property-names"
+            {@attach (element) => element.focus()}
+            onkeydown={(event) => { if (event.key === "Enter") add(newKey); if (event.key === "Escape") adding = false }}
+            onblur={() => { if (!newKey.trim()) adding = false }}
+          />
+          <datalist id="vowel-page-property-names">
+            {#each suggestions as item}<option value={item.key}>{item.label}</option>{/each}
+          </datalist>
+        {:else}
+          <button type="button" class="vowel-button vowel-grey" onclick={() => (adding = true)}>{@html ICONS.plus}New property</button>
+        {/if}
+      </div>
+    {/if}
   {/if}
-</div>
+{/key}
 
 <style>
-  .vowel-properties {
-    text-align: start;
-    margin-block: 0;
-    padding-block-end: 0.75rem;
-    border-block-end: 1px solid rgb(55 53 47 / 0.09);
-    font: 14px/1.4 system-ui, sans-serif;
-    color: #37352f;
+  /* Only what editing needs: the elements are the page's, styled by its
+     theme. */
+  :global(.vowel-editable) {
+    outline: none;
+    border-radius: var(--borderradius-tight, 0.25em);
   }
 
-  .vowel-properties.empty {
-    padding: 0;
-    border: 0;
+  :global(.vowel-editable:hover) {
+    background: color-mix(in oklab, currentColor 6%, transparent);
   }
 
-  .toggle {
-    display: block;
-    margin: 0 0 4px;
-    padding: 4px 8px;
-    font: 500 13px system-ui, sans-serif;
-    color: rgb(55 53 47 / 0.5);
-    background: none;
-    border: 0;
-    border-radius: 4px;
-    cursor: pointer;
+  :global(.vowel-editable:focus) {
+    background: color-mix(in oklab, currentColor 6%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);
   }
 
-  .toggle:hover {
-    background: rgb(55 53 47 / 0.06);
+  :global(.vowel-editable:empty::before) {
+    content: attr(data-placeholder);
+    color: color-mix(in oklab, currentColor 40%, transparent);
   }
 
-  .warning {
-    padding: 8px 10px;
-    color: #9f6b00;
-    background: #fbf3db;
-    border-radius: 4px;
-  }
-
-  .natural {
-    display: grid;
-    grid-template-columns: minmax(8rem, 11rem) 1fr 24px;
-    gap: 6px;
-    align-items: start;
-  }
-
-  .name {
+  .vowel-property {
     display: flex;
-    gap: 6px;
+    gap: 0.25em;
     align-items: center;
-    padding: 6px 8px;
-    color: rgb(55 53 47 / 0.65);
   }
 
-  .name small {
-    font-size: 13px;
-    opacity: 0.6;
-  }
-
-  .icon {
-    inline-size: 18px;
-    font-size: 13px;
-    text-align: center;
-    opacity: 0.7;
-  }
-
-  input,
-  textarea {
-    box-sizing: border-box;
-    inline-size: 100%;
-    padding: 6px 8px;
+  .vowel-inline,
+  .vowel-toggle,
+  .vowel-image-button {
+    padding: 0;
     font: inherit;
     color: inherit;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 4px;
-    resize: vertical;
-  }
-
-  input:hover,
-  textarea:hover {
-    background: rgb(55 53 47 / 0.05);
-  }
-
-  input:focus,
-  textarea:focus {
-    outline: none;
-    background: #fff;
-    border-color: rgb(35 131 226 / 0.55);
-  }
-
-  .remove {
-    margin-block-start: 4px;
-    inline-size: 28px;
-    block-size: 28px;
-    color: inherit;
+    text-align: inherit;
     background: none;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--borderradius-tight, 0.25em);
     cursor: pointer;
+
+    &:hover {
+      background: color-mix(in oklab, currentColor 6%, transparent);
+    }
+  }
+
+  .vowel-image-button {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+
+    & :global(img) {
+      display: block;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+  }
+
+  /* A remove button shows on hover, beside what it removes. */
+  .remove {
+    padding: 0.2em;
     opacity: 0;
   }
 
-  .natural:hover .remove {
-    opacity: 0.45;
+  .vowel-property:hover .remove,
+  dl:hover>dt>.remove,
+  .remove:focus-visible {
+    opacity: 1;
+  }
+
+  dt {
+    display: flex;
+    gap: 0.25em;
+    align-items: center;
+  }
+
+  /* A list's "+" follows it on its line, outside it, so the theme's
+     separators stay the list's own. */
+  dd:has(>.vowel-add) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    align-items: baseline;
+  }
+
+  .vowel-add {
+    padding: 0.15em;
+    opacity: 0;
+  }
+
+  dl:hover .vowel-add,
+  .vowel-add:focus-visible {
+    opacity: 1;
+  }
+
+  .vowel-new-property {
+    display: flex;
   }
 </style>

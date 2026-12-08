@@ -88,26 +88,28 @@ export function caretAt(tr, path, offset = 0, blockPath) {
  * The kinds a block can be, for the "+" menu and the
  * block menu.
  */
+// `icon` names one of icons.js's ICONS.
 export const BLOCK_KINDS = [
-  { id: "paragraph", label: "Text", hint: "Plain text", icon: "¶", keywords: "paragraph text plain" },
-  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "H1", keywords: "heading title h2 large" },
-  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "H2", keywords: "heading h3 medium" },
-  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "H3", keywords: "heading h4 small" },
-  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "•", keywords: "list bullet unordered ul" },
-  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "1.", keywords: "list numbered ordered ol" },
-  { id: "quote", label: "Quote", hint: "A blockquote", icon: "❝", keywords: "quote blockquote citation" },
-  { id: "note", label: "Alert", hint: "A note that stands out", icon: "ⓘ", keywords: "alert note info callout admonition" },
-  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "✓", keywords: "alert tip success callout" },
-  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "!", keywords: "alert warning caution callout" },
-  { id: "code", label: "Code", hint: "A code block", icon: "</>", keywords: "code pre fence snippet" },
-  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "—", keywords: "divider rule hr line separator" },
-  { id: "image", label: "Image", hint: "Upload or link an image", icon: "▣", keywords: "image picture photo media upload" },
-  { id: "table", label: "Table", hint: "Rows and columns", icon: "▦", keywords: "table grid rows columns spreadsheet" },
-  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "☰", keywords: "listing pages index folder glob children cards" },
-  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "▥", keywords: "kanban board columns status listing pages" },
-  { id: "card", label: "Page card", hint: "One page, as a card", icon: "▭", keywords: "card page reference mention link" },
-  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "↗", keywords: "bookmark link preview embed url web" },
-  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "M↓", keywords: "markdown raw source html table embed" }
+  { id: "paragraph", label: "Text", hint: "Plain text", icon: "text", keywords: "paragraph text plain" },
+  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "heading", keywords: "heading title h2 large" },
+  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "heading", keywords: "heading h3 medium" },
+  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "heading", keywords: "heading h4 small" },
+  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "list", keywords: "list bullet unordered ul" },
+  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "list", keywords: "list numbered ordered ol" },
+  { id: "quote", label: "Quote", hint: "A blockquote", icon: "quote", keywords: "quote blockquote citation" },
+  { id: "note", label: "Alert", hint: "A note that stands out", icon: "info", keywords: "alert note info callout admonition" },
+  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "tip", keywords: "alert tip success callout" },
+  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "warning", keywords: "alert warning caution callout" },
+  { id: "code", label: "Code", hint: "A code block", icon: "code", keywords: "code pre fence snippet" },
+  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "divider", keywords: "divider rule hr line separator" },
+  { id: "image", label: "Image", hint: "Upload or link an image", icon: "image", keywords: "image picture photo media upload" },
+  { id: "table", label: "Table", hint: "Rows and columns", icon: "table", keywords: "table grid rows columns spreadsheet" },
+  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "listing", keywords: "listing pages index folder glob children cards" },
+  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "board", keywords: "kanban board columns status listing pages" },
+  { id: "page", label: "Page", hint: "A new page inside this one, as a card", icon: "filePlus", keywords: "page subpage new child sub" },
+  { id: "card", label: "Page card", hint: "One page, as a card", icon: "page", keywords: "card page reference mention link" },
+  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "link", keywords: "bookmark link preview embed url web" },
+  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "edit", keywords: "markdown raw source html table embed" }
 ]
 
 /**

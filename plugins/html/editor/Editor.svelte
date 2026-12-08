@@ -1,7 +1,7 @@
 <script>
   import { setContext, untrack } from "svelte"
   import { Svedit, KeyMapper } from "svedit"
-  import { app, uploadImages } from "./app.svelte.js"
+  import { app, uploadImages, save, dirtyState } from "./app.svelte.js"
   import { turnInto } from "./transforms.js"
   import FormatBar from "./FormatBar.svelte"
   import BlockHandle from "./BlockHandle.svelte"
@@ -144,8 +144,9 @@
   })
 
   // A link is a span while editing; clicking it edits it, and with ⌘ or
-  // Ctrl it opens. A link inside a block shown as the page renders it
-  // (a listing, a card) only opens with ⌘ or Ctrl.
+  // Ctrl it opens. A link inside a block shown as the page renders it (a
+  // listing's titles, a card) isn't text to edit, so a click follows it,
+  // after saving; one to another site opens as it would on the page.
   function onclick(event) {
     const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag")
     if (internal) {
@@ -166,7 +167,14 @@
       window.dispatchEvent(new CustomEvent("vowel-edit-link"))
       return
     }
+    if (link.target === "_blank") return
     event.preventDefault()
+    follow(href)
+  }
+
+  async function follow(href) {
+    if (dirtyState()) await save()
+    location.href = href
   }
 
   // Files dropped onto the page are uploaded beside it.
@@ -295,10 +303,11 @@
     inset-block-start: 6px;
     inset-inline-end: 6px;
     padding: 4px 10px;
-    font: 500 13px/1.6 system-ui, sans-serif;
-    color: #37352f;
-    background: #fff;
-    border: 1px solid rgb(55 53 47 / 0.16);
+    font: inherit;
+    font-weight: 500;
+    color: var(--color-text-body, CanvasText);
+    background: var(--color-background-menu, Canvas);
+    border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
     border-radius: 4px;
     box-shadow: 0 1px 2px rgb(15 15 15 / 0.1);
     opacity: 0;
@@ -319,7 +328,7 @@
   :global(.svedit .vowel-image-empty) {
     padding: 2em;
     text-align: center;
-    font: 14px system-ui, sans-serif;
+    font: inherit;
     opacity: 0.6;
     background: color-mix(in oklab, currentColor 5%, transparent);
     border-radius: 4px;
@@ -336,7 +345,7 @@
     position: relative;
     z-index: 1;
     padding: 3px 8px;
-    font: 13px system-ui, sans-serif;
+    font: inherit;
     color: inherit;
     background: transparent;
     border: 0;

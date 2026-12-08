@@ -9,10 +9,9 @@ import { caretAt, textPathIn } from "./transforms.js"
 import CHROME_CSS from "./chrome.js"
 import Editor from "./Editor.svelte"
 import Properties from "./Properties.svelte"
-import TopBar from "./TopBar.svelte"
+import PageMenu from "./PageMenu.svelte"
 import Dialogs from "./Dialogs.svelte"
-import SettingsDrawer from "./SettingsDrawer.svelte"
-import SettingsPanel from "./SettingsPanel.svelte"
+import SettingsModal from "./SettingsModal.svelte"
 import { unmount } from "svelte"
 
 // The in-page editor, under `vowel --editor` (experimental; see
@@ -38,31 +37,18 @@ function mountHost(Component, props = {}, target = document.body) {
   return { host, component: mount(Component, { target: host, props }) }
 }
 
-const panels = { drawer: null, theme: null }
+let settings = null
 
-function closeDrawer() {
-  if (!panels.drawer) return
-  unmount(panels.drawer.component)
-  panels.drawer.host.remove()
-  panels.drawer = null
+function closeSettings() {
+  if (!settings) return
+  unmount(settings.component)
+  settings.host.remove()
+  settings = null
 }
 
-function closeTheme() {
-  if (!panels.theme) return
-  unmount(panels.theme.component)
-  panels.theme.host.remove()
-  panels.theme = null
-}
-
-function toggleSettings() {
-  if (panels.drawer) return closeDrawer()
-  panels.drawer = mountHost(SettingsDrawer, {
-    onclose: closeDrawer,
-    ontheme: () => {
-      closeDrawer()
-      if (!panels.theme) panels.theme = mountHost(SettingsPanel, { onclose: closeTheme })
-    }
-  })
+function openSettings(initial = "page") {
+  if (settings) return
+  settings = mountHost(SettingsModal, { onclose: closeSettings, initial })
 }
 
 /**
@@ -109,7 +95,8 @@ async function start() {
 
   listen()
   mountHost(Dialogs)
-  mountHost(TopBar, { onsettings: toggleSettings })
+  mountHost(PageMenu, { onsettings: () => openSettings() })
+  window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab))
   injectNavTools()
   offerUndo()
 
@@ -121,15 +108,18 @@ async function start() {
   })
   if (!opened) return
 
-  // The properties go where the page shows its metadata: after the
-  // title and its navs, before the content.
+  // The metadata is edited where the page shows it, as <main>'s own
+  // children: the slogan before the breadcrumbs, the rest before the
+  // content. The build's own elements are hidden while editing
+  // (chrome.js); the image keeps the build's <picture> to show.
   const heading = document.querySelector("main > h1")
   if (heading) editTitle(heading)
-  const properties = document.createElement("div")
-  properties.dataset.vowelClient = ""
-  properties.className = "vowel-properties-host"
-  content.before(properties)
-  mount(Properties, { target: properties })
+  const main = content.parentElement
+  const breadcrumbs = main.querySelector(":scope > nav[aria-label=Breadcrumbs]")
+  const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))")
+  const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : ""
+  mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } })
+  mount(Properties, { target: main, anchor: content, props: { part: "below", builtImage } })
 
   const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
   const marker = document.createComment(" the editor ends here ")

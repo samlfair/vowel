@@ -1,51 +1,81 @@
-// "New page" in the site's menus: a button at the top of the global
-// nav, and a "+" on every page in either nav that adds a page inside
-// it. The navs are the build's, replaced on every rebuild (socket.js),
-// so the buttons are put back whenever the body changes.
+// "New page" in the site's menus. Over an entry in either nav, a
+// "New page" entry appears after it, between it and the next, so it is
+// plain where the page goes: beside that entry, in its folder (sorting
+// may place it elsewhere once it is built). It moves the entries after
+// it down as it comes and goes. The navs are the build's, replaced on
+// every rebuild, so this listens on the document rather than on them.
 
 import { newPage } from "./pages.js"
+import { ICONS } from "./icons.js"
 
-/** @param {HTMLElement} nav */
-function decorate(nav) {
-  if (nav.dataset.vowelTools) return
-  nav.dataset.vowelTools = "true"
+const ENTRY = ":is(#nav-global, #nav-local) li:not(.vowel-nav-insert, .more, [aria-label='Social links'] li)"
 
-  if (nav.id === "nav-global") {
-    const tools = document.createElement("div")
-    tools.className = "vowel-nav-tools"
-    tools.dataset.vowelClient = ""
-    const button = document.createElement("button")
-    button.type = "button"
-    button.textContent = "+ New page"
-    button.addEventListener("click", () => newPage({ parentURL: "/", parentLabel: "the site" }))
-    tools.append(button)
-    const list = nav.querySelector(":scope > ul")
-    list ? list.before(tools) : nav.append(tools)
+/** The url of a nav link's folder: `/blog/post` and `/blog.html` are in `/blog` and `/`. */
+function folderURL(href) {
+  const url = new URL(href, location.href).pathname.replace(/\.html$/, "").replace(/\/$/, "")
+  return url.slice(0, url.lastIndexOf("/")) || "/"
+}
+
+/** The label of the folder an entry is in: the entry that holds its list, else the site. */
+function folderLabel(entry) {
+  const parent = entry.parentElement?.closest("li")
+  const link = parent?.querySelector(":scope > a")
+  return link?.textContent.trim() || "the site's root"
+}
+
+function insertRow(entry) {
+  const link = entry.querySelector(":scope > a[href]")
+  const href = link?.getAttribute("href")
+  if (!href?.startsWith("/")) return null
+  const row = document.createElement("li")
+  row.className = "vowel-nav-insert"
+  row.dataset.vowelClient = ""
+  const button = document.createElement("button")
+  button.type = "button"
+  const label = folderLabel(entry)
+  button.title = `A new page in ${label}`
+  button.innerHTML = `${ICONS.plus}<span>New page</span>`
+  button.addEventListener("click", (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    remove()
+    const parentURL = folderURL(href)
+    newPage(parentURL === "/" ? { kind: "page" } : { kind: "page", parentURL, parentLabel: label })
+  })
+  row.append(button)
+  return row
+}
+
+let current = null
+let hideTimer = null
+
+function remove() {
+  current?.row.remove()
+  current = null
+}
+
+function onpointerover(event) {
+  const target = event.target instanceof Element ? event.target : null
+  if (!target) return
+  if (target.closest(".vowel-nav-insert")) {
+    clearTimeout(hideTimer)
+    return
   }
-
-  for (const link of nav.querySelectorAll("li > a[href]")) {
-    const item = link.parentElement
-    if (item.classList.contains("more") || item.querySelector(":scope > .vowel-nav-add")) continue
-    const href = link.getAttribute("href")
-    if (!href.startsWith("/")) continue
-    const add = document.createElement("button")
-    add.type = "button"
-    add.className = "vowel-nav-add"
-    add.title = `Add a page inside ${link.textContent.trim()}`
-    add.setAttribute("aria-label", add.title)
-    add.textContent = "+"
-    add.addEventListener("click", event => {
-      event.preventDefault()
-      event.stopPropagation()
-      newPage({ parentURL: href, parentLabel: link.textContent.trim() })
-    })
-    link.after(add)
+  const entry = target.closest(ENTRY)
+  if (!entry) {
+    clearTimeout(hideTimer)
+    if (current) hideTimer = setTimeout(remove, 250)
+    return
   }
+  clearTimeout(hideTimer)
+  if (current?.entry === entry) return
+  remove()
+  const row = insertRow(entry)
+  if (!row) return
+  entry.after(row)
+  current = { entry, row }
 }
 
 export default function injectNavTools() {
-  const run = () => document.querySelectorAll("nav#nav-global, nav#nav-local").forEach(decorate)
-  run()
-  // A nav already done is marked, so this is two lookups per change.
-  new MutationObserver(run).observe(document.body, { childList: true, subtree: true })
+  document.addEventListener("pointerover", onpointerover)
 }

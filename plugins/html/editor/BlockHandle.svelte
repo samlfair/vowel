@@ -1,4 +1,5 @@
 <script>
+  import { ICONS } from "./icons.js"
   import { BLOCK_KINDS, duplicateBlock, moveBlock, deleteBlock, insertParagraphAfter } from "./transforms.js"
   import { chooseKind, editRaw } from "./actions.js"
 
@@ -117,7 +118,7 @@
     window.addEventListener("pointerup", up)
   }
 
-  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image"].includes(kind.id))
+  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "page"].includes(kind.id))
 </script>
 
 <svelte:window {onpointermove} onkeydown={(event) => { if (menu && event.key === "Escape") close() }} onscroll={() => (hovered = null)} />
@@ -128,8 +129,8 @@
 
 {#if hovered && !menu}
   <div class="vowel-handle" data-vowel-client style="top: {hovered.top}px; left: {hovered.left}px">
-    <button type="button" title="Add a block below" onmousedown={add}>+</button>
-    <button type="button" title="Drag to move, click for the menu" class="grip" onpointerdown={ongrip}>⋮⋮</button>
+    <button type="button" title="Add a block below" aria-label="Add a block" onmousedown={add}>{@html ICONS.plus}</button>
+    <button type="button" title="Drag to move, click for the menu" class="grip" aria-label="Block menu" onpointerdown={ongrip}>{@html ICONS.grip}</button>
   </div>
 {/if}
 
@@ -137,7 +138,7 @@
   <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
   <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block">
     {#each BLOCK_KINDS as kind}
-      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{kind.icon}</span><span class="text"><span class="label">{kind.label}</span><span class="hint">{kind.hint}</span></span></button>
+      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="text"><span class="label">{kind.label}</span><span class="hint">{kind.hint}</span></span></button>
     {/each}
   </div>
 {:else if menu}
@@ -147,14 +148,14 @@
     {#if turnOpen}
       <div class="submenu">
         {#each turnable as kind}
-          <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{kind.icon}</span>{kind.label}</button>
+          <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
         {/each}
       </div>
     {/if}
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">⧉</span>Duplicate</button>
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
     <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
     <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">M↓</span>Edit as markdown</button>
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">{@html ICONS.edit}</span>Edit as markdown</button>
     <div class="separator"></div>
     <button type="button" class="danger" onmousedown={(event) => { event.preventDefault(); act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
   </div>
@@ -174,8 +175,8 @@
     inline-size: 28px;
     block-size: 28px;
     padding: 0;
-    font: 18px/1 system-ui, sans-serif;
-    color: rgb(55 53 47 / 0.35);
+    font: inherit;
+    color: color-mix(in oklab, currentColor 40%, transparent);
     background: none;
     border: 0;
     border-radius: 4px;
@@ -183,14 +184,12 @@
   }
 
   .vowel-handle .grip {
-    font-size: 13px;
-    letter-spacing: -3px;
     cursor: grab;
   }
 
   .vowel-handle button:hover {
-    color: rgb(55 53 47 / 0.7);
-    background: rgb(55 53 47 / 0.08);
+    color: color-mix(in oklab, currentColor 70%, transparent);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .vowel-drop-line {
@@ -221,7 +220,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
-    font: 14px system-ui, sans-serif;
+    font: inherit;
     text-align: start;
     color: inherit;
     background: none;
@@ -231,21 +230,20 @@
   }
 
   .vowel-block-menu button:hover {
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .icon {
-    inline-size: 26px;
-    font-size: 13px;
-    font-weight: 600;
-    text-align: center;
-    opacity: 0.6;
+    display: flex;
+    justify-content: center;
+    inline-size: 1.5em;
+    opacity: 0.55;
   }
 
   .more,
   kbd {
     margin-inline-start: auto;
-    font: 13px system-ui, sans-serif;
+    font: inherit;
     opacity: 0.45;
   }
 
@@ -253,13 +251,13 @@
     display: grid;
     margin: 2px 0 4px 20px;
     padding-inline-start: 6px;
-    border-inline-start: 1px solid rgb(55 53 47 / 0.12);
+    border-inline-start: 1px solid color-mix(in oklab, currentColor 12%, transparent);
   }
 
   .separator {
     block-size: 1px;
     margin: 4px 0;
-    background: rgb(55 53 47 / 0.09);
+    background: color-mix(in oklab, currentColor 9%, transparent);
   }
 
   /* The kinds are a long list, so it scrolls, and keeps to the window. */
@@ -274,11 +272,10 @@
   }
 
   .hint {
-    font-size: 13px;
     opacity: 0.55;
   }
 
   .danger:hover {
-    color: #eb5757;
+    color: var(--color-icon-alert-danger, #c4554d);
   }
 </style>

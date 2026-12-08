@@ -2,6 +2,13 @@ import svelte from "rollup-plugin-svelte"
 import resolve from "@rollup/plugin-node-resolve"
 import css from "rollup-plugin-import-css"
 import cleanup from "rollup-plugin-cleanup"
+import { fileURLToPath } from "node:url"
+
+// Radix's icons import React; react-shim.js stands in for it.
+const reactShim = {
+  name: "react-shim",
+  resolveId: (source) => source === "react" ? fileURLToPath(new URL("./react-shim.js", import.meta.url)) : null
+}
 
 // Two inlineable bundles, both committed in ../bundle/:
 // live-reload.js, the live-reload client alone, which every previewed
@@ -30,6 +37,7 @@ const editor = {
     // emitCss: false - inline styles into the JS output instead of
     // emitting a separate CSS asset, since this bundle gets injected as
     // one self-contained inline <script>, not linked as a file.
+    reactShim,
     svelte({ emitCss: false }),
     resolve({
       browser: true,

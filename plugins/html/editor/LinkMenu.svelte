@@ -153,9 +153,8 @@
 
   .heading {
     padding: 8px 10px 6px;
-    font-size: 13px;
     font-weight: 600;
-    color: rgb(55 53 47 / 0.5);
+    color: color-mix(in oklab, currentColor 50%, transparent);
   }
 
   button {
@@ -172,16 +171,14 @@
   }
 
   button.active {
-    background: rgb(55 53 47 / 0.08);
+    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 
   .name {
-    font-size: 14px;
   }
 
   .where {
-    font-size: 13px;
-    color: rgb(55 53 47 / 0.55);
+    color: color-mix(in oklab, currentColor 55%, transparent);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
