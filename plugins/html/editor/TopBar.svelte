@@ -74,7 +74,7 @@
     display: flex;
     gap: 2px;
     align-items: center;
-    padding: 3px;
+    padding: 4px;
     font: 14px/1 system-ui, sans-serif;
     color: #37352f;
     background: rgb(255 255 255 / 0.92);
@@ -87,7 +87,7 @@
     display: inline-flex;
     gap: 6px;
     align-items: center;
-    block-size: 28px;
+    block-size: 32px;
     padding: 0 8px;
     font: inherit;
     color: inherit;
@@ -105,14 +105,14 @@
     max-inline-size: 16rem;
     padding: 0 8px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.45);
     white-space: nowrap;
     text-overflow: ellipsis;
   }
 
   .status {
-    font-size: 13px;
+    font-size: 14px;
     color: rgb(55 53 47 / 0.65);
   }
 
@@ -153,8 +153,8 @@
     inset-block-start: 40px;
     inset-inline-end: 0;
     display: grid;
-    inline-size: 250px;
-    padding: 5px;
+    inline-size: 280px;
+    padding: 6px;
   }
 
   .dropdown button {
@@ -163,7 +163,7 @@
 
   .icon {
     inline-size: 20px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
     opacity: 0.6;
@@ -181,8 +181,8 @@
 
   .keys {
     margin: 0;
-    padding: 4px 8px 6px;
-    font-size: 11px;
+    padding: 6px 10px 8px;
+    font-size: 13px;
     line-height: 1.5;
     color: rgb(55 53 47 / 0.5);
   }

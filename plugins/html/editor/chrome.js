@@ -33,8 +33,8 @@ html[data-vowel-editing] main > h1:empty::before {
 
 .vowel-nav-tools button {
   inline-size: 100%;
-  padding: 4px 8px;
-  font: 500 13px/1.4 system-ui, sans-serif;
+  padding: 6px 10px;
+  font: 500 14px/1.4 system-ui, sans-serif;
   text-align: start;
   color: inherit;
   background: none;

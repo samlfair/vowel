@@ -248,7 +248,7 @@
   }
 
   .hint {
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.6);
   }
 
@@ -262,7 +262,7 @@
   label {
     display: grid;
     gap: 4px;
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.65);
   }
 
@@ -272,7 +272,7 @@
   textarea {
     box-sizing: border-box;
     inline-size: 100%;
-    padding: 6px 8px;
+    padding: 7px 10px;
     font: 14px system-ui, sans-serif;
     color: #37352f;
     background: rgb(242 241 238 / 0.6);
@@ -298,13 +298,13 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 13px;
+    font-size: 14px;
     color: #37352f;
   }
 
   .code-line {
-    padding: 6px 8px;
-    font: 12px/1.4 ui-monospace, monospace;
+    padding: 7px 10px;
+    font: 13px/1.4 ui-monospace, monospace;
     background: rgb(242 241 238 / 0.6);
     border-radius: 4px;
     overflow-wrap: anywhere;
@@ -312,7 +312,7 @@
 
   .code {
     min-block-size: 50vh;
-    font: 13px/1.55 ui-monospace, monospace;
+    font: 14px/1.55 ui-monospace, monospace;
     resize: vertical;
     tab-size: 2;
   }
@@ -346,8 +346,8 @@
 
   .conflicts code {
     display: block;
-    padding: 6px 8px;
-    font: 12px/1.4 ui-monospace, monospace;
+    padding: 7px 10px;
+    font: 13px/1.4 ui-monospace, monospace;
     white-space: pre-wrap;
     background: rgb(55 53 47 / 0.05);
     border-radius: 4px;
@@ -398,13 +398,13 @@
   .segmented {
     display: inline-flex;
     justify-self: start;
-    padding: 2px;
+    padding: 3px;
     background: rgb(55 53 47 / 0.06);
     border-radius: 6px;
   }
 
   .segmented button {
-    padding: 3px 14px;
+    padding: 5px 14px;
     background: none;
     border: 0;
     border-radius: 4px;
@@ -442,7 +442,7 @@
   }
 
   .vowel-toast button {
-    padding: 2px 8px;
+    padding: 4px 10px;
     color: #fff;
     background: rgb(255 255 255 / 0.15);
     border: 0;

@@ -145,15 +145,15 @@
   .vowel-linkmenu {
     position: fixed;
     z-index: 1000;
-    inline-size: 310px;
+    inline-size: 340px;
     max-block-size: 300px;
     overflow: auto;
     padding: 6px;
   }
 
   .heading {
-    padding: 6px 8px 4px;
-    font-size: 11px;
+    padding: 8px 10px 6px;
+    font-size: 13px;
     font-weight: 600;
     color: rgb(55 53 47 / 0.5);
   }
@@ -161,7 +161,7 @@
   button {
     display: grid;
     inline-size: 100%;
-    padding: 5px 8px;
+    padding: 6px 10px;
     text-align: start;
     color: inherit;
     background: none;
@@ -180,7 +180,7 @@
   }
 
   .where {
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.55);
     overflow: hidden;
     text-overflow: ellipsis;

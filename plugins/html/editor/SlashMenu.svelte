@@ -27,7 +27,13 @@
     if (!state) return []
     const query = state.query
     if (!query) return BLOCK_KINDS
-    return BLOCK_KINDS.filter(kind => kind.label.toLowerCase().includes(query) || kind.keywords.includes(query))
+    // A kind with a word that starts with the query comes first, so "al"
+    // is Alert before the "al" inside a keyword like "small".
+    const words = (kind) => [...kind.label.toLowerCase().split(" "), ...kind.keywords.split(" ")]
+    const matching = BLOCK_KINDS.filter(kind => kind.label.toLowerCase().includes(query) || kind.keywords.includes(query))
+    const starting = matching.filter(kind => words(kind).some(word => word.startsWith(query)))
+    const inside = matching.filter(kind => !starting.includes(kind))
+    return [...starting, ...inside]
   })
 
   let position = $state({ top: 0, left: 0 })
@@ -121,15 +127,15 @@
   .vowel-slash {
     position: fixed;
     z-index: 1000;
-    inline-size: 290px;
+    inline-size: 320px;
     max-block-size: 320px;
     overflow: auto;
     padding: 6px;
   }
 
   .heading {
-    padding: 6px 8px 4px;
-    font-size: 11px;
+    padding: 8px 10px 6px;
+    font-size: 13px;
     font-weight: 600;
     color: rgb(55 53 47 / 0.5);
   }
@@ -139,7 +145,7 @@
     gap: 10px;
     align-items: center;
     inline-size: 100%;
-    padding: 4px 8px;
+    padding: 6px 10px;
     text-align: start;
     color: inherit;
     background: none;
@@ -175,7 +181,7 @@
   }
 
   .hint {
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.55);
   }
 </style>

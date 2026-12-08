@@ -105,7 +105,7 @@
 
   .close {
     inline-size: 28px;
-    block-size: 28px;
+    block-size: 32px;
     font-size: 18px;
     color: inherit;
     background: none;
@@ -121,7 +121,7 @@
   }
 
   .tabs button {
-    padding: 6px 8px;
+    padding: 7px 10px;
     font: inherit;
     color: rgb(55 53 47 / 0.6);
     background: none;
@@ -137,7 +137,7 @@
 
   .hint {
     margin: 0;
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.6);
   }
 

@@ -162,43 +162,58 @@
     gap: 8px;
     align-items: center;
     max-inline-size: 100%;
-    padding: 3px 4px 3px 8px;
-    font: 12px/1.4 system-ui, sans-serif;
+    padding: 4px 6px 4px 10px;
+    font: 13px/1.4 system-ui, sans-serif;
     color: rgb(55 53 47 / 0.7);
     background: #fff;
     border-radius: 6px;
     box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
     opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.15s;
+    visibility: hidden;
+    /* Hidden after a pause, so a pointer that strays on its way to the
+       bar doesn't lose it. */
+    transition: opacity 0.15s 0.3s, visibility 0s 0.45s;
+  }
+
+  /* The bar floats above the block. This strip fills the gap between
+     them, so the pointer stays over the block on its way up. */
+  .bar::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: 12px;
   }
 
   .vowel-embed:hover .bar,
   .vowel-embed:focus-within .bar {
     opacity: 1;
-    pointer-events: auto;
+    visibility: visible;
+    transition-delay: 0s;
   }
 
   .kind {
+    flex: none;
     font-weight: 600;
+    white-space: nowrap;
   }
 
   code {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .views {
     display: flex;
-    padding: 2px;
+    padding: 3px;
     background: rgb(55 53 47 / 0.06);
     border-radius: 5px;
   }
 
   button {
-    padding: 2px 8px;
+    padding: 4px 10px;
     color: #37352f;
     background: none;
     border: 0;

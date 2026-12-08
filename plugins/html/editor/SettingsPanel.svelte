@@ -268,7 +268,7 @@
 	.close {
 		flex: none;
 		width: 28px;
-		height: 28px;
+		height: 32px;
 		padding: 0;
 		border: none;
 		border-radius: 50%;
@@ -318,7 +318,7 @@
 		min-width: 0;
 		box-sizing: border-box;
 		height: 30px;
-		padding: 0 6px;
+		padding: 0 8px;
 		color: inherit;
 		background: transparent;
 		border: 1px solid oklch(from var(--foreground, #111) l c h / 0.2);
@@ -339,7 +339,7 @@
 		flex: none;
 		width: 34px;
 		height: 30px;
-		padding: 2px;
+		padding: 3px;
 		background: transparent;
 		border: 1px solid oklch(from var(--foreground, #111) l c h / 0.2);
 		border-radius: 8px;
@@ -359,7 +359,7 @@
 	}
 
 	legend {
-		padding: 0 4px;
+		padding: 0 6px;
 		font-weight: 600;
 	}
 

@@ -175,7 +175,7 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    padding: 5px 6px;
+    padding: 6px 8px;
     overflow: hidden;
     color: rgb(55 53 47 / 0.65);
     white-space: nowrap;
@@ -184,7 +184,7 @@
 
   .icon {
     inline-size: 18px;
-    font-size: 11px;
+    font-size: 13px;
     text-align: center;
     opacity: 0.7;
   }
@@ -201,7 +201,7 @@
   .tag-input {
     box-sizing: border-box;
     inline-size: 100%;
-    padding: 5px 6px;
+    padding: 6px 8px;
     font: inherit;
     color: inherit;
     background: transparent;
@@ -234,7 +234,7 @@
   }
 
   .code {
-    font: 12px/1.5 ui-monospace, monospace;
+    font: 13px/1.5 ui-monospace, monospace;
   }
 
   .tags {
@@ -242,21 +242,21 @@
     flex-wrap: wrap;
     gap: 4px;
     align-items: center;
-    padding: 3px 4px;
+    padding: 5px 6px;
   }
 
   .tag {
     display: inline-flex;
     gap: 2px;
     align-items: center;
-    padding: 0 2px 0 7px;
-    font-size: 13px;
+    padding: 0 4px 0 8px;
+    font-size: 14px;
     background: rgb(35 131 226 / 0.12);
     border-radius: 3px;
   }
 
   .tag button {
-    padding: 0 4px;
+    padding: 0 6px;
     color: inherit;
     background: none;
     border: 0;
@@ -272,8 +272,8 @@
 
   .remove {
     margin-block-start: 4px;
-    inline-size: 24px;
-    block-size: 24px;
+    inline-size: 28px;
+    block-size: 28px;
     color: inherit;
     background: none;
     border: 0;
@@ -293,7 +293,7 @@
 
   .add {
     justify-self: start;
-    padding: 5px 6px;
+    padding: 6px 8px;
     font: inherit;
     color: rgb(55 53 47 / 0.5);
     background: none;
@@ -321,7 +321,7 @@
   .chips button {
     padding: 4px 10px;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: inherit;
     background: #fff;
     border: 1px solid rgb(55 53 47 / 0.16);
@@ -337,7 +337,7 @@
   }
 
   .chips button {
-    font-size: 12px;
+    font-size: 13px;
     color: rgb(55 53 47 / 0.75);
   }
 </style>

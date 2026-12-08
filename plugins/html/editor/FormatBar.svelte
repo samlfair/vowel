@@ -98,7 +98,7 @@
     display: flex;
     align-items: center;
     gap: 1px;
-    padding: 3px;
+    padding: 4px;
   }
 
   button {
@@ -106,9 +106,9 @@
     align-items: center;
     gap: 6px;
     min-inline-size: 28px;
-    block-size: 28px;
+    block-size: 32px;
     justify-content: center;
-    padding: 0 7px;
+    padding: 0 9px;
     font: 500 14px/1 system-ui, sans-serif;
     color: inherit;
     background: none;
@@ -141,7 +141,7 @@
     inset-block-start: 34px;
     inset-inline-start: 0;
     display: grid;
-    inline-size: 200px;
+    inline-size: 220px;
     padding: 4px;
   }
 
@@ -151,8 +151,8 @@
   }
 
   .icon {
-    inline-size: 22px;
-    font-size: 12px;
+    inline-size: 26px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
     opacity: 0.7;

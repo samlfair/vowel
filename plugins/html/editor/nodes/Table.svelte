@@ -236,7 +236,7 @@
     background: none;
     border: 0;
     border-radius: 4px;
-    font: 13px/1 system-ui, sans-serif;
+    font: 14px/1 system-ui, sans-serif;
     opacity: 0;
     cursor: pointer;
   }
@@ -244,13 +244,13 @@
   .add-row {
     inset-inline: 0 28px;
     inset-block-end: 2px;
-    block-size: 22px;
+    block-size: 26px;
   }
 
   .add-column {
     inset-block: 0 28px;
     inset-inline-end: 2px;
-    inline-size: 22px;
+    inline-size: 26px;
   }
 
   .vowel-table:hover .add-row,
@@ -270,8 +270,8 @@
     inset-inline-start: 0;
     display: flex;
     gap: 10px;
-    padding: 4px 6px;
-    font-size: 12px;
+    padding: 6px 8px;
+    font-size: 13px;
     white-space: nowrap;
   }
 
@@ -288,7 +288,7 @@
   }
 
   .vowel-table-tools button {
-    padding: 2px 6px;
+    padding: 4px 8px;
     color: #37352f;
     background: none;
     border: 0;

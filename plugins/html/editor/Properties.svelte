@@ -61,8 +61,8 @@
   .toggle {
     display: block;
     margin: 0 0 4px;
-    padding: 2px 6px;
-    font: 500 12px system-ui, sans-serif;
+    padding: 4px 8px;
+    font: 500 13px system-ui, sans-serif;
     color: rgb(55 53 47 / 0.5);
     background: none;
     border: 0;
@@ -92,18 +92,18 @@
     display: flex;
     gap: 6px;
     align-items: center;
-    padding: 5px 6px;
+    padding: 6px 8px;
     color: rgb(55 53 47 / 0.65);
   }
 
   .name small {
-    font-size: 11px;
+    font-size: 13px;
     opacity: 0.6;
   }
 
   .icon {
     inline-size: 18px;
-    font-size: 11px;
+    font-size: 13px;
     text-align: center;
     opacity: 0.7;
   }
@@ -112,7 +112,7 @@
   textarea {
     box-sizing: border-box;
     inline-size: 100%;
-    padding: 5px 6px;
+    padding: 6px 8px;
     font: inherit;
     color: inherit;
     background: transparent;
@@ -135,8 +135,8 @@
 
   .remove {
     margin-block-start: 4px;
-    inline-size: 24px;
-    block-size: 24px;
+    inline-size: 28px;
+    block-size: 28px;
     color: inherit;
     background: none;
     border: 0;

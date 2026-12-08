@@ -44,8 +44,8 @@
   }
 
   summary span {
-    padding: 0 6px;
-    font-size: 12px;
+    padding: 0 8px;
+    font-size: 13px;
     background: rgb(55 53 47 / 0.08);
     border-radius: 8px;
   }
@@ -59,8 +59,8 @@
   textarea {
     flex: 1;
     min-block-size: 2.2em;
-    padding: 6px 8px;
-    font: 13px/1.5 ui-monospace, monospace;
+    padding: 7px 10px;
+    font: 14px/1.5 ui-monospace, monospace;
     color: inherit;
     background: rgb(55 53 47 / 0.04);
     border: 1px solid transparent;
@@ -76,8 +76,8 @@
 
   button {
     align-self: start;
-    inline-size: 26px;
-    block-size: 26px;
+    inline-size: 28px;
+    block-size: 28px;
     color: inherit;
     background: none;
     border: 0;

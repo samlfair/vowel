@@ -150,8 +150,8 @@
   .vowel-handle button {
     display: grid;
     place-items: center;
-    inline-size: 24px;
-    block-size: 24px;
+    inline-size: 28px;
+    block-size: 28px;
     padding: 0;
     font: 18px/1 system-ui, sans-serif;
     color: rgb(55 53 47 / 0.35);
@@ -162,7 +162,7 @@
   }
 
   .vowel-handle .grip {
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: -3px;
     cursor: grab;
   }
@@ -191,15 +191,15 @@
     position: fixed;
     z-index: 1000;
     display: grid;
-    inline-size: 240px;
-    padding: 5px;
+    inline-size: 260px;
+    padding: 6px;
   }
 
   .vowel-block-menu button {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 5px 8px;
+    padding: 6px 10px;
     font: 14px system-ui, sans-serif;
     text-align: start;
     color: inherit;
@@ -214,8 +214,8 @@
   }
 
   .icon {
-    inline-size: 22px;
-    font-size: 12px;
+    inline-size: 26px;
+    font-size: 13px;
     font-weight: 600;
     text-align: center;
     opacity: 0.6;
@@ -224,7 +224,7 @@
   .more,
   kbd {
     margin-inline-start: auto;
-    font: 11px system-ui, sans-serif;
+    font: 13px system-ui, sans-serif;
     opacity: 0.45;
   }
 

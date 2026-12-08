@@ -217,7 +217,7 @@
 
   /* The theme spaces the content with gaps on flex columns (the
      typography sheet): section#content's blocks 2lh apart, a quote's
-     and a callout's 1lh. Svedit's node arrays stand between them and
+     and an alert's 1lh. Svedit's node arrays stand between them and
      their blocks, so they take the same layout. */
   .vowel-editor :global(.body-node-array) {
     display: flex;
@@ -293,8 +293,8 @@
     position: absolute;
     inset-block-start: 6px;
     inset-inline-end: 6px;
-    padding: 2px 8px;
-    font: 500 12px/1.6 system-ui, sans-serif;
+    padding: 4px 10px;
+    font: 500 13px/1.6 system-ui, sans-serif;
     color: #37352f;
     background: #fff;
     border: 1px solid rgb(55 53 47 / 0.16);
@@ -328,14 +328,14 @@
     display: flex;
     justify-content: flex-end;
     margin-block-end: -1.9em;
-    padding: 4px 6px;
+    padding: 6px 8px;
   }
 
   .vowel-editor :global(.vowel-code-bar button) {
     position: relative;
     z-index: 1;
-    padding: 1px 6px;
-    font: 12px system-ui, sans-serif;
+    padding: 3px 8px;
+    font: 13px system-ui, sans-serif;
     color: inherit;
     background: transparent;
     border: 0;
