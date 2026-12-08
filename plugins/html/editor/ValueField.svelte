@@ -1,13 +1,16 @@
 <script>
   import ValueField from "./ValueField.svelte"
   import { ICONS } from "./icons.js"
-  import { kindOf } from "./values.js"
+  import { kindOf, inferScalar } from "./values.js"
 
   // One value of a settings file, edited as what it is: an object as
   // nested fields, a list of objects (social_links) as a group per item,
   // a list of words as chips, and a scalar as a field of its kind.
-  // `onchange` receives the whole new value.
+  // `onchange` receives the whole new value. A value of no known kind is
+  // read as YAML would when its field is left: `3` is a number, `true` a
+  // boolean.
   let { value, kind = null, options = [], onchange, readonly = false, label = "" } = $props()
+  const infer = $derived(kind === null || kind === "yaml")
 
   const shape = $derived(kind === "tags" ? "list" : kind === "yaml" ? kindOf(value) : kind ?? kindOf(value))
 
@@ -93,7 +96,7 @@
 {:else if shape === "long"}
   <textarea class="vowel-field" rows="3" value={value ?? ""} placeholder="Empty" disabled={readonly} aria-label={label} oninput={(event) => onchange(event.currentTarget.value)}></textarea>
 {:else}
-  <input class="vowel-field" type="text" value={value ?? ""} placeholder="Empty" disabled={readonly} aria-label={label} oninput={(event) => onchange(event.currentTarget.value)} />
+  <input class="vowel-field" type="text" value={value ?? ""} placeholder="Empty" disabled={readonly} aria-label={label} oninput={(event) => onchange(event.currentTarget.value)} onchange={(event) => { if (infer) onchange(inferScalar(event.currentTarget.value)) }} />
 {/if}
 
 <style>
@@ -151,7 +154,7 @@
 
   .entry {
     display: grid;
-    grid-template-columns: minmax(5em, 9em) 1fr auto;
+    grid-template-columns: minmax(4em, max-content) minmax(0, 1fr) auto;
     gap: 0.5em;
     align-items: start;
   }

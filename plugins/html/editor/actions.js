@@ -28,13 +28,13 @@ export async function chooseKind(session, place, kind) {
     turnInto(session, place, kind, { value })
     return
   }
-  if (kind === "page") {
-    const page = await newSubpage()
-    if (!page) return
-    turnInto(session, place, "card", { value: page.url })
+  if (kind === "card") {
+    const url = await pickPage()
+    if (!url) return
+    turnInto(session, place, "card", { value: url })
     return
   }
-  if (kind === "card" || kind === "preview") {
+  if (kind === "preview") {
     const value = await ask(EMBED_PROMPTS[kind](""))
     if (!value?.trim()) return
     turnInto(session, place, kind, { value: value.trim() })
@@ -87,21 +87,24 @@ export async function editEmbed(session, path) {
 }
 
 /**
- * A subpage, as Notion makes one: a new page inside this one, which the
- * block shows as its card. The page's own folder is made if it has none.
- * @returns {Promise<{path: string, url: string} | null>}
+ * A page preview's page: one of the site's, or a new page inside this
+ * one, as Notion makes a subpage.
+ * @returns {Promise<string | null>} the page's url
  */
-async function newSubpage() {
-  const title = await ask({ kind: "prompt", title: "New page", label: "Title", hint: "A page inside this one, shown here as its card.", value: "" })
-  if (!title?.trim()) return null
-  const payload = location.pathname === "/" ? { folder: "", title: title.trim() } : { parentURL: location.pathname, title: title.trim() }
+async function pickPage() {
+  const { pages } = await command("editor-pages", {}).catch(() => ({ pages: [] }))
+  const own = app.path
+  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.filter(page => page.path !== own).sort((a, b) => a.name.localeCompare(b.name)) })
+  if (!answer) return null
+  if (answer.url) return answer.url
+  const payload = location.pathname === "/" ? { folder: "", title: answer.create } : { parentURL: location.pathname, title: answer.create }
   const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }))
   if (result.error) {
     toast(result.message, "error")
     return null
   }
-  toast(`Created ${result.path}. Its card shows once the site has rebuilt.`)
-  return result
+  toast(`Created ${result.path}. Its preview shows once the site has rebuilt.`)
+  return result.url
 }
 
 /**

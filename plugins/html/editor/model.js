@@ -34,7 +34,8 @@ export const schema = define_document_schema({
       spread: { type: "boolean", default: false }
     }
   },
-  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 } } },
+  // A task (GFM's `- [ ]`) has a checkbox, checked or not.
+  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 }, task: { type: "boolean", default: false }, checked: { type: "boolean", default: false } } },
   blockquote: { kind: "block", properties: { body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" } } },
   alert: {
     kind: "block",
@@ -328,13 +329,13 @@ function convert(block, nodes, hints) {
 function listItems(list, indent, inline, add) {
   const ids = []
   for (const item of list.children) {
-    if (item.checked !== null && item.checked !== undefined) return null
     const [paragraph, nested, ...extra] = item.children
     if (extra.length) return null
     if (paragraph && paragraph.type !== "paragraph") return null
     const content = paragraph ? inline(paragraph.children) : { content: "", marks: [], annotations: [] }
     if (!content) return null
-    ids.push(add({ type: "list_item", content, indent }))
+    const task = item.checked === true || item.checked === false
+    ids.push(add({ type: "list_item", content, indent, task, checked: item.checked === true }))
     if (!nested) continue
     if (nested.type !== "list" || Boolean(nested.ordered) !== Boolean(list.ordered)) return null
     const children = listItems(nested, indent + 1, inline, add)
@@ -368,8 +369,12 @@ export function toMdast(id, nodes) {
     case "table": return { type: "html", value: tableMarkdown(node) }
     case "blockquote": return { type: "blockquote", children: node.body.nodes.map(child => toMdast(child, nodes)) }
     case "alert": {
-      const marker = { type: "html", value: `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}` }
-      return { type: "blockquote", children: [{ type: "paragraph", children: [marker] }, ...node.body.nodes.map(child => toMdast(child, nodes))] }
+      const line = `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}`
+      const [first, ...rest] = node.body.nodes.map(child => toMdast(child, nodes))
+      // GitHub's form: the marker's line, then the first paragraph on the
+      // next line of the same paragraph, with no blank line between.
+      if (first?.type === "paragraph") return { type: "blockquote", children: [{ type: "paragraph", children: [{ type: "html", value: `${line}\n` }, ...first.children] }, ...rest] }
+      return { type: "blockquote", children: [{ type: "paragraph", children: [{ type: "html", value: line }] }, ...(first ? [first] : []), ...rest] }
     }
     case "list": return listToMdast(node, nodes)
     default: return null
@@ -388,7 +393,7 @@ function listToMdast(list, nodes) {
     const item = nodes[itemId]
     const indent = Math.min(item.indent ?? 0, stack.length)
     while (stack.length > indent + 1) stack.pop()
-    const listItem = { type: "listItem", spread: Boolean(list.spread), children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] }
+    const listItem = { type: "listItem", spread: Boolean(list.spread), checked: item.task ? Boolean(item.checked) : null, children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] }
     if (indent === stack.length) {
       const parentItem = stack.at(-1).list.children.at(-1)
       const nested = make()

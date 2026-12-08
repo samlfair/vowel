@@ -60,26 +60,44 @@ classes every component uses; a component's own styles are for layout.
 
 ## Icons
 
-[Radix's icons](https://www.radix-ui.com/icons) (`@radix-ui/react-icons`,
-a development dependency: the bundle is built and committed). They are
-React components, so `rollup.config.js` resolves `react` to
-`react-shim.js`, and `icons.js` writes each as SVG markup, for
-`{@html ICONS.name}`. Each is 15 by 15, drawn in `currentColor` at `1em`,
-and hidden from assistive technology: a button with an icon alone has an
-`aria-label`. An icon is added to `icons.js` when a control needs it.
+[Radix's icons](https://www.radix-ui.com/icons) (`@radix-ui/react-icons`),
+and, for one Radix lacks (a folder with a plus), Eyecons
+(`eyecons-library`), drawn on the same 15-by-15 grid in the same style.
+Both are development dependencies: the bundle is built and committed.
+Both are React components, so `rollup.config.js` resolves `react` and
+`react/jsx-runtime` to `react-shim.js`, and `icons.js` writes each as
+SVG markup, for `{@html ICONS.name}`. Each is drawn in `currentColor`
+at `1em`, and hidden from assistive technology: a button with an icon
+alone has an `aria-label`. An icon is added to `icons.js` when a
+control needs it.
+
+A property's kind has its icon: text a T, long text lines, a number a
+frame, a date a calendar, a yes or no a checkbox, a list bullets, and
+an object a component.
 
 ## Where things are
 
-- **The page menu**, bottom right (`PageMenu.svelte`): the page's file,
-  whether it is saved, new page and new folder beside it, the settings
-  (a cog), and "More" for the rest.
-- **Settings**, a modal dialog (`SettingsModal.svelte`): this page's
-  options, the folder's and the site's settings, and the theme. Its
-  backdrop is light, so a typography change can be watched as it is
-  made.
+- **The dock**, bottom right: the format bar, always there while
+  editing (the block's kind, the marks, a link, and clearing the
+  marks), then the page menu (`PageMenu.svelte`: the page's file,
+  whether it is saved, a new page and a new folder beside it, its
+  source, deleting it, the settings as a cog, and the keyboard
+  shortcuts as a question mark). Where the window is narrow, the dock
+  wraps to two rows.
+- **Settings**, a modal dialog in the middle of the window
+  (`SettingsModal.svelte`): Page (all of its frontmatter, the metadata
+  written in its text, and its secret key), Folder, and Site (its
+  settings, its theme, and its secret pages). Its backdrop is light,
+  so a typography change can be watched as it is made. An object is
+  edited as fields under its name, and a value of a key Vowel doesn't
+  read takes the type YAML would give it.
 - **Metadata**, in place (`Properties.svelte`): the page's slogan, date,
   image, description, tags, status and the author's own keys, in the
-  elements the build renders them in. A key that only instructs the
-  build (`breadcrumb`, `styles`, `position`) is in Settings → Page.
-- **Blocks**: "+" beside a block adds one, of a kind from a menu.
-- **The navs**: "New page" appears after the entry under the pointer.
+  elements the build renders them in; a yes or no is a checkbox. A
+  key that only instructs the build is in Settings → Page, which "All
+  frontmatter", above the content, opens.
+- **Blocks**: "+" beside a block adds one, of a kind from a menu, with
+  no descriptions. A block's own options (an alert's type) are in its
+  menu, from the grip.
+- **The navs**: "New page" appears at the end of the list under the
+  pointer: an icon in the local nav, a line in the global nav.

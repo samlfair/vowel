@@ -4,10 +4,11 @@
   import { ICONS } from "./icons.js"
 
   // Bottom right: the page's file and whether it is saved, a new page or
-  // folder beside this page, the settings, and "More" for the rest.
+  // folder beside this page, its source, deleting it, the settings, and
+  // the keyboard shortcuts.
   let { onsettings } = $props()
 
-  let more = $state(false)
+  let help = $state(false)
 
   const STATUS = {
     saved: "Saved",
@@ -32,13 +33,20 @@
       app.paused = false
       save()
     }
-    if (event.key === "Escape") more = false
+    if (event.key === "Escape") help = false
   }
 
-  function run(action) {
-    more = false
-    action()
-  }
+  const SHORTCUTS = [
+    ["⌘S", "Save now"],
+    ["⌘B", "Bold"],
+    ["⌘I", "Italic"],
+    ["⌘E", "Code"],
+    ["⌘K", "Link"],
+    ["⌘⇧H", "Highlight"],
+    ["⌥⇧↑ ⌥⇧↓", "Move a block"],
+    ["Tab ⇧Tab", "Nest a list item, or not"],
+    ["⌘ click", "Open a link in a new tab"]
+  ]
 </script>
 
 <svelte:window {onkeydown} />
@@ -51,29 +59,27 @@
   <span class="divider" aria-hidden="true"></span>
   <button type="button" class="vowel-button icon-only" title="New page beside this one" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
   <button type="button" class="vowel-button icon-only" title="New folder beside this page" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
+  <button type="button" class="vowel-button icon-only" title="Edit the page's source" aria-label="Edit page source" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
+  <button type="button" class="vowel-button icon-only danger" title="Delete this page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
   <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
-  <button type="button" class="vowel-button icon-only" title="More" aria-label="More" aria-expanded={more} onclick={() => (more = !more)}>{@html ICONS.more}</button>
-  {#if more}
-    <div class="backdrop" role="presentation" onmousedown={() => (more = false)}></div>
-    <div class="more vowel-menu" role="menu">
-      {#if app.path}
-        <button type="button" role="menuitem" class="vowel-button" onclick={() => run(editSource)}>{@html ICONS.code}Edit page source</button>
-        <button type="button" role="menuitem" class="vowel-button" onclick={() => run(() => navigator.clipboard?.writeText(location.href))}>{@html ICONS.copy}Copy link</button>
-        <hr class="vowel-separator" />
-        <button type="button" role="menuitem" class="vowel-button danger" onclick={() => run(deletePage)}>{@html ICONS.trash}Delete page</button>
-        <hr class="vowel-separator" />
-      {/if}
-      <p class="keys vowel-grey">+ beside a block adds one. ⌘S saves now. ⌥⇧↑↓ moves a block. Tab nests a list item.</p>
+  <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} onclick={() => (help = !help)}>{@html ICONS.help}</button>
+  {#if help}
+    <div class="backdrop" role="presentation" onmousedown={() => (help = false)}></div>
+    <div class="help vowel-surface" role="dialog" aria-label="Keyboard shortcuts">
+      <dl>
+        {#each SHORTCUTS as [keys, action]}
+          <dt><kbd>{keys}</kbd></dt>
+          <dd>{action}</dd>
+        {/each}
+      </dl>
+      <p class="vowel-grey">+ beside a block adds one.</p>
     </div>
   {/if}
 </div>
 
 <style>
   .vowel-page-menu {
-    position: fixed;
-    inset-block-end: 0.75em;
-    inset-inline-end: 0.75em;
-    z-index: 1500;
+    position: relative;
     display: flex;
     gap: 0.125em;
     align-items: center;
@@ -124,15 +130,36 @@
     inset: 0;
   }
 
-  .more {
+  .help {
     position: absolute;
     inset-block-end: calc(100% + 0.5em);
     inset-inline-end: 0;
-    inline-size: 18em;
+    padding: 0.75em 1em;
+    white-space: nowrap;
+
+    & p {
+      margin: 0.5em 0 0;
+    }
   }
 
-  .keys {
+  dl {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0.25em 1em;
     margin: 0;
-    padding: 0.35em 0.6em;
+  }
+
+  /* The theme trims a dt's and a dd's text box; a list of keys wants
+     its lines' full height. */
+  dt,
+  dd {
+    margin: 0;
+    text-box: normal;
+    line-height: 1.6;
+  }
+
+  kbd {
+    font: inherit;
+    color: color-mix(in oklab, currentColor 55%, transparent);
   }
 </style>

@@ -5,6 +5,9 @@
   import { embedKind } from "../model.js"
   import { VIEWS, readListing, writeListing } from "../embeds.js"
   import { command } from "../socket.js"
+  import { ask } from "../store.svelte.js"
+  import { currentFolder } from "../pages.js"
+  import { ICONS } from "../icons.js"
 
   // A listing, a card or a link preview: one line of markdown that the
   // page renders as something else. Shown as the page renders it, with
@@ -55,11 +58,55 @@
     return data?.hasAttribute("value") ? data.getAttribute("value") : null
   }
 
+  /**
+   * Where a listing's pages are, for a new one: a source path from the
+   * page's folder (`./notes/*`) or the project's root (`~/notes/*`), or
+   * a folder by its url (`/blog/*`).
+   */
+  function listingFolder(pages) {
+    const folder = pages.replace(/\/\*\*?$/, "")
+    if (folder.startsWith("/")) return { parentURL: folder || "/" }
+    if (folder.startsWith("~/") || folder === "~") return { folder: folder.slice(2) }
+    const parts = [...currentFolder().split("/").filter(Boolean), ...folder.split("/")]
+    const resolved = parts.reduce((path, part) => part === ".." ? path.slice(0, -1) : part === "." || !part ? path : [...path, part], [])
+    return { folder: resolved.join("/") }
+  }
+
+  /** "New" in a board's column: a page in the listing's folder, in that column. */
+  async function newInColumn(column) {
+    const value = columnValue(column)
+    const group = listing?.group || "status"
+    const title = await ask({ kind: "prompt", title: "New page", label: "Title", hint: value === null ? `A page in ${listing.pages}, with no ${group}.` : `A page in ${listing.pages}, with ${group}: ${value}.`, value: "" })
+    if (!title?.trim()) return
+    const properties = value === null ? undefined : { [group]: group === "tags" ? [value] : value }
+    const result = await command("editor-create", { ...listingFolder(listing.pages), title: title.trim(), properties }).catch(error => ({ error: "failed", message: error.message }))
+    if (result.error) return toast(result.message, "error")
+    toast(`Created ${result.path}. Its card shows once the site has rebuilt.`)
+  }
+
   function board(element) {
     const columns = () => [...element.querySelectorAll("ul.view_kanban > li")]
     const cards = () => element.querySelectorAll("ul.view_kanban > li > ul > li")
 
-    const prepare = () => cards().forEach(card => { card.draggable = true })
+    // Each column ends with "New", added to the build's markup and kept
+    // out of the cards.
+    const addButtons = () => columns().forEach(column => {
+      if (column.querySelector(":scope > .vowel-column-new")) return
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "vowel-column-new vowel-button vowel-grey"
+      button.innerHTML = `${ICONS.plus}New`
+      button.addEventListener("click", (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        newInColumn(column)
+      })
+      column.append(button)
+    })
+    const prepare = () => {
+      cards().forEach(card => { card.draggable = true })
+      addButtons()
+    }
     prepare()
     const observer = new MutationObserver(prepare)
     observer.observe(element, { childList: true, subtree: true })

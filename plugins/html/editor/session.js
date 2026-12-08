@@ -98,7 +98,7 @@ class ListEnter extends Command {
     const id = generateId()
     const tr = session.tr
     tr.set([...ownerPath, "content"], keep)
-    insertBlocks(tr, [...listPath, "items"], itemIndex, { [id]: { id, type: "list_item", indent: node.indent, content: { ...emptyText(), content: text.slice(offset), marks: moved } } }, [id])
+    insertBlocks(tr, [...listPath, "items"], itemIndex, { [id]: { id, type: "list_item", indent: node.indent, task: Boolean(node.task), checked: false, content: { ...emptyText(), content: text.slice(offset), marks: moved } } }, [id])
     caretAt(tr, [...listPath, "items", itemIndex + 1, "content"], 0)
     session.apply(tr)
   }
@@ -303,7 +303,7 @@ export default function createSession(doc, hooks) {
       },
       list_item(tr, content = emptyText()) {
         const id = generateId()
-        tr.create({ id, type: "list_item", content, indent: 0 })
+        tr.create({ id, type: "list_item", content, indent: 0, task: false, checked: false })
         tr.insert_nodes([id])
         tr.set_selection({ type: "text", path: [...tr.selection.path, tr.selection.focus_offset - 1, "content"], anchor_offset: 0, focus_offset: 0 })
       }

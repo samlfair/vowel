@@ -1,37 +1,21 @@
 <script>
   import { ICONS } from "./icons.js"
-  import { BLOCK_KINDS, blockAt } from "./transforms.js"
+  import { BLOCK_KINDS, blockAt, clearMarks } from "./transforms.js"
   import { chooseKind, editLink } from "./actions.js"
 
-  // Over a text selection: turn the block into another kind, and the
-  // inline marks. Hidden while the pointer is still selecting.
+  // At the bottom of the window while editing: the caret's block kind,
+  // and the marks, which apply to selected text.
   let { session } = $props()
 
-  let dragging = $state(false)
-  let position = $state(null)
-
   const selection = $derived(session?.selection)
-  const visible = $derived(selection?.type === "text" && selection.anchor_offset !== selection.focus_offset && !dragging)
-  const owner = $derived(visible ? session.get(selection.path.slice(0, -1)) : null)
+  const inText = $derived(selection?.type === "text")
+  const ranged = $derived(inText && selection.anchor_offset !== selection.focus_offset)
+  const owner = $derived(inText ? session.get(selection.path.slice(0, -1)) : null)
   const marks = $derived.by(() => {
-    if (!visible) return new Set()
+    if (!ranged) return new Set()
     return new Set(session.selected_marks?.map(mark => mark.node?.type ?? session.get(mark.node_id)?.type) ?? [])
   })
-  const allowed = $derived(visible ? session.inspect(selection.path)?.mark_types ?? [] : [])
-
-  $effect(() => {
-    if (!visible) {
-      position = null
-      return
-    }
-    selection.focus_offset
-    requestAnimationFrame(() => {
-      const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null
-      const rect = range?.getBoundingClientRect()
-      if (!rect || !rect.width) return
-      position = { top: Math.max(8, rect.top - 46), left: Math.max(8, Math.min(rect.left, window.innerWidth - 420)) }
-    })
-  })
+  const allowed = $derived(inText ? session.inspect(selection.path)?.mark_types ?? [] : [])
 
   function toggle(type) {
     const tr = session.tr
@@ -47,7 +31,7 @@
   })
 
   let menuOpen = $state(false)
-  const turnable = BLOCK_KINDS.filter(kind => !["image", "listing", "divider", "page"].includes(kind.id))
+  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "card", "preview", "table"].includes(kind.id))
 
   async function turn(kind) {
     menuOpen = false
@@ -56,46 +40,43 @@
     await chooseKind(session, place, kind.id)
   }
 
+  /** Into the dock beside the page menu (main.js), first. */
+  function dock(element) {
+    document.querySelector(".vowel-dock")?.prepend(element)
+  }
+
   const MARKS = [
     { type: "strong", label: "B", title: "Bold (⌘B)", style: "font-weight: 700" },
-    { type: "emphasis", label: "i", title: "Italic (⌘I)", style: "font-style: italic; font-family: Georgia, serif" },
+    { type: "emphasis", label: "i", title: "Italic (⌘I)", style: "font-style: italic" },
     { type: "strikethrough", label: "S", title: "Strikethrough (⌘⇧X)", style: "text-decoration: line-through" },
-    { type: "inline_code", label: "</>", title: "Code (⌘E)", style: "font-family: ui-monospace, monospace; font-size: 12px" },
+    { type: "inline_code", label: "</>", title: "Code (⌘E)", style: "font-family: var(--fontfamily-monospace, ui-monospace, monospace); font-size: 0.85em" },
     { type: "highlight", label: "A", title: "Highlight (⌘⇧H)", style: "background: #fbf3a5; padding: 0 3px; border-radius: 2px" }
   ]
 </script>
 
-<svelte:window onpointerdown={(event) => { if (!event.target.closest?.(".vowel-format")) dragging = true }} onpointerup={() => (dragging = false)} />
-
-{#if visible && position}
-  <div class="vowel-format vowel-menu" data-vowel-client style="top: {position.top}px; left: {position.left}px">
-    {#if owner?.type === "paragraph" || owner?.type === "heading"}
-      <div class="turn">
-        <button type="button" class="kind" onmousedown={(event) => { event.preventDefault(); menuOpen = !menuOpen }}>{kindLabel} ▾</button>
-        {#if menuOpen}
-          <div class="vowel-menu dropdown">
-            {#each turnable as kind}
-              <button type="button" onmousedown={(event) => { event.preventDefault(); turn(kind) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
-            {/each}
-          </div>
-        {/if}
+<div class="vowel-format vowel-surface" data-vowel-client role="toolbar" aria-label="Formatting" {@attach dock}>
+  <div class="turn">
+    <button type="button" class="kind" disabled={owner?.type !== "paragraph" && owner?.type !== "heading"} onmousedown={(event) => { event.preventDefault(); menuOpen = !menuOpen }}>{kindLabel} ▾</button>
+    {#if menuOpen}
+      <div class="vowel-menu dropdown">
+        {#each turnable as kind}
+          <button type="button" onmousedown={(event) => { event.preventDefault(); turn(kind) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
+        {/each}
       </div>
-      <span class="divider"></span>
-    {/if}
-    {#each MARKS.filter(mark => allowed.includes(mark.type)) as mark}
-      <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}><span style={mark.style}>{mark.label}</span></button>
-    {/each}
-    {#if allowed.includes("link")}
-      <span class="divider"></span>
-      <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" onmousedown={(event) => { event.preventDefault(); editLink(session) }}>Link</button>
     {/if}
   </div>
-{/if}
+  <span class="divider"></span>
+  {#each MARKS as mark}
+    <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}><span style={mark.style}>{mark.label}</span></button>
+  {/each}
+  <span class="divider"></span>
+  <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" disabled={!ranged || !allowed.includes("link")} onmousedown={(event) => { event.preventDefault(); editLink(session) }}>{@html ICONS.link}</button>
+  <button type="button" class="mark" title="Clear formatting" aria-label="Clear formatting" disabled={!ranged} onmousedown={(event) => { event.preventDefault(); clearMarks(session) }}>{@html ICONS.clear}</button>
+</div>
 
 <style>
   .vowel-format {
-    position: fixed;
-    z-index: 1000;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 1px;
@@ -138,13 +119,19 @@
     position: relative;
   }
 
+  /* The bar is at the bottom, so its menu opens upward. */
   .dropdown {
     position: absolute;
-    inset-block-start: 34px;
+    inset-block-end: calc(100% + 0.5em);
     inset-inline-start: 0;
     display: grid;
     inline-size: 220px;
     padding: 4px;
+  }
+
+  button:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 
   .dropdown button {

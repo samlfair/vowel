@@ -95,7 +95,13 @@ async function start() {
 
   listen()
   mountHost(Dialogs)
-  mountHost(PageMenu, { onsettings: () => openSettings() })
+  // The page menu and the format bar share a dock at the bottom right,
+  // which wraps to two rows where the window is narrow.
+  const dock = document.createElement("div")
+  dock.className = "vowel-dock"
+  dock.dataset.vowelClient = ""
+  document.body.append(dock)
+  mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } })
   window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab))
   injectNavTools()
   offerUndo()

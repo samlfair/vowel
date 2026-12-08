@@ -120,7 +120,7 @@
       </dl>
     {/if}
   {:else if kind === "boolean"}
-    <button type="button" class="vowel-toggle" aria-pressed={current} title="Switch to {!current}" onclick={() => onchange(!current)}>{String(current)}</button>
+    <input type="checkbox" checked={current} aria-label={label} onchange={(event) => onchange(event.currentTarget.checked)} />
   {:else if kind === "number"}
     <Editable value={String(current)} {label} onchange={(text) => onchange(text.trim() !== "" && !isNaN(Number(text)) ? Number(text) : text)} />
   {:else}
@@ -206,11 +206,12 @@
             onblur={() => { if (!newKey.trim()) adding = false }}
           />
           <datalist id="vowel-page-property-names">
-            {#each suggestions as item}<option value={item.key}>{item.label}</option>{/each}
+            {#each suggestions as item}<option value={item.key}></option>{/each}
           </datalist>
         {:else}
           <button type="button" class="vowel-button vowel-grey" onclick={() => (adding = true)}>{@html ICONS.plus}New property</button>
         {/if}
+        <button type="button" class="vowel-button vowel-grey" onclick={() => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }))}>{@html ICONS.gear}All frontmatter</button>
       </div>
     {/if}
   {/if}
@@ -245,7 +246,6 @@
   }
 
   .vowel-inline,
-  .vowel-toggle,
   .vowel-image-button {
     padding: 0;
     font: inherit;
@@ -312,5 +312,7 @@
 
   .vowel-new-property {
     display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
   }
 </style>

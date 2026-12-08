@@ -34,6 +34,14 @@
     return kindOf(current, key)
   }
 
+  /** The kind a field is told: none for a key Vowel doesn't read, so it infers one. */
+  const declaredKind = (key, current) => {
+    const suggested = suggestionFor(key)?.kind
+    if (suggested && suggested !== "yaml") return suggested
+    const kind = kindOf(current, key)
+    return kind === "text" ? null : kind
+  }
+
   const ICON_FOR = { boolean: "boolean", number: "number", list: "list", tags: "list", object: "object", objects: "object", yaml: "object", date: "date", long: "long", select: "select", text: "text" }
 
   let adding = $state(false)
@@ -56,13 +64,13 @@
     {@const current = value(key)}
     {@const kind = kindFor(key, current)}
     {@const suggestion = suggestionFor(key)}
-    <div class="row">
+    <div class="row" class:wide={kind === "object" || kind === "objects"}>
       <div class="name" title={suggestion?.hint ?? key}>
         <span class="vowel-grey">{@html ICONS[ICON_FOR[kind] ?? "text"]}</span>
         <span>{suggestion?.label ?? key}</span>
       </div>
       <div class="value">
-        <ValueField value={current} {kind} options={suggestion?.options ?? []} label={suggestion?.label ?? key} {readonly} onchange={(next) => set(key, next)} />
+        <ValueField value={current} kind={declaredKind(key, current)} options={suggestion?.options ?? []} label={suggestion?.label ?? key} {readonly} onchange={(next) => set(key, next)} />
         {#if suggestion?.hint}<p class="hint vowel-grey">{suggestion.hint}</p>{/if}
       </div>
       {#if !readonly}
@@ -84,7 +92,7 @@
           {@attach (element) => element.focus()}
         />
         <datalist id="vowel-property-names">
-          {#each available as item}<option value={item.key}>{item.label}</option>{/each}
+          {#each available as item}<option value={item.key}></option>{/each}
         </datalist>
         <button type="button" class="vowel-button" onclick={() => add(newKey)}>Add</button>
         <button type="button" class="vowel-button vowel-grey" onclick={() => (adding = false)}>Cancel</button>
@@ -110,7 +118,7 @@
 
   .row {
     display: grid;
-    grid-template-columns: minmax(7em, 11em) 1fr auto;
+    grid-template-columns: minmax(7em, 11em) minmax(0, 1fr) auto;
     gap: 0.75em;
     align-items: start;
   }
@@ -137,7 +145,15 @@
     margin: 0;
   }
 
-  .remove {
+  /* An object takes the row's width, under its name. */
+  .row.wide .value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .row .remove {
+    grid-column: 3;
+    grid-row: 1;
     opacity: 0;
   }
 

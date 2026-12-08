@@ -5986,8 +5986,8 @@
 		return near.has(offset - 1) && near.has(offset);
 	}
 
-	var root$v = from_html(`<div class="selected-property-overlay svelte-ozckc"></div>`);
-	var root_1$k = from_html(`<div class="selected-node-overlay svelte-ozckc"></div>`);
+	var root$w = from_html(`<div class="selected-property-overlay svelte-ozckc"></div>`);
+	var root_1$l = from_html(`<div class="selected-node-overlay svelte-ozckc"></div>`);
 	var root_2$f = from_html(`<!> <!>`, 1);
 
 	const $$css$l = {
@@ -6024,7 +6024,7 @@
 
 		{
 			var consequent = ($$anchor) => {
-				var div = root$v();
+				var div = root$w();
 
 				template_effect(($0) => set_style(div, `position-anchor: --${$0 ?? ''};`), [() => serialize_path(svedit.session.selection.path)]);
 				append($$anchor, div);
@@ -6043,7 +6043,7 @@
 				var node_2 = first_child(fragment_1);
 
 				each(node_2, 17, () => get$1(selected_node_paths), (path) => serialize_path(path), ($$anchor, path) => {
-					var div_1 = root_1$k();
+					var div_1 = root_1$l();
 
 					template_effect(($0) => set_style(div_1, `position-anchor: --${$0 ?? ''};`), [() => serialize_path(get$1(path))]);
 					append($$anchor, div_1);
@@ -6061,7 +6061,7 @@
 		pop();
 	}
 
-	var root_1$j = from_html(`<div><!> <!> <div><!></div></div>`);
+	var root_1$k = from_html(`<div><!> <!> <div><!></div></div>`);
 
 	const $$css$k = {
 		hash: 'svelte-1fkh1fs',
@@ -7695,7 +7695,7 @@ ${fallback_html}`;
 		});
 
 		var $$exports = { focus_canvas };
-		var div = root_1$j();
+		var div = root_1$k();
 
 		event('selectionchange', $document, onselectionchange);
 		event('cut', $document, oncut);
@@ -7797,8 +7797,8 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$u = from_html(`<span class="selection-highlight svelte-14pr6a7" style="anchor-name: --selection-highlight;"> </span>`);
-	var root_1$i = from_html(`<span> </span>`);
+	var root$v = from_html(`<span class="selection-highlight svelte-14pr6a7" style="anchor-name: --selection-highlight;"> </span>`);
+	var root_1$j = from_html(`<span> </span>`);
 	var root_2$e = from_html(`<br/>`);
 	var root_3$c = from_html(`<!><!>`, 1);
 
@@ -7929,7 +7929,7 @@ ${fallback_html}`;
 					};
 
 					var consequent_1 = ($$anchor) => {
-						var span = root$u();
+						var span = root$v();
 						var text_2 = only_child(span, true);
 
 						template_effect(() => set_text(text_2, get$1(fragment).content));
@@ -7971,7 +7971,7 @@ ${fallback_html}`;
 							};
 
 							var alternate = ($$anchor) => {
-								var span_1 = root_1$i();
+								var span_1 = root_1$j();
 								var text_3 = only_child(span_1, true);
 
 								template_effect(() => {
@@ -8030,7 +8030,7 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$t = from_html(`<div class="property-selectable svelte-i5fmbv"><div class="svedit-selectable svelte-i5fmbv"><br/></div></div> <!>`, 1);
+	var root$u = from_html(`<div class="property-selectable svelte-i5fmbv"><div class="svedit-selectable svelte-i5fmbv"><br/></div></div> <!>`, 1);
 
 	const $$css$i = {
 		hash: 'svelte-i5fmbv',
@@ -8064,7 +8064,7 @@ ${fallback_html}`;
 				'svelte-i5fmbv'
 			);
 
-			var fragment_1 = root$t();
+			var fragment_1 = root$u();
 			var node_1 = sibling(first_child(fragment_1), 2);
 
 			snippet(node_1, () => $$props.children);
@@ -8209,8 +8209,8 @@ ${fallback_html}`;
 		el.setAttribute('data-sent-to-back', '');
 	}
 
-	var root$s = from_html(`<div><div class="svedit-selectable"><br/></div></div>`);
-	var root_1$h = from_html(`<div class="node-gap svelte-1wyy3at"></div>`);
+	var root$t = from_html(`<div><div class="svedit-selectable"><br/></div></div>`);
+	var root_1$i = from_html(`<div class="node-gap svelte-1wyy3at"></div>`);
 
 	const $$css$g = {
 		hash: 'svelte-1wyy3at',
@@ -8307,7 +8307,7 @@ ${fallback_html}`;
 
 		{
 			var consequent = ($$anchor) => {
-				var div = root$s();
+				var div = root$t();
 				let classes;
 				var div_1 = only_child(div);
 
@@ -8332,7 +8332,7 @@ ${fallback_html}`;
 			};
 
 			var alternate = ($$anchor) => {
-				var div_2 = root_1$h();
+				var div_2 = root_1$i();
 
 				append($$anchor, div_2);
 			};
@@ -8350,7 +8350,7 @@ ${fallback_html}`;
 
 	enable_legacy_mode_flag();
 
-	var root$r = from_html(`<div class="caret svelte-mzpbhk" role="none"></div>`);
+	var root$s = from_html(`<div class="caret svelte-mzpbhk" role="none"></div>`);
 
 	const $$css$f = {
 		hash: 'svelte-mzpbhk',
@@ -8367,13 +8367,13 @@ ${fallback_html}`;
 		 * color/shape/animation and switches orientation via var(--row, 1)
 		 * with the * 99999 multiplier trick — works in all browsers.
 		 */
-		div = root$r();
+		div = root$s();
 
 		append($$anchor, div);
 	}
 
-	var root$q = from_html(`<!> <!>`, 1);
-	var root_1$g = from_html(`<div contenteditable="false"><!></div>`);
+	var root$r = from_html(`<!> <!>`, 1);
+	var root_1$h = from_html(`<div contenteditable="false"><!></div>`);
 
 	const $$css$e = {
 		hash: 'svelte-fcy96a',
@@ -8546,13 +8546,13 @@ ${fallback_html}`;
 		var node = first_child(fragment);
 
 		each(node, 17, () => get$1(my_gaps), (gap) => gap.key, ($$anchor, gap) => {
-			var div = root_1$g();
+			var div = root_1$h();
 			let classes;
 			var node_1 = child(div);
 
 			{
 				var consequent_1 = ($$anchor) => {
-					var fragment_1 = root$q();
+					var fragment_1 = root$r();
 					var node_2 = first_child(fragment_1);
 
 					NodeCaret(node_2);
@@ -8630,8 +8630,8 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$p = from_html(`<!> <!>`, 1);
-	var root_1$f = from_html(`<div class="empty-node-placeholder svelte-1lsqwip" data-type="node"><!></div>`);
+	var root$q = from_html(`<!> <!>`, 1);
+	var root_1$g = from_html(`<div class="empty-node-placeholder svelte-1lsqwip" data-type="node"><!></div>`);
 	var root_2$d = from_html(`<!> <!> <!> <!>`, 1);
 
 	const $$css$d = {
@@ -8785,7 +8785,7 @@ ${fallback_html}`;
 					const mark = user_derived(() => get_mark(get$1(index)));
 					const annotations = user_derived(() => get_annotation_contexts(get$1(index)));
 					const Component = user_derived(() => svedit.session.config.node_components[get$1(node).type]);
-					var fragment_3 = root$p();
+					var fragment_3 = root$q();
 					var node_3 = first_child(fragment_3);
 
 					component(node_3, () => get$1(NodeGap$1), ($$anchor, NodeGap_1) => {
@@ -8862,7 +8862,7 @@ ${fallback_html}`;
 
 			{
 				var consequent_1 = ($$anchor) => {
-					var div = root_1$f();
+					var div = root_1$g();
 					var node_7 = child(div);
 
 					component(node_7, () => get$1(NodeGap$1), ($$anchor, NodeGap_2) => {
@@ -11014,7 +11014,7 @@ ${fallback_html}`;
 	      spread: { type: "boolean", default: false }
 	    }
 	  },
-	  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 } } },
+	  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 }, task: { type: "boolean", default: false }, checked: { type: "boolean", default: false } } },
 	  blockquote: { kind: "block", properties: { body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" } } },
 	  alert: {
 	    kind: "block",
@@ -11225,13 +11225,13 @@ ${fallback_html}`;
 	function listItems(list, indent, inline, add) {
 	  const ids = [];
 	  for (const item of list.children) {
-	    if (item.checked !== null && item.checked !== undefined) return null
 	    const [paragraph, nested, ...extra] = item.children;
 	    if (extra.length) return null
 	    if (paragraph && paragraph.type !== "paragraph") return null
 	    const content = paragraph ? inline(paragraph.children) : { content: "", marks: [], annotations: [] };
 	    if (!content) return null
-	    ids.push(add({ type: "list_item", content, indent }));
+	    const task = item.checked === true || item.checked === false;
+	    ids.push(add({ type: "list_item", content, indent, task, checked: item.checked === true }));
 	    if (!nested) continue
 	    if (nested.type !== "list" || Boolean(nested.ordered) !== Boolean(list.ordered)) return null
 	    const children = listItems(nested, indent + 1, inline, add);
@@ -11258,8 +11258,10 @@ ${fallback_html}`;
 	    case "table": return { type: "html", value: tableMarkdown(node) }
 	    case "blockquote": return { type: "blockquote", children: node.body.nodes.map(child => toMdast(child, nodes)) }
 	    case "alert": {
-	      const marker = { type: "html", value: `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}` };
-	      return { type: "blockquote", children: [{ type: "paragraph", children: [marker] }, ...node.body.nodes.map(child => toMdast(child, nodes))] }
+	      const line = `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}`;
+	      const [first, ...rest] = node.body.nodes.map(child => toMdast(child, nodes));
+	      if (first?.type === "paragraph") return { type: "blockquote", children: [{ type: "paragraph", children: [{ type: "html", value: `${line}\n` }, ...first.children] }, ...rest] }
+	      return { type: "blockquote", children: [{ type: "paragraph", children: [{ type: "html", value: line }] }, ...(first ? [first] : []), ...rest] }
 	    }
 	    case "list": return listToMdast(node, nodes)
 	    default: return null
@@ -11273,7 +11275,7 @@ ${fallback_html}`;
 	    const item = nodes[itemId];
 	    const indent = Math.min(item.indent ?? 0, stack.length);
 	    while (stack.length > indent + 1) stack.pop();
-	    const listItem = { type: "listItem", spread: Boolean(list.spread), children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] };
+	    const listItem = { type: "listItem", spread: Boolean(list.spread), checked: item.task ? Boolean(item.checked) : null, children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] };
 	    if (indent === stack.length) {
 	      const parentItem = stack.at(-1).list.children.at(-1);
 	      const nested = make();
@@ -11442,26 +11444,22 @@ ${fallback_html}`;
 	  }
 	}
 	const BLOCK_KINDS = [
-	  { id: "paragraph", label: "Text", hint: "Plain text", icon: "text", keywords: "paragraph text plain" },
-	  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "heading", keywords: "heading title h2 large" },
-	  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "heading", keywords: "heading h3 medium" },
-	  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "heading", keywords: "heading h4 small" },
-	  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "list", keywords: "list bullet unordered ul" },
-	  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "list", keywords: "list numbered ordered ol" },
-	  { id: "quote", label: "Quote", hint: "A blockquote", icon: "quote", keywords: "quote blockquote citation" },
-	  { id: "note", label: "Alert", hint: "A note that stands out", icon: "info", keywords: "alert note info callout admonition" },
-	  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "tip", keywords: "alert tip success callout" },
-	  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "warning", keywords: "alert warning caution callout" },
-	  { id: "code", label: "Code", hint: "A code block", icon: "code", keywords: "code pre fence snippet" },
-	  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "divider", keywords: "divider rule hr line separator" },
-	  { id: "image", label: "Image", hint: "Upload or link an image", icon: "image", keywords: "image picture photo media upload" },
-	  { id: "table", label: "Table", hint: "Rows and columns", icon: "table", keywords: "table grid rows columns spreadsheet" },
-	  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "listing", keywords: "listing pages index folder glob children cards" },
-	  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "board", keywords: "kanban board columns status listing pages" },
-	  { id: "page", label: "Page", hint: "A new page inside this one, as a card", icon: "filePlus", keywords: "page subpage new child sub" },
-	  { id: "card", label: "Page card", hint: "One page, as a card", icon: "page", keywords: "card page reference mention link" },
-	  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "link", keywords: "bookmark link preview embed url web" },
-	  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "edit", keywords: "markdown raw source html table embed" }
+	  { id: "paragraph", label: "Text", icon: "text" },
+	  { id: "heading2", label: "Heading 1", icon: "heading" },
+	  { id: "heading3", label: "Heading 2", icon: "heading" },
+	  { id: "heading4", label: "Heading 3", icon: "heading" },
+	  { id: "bulleted", label: "Bulleted list", icon: "list" },
+	  { id: "numbered", label: "Numbered list", icon: "list" },
+	  { id: "todo", label: "To-do list", icon: "boolean" },
+	  { id: "quote", label: "Quote", icon: "quote" },
+	  { id: "note", label: "Alert", icon: "alert" },
+	  { id: "code", label: "Code", icon: "code" },
+	  { id: "divider", label: "Divider", icon: "divider" },
+	  { id: "image", label: "Image", icon: "image" },
+	  { id: "table", label: "Table", icon: "table" },
+	  { id: "listing", label: "Page list", icon: "listing" },
+	  { id: "card", label: "Page preview", icon: "page" },
+	  { id: "preview", label: "Link preview", icon: "link" }
 	];
 	function carriedText(node, nodes) {
 	  if (node.content) return node.content
@@ -11492,8 +11490,9 @@ ${fallback_html}`;
 	    heading2: () => [add({ type: "heading", level: 2, content })],
 	    heading3: () => [add({ type: "heading", level: 3, content })],
 	    heading4: () => [add({ type: "heading", level: 4, content })],
-	    bulleted: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
-	    numbered: () => node.type === "list" ? null : [add({ type: "list", ordered: true, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
+	    bulleted: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0, task: false, checked: false })], marks: [], annotations: [] } })],
+	    todo: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0, task: true, checked: false })], marks: [], annotations: [] } })],
+	    numbered: () => node.type === "list" ? null : [add({ type: "list", ordered: true, items: { nodes: [add({ type: "list_item", content, indent: 0, task: false, checked: false })], marks: [], annotations: [] } })],
 	    quote: () => [add({ type: "blockquote", body: { nodes: [paragraph()], marks: [], annotations: [] } })],
 	    note: () => [add({ type: "alert", variant: "note", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
 	    tip: () => [add({ type: "alert", variant: "tip", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
@@ -11587,6 +11586,18 @@ ${fallback_html}`;
 	  const tr = session.tr;
 	  insertBlocks(tr, arrayPath, index, { [id]: { id, type: "paragraph", content: { ...emptyText(), content: text } } }, [id]);
 	  caretAt(tr, [...arrayPath, index + 1, "content"], text.length);
+	  session.apply(tr);
+	}
+	function clearMarks(session) {
+	  const tr = session.tr;
+	  const marks = tr.selected_marks.filter(mark => (mark.node?.type ?? session.get(mark.node_id)?.type) !== "link");
+	  if (!marks.length) return
+	  const path = tr.selection.path;
+	  const value = JSON.parse(JSON.stringify(tr.get(path)));
+	  const removed = new Set(marks.map(({ index }) => index));
+	  value.marks = value.marks.filter((_, index) => !removed.has(index));
+	  tr.set(path, value);
+	  tr._cascade_delete_unreferenced_nodes(marks.map(({ node_id }) => node_id));
 	  session.apply(tr);
 	}
 
@@ -11683,33 +11694,45 @@ ${fallback_html}`;
 		const svedit = getContext("svedit");
 		const node = user_derived(() => svedit.session.get($$props.path));
 		const tag = user_derived(() => get$1(node).ordered ? "ol" : "ul");
+		const tasks = user_derived(() => get$1(node).items.nodes.some((id) => svedit.session.get(id)?.task));
 
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
+		{
+			let $0 = user_derived(() => get$1(tasks) ? "contains-task-list" : "");
 
-			get tag() {
-				return get$1(tag);
-			},
+			Node$1($$anchor, {
+				get path() {
+					return $$props.path;
+				},
 
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "items"]);
+				get tag() {
+					return get$1(tag);
+				},
 
-					NodeArrayProperty($$anchor, {
-						class: 'vowel-list',
-						get path() {
-							return get$1($0);
-						}
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
+				get class() {
+					return get$1($0);
+				},
+
+				children: ($$anchor, $$slotProps) => {
+					{
+						let $0 = user_derived(() => [...$$props.path, "items"]);
+
+						NodeArrayProperty($$anchor, {
+							class: 'vowel-list',
+							get path() {
+								return get$1($0);
+							}
+						});
+					}
+				},
+				$$slots: { default: true }
+			});
+		}
 
 		pop();
 	}
+
+	var root$p = from_html(`<input type="checkbox" contenteditable="false"/> `, 1);
+	var root_1$f = from_html(`<!><!>`, 1);
 
 	function ListItem($$anchor, $$props) {
 		push($$props, true);
@@ -11740,41 +11763,95 @@ ${fallback_html}`;
 			return (get$1(indent) === 0 ? get$1(list).start ?? 1 : 1) + count;
 		});
 
+		function toggle(event) {
+			const tr = svedit.session.tr;
+
+			tr.set([...$$props.path, "checked"], event.currentTarget.checked);
+			svedit.session.apply(tr);
+		}
+
 		const markers = ["disc", "circle", "square"];
 		const numbers = ["decimal", "lower-alpha", "lower-roman"];
-		const style = user_derived(() => `margin-inline-start: ${get$1(indent) * 1.6}em; list-style-type: ${(get$1(list)?.ordered ? numbers : markers)[get$1(indent) % 3]};`);
 
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-			tag: 'li',
-			get style() {
-				return get$1(style);
-			},
+		const style = user_derived(() => `margin-inline-start: ${get$1(indent) * 1.6}em; list-style-type: ${get$1(node).task
+		? "none"
+		: (get$1(list)?.ordered ? numbers : markers)[get$1(indent) % 3]};`);
 
-			get value() {
-				return get$1(number);
-			},
+		{
+			let $0 = user_derived(() => get$1(node).task ? "task-list-item" : "");
 
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "content"]);
+			Node$1($$anchor, {
+				get path() {
+					return $$props.path;
+				},
+				tag: 'li',
+				get class() {
+					return get$1($0);
+				},
 
-					TextProperty($$anchor, {
-						tag: 'span',
-						get path() {
-							return get$1($0);
-						},
-						placeholder: 'List'
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
+				get style() {
+					return get$1(style);
+				},
+
+				get value() {
+					return get$1(number);
+				},
+
+				children: ($$anchor, $$slotProps) => {
+					var fragment_1 = root_1$f();
+					var node_1 = first_child(fragment_1);
+
+					{
+						var consequent = ($$anchor) => {
+							var fragment_2 = root$p();
+							var input = first_child(fragment_2);
+
+							var text = sibling(input, 1, true);
+
+							text.nodeValue = ' ';
+
+							template_effect(() => {
+								set_checked(input, get$1(node).checked);
+								set_attribute(input, 'aria-label', get$1(node).checked ? "Done" : "Not done");
+							});
+
+							delegated('change', input, toggle);
+							append($$anchor, fragment_2);
+						};
+
+						if_block(node_1, ($$render) => {
+							if (get$1(node).task) $$render(consequent);
+						});
+					}
+
+					var node_2 = sibling(node_1);
+
+					{
+						let $0 = user_derived(() => [...$$props.path, "content"]);
+						let $1 = user_derived(() => get$1(node).task ? "To do" : "List");
+
+						TextProperty(node_2, {
+							tag: 'span',
+							get path() {
+								return get$1($0);
+							},
+
+							get placeholder() {
+								return get$1($1);
+							}
+						});
+					}
+
+					append($$anchor, fragment_1);
+				},
+				$$slots: { default: true }
+			});
+		}
 
 		pop();
 	}
+
+	delegate(['change']);
 
 	function Blockquote($$anchor, $$props) {
 		Node$1($$anchor, {
@@ -12179,8 +12256,8 @@ ${fallback_html}`;
 	var root_1$c = from_html(`<div class="vowel-table-tools vowel-menu svelte-v1dnzy" role="toolbar" aria-label="Table"><span class="group svelte-v1dnzy">Row <button type="button" title="Insert a row above" class="svelte-v1dnzy">↑＋</button> <button type="button" title="Insert a row below" class="svelte-v1dnzy">↓＋</button> <button type="button" title="Delete this row" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy">Column <button type="button" title="Insert a column to the left" class="svelte-v1dnzy">←＋</button> <button type="button" title="Insert a column to the right" class="svelte-v1dnzy">→＋</button> <button type="button" title="Delete this column" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy"></span></div>`);
 	var root_2$a = from_html(`<div class="cell svelte-v1dnzy" contenteditable="plaintext-only" role="textbox" tabindex="0"></div>`);
 	var root_3$a = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
-	var root_4$8 = from_html(`<tr></tr>`);
-	var root_5$7 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
+	var root_4$7 = from_html(`<tr></tr>`);
+	var root_5$6 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
 
 	const $$css$c = {
 		hash: 'svelte-v1dnzy',
@@ -12377,7 +12454,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var figure_1 = root_5$7();
+							var figure_1 = root_5$6();
 							var node_1 = child(figure_1);
 
 							{
@@ -12479,7 +12556,7 @@ ${fallback_html}`;
 							var table = sibling(node_1, 2);
 
 							each(table, 20, () => Array.from({ length: get$1(rows) }, (_, index) => index), (rowIndex) => rowIndex, ($$anchor, rowIndex) => {
-								var tr_1 = root_4$8();
+								var tr_1 = root_4$7();
 
 								each(tr_1, 20, () => Array.from({ length: get$1(node).columns }, (_, index) => rowIndex * get$1(node).columns + index), (index) => index, ($$anchor, index) => {
 									const Cell = user_derived(() => rowIndex === 0 ? "th" : "td");
@@ -12640,11 +12717,1013 @@ ${fallback_html}`;
 	  return `${listing.pages.trim() || "./*"}${search ? `?${search}` : ""}`
 	}
 
+	const DELETED = "vowel-editor-deleted";
+	async function goWhenBuilt(url) {
+	  for (let attempt = 0; attempt < 40; attempt++) {
+	    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null);
+	    if (response?.ok) break
+	    await new Promise(resolve => setTimeout(resolve, 150));
+	  }
+	  if (dirtyState()) await save();
+	  location.href = url;
+	}
+	async function newPage(where = {}) {
+	  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }));
+	  const state = { titleValue: "", pageKind: where.kind ?? "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null };
+	  for (;;) {
+	    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) });
+	    if (!answer) return
+	    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null });
+	    if (answer.restore) {
+	      const restored = await command("editor-restore", { path: answer.restore });
+	      toast("Restored the page.");
+	      return goWhenBuilt(restored.url)
+	    }
+	    const payload = answer.where === "parent" && where.parentURL
+	      ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
+	      : { folder: answer.folder, title: answer.title, kind: answer.kind };
+	    const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }));
+	    if (!result.error) {
+	      toast(`Created ${result.path}.`);
+	      return goWhenBuilt(result.url)
+	    }
+	    state.error = result.message;
+	    state.restorable = result.deleted ? result.path : null;
+	  }
+	}
+	async function openInternal(element) {
+	  const href = element.dataset.href;
+	  if (href) {
+	    if (dirtyState()) await save();
+	    location.href = href;
+	    return
+	  }
+	  const title = (element.dataset.target ?? "").split("#")[0].split("/").at(-1).trim();
+	  if (!title) return
+	  const yes = await ask({ kind: "confirm", title: `Create “${title}”?`, message: `No page is called ${title} yet. Make one in ${currentFolder() || "the site's root"}, and go to it?`, confirm: "Create page" });
+	  if (!yes) return
+	  const result = await command("editor-create", { folder: currentFolder(), title }).catch(error => ({ error: "failed", message: error.message }));
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return
+	  }
+	  return goWhenBuilt(result.url)
+	}
+	function currentFolder() {
+	  const path = app.path ?? "";
+	  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
+	}
+	async function deletePage() {
+	  if (!app.path) return
+	  const title = app.title.value || app.path;
+	  const confirmed = await ask({
+	    kind: "confirm",
+	    title: `Delete “${title}”?`,
+	    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
+	    confirm: "Delete",
+	    danger: true
+	  });
+	  if (!confirmed) return
+	  if (dirtyState()) await save();
+	  const first = await command("editor-delete", { path: app.path });
+	  const result = first.warning
+	    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
+	    : first;
+	  if (!result) return
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return
+	  }
+	  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }));
+	  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")];
+	  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/";
+	  location.href = parent;
+	}
+	function offerUndo() {
+	  const stored = sessionStorage.getItem(DELETED);
+	  if (!stored) return
+	  sessionStorage.removeItem(DELETED);
+	  const { path, title, url } = JSON.parse(stored);
+	  toast(`Deleted “${title}”.`, "info", {
+	    label: "Undo",
+	    run: async () => {
+	      await command("editor-restore", { path });
+	      goWhenBuilt(url);
+	    }
+	  });
+	}
+	async function editSource() {
+	  if (!app.path) return
+	  if (dirtyState()) await save();
+	  const opened = await command("editor-open", { path: app.path });
+	  if (opened.missing) return
+	  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true });
+	  if (text === null || text === undefined || text === opened.text) return
+	  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text });
+	  if (result.error === "conflict") {
+	    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true });
+	    if (!overwrite) return
+	    await command("editor-replace", { path: app.path, hash: null, text, force: true });
+	  }
+	  await reload();
+	  toast("Saved the page's source.");
+	}
+
+	function forwardRef(render) {
+	  return { render }
+	}
+	function createElement(tag, props, ...children) {
+	  return { tag, props: props ?? {}, children }
+	}
+	function jsx(tag, { children, ...props } = {}) {
+	  return { tag, props, children: children ?? [] }
+	}
+
+	function _objectWithoutPropertiesLoose(source, excluded) {
+	  if (source == null) return {};
+	  var target = {};
+	  var sourceKeys = Object.keys(source);
+	  var key, i;
+	  for (i = 0; i < sourceKeys.length; i++) {
+	    key = sourceKeys[i];
+	    if (excluded.indexOf(key) >= 0) continue;
+	    target[key] = source[key];
+	  }
+	  return target;
+	}
+	var _excluded$I = ["color"];
+	var CalendarIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$I);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M4.5 1C4.77614 1 5 1.22386 5 1.5V2H10V1.5C10 1.22386 10.2239 1 10.5 1C10.7761 1 11 1.22386 11 1.5V2H12.5C13.3284 2 14 2.67157 14 3.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V3.5C1 2.67157 1.67157 2 2.5 2H4V1.5C4 1.22386 4.22386 1 4.5 1ZM10 3V3.5C10 3.77614 10.2239 4 10.5 4C10.7761 4 11 3.77614 11 3.5V3H12.5C12.7761 3 13 3.22386 13 3.5V5H2V3.5C2 3.22386 2.22386 3 2.5 3H4V3.5C4 3.77614 4.22386 4 4.5 4C4.77614 4 5 3.77614 5 3.5V3H10ZM2 6V12.5C2 12.7761 2.22386 13 2.5 13H12.5C12.7761 13 13 12.7761 13 12.5V6H2ZM7 7.5C7 7.22386 7.22386 7 7.5 7C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8C7.22386 8 7 7.77614 7 7.5ZM9.5 7C9.22386 7 9 7.22386 9 7.5C9 7.77614 9.22386 8 9.5 8C9.77614 8 10 7.77614 10 7.5C10 7.22386 9.77614 7 9.5 7ZM11 7.5C11 7.22386 11.2239 7 11.5 7C11.7761 7 12 7.22386 12 7.5C12 7.77614 11.7761 8 11.5 8C11.2239 8 11 7.77614 11 7.5ZM11.5 9C11.2239 9 11 9.22386 11 9.5C11 9.77614 11.2239 10 11.5 10C11.7761 10 12 9.77614 12 9.5C12 9.22386 11.7761 9 11.5 9ZM9 9.5C9 9.22386 9.22386 9 9.5 9C9.77614 9 10 9.22386 10 9.5C10 9.77614 9.77614 10 9.5 10C9.22386 10 9 9.77614 9 9.5ZM7.5 9C7.22386 9 7 9.22386 7 9.5C7 9.77614 7.22386 10 7.5 10C7.77614 10 8 9.77614 8 9.5C8 9.22386 7.77614 9 7.5 9ZM5 9.5C5 9.22386 5.22386 9 5.5 9C5.77614 9 6 9.22386 6 9.5C6 9.77614 5.77614 10 5.5 10C5.22386 10 5 9.77614 5 9.5ZM3.5 9C3.22386 9 3 9.22386 3 9.5C3 9.77614 3.22386 10 3.5 10C3.77614 10 4 9.77614 4 9.5C4 9.22386 3.77614 9 3.5 9ZM3 11.5C3 11.2239 3.22386 11 3.5 11C3.77614 11 4 11.2239 4 11.5C4 11.7761 3.77614 12 3.5 12C3.22386 12 3 11.7761 3 11.5ZM5.5 11C5.22386 11 5 11.2239 5 11.5C5 11.7761 5.22386 12 5.5 12C5.77614 12 6 11.7761 6 11.5C6 11.2239 5.77614 11 5.5 11ZM7 11.5C7 11.2239 7.22386 11 7.5 11C7.77614 11 8 11.2239 8 11.5C8 11.7761 7.77614 12 7.5 12C7.22386 12 7 11.7761 7 11.5ZM9.5 11C9.22386 11 9 11.2239 9 11.5C9 11.7761 9.22386 12 9.5 12C9.77614 12 10 11.7761 10 11.5C10 11.2239 9.77614 11 9.5 11Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$K = ["color"];
+	var CardStackIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$K);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2 3.5C2 3.22386 2.22386 3 2.5 3H12.5C12.7761 3 13 3.22386 13 3.5V9.5C13 9.77614 12.7761 10 12.5 10H2.5C2.22386 10 2 9.77614 2 9.5V3.5ZM2 10.9146C1.4174 10.7087 1 10.1531 1 9.5V3.5C1 2.67157 1.67157 2 2.5 2H12.5C13.3284 2 14 2.67157 14 3.5V9.5C14 10.1531 13.5826 10.7087 13 10.9146V11.5C13 12.3284 12.3284 13 11.5 13H3.5C2.67157 13 2 12.3284 2 11.5V10.9146ZM12 11V11.5C12 11.7761 11.7761 12 11.5 12H3.5C3.22386 12 3 11.7761 3 11.5V11H12Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$T = ["color"];
+	var CheckIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$T);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11.4669 3.72684C11.7558 3.91574 11.8369 4.30308 11.648 4.59198L7.39799 11.092C7.29783 11.2452 7.13556 11.3467 6.95402 11.3699C6.77247 11.3931 6.58989 11.3355 6.45446 11.2124L3.70446 8.71241C3.44905 8.48022 3.43023 8.08494 3.66242 7.82953C3.89461 7.57412 4.28989 7.55529 4.5453 7.78749L6.75292 9.79441L10.6018 3.90792C10.7907 3.61902 11.178 3.53795 11.4669 3.72684Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$U = ["color"];
+	var CheckCircledIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$U);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.49991 0.877045C3.84222 0.877045 0.877075 3.84219 0.877075 7.49988C0.877075 11.1575 3.84222 14.1227 7.49991 14.1227C11.1576 14.1227 14.1227 11.1575 14.1227 7.49988C14.1227 3.84219 11.1576 0.877045 7.49991 0.877045ZM1.82708 7.49988C1.82708 4.36686 4.36689 1.82704 7.49991 1.82704C10.6329 1.82704 13.1727 4.36686 13.1727 7.49988C13.1727 10.6329 10.6329 13.1727 7.49991 13.1727C4.36689 13.1727 1.82708 10.6329 1.82708 7.49988ZM10.1589 5.53774C10.3178 5.31191 10.2636 5.00001 10.0378 4.84109C9.81194 4.68217 9.50004 4.73642 9.34112 4.96225L6.51977 8.97154L5.35681 7.78706C5.16334 7.59002 4.84677 7.58711 4.64973 7.78058C4.45268 7.97404 4.44978 8.29061 4.64325 8.48765L6.22658 10.1003C6.33054 10.2062 6.47617 10.2604 6.62407 10.2483C6.77197 10.2363 6.90686 10.1591 6.99226 10.0377L10.1589 5.53774Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$V = ["color"];
+	var CheckboxIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$V);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3 3H12V12H3L3 3ZM2 3C2 2.44771 2.44772 2 3 2H12C12.5523 2 13 2.44772 13 3V12C13 12.5523 12.5523 13 12 13H3C2.44771 13 2 12.5523 2 12V3ZM10.3498 5.51105C10.506 5.28337 10.4481 4.97212 10.2204 4.81587C9.99275 4.65961 9.6815 4.71751 9.52525 4.94519L6.64048 9.14857L5.19733 7.40889C5.02102 7.19635 4.7058 7.16699 4.49327 7.34329C4.28073 7.5196 4.25137 7.83482 4.42767 8.04735L6.2934 10.2964C6.39348 10.4171 6.54437 10.4838 6.70097 10.4767C6.85757 10.4695 7.00177 10.3894 7.09047 10.2601L10.3498 5.51105Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$W = ["color"];
+	var ChevronDownIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$W);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.13523 6.15803C3.3241 5.95657 3.64052 5.94637 3.84197 6.13523L7.5 9.56464L11.158 6.13523C11.3595 5.94637 11.6759 5.95657 11.8648 6.15803C12.0536 6.35949 12.0434 6.67591 11.842 6.86477L7.84197 10.6148C7.64964 10.7951 7.35036 10.7951 7.15803 10.6148L3.15803 6.86477C2.95657 6.67591 2.94637 6.35949 3.13523 6.15803Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$Y = ["color"];
+	var ChevronRightIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$Y);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M6.1584 3.13508C6.35985 2.94621 6.67627 2.95642 6.86514 3.15788L10.6151 7.15788C10.7954 7.3502 10.7954 7.64949 10.6151 7.84182L6.86514 11.8418C6.67627 12.0433 6.35985 12.0535 6.1584 11.8646C5.95694 11.6757 5.94673 11.3593 6.1356 11.1579L9.565 7.49985L6.1356 3.84182C5.94673 3.64036 5.95694 3.32394 6.1584 3.13508Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$13 = ["color"];
+	var CodeIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$13);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M9.96424 2.68571C10.0668 2.42931 9.94209 2.13833 9.6857 2.03577C9.4293 1.93322 9.13832 2.05792 9.03576 2.31432L5.03576 12.3143C4.9332 12.5707 5.05791 12.8617 5.3143 12.9642C5.5707 13.0668 5.86168 12.9421 5.96424 12.6857L9.96424 2.68571ZM3.85355 5.14646C4.04882 5.34172 4.04882 5.6583 3.85355 5.85356L2.20711 7.50001L3.85355 9.14646C4.04882 9.34172 4.04882 9.6583 3.85355 9.85356C3.65829 10.0488 3.34171 10.0488 3.14645 9.85356L1.14645 7.85356C0.951184 7.6583 0.951184 7.34172 1.14645 7.14646L3.14645 5.14646C3.34171 4.9512 3.65829 4.9512 3.85355 5.14646ZM11.1464 5.14646C11.3417 4.9512 11.6583 4.9512 11.8536 5.14646L13.8536 7.14646C14.0488 7.34172 14.0488 7.6583 13.8536 7.85356L11.8536 9.85356C11.6583 10.0488 11.3417 10.0488 11.1464 9.85356C10.9512 9.6583 10.9512 9.34172 11.1464 9.14646L12.7929 7.50001L11.1464 5.85356C10.9512 5.6583 10.9512 5.34172 11.1464 5.14646Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$19 = ["color"];
+	var Component1Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$19);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M4.67129 3.14634C4.47603 3.34161 4.47603 3.65819 4.67129 3.85345L7.14616 6.32833C7.34142 6.52359 7.65801 6.52359 7.85327 6.32833L10.3281 3.85345C10.5234 3.65819 10.5234 3.34161 10.3281 3.14634L7.85327 0.671471C7.65801 0.476209 7.34142 0.476209 7.14616 0.671471L4.67129 3.14634ZM7.49971 5.26766L5.73195 3.4999L7.49971 1.73213L9.26748 3.4999L7.49971 5.26766ZM8.67129 7.14634C8.47603 7.34161 8.47603 7.65819 8.67129 7.85345L11.1462 10.3283C11.3414 10.5236 11.658 10.5236 11.8533 10.3283L14.3281 7.85345C14.5234 7.65819 14.5234 7.34161 14.3281 7.14634L11.8533 4.67147C11.658 4.47621 11.3414 4.47621 11.1462 4.67147L8.67129 7.14634ZM11.4997 9.26766L9.73195 7.4999L11.4997 5.73213L13.2675 7.4999L11.4997 9.26766ZM4.67129 11.8535C4.47603 11.6582 4.47603 11.3416 4.67129 11.1463L7.14616 8.67147C7.34142 8.47621 7.65801 8.47621 7.85327 8.67147L10.3281 11.1463C10.5234 11.3416 10.5234 11.6582 10.3281 11.8535L7.85327 14.3283C7.65801 14.5236 7.34142 14.5236 7.14616 14.3283L4.67129 11.8535ZM5.73195 11.4999L7.49971 13.2677L9.26748 11.4999L7.49971 9.73213L5.73195 11.4999ZM0.671288 7.14649C0.476026 7.34175 0.476026 7.65834 0.671288 7.8536L3.14616 10.3285C3.34142 10.5237 3.65801 10.5237 3.85327 10.3285L6.32814 7.8536C6.5234 7.65834 6.5234 7.34175 6.32814 7.14649L3.85327 4.67162C3.65801 4.47636 3.34142 4.47636 3.14616 4.67162L0.671288 7.14649ZM3.49972 9.26781L1.73195 7.50005L3.49972 5.73228L5.26748 7.50005L3.49972 9.26781Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1h = ["color"];
+	var CopyIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1h);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M1 9.50006C1 10.3285 1.67157 11.0001 2.5 11.0001H4L4 10.0001H2.5C2.22386 10.0001 2 9.7762 2 9.50006L2 2.50006C2 2.22392 2.22386 2.00006 2.5 2.00006L9.5 2.00006C9.77614 2.00006 10 2.22392 10 2.50006V4.00002H5.5C4.67158 4.00002 4 4.67159 4 5.50002V12.5C4 13.3284 4.67158 14 5.5 14H12.5C13.3284 14 14 13.3284 14 12.5V5.50002C14 4.67159 13.3284 4.00002 12.5 4.00002H11V2.50006C11 1.67163 10.3284 1.00006 9.5 1.00006H2.5C1.67157 1.00006 1 1.67163 1 2.50006V9.50006ZM5 5.50002C5 5.22388 5.22386 5.00002 5.5 5.00002H12.5C12.7761 5.00002 13 5.22388 13 5.50002V12.5C13 12.7762 12.7761 13 12.5 13H5.5C5.22386 13 5 12.7762 5 12.5V5.50002Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1r = ["color"];
+	var Cross2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1r);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1F = ["color"];
+	var DividerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1F);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2 7.5C2 7.22386 2.22386 7 2.5 7H12.5C12.7761 7 13 7.22386 13 7.5C13 7.77614 12.7761 8 12.5 8H2.5C2.22386 8 2 7.77614 2 7.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1J = ["color"];
+	var DotsHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1J);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.625 7.5C3.625 8.12132 3.12132 8.625 2.5 8.625C1.87868 8.625 1.375 8.12132 1.375 7.5C1.375 6.87868 1.87868 6.375 2.5 6.375C3.12132 6.375 3.625 6.87868 3.625 7.5ZM8.625 7.5C8.625 8.12132 8.12132 8.625 7.5 8.625C6.87868 8.625 6.375 8.12132 6.375 7.5C6.375 6.87868 6.87868 6.375 7.5 6.375C8.12132 6.375 8.625 6.87868 8.625 7.5ZM12.5 8.625C13.1213 8.625 13.625 8.12132 13.625 7.5C13.625 6.87868 13.1213 6.375 12.5 6.375C11.8787 6.375 11.375 6.87868 11.375 7.5C11.375 8.12132 11.8787 8.625 12.5 8.625Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$1R = ["color"];
+	var DragHandleDots2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1R);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 4.625C6.12132 4.625 6.625 4.12132 6.625 3.5C6.625 2.87868 6.12132 2.375 5.5 2.375C4.87868 2.375 4.375 2.87868 4.375 3.5C4.375 4.12132 4.87868 4.625 5.5 4.625ZM9.5 4.625C10.1213 4.625 10.625 4.12132 10.625 3.5C10.625 2.87868 10.1213 2.375 9.5 2.375C8.87868 2.375 8.375 2.87868 8.375 3.5C8.375 4.12132 8.87868 4.625 9.5 4.625ZM10.625 7.5C10.625 8.12132 10.1213 8.625 9.5 8.625C8.87868 8.625 8.375 8.12132 8.375 7.5C8.375 6.87868 8.87868 6.375 9.5 6.375C10.1213 6.375 10.625 6.87868 10.625 7.5ZM5.5 8.625C6.12132 8.625 6.625 8.12132 6.625 7.5C6.625 6.87868 6.12132 6.375 5.5 6.375C4.87868 6.375 4.375 6.87868 4.375 7.5C4.375 8.12132 4.87868 8.625 5.5 8.625ZM10.625 11.5C10.625 12.1213 10.1213 12.625 9.5 12.625C8.87868 12.625 8.375 12.1213 8.375 11.5C8.375 10.8787 8.87868 10.375 9.5 10.375C10.1213 10.375 10.625 10.8787 10.625 11.5ZM5.5 12.625C6.12132 12.625 6.625 12.1213 6.625 11.5C6.625 10.8787 6.12132 10.375 5.5 10.375C4.87868 10.375 4.375 10.8787 4.375 11.5C4.375 12.1213 4.87868 12.625 5.5 12.625Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$20 = ["color"];
+	var ExclamationTriangleIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$20);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.4449 0.608765C8.0183 -0.107015 6.9817 -0.107015 6.55509 0.608766L0.161178 11.3368C-0.275824 12.07 0.252503 13 1.10608 13H13.8939C14.7475 13 15.2758 12.07 14.8388 11.3368L8.4449 0.608765ZM7.4141 1.12073C7.45288 1.05566 7.54712 1.05566 7.5859 1.12073L13.9798 11.8488C14.0196 11.9154 13.9715 12 13.8939 12H1.10608C1.02849 12 0.980454 11.9154 1.02018 11.8488L7.4141 1.12073ZM6.8269 4.48611C6.81221 4.10423 7.11783 3.78663 7.5 3.78663C7.88217 3.78663 8.18778 4.10423 8.1731 4.48612L8.01921 8.48701C8.00848 8.766 7.7792 8.98664 7.5 8.98664C7.2208 8.98664 6.99151 8.766 6.98078 8.48701L6.8269 4.48611ZM8.24989 10.476C8.24989 10.8902 7.9141 11.226 7.49989 11.226C7.08567 11.226 6.74989 10.8902 6.74989 10.476C6.74989 10.0618 7.08567 9.72599 7.49989 9.72599C7.9141 9.72599 8.24989 10.0618 8.24989 10.476Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$29 = ["color"];
+	var FileIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$29);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V6H8.5C8.22386 6 8 5.77614 8 5.5V2H3.5ZM9 2.70711L11.2929 5H9V2.70711ZM2 2.5C2 1.67157 2.67157 1 3.5 1H8.5C8.63261 1 8.75979 1.05268 8.85355 1.14645L12.8536 5.14645C12.9473 5.24021 13 5.36739 13 5.5V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2b = ["color"];
+	var FilePlusIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2b);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V4.70711L9.29289 2H3.5ZM2 2.5C2 1.67157 2.67157 1 3.5 1H9.5C9.63261 1 9.75979 1.05268 9.85355 1.14645L12.7803 4.07322C12.921 4.21388 13 4.40464 13 4.60355V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5ZM4.75 7.5C4.75 7.22386 4.97386 7 5.25 7H7V5.25C7 4.97386 7.22386 4.75 7.5 4.75C7.77614 4.75 8 4.97386 8 5.25V7H9.75C10.0261 7 10.25 7.22386 10.25 7.5C10.25 7.77614 10.0261 8 9.75 8H8V9.75C8 10.0261 7.77614 10.25 7.5 10.25C7.22386 10.25 7 10.0261 7 9.75V8H5.25C4.97386 8 4.75 7.77614 4.75 7.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2j = ["color"];
+	var FrameIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2j);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11 1.5C11 1.22386 10.7761 1 10.5 1C10.2239 1 10 1.22386 10 1.5V4H5V1.5C5 1.22386 4.77614 1 4.5 1C4.22386 1 4 1.22386 4 1.5V4H1.5C1.22386 4 1 4.22386 1 4.5C1 4.77614 1.22386 5 1.5 5H4V10H1.5C1.22386 10 1 10.2239 1 10.5C1 10.7761 1.22386 11 1.5 11H4V13.5C4 13.7761 4.22386 14 4.5 14C4.77614 14 5 13.7761 5 13.5V11H10V13.5C10 13.7761 10.2239 14 10.5 14C10.7761 14 11 13.7761 11 13.5V11H13.5C13.7761 11 14 10.7761 14 10.5C14 10.2239 13.7761 10 13.5 10H11V5H13.5C13.7761 5 14 4.77614 14 4.5C14 4.22386 13.7761 4 13.5 4H11V1.5ZM10 10V5H5V10H10Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2l = ["color"];
+	var GearIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2l);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.07095 0.650238C6.67391 0.650238 6.32977 0.925096 6.24198 1.31231L6.0039 2.36247C5.6249 2.47269 5.26335 2.62363 4.92436 2.81013L4.01335 2.23585C3.67748 2.02413 3.23978 2.07312 2.95903 2.35386L2.35294 2.95996C2.0722 3.2407 2.0232 3.6784 2.23493 4.01427L2.80942 4.92561C2.62307 5.2645 2.47227 5.62594 2.36216 6.00481L1.31209 6.24287C0.924883 6.33065 0.650024 6.6748 0.650024 7.07183V7.92897C0.650024 8.32601 0.924883 8.67015 1.31209 8.75794L2.36228 8.99603C2.47246 9.375 2.62335 9.73652 2.80979 10.0755L2.2354 10.9867C2.02367 11.3225 2.07267 11.7602 2.35341 12.041L2.95951 12.6471C3.24025 12.9278 3.67795 12.9768 4.01382 12.7651L4.92506 12.1907C5.26384 12.377 5.62516 12.5278 6.0039 12.6379L6.24198 13.6881C6.32977 14.0753 6.67391 14.3502 7.07095 14.3502H7.92809C8.32512 14.3502 8.66927 14.0753 8.75705 13.6881L8.99505 12.6383C9.37411 12.5282 9.73573 12.3773 10.0748 12.1909L10.986 12.7653C11.3218 12.977 11.7595 12.928 12.0403 12.6473L12.6464 12.0412C12.9271 11.7604 12.9761 11.3227 12.7644 10.9869L12.1902 10.076C12.3768 9.73688 12.5278 9.37515 12.638 8.99596L13.6879 8.75794C14.0751 8.67015 14.35 8.32601 14.35 7.92897V7.07183C14.35 6.6748 14.0751 6.33065 13.6879 6.24287L12.6381 6.00488C12.528 5.62578 12.3771 5.26414 12.1906 4.92507L12.7648 4.01407C12.9766 3.6782 12.9276 3.2405 12.6468 2.95975L12.0407 2.35366C11.76 2.07292 11.3223 2.02392 10.9864 2.23565L10.0755 2.80989C9.73622 2.62328 9.37437 2.47229 8.99505 2.36209L8.75705 1.31231C8.66927 0.925096 8.32512 0.650238 7.92809 0.650238H7.07095ZM4.92053 3.81251C5.44724 3.44339 6.05665 3.18424 6.71543 3.06839L7.07095 1.50024H7.92809L8.28355 3.06816C8.94267 3.18387 9.5524 3.44302 10.0794 3.81224L11.4397 2.9547L12.0458 3.56079L11.1882 4.92117C11.5573 5.44798 11.8164 6.0575 11.9321 6.71638L13.5 7.07183V7.92897L11.932 8.28444C11.8162 8.94342 11.557 9.55301 11.1878 10.0798L12.0453 11.4402L11.4392 12.0462L10.0787 11.1886C9.55192 11.5576 8.94241 11.8166 8.28355 11.9323L7.92809 13.5002H7.07095L6.71543 11.932C6.0569 11.8162 5.44772 11.5572 4.92116 11.1883L3.56055 12.046L2.95445 11.4399L3.81213 10.0794C3.4431 9.55266 3.18403 8.94326 3.06825 8.2845L1.50002 7.92897V7.07183L3.06818 6.71632C3.18388 6.05765 3.44283 5.44833 3.81171 4.92165L2.95398 3.561L3.56008 2.95491L4.92053 3.81251ZM9.02496 7.50008C9.02496 8.34226 8.34223 9.02499 7.50005 9.02499C6.65786 9.02499 5.97513 8.34226 5.97513 7.50008C5.97513 6.65789 6.65786 5.97516 7.50005 5.97516C8.34223 5.97516 9.02496 6.65789 9.02496 7.50008ZM9.92496 7.50008C9.92496 8.83932 8.83929 9.92499 7.50005 9.92499C6.1608 9.92499 5.07513 8.83932 5.07513 7.50008C5.07513 6.16084 6.1608 5.07516 7.50005 5.07516C8.83929 5.07516 9.92496 6.16084 9.92496 7.50008Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2u = ["color"];
+	var HeadingIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2u);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.75432 2.0502C8.50579 2.0502 8.30432 2.25167 8.30432 2.5002C8.30432 2.74873 8.50579 2.9502 8.75432 2.9502H9.94997V7.05004H5.04997V2.9502H6.25432C6.50285 2.9502 6.70432 2.74873 6.70432 2.5002C6.70432 2.25167 6.50285 2.0502 6.25432 2.0502H2.75432C2.50579 2.0502 2.30432 2.25167 2.30432 2.5002C2.30432 2.74873 2.50579 2.9502 2.75432 2.9502H3.94997V12.0502H2.75432C2.50579 12.0502 2.30432 12.2517 2.30432 12.5002C2.30432 12.7487 2.50579 12.9502 2.75432 12.9502H6.25432C6.50285 12.9502 6.70432 12.7487 6.70432 12.5002C6.70432 12.2517 6.50285 12.0502 6.25432 12.0502H5.04997V7.95004H9.94997V12.0502H8.75432C8.50579 12.0502 8.30432 12.2517 8.30432 12.5002C8.30432 12.7487 8.50579 12.9502 8.75432 12.9502H12.2543C12.5028 12.9502 12.7043 12.7487 12.7043 12.5002C12.7043 12.2517 12.5028 12.0502 12.2543 12.0502H11.05V2.9502H12.2543C12.5028 2.9502 12.7043 2.74873 12.7043 2.5002C12.7043 2.25167 12.5028 2.0502 12.2543 2.0502H8.75432Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2C = ["color"];
+	var ImageIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2C);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5C1 1.67157 1.67157 1 2.5 1ZM2.5 2C2.22386 2 2 2.22386 2 2.5V8.3636L3.6818 6.6818C3.76809 6.59551 3.88572 6.54797 4.00774 6.55007C4.12975 6.55216 4.24568 6.60372 4.32895 6.69293L7.87355 10.4901L10.6818 7.6818C10.8575 7.50607 11.1425 7.50607 11.3182 7.6818L13 9.3636V2.5C13 2.22386 12.7761 2 12.5 2H2.5ZM2 12.5V9.6364L3.98887 7.64753L7.5311 11.4421L8.94113 13H2.5C2.22386 13 2 12.7761 2 12.5ZM12.5 13H10.155L8.48336 11.153L11 8.6364L13 10.6364V12.5C13 12.7761 12.7761 13 12.5 13ZM6.64922 5.5C6.64922 5.03013 7.03013 4.64922 7.5 4.64922C7.96987 4.64922 8.35078 5.03013 8.35078 5.5C8.35078 5.96987 7.96987 6.35078 7.5 6.35078C7.03013 6.35078 6.64922 5.96987 6.64922 5.5ZM7.5 3.74922C6.53307 3.74922 5.74922 4.53307 5.74922 5.5C5.74922 6.46693 6.53307 7.25078 7.5 7.25078C8.46693 7.25078 9.25078 6.46693 9.25078 5.5C9.25078 4.53307 8.46693 3.74922 7.5 3.74922Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2D = ["color"];
+	var InfoCircledIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2D);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M7.49991 0.876892C3.84222 0.876892 0.877075 3.84204 0.877075 7.49972C0.877075 11.1574 3.84222 14.1226 7.49991 14.1226C11.1576 14.1226 14.1227 11.1574 14.1227 7.49972C14.1227 3.84204 11.1576 0.876892 7.49991 0.876892ZM1.82707 7.49972C1.82707 4.36671 4.36689 1.82689 7.49991 1.82689C10.6329 1.82689 13.1727 4.36671 13.1727 7.49972C13.1727 10.6327 10.6329 13.1726 7.49991 13.1726C4.36689 13.1726 1.82707 10.6327 1.82707 7.49972ZM8.24992 4.49999C8.24992 4.9142 7.91413 5.24999 7.49992 5.24999C7.08571 5.24999 6.74992 4.9142 6.74992 4.49999C6.74992 4.08577 7.08571 3.74999 7.49992 3.74999C7.91413 3.74999 8.24992 4.08577 8.24992 4.49999ZM6.00003 5.99999H6.50003H7.50003C7.77618 5.99999 8.00003 6.22384 8.00003 6.49999V9.99999H8.50003H9.00003V11H8.50003H7.50003H6.50003H6.00003V9.99999H6.50003H7.00003V6.99999H6.50003H6.00003V5.99999Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2T = ["color"];
+	var Link2Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2T);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8.51194 3.00541C9.18829 2.54594 10.0435 2.53694 10.6788 2.95419C10.8231 3.04893 10.9771 3.1993 11.389 3.61119C11.8009 4.02307 11.9513 4.17714 12.046 4.32141C12.4633 4.95675 12.4543 5.81192 11.9948 6.48827C11.8899 6.64264 11.7276 6.80811 11.3006 7.23511L10.6819 7.85383C10.4867 8.04909 10.4867 8.36567 10.6819 8.56093C10.8772 8.7562 11.1938 8.7562 11.389 8.56093L12.0077 7.94221L12.0507 7.89929C12.4203 7.52976 12.6568 7.2933 12.822 7.0502C13.4972 6.05623 13.5321 4.76252 12.8819 3.77248C12.7233 3.53102 12.4922 3.30001 12.1408 2.94871L12.0961 2.90408L12.0515 2.85942C11.7002 2.508 11.4692 2.27689 11.2277 2.11832C10.2377 1.46813 8.94398 1.50299 7.95001 2.17822C7.70691 2.34336 7.47044 2.57991 7.1009 2.94955L7.058 2.99247L6.43928 3.61119C6.24401 3.80645 6.24401 4.12303 6.43928 4.31829C6.63454 4.51355 6.95112 4.51355 7.14638 4.31829L7.7651 3.69957C8.1921 3.27257 8.35757 3.11027 8.51194 3.00541ZM4.31796 7.14672C4.51322 6.95146 4.51322 6.63487 4.31796 6.43961C4.12269 6.24435 3.80611 6.24435 3.61085 6.43961L2.99213 7.05833L2.94922 7.10124C2.57957 7.47077 2.34303 7.70724 2.17788 7.95035C1.50265 8.94432 1.4678 10.238 2.11799 11.2281C2.27656 11.4695 2.50766 11.7005 2.8591 12.0518L2.90374 12.0965L2.94837 12.1411C3.29967 12.4925 3.53068 12.7237 3.77214 12.8822C4.76219 13.5324 6.05589 13.4976 7.04986 12.8223C7.29296 12.6572 7.52943 12.4206 7.89896 12.051L7.89897 12.051L7.94188 12.0081L8.5606 11.3894C8.75586 11.1941 8.75586 10.8775 8.5606 10.6823C8.36533 10.487 8.04875 10.487 7.85349 10.6823L7.23477 11.301C6.80777 11.728 6.6423 11.8903 6.48794 11.9951C5.81158 12.4546 4.95642 12.4636 4.32107 12.0464C4.17681 11.9516 4.02274 11.8012 3.61085 11.3894C3.19896 10.9775 3.0486 10.8234 2.95385 10.6791C2.53661 10.0438 2.54561 9.18863 3.00507 8.51227C3.10993 8.35791 3.27224 8.19244 3.69924 7.76544L4.31796 7.14672ZM9.62172 6.08558C9.81698 5.89032 9.81698 5.57373 9.62172 5.37847C9.42646 5.18321 9.10988 5.18321 8.91461 5.37847L5.37908 8.91401C5.18382 9.10927 5.18382 9.42585 5.37908 9.62111C5.57434 9.81637 5.89092 9.81637 6.08619 9.62111L9.62172 6.08558Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2Z = ["color"];
+	var ListBulletIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2Z);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M1.5 5.25C1.91421 5.25 2.25 4.91421 2.25 4.5C2.25 4.08579 1.91421 3.75 1.5 3.75C1.08579 3.75 0.75 4.08579 0.75 4.5C0.75 4.91421 1.08579 5.25 1.5 5.25ZM4 4.5C4 4.22386 4.22386 4 4.5 4H13.5C13.7761 4 14 4.22386 14 4.5C14 4.77614 13.7761 5 13.5 5H4.5C4.22386 5 4 4.77614 4 4.5ZM4.5 7C4.22386 7 4 7.22386 4 7.5C4 7.77614 4.22386 8 4.5 8H13.5C13.7761 8 14 7.77614 14 7.5C14 7.22386 13.7761 7 13.5 7H4.5ZM4.5 10C4.22386 10 4 10.2239 4 10.5C4 10.7761 4.22386 11 4.5 11H13.5C13.7761 11 14 10.7761 14 10.5C14 10.2239 13.7761 10 13.5 10H4.5ZM2.25 7.5C2.25 7.91421 1.91421 8.25 1.5 8.25C1.08579 8.25 0.75 7.91421 0.75 7.5C0.75 7.08579 1.08579 6.75 1.5 6.75C1.91421 6.75 2.25 7.08579 2.25 7.5ZM1.5 11.25C1.91421 11.25 2.25 10.9142 2.25 10.5C2.25 10.0858 1.91421 9.75 1.5 9.75C1.08579 9.75 0.75 10.0858 0.75 10.5C0.75 10.9142 1.08579 11.25 1.5 11.25Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$2_ = ["color"];
+	var LockClosedIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2_);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5 4.63601C5 3.76031 5.24219 3.1054 5.64323 2.67357C6.03934 2.24705 6.64582 1.9783 7.5014 1.9783C8.35745 1.9783 8.96306 2.24652 9.35823 2.67208C9.75838 3.10299 10 3.75708 10 4.63325V5.99999H5V4.63601ZM4 5.99999V4.63601C4 3.58148 4.29339 2.65754 4.91049 1.99307C5.53252 1.32329 6.42675 0.978302 7.5014 0.978302C8.57583 0.978302 9.46952 1.32233 10.091 1.99162C10.7076 2.65557 11 3.57896 11 4.63325V5.99999H12C12.5523 5.99999 13 6.44771 13 6.99999V13C13 13.5523 12.5523 14 12 14H3C2.44772 14 2 13.5523 2 13V6.99999C2 6.44771 2.44772 5.99999 3 5.99999H4ZM3 6.99999H12V13H3V6.99999Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3a = ["color"];
+	var MixerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3a);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 3C4.67157 3 4 3.67157 4 4.5C4 5.32843 4.67157 6 5.5 6C6.32843 6 7 5.32843 7 4.5C7 3.67157 6.32843 3 5.5 3ZM3 5C3.01671 5 3.03323 4.99918 3.04952 4.99758C3.28022 6.1399 4.28967 7 5.5 7C6.71033 7 7.71978 6.1399 7.95048 4.99758C7.96677 4.99918 7.98329 5 8 5H13.5C13.7761 5 14 4.77614 14 4.5C14 4.22386 13.7761 4 13.5 4H8C7.98329 4 7.96677 4.00082 7.95048 4.00242C7.71978 2.86009 6.71033 2 5.5 2C4.28967 2 3.28022 2.86009 3.04952 4.00242C3.03323 4.00082 3.01671 4 3 4H1.5C1.22386 4 1 4.22386 1 4.5C1 4.77614 1.22386 5 1.5 5H3ZM11.9505 10.9976C11.7198 12.1399 10.7103 13 9.5 13C8.28967 13 7.28022 12.1399 7.04952 10.9976C7.03323 10.9992 7.01671 11 7 11H1.5C1.22386 11 1 10.7761 1 10.5C1 10.2239 1.22386 10 1.5 10H7C7.01671 10 7.03323 10.0008 7.04952 10.0024C7.28022 8.8601 8.28967 8 9.5 8C10.7103 8 11.7198 8.8601 11.9505 10.0024C11.9668 10.0008 11.9833 10 12 10H13.5C13.7761 10 14 10.2239 14 10.5C14 10.7761 13.7761 11 13.5 11H12C11.9833 11 11.9668 10.9992 11.9505 10.9976ZM8 10.5C8 9.67157 8.67157 9 9.5 9C10.3284 9 11 9.67157 11 10.5C11 11.3284 10.3284 12 9.5 12C8.67157 12 8 11.3284 8 10.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3n = ["color"];
+	var Pencil1Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3n);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M11.8536 1.14645C11.6583 0.951184 11.3417 0.951184 11.1465 1.14645L3.71455 8.57836C3.62459 8.66832 3.55263 8.77461 3.50251 8.89155L2.04044 12.303C1.9599 12.491 2.00189 12.709 2.14646 12.8536C2.29103 12.9981 2.50905 13.0401 2.69697 12.9596L6.10847 11.4975C6.2254 11.4474 6.3317 11.3754 6.42166 11.2855L13.8536 3.85355C14.0488 3.65829 14.0488 3.34171 13.8536 3.14645L11.8536 1.14645ZM4.42166 9.28547L11.5 2.20711L12.7929 3.5L5.71455 10.5784L4.21924 11.2192L3.78081 10.7808L4.42166 9.28547Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3x = ["color"];
+	var PlusIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3x);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3A = ["color"];
+	var QuestionMarkCircledIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3A);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M0.877075 7.49972C0.877075 3.84204 3.84222 0.876892 7.49991 0.876892C11.1576 0.876892 14.1227 3.84204 14.1227 7.49972C14.1227 11.1574 11.1576 14.1226 7.49991 14.1226C3.84222 14.1226 0.877075 11.1574 0.877075 7.49972ZM7.49991 1.82689C4.36689 1.82689 1.82708 4.36671 1.82708 7.49972C1.82708 10.6327 4.36689 13.1726 7.49991 13.1726C10.6329 13.1726 13.1727 10.6327 13.1727 7.49972C13.1727 4.36671 10.6329 1.82689 7.49991 1.82689ZM8.24993 10.5C8.24993 10.9142 7.91414 11.25 7.49993 11.25C7.08571 11.25 6.74993 10.9142 6.74993 10.5C6.74993 10.0858 7.08571 9.75 7.49993 9.75C7.91414 9.75 8.24993 10.0858 8.24993 10.5ZM6.05003 6.25C6.05003 5.57211 6.63511 4.925 7.50003 4.925C8.36496 4.925 8.95003 5.57211 8.95003 6.25C8.95003 6.74118 8.68002 6.99212 8.21447 7.27494C8.16251 7.30651 8.10258 7.34131 8.03847 7.37854L8.03841 7.37858C7.85521 7.48497 7.63788 7.61119 7.47449 7.73849C7.23214 7.92732 6.95003 8.23198 6.95003 8.7C6.95004 9.00376 7.19628 9.25 7.50004 9.25C7.8024 9.25 8.04778 9.00601 8.05002 8.70417L8.05056 8.7033C8.05924 8.6896 8.08493 8.65735 8.15058 8.6062C8.25207 8.52712 8.36508 8.46163 8.51567 8.37436L8.51571 8.37433C8.59422 8.32883 8.68296 8.27741 8.78559 8.21506C9.32004 7.89038 10.05 7.35382 10.05 6.25C10.05 4.92789 8.93511 3.825 7.50003 3.825C6.06496 3.825 4.95003 4.92789 4.95003 6.25C4.95003 6.55376 5.19628 6.8 5.50003 6.8C5.80379 6.8 6.05003 6.55376 6.05003 6.25Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3B = ["color"];
+	var QuoteIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3B);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M9.42503 3.44136C10.0561 3.23654 10.7837 3.2402 11.3792 3.54623C12.7532 4.25224 13.3477 6.07191 12.7946 8C12.5465 8.8649 12.1102 9.70472 11.1861 10.5524C10.262 11.4 8.98034 11.9 8.38571 11.9C8.17269 11.9 8 11.7321 8 11.525C8 11.3179 8.17644 11.15 8.38571 11.15C9.06497 11.15 9.67189 10.7804 10.3906 10.236C10.9406 9.8193 11.3701 9.28633 11.608 8.82191C12.0628 7.93367 12.0782 6.68174 11.3433 6.34901C10.9904 6.73455 10.5295 6.95946 9.97725 6.95946C8.7773 6.95946 8.0701 5.99412 8.10051 5.12009C8.12957 4.28474 8.66032 3.68954 9.42503 3.44136ZM3.42503 3.44136C4.05614 3.23654 4.78366 3.2402 5.37923 3.54623C6.7532 4.25224 7.34766 6.07191 6.79462 8C6.54654 8.8649 6.11019 9.70472 5.1861 10.5524C4.26201 11.4 2.98034 11.9 2.38571 11.9C2.17269 11.9 2 11.7321 2 11.525C2 11.3179 2.17644 11.15 2.38571 11.15C3.06497 11.15 3.67189 10.7804 4.39058 10.236C4.94065 9.8193 5.37014 9.28633 5.60797 8.82191C6.06282 7.93367 6.07821 6.68174 5.3433 6.34901C4.99037 6.73455 4.52948 6.95946 3.97725 6.95946C2.7773 6.95946 2.0701 5.99412 2.10051 5.12009C2.12957 4.28474 2.66032 3.68954 3.42503 3.44136Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3D = ["color"];
+	var ReaderIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3D);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M4.2 1H4.17741H4.1774C3.86936 0.999988 3.60368 0.999978 3.38609 1.02067C3.15576 1.04257 2.92825 1.09113 2.71625 1.22104C2.51442 1.34472 2.34473 1.51442 2.22104 1.71625C2.09113 1.92825 2.04257 2.15576 2.02067 2.38609C1.99998 2.60367 1.99999 2.86935 2 3.17738V3.1774V3.2V11.8V11.8226V11.8226C1.99999 12.1307 1.99998 12.3963 2.02067 12.6139C2.04257 12.8442 2.09113 13.0717 2.22104 13.2837C2.34473 13.4856 2.51442 13.6553 2.71625 13.779C2.92825 13.9089 3.15576 13.9574 3.38609 13.9793C3.60368 14 3.86937 14 4.17741 14H4.2H10.8H10.8226C11.1306 14 11.3963 14 11.6139 13.9793C11.8442 13.9574 12.0717 13.9089 12.2837 13.779C12.4856 13.6553 12.6553 13.4856 12.779 13.2837C12.9089 13.0717 12.9574 12.8442 12.9793 12.6139C13 12.3963 13 12.1306 13 11.8226V11.8V3.2V3.17741C13 2.86936 13 2.60368 12.9793 2.38609C12.9574 2.15576 12.9089 1.92825 12.779 1.71625C12.6553 1.51442 12.4856 1.34472 12.2837 1.22104C12.0717 1.09113 11.8442 1.04257 11.6139 1.02067C11.3963 0.999978 11.1306 0.999988 10.8226 1H10.8H4.2ZM3.23875 2.07368C3.26722 2.05623 3.32362 2.03112 3.48075 2.01618C3.64532 2.00053 3.86298 2 4.2 2H10.8C11.137 2 11.3547 2.00053 11.5193 2.01618C11.6764 2.03112 11.7328 2.05623 11.7613 2.07368C11.8285 2.11491 11.8851 2.17147 11.9263 2.23875C11.9438 2.26722 11.9689 2.32362 11.9838 2.48075C11.9995 2.64532 12 2.86298 12 3.2V11.8C12 12.137 11.9995 12.3547 11.9838 12.5193C11.9689 12.6764 11.9438 12.7328 11.9263 12.7613C11.8851 12.8285 11.8285 12.8851 11.7613 12.9263C11.7328 12.9438 11.6764 12.9689 11.5193 12.9838C11.3547 12.9995 11.137 13 10.8 13H4.2C3.86298 13 3.64532 12.9995 3.48075 12.9838C3.32362 12.9689 3.26722 12.9438 3.23875 12.9263C3.17147 12.8851 3.11491 12.8285 3.07368 12.7613C3.05624 12.7328 3.03112 12.6764 3.01618 12.5193C3.00053 12.3547 3 12.137 3 11.8V3.2C3 2.86298 3.00053 2.64532 3.01618 2.48075C3.03112 2.32362 3.05624 2.26722 3.07368 2.23875C3.11491 2.17147 3.17147 2.11491 3.23875 2.07368ZM5 10C4.72386 10 4.5 10.2239 4.5 10.5C4.5 10.7761 4.72386 11 5 11H8C8.27614 11 8.5 10.7761 8.5 10.5C8.5 10.2239 8.27614 10 8 10H5ZM4.5 7.5C4.5 7.22386 4.72386 7 5 7H10C10.2761 7 10.5 7.22386 10.5 7.5C10.5 7.77614 10.2761 8 10 8H5C4.72386 8 4.5 7.77614 4.5 7.5ZM5 4C4.72386 4 4.5 4.22386 4.5 4.5C4.5 4.77614 4.72386 5 5 5H10C10.2761 5 10.5 4.77614 10.5 4.5C10.5 4.22386 10.2761 4 10 4H5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$3V = ["color"];
+	var Share1Icon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3V);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5 7.50003C5 8.32845 4.32843 9.00003 3.5 9.00003C2.67157 9.00003 2 8.32845 2 7.50003C2 6.6716 2.67157 6.00003 3.5 6.00003C4.32843 6.00003 5 6.6716 5 7.50003ZM5.71313 8.66388C5.29445 9.45838 4.46048 10 3.5 10C2.11929 10 1 8.88074 1 7.50003C1 6.11931 2.11929 5.00003 3.5 5.00003C4.46048 5.00003 5.29445 5.54167 5.71313 6.33616L9.10424 4.21671C9.03643 3.98968 9 3.74911 9 3.50003C9 2.11932 10.1193 1.00003 11.5 1.00003C12.8807 1.00003 14 2.11932 14 3.50003C14 4.88074 12.8807 6.00003 11.5 6.00003C10.6915 6.00003 9.97264 5.61624 9.51566 5.0209L5.9853 7.22738C5.99502 7.31692 6 7.40789 6 7.50003C6 7.59216 5.99502 7.68312 5.9853 7.77267L9.51567 9.97915C9.97265 9.38382 10.6915 9.00003 11.5 9.00003C12.8807 9.00003 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5C9 11.2509 9.03643 11.0104 9.10425 10.7833L5.71313 8.66388ZM11.5 5.00003C12.3284 5.00003 13 4.32846 13 3.50003C13 2.6716 12.3284 2.00003 11.5 2.00003C10.6716 2.00003 10 2.6716 10 3.50003C10 4.32846 10.6716 5.00003 11.5 5.00003ZM13 11.5C13 12.3285 12.3284 13 11.5 13C10.6716 13 10 12.3285 10 11.5C10 10.6716 10.6716 10 11.5 10C12.3284 10 13 10.6716 13 11.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4l = ["color"];
+	var TableIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4l);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2H12.5C12.7761 2 13 2.22386 13 2.5V5H8V2ZM7 5V2H2.5C2.22386 2 2 2.22386 2 2.5V5H7ZM2 6V9H7V6H2ZM8 6H13V9H8V6ZM8 10H13V12.5C13 12.7761 12.7761 13 12.5 13H8V10ZM2 12.5V10H7V13H2.5C2.22386 13 2 12.7761 2 12.5ZM1 2.5C1 1.67157 1.67157 1 2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4n = ["color"];
+	var TextIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4n);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M3.94993 2.95002L3.94993 4.49998C3.94993 4.74851 3.74845 4.94998 3.49993 4.94998C3.2514 4.94998 3.04993 4.74851 3.04993 4.49998V2.50004C3.04993 2.45246 3.05731 2.40661 3.07099 2.36357C3.12878 2.18175 3.29897 2.05002 3.49993 2.05002H11.4999C11.6553 2.05002 11.7922 2.12872 11.8731 2.24842C11.9216 2.32024 11.9499 2.40682 11.9499 2.50002L11.9499 2.50004V4.49998C11.9499 4.74851 11.7485 4.94998 11.4999 4.94998C11.2514 4.94998 11.0499 4.74851 11.0499 4.49998V2.95002H8.04993V12.05H9.25428C9.50281 12.05 9.70428 12.2515 9.70428 12.5C9.70428 12.7486 9.50281 12.95 9.25428 12.95H5.75428C5.50575 12.95 5.30428 12.7486 5.30428 12.5C5.30428 12.2515 5.50575 12.05 5.75428 12.05H6.94993V2.95002H3.94993Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4r = ["color"];
+	var TextAlignLeftIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4r);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M2 4.5C2 4.22386 2.22386 4 2.5 4H12.5C12.7761 4 13 4.22386 13 4.5C13 4.77614 12.7761 5 12.5 5H2.5C2.22386 5 2 4.77614 2 4.5ZM2 7.5C2 7.22386 2.22386 7 2.5 7H7.5C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8H2.5C2.22386 8 2 7.77614 2 7.5ZM2 10.5C2 10.2239 2.22386 10 2.5 10H10.5C10.7761 10 11 10.2239 11 10.5C11 10.7761 10.7761 11 10.5 11H2.5C2.22386 11 2 10.7761 2 10.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4v = ["color"];
+	var TextNoneIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4v);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M13.3536 2.35355C13.5488 2.15829 13.5488 1.84171 13.3536 1.64645C13.1583 1.45118 12.8417 1.45118 12.6464 1.64645L11.9291 2.36383C11.9159 2.32246 11.897 2.28368 11.8732 2.24845C11.7923 2.12875 11.6554 2.05005 11.5001 2.05005H3.50005C3.29909 2.05005 3.1289 2.18178 3.07111 2.3636C3.05743 2.40665 3.05005 2.45249 3.05005 2.50007V4.50001C3.05005 4.74854 3.25152 4.95001 3.50005 4.95001C3.74858 4.95001 3.95005 4.74854 3.95005 4.50001V2.95005H6.95006V7.34284L1.64645 12.6464C1.45118 12.8417 1.45118 13.1583 1.64645 13.3536C1.84171 13.5488 2.15829 13.5488 2.35355 13.3536L6.95006 8.75705V12.0501H5.7544C5.50587 12.0501 5.3044 12.2515 5.3044 12.5001C5.3044 12.7486 5.50587 12.9501 5.7544 12.9501H9.2544C9.50293 12.9501 9.7044 12.7486 9.7044 12.5001C9.7044 12.2515 9.50293 12.0501 9.2544 12.0501H8.05006V7.65705L13.3536 2.35355ZM8.05006 6.24284L11.0501 3.24283V2.95005H8.05006V6.24284Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4G = ["color"];
+	var TrashIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4G);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M5.5 1C5.22386 1 5 1.22386 5 1.5C5 1.77614 5.22386 2 5.5 2H9.5C9.77614 2 10 1.77614 10 1.5C10 1.22386 9.77614 1 9.5 1H5.5ZM3 3.5C3 3.22386 3.22386 3 3.5 3H5H10H11.5C11.7761 3 12 3.22386 12 3.5C12 3.77614 11.7761 4 11.5 4H11V12C11 12.5523 10.5523 13 10 13H5C4.44772 13 4 12.5523 4 12V4L3.5 4C3.22386 4 3 3.77614 3 3.5ZM5 4H10V12H5V4Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4U = ["color"];
+	var ViewHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4U);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M1.5 2H13.5C13.7761 2 14 2.22386 14 2.5V7H1V2.5C1 2.22386 1.22386 2 1.5 2ZM1 8V12.5C1 12.7761 1.22386 13 1.5 13H13.5C13.7761 13 14 12.7761 14 12.5V8H1ZM0 2.5C0 1.67157 0.671573 1 1.5 1H13.5C14.3284 1 15 1.67157 15 2.5V12.5C15 13.3284 14.3284 14 13.5 14H1.5C0.671573 14 0 13.3284 0 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+	var _excluded$4W = ["color"];
+	var ViewVerticalIcon = forwardRef(function (_ref, forwardedRef) {
+	  var _ref$color = _ref.color,
+	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
+	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4W);
+	  return createElement("svg", Object.assign({
+	    width: "15",
+	    height: "15",
+	    viewBox: "0 0 15 15",
+	    fill: "none",
+	    xmlns: "http://www.w3.org/2000/svg"
+	  }, props, {
+	    ref: forwardedRef
+	  }), createElement("path", {
+	    d: "M8 2H13.5C13.7761 2 14 2.22386 14 2.5V12.5C14 12.7761 13.7761 13 13.5 13H8V2ZM7 2H1.5C1.22386 2 1 2.22386 1 2.5V12.5C1 12.7761 1.22386 13 1.5 13H7V2ZM0 2.5C0 1.67157 0.671573 1 1.5 1H13.5C14.3284 1 15 1.67157 15 2.5V12.5C15 13.3284 14.3284 14 13.5 14H1.5C0.671573 14 0 13.3284 0 12.5V2.5Z",
+	    fill: color,
+	    fillRule: "evenodd",
+	    clipRule: "evenodd"
+	  }));
+	});
+
+	var __assign = function() {
+	    __assign = Object.assign || function __assign(t) {
+	        for (var s, i = 1, n = arguments.length; i < n; i++) {
+	            s = arguments[i];
+	            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p)) t[p] = s[p];
+	        }
+	        return t;
+	    };
+	    return __assign.apply(this, arguments);
+	};
+	function __rest(s, e) {
+	    var t = {};
+	    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+	        t[p] = s[p];
+	    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+	        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+	            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+	                t[p[i]] = s[p[i]];
+	        }
+	    return t;
+	}
+	typeof SuppressedError === "function" ? SuppressedError : function (error, suppressed, message) {
+	    var e = new Error(message);
+	    return e.name = "SuppressedError", e.error = error, e.suppressed = suppressed, e;
+	};
+	var FolderAdd = function (_a) {
+	    var _b = _a.size, size = _b === void 0 ? 24 : _b, _c = _a.color, color = _c === void 0 ? 'currentColor' : _c, props = __rest(_a, ["size", "color"]);
+	    return (jsx("svg", __assign({ width: size, height: size, viewBox: "0 0 15 15", fill: "none", xmlns: "http://www.w3.org/2000/svg" }, props, { children: jsx("path", { d: "M5.5 3C6.15293 3 6.70703 3.41766 6.91309 4H12.5C13.3284 4 14 4.67157 14 5.5V11.5C14 12.3284 13.3284 13 12.5 13H2.5C1.67157 13 1 12.3284 1 11.5V4.5C1 3.67157 1.67157 3 2.5 3H5.5ZM2.5 4C2.22386 4 2 4.22386 2 4.5V11.5C2 11.7761 2.22386 12 2.5 12H12.5C12.7761 12 13 11.7761 13 11.5V5.5C13 5.22386 12.7761 5 12.5 5H6.5C6.25829 5 6.05629 4.82855 6.00977 4.60059L5.99023 4.39941C5.94371 4.17145 5.74171 4 5.5 4H2.5ZM7.5 6C7.77614 6 8 6.22386 8 6.5V8H9.5C9.77614 8 10 8.22386 10 8.5C10 8.77614 9.77614 9 9.5 9H8V10.5C8 10.7761 7.77614 11 7.5 11C7.22386 11 7 10.7761 7 10.5V9H5.5C5.22386 9 5 8.77614 5 8.5C5 8.22386 5.22386 8 5.5 8H7V6.5C7 6.22386 7.22386 6 7.5 6Z", fill: color }) })));
+	};
+
+	const ATTRIBUTES = { fillRule: "fill-rule", clipRule: "clip-rule", strokeWidth: "stroke-width", strokeLinecap: "stroke-linecap", strokeLinejoin: "stroke-linejoin" };
+	const escapeAttribute = (value) => String(value).replaceAll("&", "&amp;").replaceAll("\"", "&quot;");
+	function markup(node) {
+	  if (node === null || node === undefined || node === false) return ""
+	  if (typeof node !== "object") return String(node)
+	  if (Array.isArray(node)) return node.map(markup).join("")
+	  const attributes = Object.entries(node.props)
+	    .filter(([name, value]) => name !== "ref" && name !== "children" && value !== undefined && value !== null)
+	    .map(([name, value]) => ` ${ATTRIBUTES[name] ?? name}="${escapeAttribute(value)}"`)
+	    .join("");
+	  return `<${node.tag}${attributes}>${markup(node.children)}</${node.tag}>`
+	}
+	const PROPS = { "aria-hidden": "true", focusable: "false", class: "vowel-icon" };
+	const svg = (Icon) => markup(Icon.render ? Icon.render(PROPS, null) : Icon(PROPS));
+	const ICONS = {
+	  gear: svg(GearIcon),
+	  plus: svg(PlusIcon),
+	  file: svg(FileIcon),
+	  filePlus: svg(FilePlusIcon),
+	  folderPlus: svg(FolderAdd),
+	  more: svg(DotsHorizontalIcon),
+	  close: svg(Cross2Icon),
+	  text: svg(TextIcon),
+	  date: svg(CalendarIcon),
+	  boolean: svg(CheckboxIcon),
+	  list: svg(ListBulletIcon),
+	  code: svg(CodeIcon),
+	  long: svg(TextAlignLeftIcon),
+	  object: svg(Component1Icon),
+	  link: svg(Link2Icon),
+	  image: svg(ImageIcon),
+	  number: svg(FrameIcon),
+	  grip: svg(DragHandleDots2Icon),
+	  chevronDown: svg(ChevronDownIcon),
+	  chevronRight: svg(ChevronRightIcon),
+	  trash: svg(TrashIcon),
+	  copy: svg(CopyIcon),
+	  edit: svg(Pencil1Icon),
+	  page: svg(ReaderIcon),
+	  table: svg(TableIcon),
+	  board: svg(ViewVerticalIcon),
+	  info: svg(InfoCircledIcon),
+	  tip: svg(CheckCircledIcon),
+	  warning: svg(ExclamationTriangleIcon),
+	  share: svg(Share1Icon),
+	  quote: svg(QuoteIcon),
+	  heading: svg(HeadingIcon),
+	  divider: svg(DividerHorizontalIcon),
+	  listing: svg(ViewHorizontalIcon),
+	  select: svg(MixerHorizontalIcon),
+	  alert: svg(CardStackIcon),
+	  help: svg(QuestionMarkCircledIcon),
+	  clear: svg(TextNoneIcon),
+	  lock: svg(LockClosedIcon),
+	  check: svg(CheckIcon)
+	};
+
 	var root$i = from_html(`<button type="button" role="radio"> </button>`);
 	var root_1$b = from_html(`<span class="views svelte-1yf0bl5" role="radiogroup" aria-label="View"></span>`);
 	var root_2$9 = from_html(`<div class="rendered svelte-1yf0bl5"></div>`);
 	var root_3$9 = from_html(`<p class="pending svelte-1yf0bl5"> </p>`);
-	var root_4$7 = from_html(`<div contenteditable="false" data-vowel-raw=""><div class="bar svelte-1yf0bl5"><span class="kind svelte-1yf0bl5"> </span> <code class="svelte-1yf0bl5"> </code> <!> <button type="button" class="settings svelte-1yf0bl5"> </button></div> <!></div>`);
+	var root_4$6 = from_html(`<div contenteditable="false" data-vowel-raw=""><div class="bar svelte-1yf0bl5"><span class="kind svelte-1yf0bl5"> </span> <code class="svelte-1yf0bl5"> </code> <!> <button type="button" class="settings svelte-1yf0bl5"> </button></div> <!></div>`);
 
 	const $$css$b = {
 		hash: 'svelte-1yf0bl5',
@@ -12710,13 +13789,95 @@ ${fallback_html}`;
 			return data?.hasAttribute("value") ? data.getAttribute("value") : null;
 		}
 
+		/**
+		 * Where a listing's pages are, for a new one: a source path from the
+		 * page's folder (`./notes/*`) or the project's root (`~/notes/*`), or
+		 * a folder by its url (`/blog/*`).
+		 */
+		function listingFolder(pages) {
+			const folder = pages.replace(/\/\*\*?$/, "");
+
+			if (folder.startsWith("/")) return { parentURL: folder || "/" };
+			if (folder.startsWith("~/") || folder === "~") return { folder: folder.slice(2) };
+
+			const parts = [
+				...currentFolder().split("/").filter(Boolean),
+				...folder.split("/")
+			];
+
+			const resolved = parts.reduce(
+				(path, part) => part === ".."
+					? path.slice(0, -1)
+					: part === "." || !part ? path : [...path, part],
+				[]
+			);
+
+			return { folder: resolved.join("/") };
+		}
+
+		/** "New" in a board's column: a page in the listing's folder, in that column. */
+		async function newInColumn(column) {
+			const value = columnValue(column);
+			const group = get$1(listing)?.group || "status";
+
+			const title = await ask({
+				kind: "prompt",
+				title: "New page",
+				label: "Title",
+				hint: value === null
+					? `A page in ${get$1(listing).pages}, with no ${group}.`
+					: `A page in ${get$1(listing).pages}, with ${group}: ${value}.`,
+				value: ""
+			});
+
+			if (!title?.trim()) return;
+
+			const properties = value === null
+				? undefined
+				: { [group]: group === "tags" ? [value] : value };
+
+			const result = await command("editor-create", {
+				...listingFolder(get$1(listing).pages),
+				title: title.trim(),
+				properties
+			}).catch((error) => ({ error: "failed", message: error.message }));
+
+			if (result.error) return toast(result.message, "error");
+
+			toast(`Created ${result.path}. Its card shows once the site has rebuilt.`);
+		}
+
 		function board(element) {
 			const columns = () => [...element.querySelectorAll("ul.view_kanban > li")];
 			const cards = () => element.querySelectorAll("ul.view_kanban > li > ul > li");
 
-			const prepare = () => cards().forEach((card) => {
-				card.draggable = true;
+			// Each column ends with "New", added to the build's markup and kept
+			// out of the cards.
+			const addButtons = () => columns().forEach((column) => {
+				if (column.querySelector(":scope > .vowel-column-new")) return;
+
+				const button = document.createElement("button");
+
+				button.type = "button";
+				button.className = "vowel-column-new vowel-button vowel-grey";
+				button.innerHTML = `${ICONS.plus}New`;
+
+				button.addEventListener("click", (event) => {
+					event.preventDefault();
+					event.stopPropagation();
+					newInColumn(column);
+				});
+
+				column.append(button);
 			});
+
+			const prepare = () => {
+				cards().forEach((card) => {
+					card.draggable = true;
+				});
+
+				addButtons();
+			};
 
 			prepare();
 
@@ -12816,7 +13977,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var div = root_4$7();
+							var div = root_4$6();
 							let classes;
 							var div_1 = child(div);
 							var span = child(div_1);
@@ -12830,18 +13991,18 @@ ${fallback_html}`;
 									var span_1 = root_1$b();
 
 									each(span_1, 21, () => VIEWS, index, ($$anchor, option) => {
-										var button = root$i();
+										var button_1 = root$i();
 										let classes_1;
-										var text_2 = only_child(button, true);
+										var text_2 = only_child(button_1, true);
 
 										template_effect(() => {
-											set_attribute(button, 'aria-checked', get$1(listing).view === get$1(option).id);
-											classes_1 = set_class(button, 1, 'svelte-1yf0bl5', null, classes_1, { on: get$1(listing).view === get$1(option).id });
+											set_attribute(button_1, 'aria-checked', get$1(listing).view === get$1(option).id);
+											classes_1 = set_class(button_1, 1, 'svelte-1yf0bl5', null, classes_1, { on: get$1(listing).view === get$1(option).id });
 											set_text(text_2, get$1(option).label);
 										});
 
-										delegated('mousedown', button, (event) => view(event, get$1(option).id));
-										append($$anchor, button);
+										delegated('mousedown', button_1, (event) => view(event, get$1(option).id));
+										append($$anchor, button_1);
 									});
 									append($$anchor, span_1);
 								};
@@ -12851,8 +14012,8 @@ ${fallback_html}`;
 								});
 							}
 
-							var button_1 = sibling(node_1, 2);
-							var text_3 = only_child(button_1, true);
+							var button_2 = sibling(node_1, 2);
+							var text_3 = only_child(button_2, true);
 
 							var node_2 = sibling(div_1, 2);
 
@@ -12889,7 +14050,7 @@ ${fallback_html}`;
 								set_text(text_3, get$1(kind) === "listing" ? "Settings" : "Edit");
 							});
 
-							delegated('mousedown', button_1, configure);
+							delegated('mousedown', button_2, configure);
 							append($$anchor, div);
 						},
 						$$slots: { default: true }
@@ -13173,7 +14334,7 @@ ${fallback_html}`;
 	    const id = generateId();
 	    const tr = session.tr;
 	    tr.set([...ownerPath, "content"], keep);
-	    insertBlocks(tr, [...listPath, "items"], itemIndex, { [id]: { id, type: "list_item", indent: node.indent, content: { ...emptyText(), content: text.slice(offset), marks: moved } } }, [id]);
+	    insertBlocks(tr, [...listPath, "items"], itemIndex, { [id]: { id, type: "list_item", indent: node.indent, task: Boolean(node.task), checked: false, content: { ...emptyText(), content: text.slice(offset), marks: moved } } }, [id]);
 	    caretAt(tr, [...listPath, "items", itemIndex + 1, "content"], 0);
 	    session.apply(tr);
 	  }
@@ -13358,7 +14519,7 @@ ${fallback_html}`;
 	      },
 	      list_item(tr, content = emptyText()) {
 	        const id = generateId();
-	        tr.create({ id, type: "list_item", content, indent: 0 });
+	        tr.create({ id, type: "list_item", content, indent: 0, task: false, checked: false });
 	        tr.insert_nodes([id]);
 	        tr.set_selection({ type: "text", path: [...tr.selection.path, tr.selection.focus_offset - 1, "content"], anchor_offset: 0, focus_offset: 0 });
 	      }
@@ -13774,13 +14935,13 @@ ${fallback_html}`;
 	    turnInto(session, place, kind, { value });
 	    return
 	  }
-	  if (kind === "page") {
-	    const page = await newSubpage();
-	    if (!page) return
-	    turnInto(session, place, "card", { value: page.url });
+	  if (kind === "card") {
+	    const url = await pickPage();
+	    if (!url) return
+	    turnInto(session, place, "card", { value: url });
 	    return
 	  }
-	  if (kind === "card" || kind === "preview") {
+	  if (kind === "preview") {
 	    const value = await ask(EMBED_PROMPTS[kind](""));
 	    if (!value?.trim()) return
 	    turnInto(session, place, kind, { value: value.trim() });
@@ -13824,17 +14985,20 @@ ${fallback_html}`;
 	  tr.set([...path, "value"], value.trim());
 	  session.apply(tr);
 	}
-	async function newSubpage() {
-	  const title = await ask({ kind: "prompt", title: "New page", label: "Title", hint: "A page inside this one, shown here as its card.", value: "" });
-	  if (!title?.trim()) return null
-	  const payload = location.pathname === "/" ? { folder: "", title: title.trim() } : { parentURL: location.pathname, title: title.trim() };
+	async function pickPage() {
+	  const { pages } = await command("editor-pages", {}).catch(() => ({ pages: [] }));
+	  const own = app.path;
+	  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.filter(page => page.path !== own).sort((a, b) => a.name.localeCompare(b.name)) });
+	  if (!answer) return null
+	  if (answer.url) return answer.url
+	  const payload = location.pathname === "/" ? { folder: "", title: answer.create } : { parentURL: location.pathname, title: answer.create };
 	  const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }));
 	  if (result.error) {
 	    toast(result.message, "error");
 	    return null
 	  }
-	  toast(`Created ${result.path}. Its card shows once the site has rebuilt.`);
-	  return result
+	  toast(`Created ${result.path}. Its preview shows once the site has rebuilt.`);
+	  return result.url
 	}
 	async function askImage(current) {
 	  const answer = await ask({ kind: "image", ...current });
@@ -13926,917 +15090,36 @@ ${fallback_html}`;
 	  window.addEventListener("vowel-edit-embed", event => editEmbed(session(), event.detail.path));
 	}
 
-	const DELETED = "vowel-editor-deleted";
-	async function goWhenBuilt(url) {
-	  for (let attempt = 0; attempt < 40; attempt++) {
-	    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null);
-	    if (response?.ok) break
-	    await new Promise(resolve => setTimeout(resolve, 150));
-	  }
-	  if (dirtyState()) await save();
-	  location.href = url;
-	}
-	async function newPage(where = {}) {
-	  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }));
-	  const state = { titleValue: "", pageKind: where.kind ?? "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null };
-	  for (;;) {
-	    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) });
-	    if (!answer) return
-	    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null });
-	    if (answer.restore) {
-	      const restored = await command("editor-restore", { path: answer.restore });
-	      toast("Restored the page.");
-	      return goWhenBuilt(restored.url)
-	    }
-	    const payload = answer.where === "parent" && where.parentURL
-	      ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
-	      : { folder: answer.folder, title: answer.title, kind: answer.kind };
-	    const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }));
-	    if (!result.error) {
-	      toast(`Created ${result.path}.`);
-	      return goWhenBuilt(result.url)
-	    }
-	    state.error = result.message;
-	    state.restorable = result.deleted ? result.path : null;
-	  }
-	}
-	async function openInternal(element) {
-	  const href = element.dataset.href;
-	  if (href) {
-	    if (dirtyState()) await save();
-	    location.href = href;
-	    return
-	  }
-	  const title = (element.dataset.target ?? "").split("#")[0].split("/").at(-1).trim();
-	  if (!title) return
-	  const yes = await ask({ kind: "confirm", title: `Create “${title}”?`, message: `No page is called ${title} yet. Make one in ${currentFolder() || "the site's root"}, and go to it?`, confirm: "Create page" });
-	  if (!yes) return
-	  const result = await command("editor-create", { folder: currentFolder(), title }).catch(error => ({ error: "failed", message: error.message }));
-	  if (result.error) {
-	    toast(result.message, "error");
-	    return
-	  }
-	  return goWhenBuilt(result.url)
-	}
-	function currentFolder() {
-	  const path = app.path ?? "";
-	  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
-	}
-	async function deletePage() {
-	  if (!app.path) return
-	  const title = app.title.value || app.path;
-	  const confirmed = await ask({
-	    kind: "confirm",
-	    title: `Delete “${title}”?`,
-	    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
-	    confirm: "Delete",
-	    danger: true
-	  });
-	  if (!confirmed) return
-	  if (dirtyState()) await save();
-	  const first = await command("editor-delete", { path: app.path });
-	  const result = first.warning
-	    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
-	    : first;
-	  if (!result) return
-	  if (result.error) {
-	    toast(result.message, "error");
-	    return
-	  }
-	  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }));
-	  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")];
-	  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/";
-	  location.href = parent;
-	}
-	function offerUndo() {
-	  const stored = sessionStorage.getItem(DELETED);
-	  if (!stored) return
-	  sessionStorage.removeItem(DELETED);
-	  const { path, title, url } = JSON.parse(stored);
-	  toast(`Deleted “${title}”.`, "info", {
-	    label: "Undo",
-	    run: async () => {
-	      await command("editor-restore", { path });
-	      goWhenBuilt(url);
-	    }
-	  });
-	}
-	async function editSource() {
-	  if (!app.path) return
-	  if (dirtyState()) await save();
-	  const opened = await command("editor-open", { path: app.path });
-	  if (opened.missing) return
-	  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true });
-	  if (text === null || text === undefined || text === opened.text) return
-	  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text });
-	  if (result.error === "conflict") {
-	    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true });
-	    if (!overwrite) return
-	    await command("editor-replace", { path: app.path, hash: null, text, force: true });
-	  }
-	  await reload();
-	  toast("Saved the page's source.");
-	}
-
-	function forwardRef(render) {
-	  return { render }
-	}
-	function createElement(tag, props, ...children) {
-	  return { tag, props: props ?? {}, children }
-	}
-
-	function _objectWithoutPropertiesLoose(source, excluded) {
-	  if (source == null) return {};
-	  var target = {};
-	  var sourceKeys = Object.keys(source);
-	  var key, i;
-	  for (i = 0; i < sourceKeys.length; i++) {
-	    key = sourceKeys[i];
-	    if (excluded.indexOf(key) >= 0) continue;
-	    target[key] = source[key];
-	  }
-	  return target;
-	}
-	var _excluded$b = ["color"];
-	var ArchiveIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$b);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.30902 1C2.93025 1 2.58398 1.214 2.41459 1.55279L1.05279 4.27639C1.01807 4.34582 1 4.42238 1 4.5V13C1 13.5523 1.44772 14 2 14H13C13.5523 14 14 13.5523 14 13V4.5C14 4.42238 13.9819 4.34582 13.9472 4.27639L12.5854 1.55281C12.416 1.21403 12.0698 1.00003 11.691 1.00003L7.5 1.00001L3.30902 1ZM3.30902 2L7 2.00001V4H2.30902L3.30902 2ZM8 4V2.00002L11.691 2.00003L12.691 4H8ZM7.5 5H13V13H2V5H7.5ZM5.5 7C5.22386 7 5 7.22386 5 7.5C5 7.77614 5.22386 8 5.5 8H9.5C9.77614 8 10 7.77614 10 7.5C10 7.22386 9.77614 7 9.5 7H5.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$I = ["color"];
-	var CalendarIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$I);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M4.5 1C4.77614 1 5 1.22386 5 1.5V2H10V1.5C10 1.22386 10.2239 1 10.5 1C10.7761 1 11 1.22386 11 1.5V2H12.5C13.3284 2 14 2.67157 14 3.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V3.5C1 2.67157 1.67157 2 2.5 2H4V1.5C4 1.22386 4.22386 1 4.5 1ZM10 3V3.5C10 3.77614 10.2239 4 10.5 4C10.7761 4 11 3.77614 11 3.5V3H12.5C12.7761 3 13 3.22386 13 3.5V5H2V3.5C2 3.22386 2.22386 3 2.5 3H4V3.5C4 3.77614 4.22386 4 4.5 4C4.77614 4 5 3.77614 5 3.5V3H10ZM2 6V12.5C2 12.7761 2.22386 13 2.5 13H12.5C12.7761 13 13 12.7761 13 12.5V6H2ZM7 7.5C7 7.22386 7.22386 7 7.5 7C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8C7.22386 8 7 7.77614 7 7.5ZM9.5 7C9.22386 7 9 7.22386 9 7.5C9 7.77614 9.22386 8 9.5 8C9.77614 8 10 7.77614 10 7.5C10 7.22386 9.77614 7 9.5 7ZM11 7.5C11 7.22386 11.2239 7 11.5 7C11.7761 7 12 7.22386 12 7.5C12 7.77614 11.7761 8 11.5 8C11.2239 8 11 7.77614 11 7.5ZM11.5 9C11.2239 9 11 9.22386 11 9.5C11 9.77614 11.2239 10 11.5 10C11.7761 10 12 9.77614 12 9.5C12 9.22386 11.7761 9 11.5 9ZM9 9.5C9 9.22386 9.22386 9 9.5 9C9.77614 9 10 9.22386 10 9.5C10 9.77614 9.77614 10 9.5 10C9.22386 10 9 9.77614 9 9.5ZM7.5 9C7.22386 9 7 9.22386 7 9.5C7 9.77614 7.22386 10 7.5 10C7.77614 10 8 9.77614 8 9.5C8 9.22386 7.77614 9 7.5 9ZM5 9.5C5 9.22386 5.22386 9 5.5 9C5.77614 9 6 9.22386 6 9.5C6 9.77614 5.77614 10 5.5 10C5.22386 10 5 9.77614 5 9.5ZM3.5 9C3.22386 9 3 9.22386 3 9.5C3 9.77614 3.22386 10 3.5 10C3.77614 10 4 9.77614 4 9.5C4 9.22386 3.77614 9 3.5 9ZM3 11.5C3 11.2239 3.22386 11 3.5 11C3.77614 11 4 11.2239 4 11.5C4 11.7761 3.77614 12 3.5 12C3.22386 12 3 11.7761 3 11.5ZM5.5 11C5.22386 11 5 11.2239 5 11.5C5 11.7761 5.22386 12 5.5 12C5.77614 12 6 11.7761 6 11.5C6 11.2239 5.77614 11 5.5 11ZM7 11.5C7 11.2239 7.22386 11 7.5 11C7.77614 11 8 11.2239 8 11.5C8 11.7761 7.77614 12 7.5 12C7.22386 12 7 11.7761 7 11.5ZM9.5 11C9.22386 11 9 11.2239 9 11.5C9 11.7761 9.22386 12 9.5 12C9.77614 12 10 11.7761 10 11.5C10 11.2239 9.77614 11 9.5 11Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$U = ["color"];
-	var CheckCircledIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$U);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M7.49991 0.877045C3.84222 0.877045 0.877075 3.84219 0.877075 7.49988C0.877075 11.1575 3.84222 14.1227 7.49991 14.1227C11.1576 14.1227 14.1227 11.1575 14.1227 7.49988C14.1227 3.84219 11.1576 0.877045 7.49991 0.877045ZM1.82708 7.49988C1.82708 4.36686 4.36689 1.82704 7.49991 1.82704C10.6329 1.82704 13.1727 4.36686 13.1727 7.49988C13.1727 10.6329 10.6329 13.1727 7.49991 13.1727C4.36689 13.1727 1.82708 10.6329 1.82708 7.49988ZM10.1589 5.53774C10.3178 5.31191 10.2636 5.00001 10.0378 4.84109C9.81194 4.68217 9.50004 4.73642 9.34112 4.96225L6.51977 8.97154L5.35681 7.78706C5.16334 7.59002 4.84677 7.58711 4.64973 7.78058C4.45268 7.97404 4.44978 8.29061 4.64325 8.48765L6.22658 10.1003C6.33054 10.2062 6.47617 10.2604 6.62407 10.2483C6.77197 10.2363 6.90686 10.1591 6.99226 10.0377L10.1589 5.53774Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$V = ["color"];
-	var CheckboxIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$V);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3 3H12V12H3L3 3ZM2 3C2 2.44771 2.44772 2 3 2H12C12.5523 2 13 2.44772 13 3V12C13 12.5523 12.5523 13 12 13H3C2.44771 13 2 12.5523 2 12V3ZM10.3498 5.51105C10.506 5.28337 10.4481 4.97212 10.2204 4.81587C9.99275 4.65961 9.6815 4.71751 9.52525 4.94519L6.64048 9.14857L5.19733 7.40889C5.02102 7.19635 4.7058 7.16699 4.49327 7.34329C4.28073 7.5196 4.25137 7.83482 4.42767 8.04735L6.2934 10.2964C6.39348 10.4171 6.54437 10.4838 6.70097 10.4767C6.85757 10.4695 7.00177 10.3894 7.09047 10.2601L10.3498 5.51105Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$W = ["color"];
-	var ChevronDownIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$W);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.13523 6.15803C3.3241 5.95657 3.64052 5.94637 3.84197 6.13523L7.5 9.56464L11.158 6.13523C11.3595 5.94637 11.6759 5.95657 11.8648 6.15803C12.0536 6.35949 12.0434 6.67591 11.842 6.86477L7.84197 10.6148C7.64964 10.7951 7.35036 10.7951 7.15803 10.6148L3.15803 6.86477C2.95657 6.67591 2.94637 6.35949 3.13523 6.15803Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$Y = ["color"];
-	var ChevronRightIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$Y);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M6.1584 3.13508C6.35985 2.94621 6.67627 2.95642 6.86514 3.15788L10.6151 7.15788C10.7954 7.3502 10.7954 7.64949 10.6151 7.84182L6.86514 11.8418C6.67627 12.0433 6.35985 12.0535 6.1584 11.8646C5.95694 11.6757 5.94673 11.3593 6.1356 11.1579L9.565 7.49985L6.1356 3.84182C5.94673 3.64036 5.95694 3.32394 6.1584 3.13508Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$13 = ["color"];
-	var CodeIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$13);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M9.96424 2.68571C10.0668 2.42931 9.94209 2.13833 9.6857 2.03577C9.4293 1.93322 9.13832 2.05792 9.03576 2.31432L5.03576 12.3143C4.9332 12.5707 5.05791 12.8617 5.3143 12.9642C5.5707 13.0668 5.86168 12.9421 5.96424 12.6857L9.96424 2.68571ZM3.85355 5.14646C4.04882 5.34172 4.04882 5.6583 3.85355 5.85356L2.20711 7.50001L3.85355 9.14646C4.04882 9.34172 4.04882 9.6583 3.85355 9.85356C3.65829 10.0488 3.34171 10.0488 3.14645 9.85356L1.14645 7.85356C0.951184 7.6583 0.951184 7.34172 1.14645 7.14646L3.14645 5.14646C3.34171 4.9512 3.65829 4.9512 3.85355 5.14646ZM11.1464 5.14646C11.3417 4.9512 11.6583 4.9512 11.8536 5.14646L13.8536 7.14646C14.0488 7.34172 14.0488 7.6583 13.8536 7.85356L11.8536 9.85356C11.6583 10.0488 11.3417 10.0488 11.1464 9.85356C10.9512 9.6583 10.9512 9.34172 11.1464 9.14646L12.7929 7.50001L11.1464 5.85356C10.9512 5.6583 10.9512 5.34172 11.1464 5.14646Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1c = ["color"];
-	var ComponentInstanceIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1c);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M7.1465 1.48959C7.34176 1.29432 7.65835 1.29432 7.85361 1.48959L13.5105 7.14644C13.7057 7.3417 13.7057 7.65829 13.5105 7.85355L7.85361 13.5104C7.65835 13.7057 7.34176 13.7057 7.1465 13.5104L1.48965 7.85355C1.29439 7.65829 1.29439 7.3417 1.48965 7.14644L7.1465 1.48959ZM7.50005 2.55025L2.55031 7.49999L7.50005 12.4497L12.4498 7.49999L7.50005 2.55025Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1h = ["color"];
-	var CopyIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1h);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M1 9.50006C1 10.3285 1.67157 11.0001 2.5 11.0001H4L4 10.0001H2.5C2.22386 10.0001 2 9.7762 2 9.50006L2 2.50006C2 2.22392 2.22386 2.00006 2.5 2.00006L9.5 2.00006C9.77614 2.00006 10 2.22392 10 2.50006V4.00002H5.5C4.67158 4.00002 4 4.67159 4 5.50002V12.5C4 13.3284 4.67158 14 5.5 14H12.5C13.3284 14 14 13.3284 14 12.5V5.50002C14 4.67159 13.3284 4.00002 12.5 4.00002H11V2.50006C11 1.67163 10.3284 1.00006 9.5 1.00006H2.5C1.67157 1.00006 1 1.67163 1 2.50006V9.50006ZM5 5.50002C5 5.22388 5.22386 5.00002 5.5 5.00002H12.5C12.7761 5.00002 13 5.22388 13 5.50002V12.5C13 12.7762 12.7761 13 12.5 13H5.5C5.22386 13 5 12.7762 5 12.5V5.50002Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1r = ["color"];
-	var Cross2Icon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1r);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1F = ["color"];
-	var DividerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1F);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M2 7.5C2 7.22386 2.22386 7 2.5 7H12.5C12.7761 7 13 7.22386 13 7.5C13 7.77614 12.7761 8 12.5 8H2.5C2.22386 8 2 7.77614 2 7.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1J = ["color"];
-	var DotsHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1J);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.625 7.5C3.625 8.12132 3.12132 8.625 2.5 8.625C1.87868 8.625 1.375 8.12132 1.375 7.5C1.375 6.87868 1.87868 6.375 2.5 6.375C3.12132 6.375 3.625 6.87868 3.625 7.5ZM8.625 7.5C8.625 8.12132 8.12132 8.625 7.5 8.625C6.87868 8.625 6.375 8.12132 6.375 7.5C6.375 6.87868 6.87868 6.375 7.5 6.375C8.12132 6.375 8.625 6.87868 8.625 7.5ZM12.5 8.625C13.1213 8.625 13.625 8.12132 13.625 7.5C13.625 6.87868 13.1213 6.375 12.5 6.375C11.8787 6.375 11.375 6.87868 11.375 7.5C11.375 8.12132 11.8787 8.625 12.5 8.625Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$1R = ["color"];
-	var DragHandleDots2Icon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$1R);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M5.5 4.625C6.12132 4.625 6.625 4.12132 6.625 3.5C6.625 2.87868 6.12132 2.375 5.5 2.375C4.87868 2.375 4.375 2.87868 4.375 3.5C4.375 4.12132 4.87868 4.625 5.5 4.625ZM9.5 4.625C10.1213 4.625 10.625 4.12132 10.625 3.5C10.625 2.87868 10.1213 2.375 9.5 2.375C8.87868 2.375 8.375 2.87868 8.375 3.5C8.375 4.12132 8.87868 4.625 9.5 4.625ZM10.625 7.5C10.625 8.12132 10.1213 8.625 9.5 8.625C8.87868 8.625 8.375 8.12132 8.375 7.5C8.375 6.87868 8.87868 6.375 9.5 6.375C10.1213 6.375 10.625 6.87868 10.625 7.5ZM5.5 8.625C6.12132 8.625 6.625 8.12132 6.625 7.5C6.625 6.87868 6.12132 6.375 5.5 6.375C4.87868 6.375 4.375 6.87868 4.375 7.5C4.375 8.12132 4.87868 8.625 5.5 8.625ZM10.625 11.5C10.625 12.1213 10.1213 12.625 9.5 12.625C8.87868 12.625 8.375 12.1213 8.375 11.5C8.375 10.8787 8.87868 10.375 9.5 10.375C10.1213 10.375 10.625 10.8787 10.625 11.5ZM5.5 12.625C6.12132 12.625 6.625 12.1213 6.625 11.5C6.625 10.8787 6.12132 10.375 5.5 10.375C4.87868 10.375 4.375 10.8787 4.375 11.5C4.375 12.1213 4.87868 12.625 5.5 12.625Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$20 = ["color"];
-	var ExclamationTriangleIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$20);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8.4449 0.608765C8.0183 -0.107015 6.9817 -0.107015 6.55509 0.608766L0.161178 11.3368C-0.275824 12.07 0.252503 13 1.10608 13H13.8939C14.7475 13 15.2758 12.07 14.8388 11.3368L8.4449 0.608765ZM7.4141 1.12073C7.45288 1.05566 7.54712 1.05566 7.5859 1.12073L13.9798 11.8488C14.0196 11.9154 13.9715 12 13.8939 12H1.10608C1.02849 12 0.980454 11.9154 1.02018 11.8488L7.4141 1.12073ZM6.8269 4.48611C6.81221 4.10423 7.11783 3.78663 7.5 3.78663C7.88217 3.78663 8.18778 4.10423 8.1731 4.48612L8.01921 8.48701C8.00848 8.766 7.7792 8.98664 7.5 8.98664C7.2208 8.98664 6.99151 8.766 6.98078 8.48701L6.8269 4.48611ZM8.24989 10.476C8.24989 10.8902 7.9141 11.226 7.49989 11.226C7.08567 11.226 6.74989 10.8902 6.74989 10.476C6.74989 10.0618 7.08567 9.72599 7.49989 9.72599C7.9141 9.72599 8.24989 10.0618 8.24989 10.476Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$29 = ["color"];
-	var FileIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$29);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V6H8.5C8.22386 6 8 5.77614 8 5.5V2H3.5ZM9 2.70711L11.2929 5H9V2.70711ZM2 2.5C2 1.67157 2.67157 1 3.5 1H8.5C8.63261 1 8.75979 1.05268 8.85355 1.14645L12.8536 5.14645C12.9473 5.24021 13 5.36739 13 5.5V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2b = ["color"];
-	var FilePlusIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2b);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.5 2C3.22386 2 3 2.22386 3 2.5V12.5C3 12.7761 3.22386 13 3.5 13H11.5C11.7761 13 12 12.7761 12 12.5V4.70711L9.29289 2H3.5ZM2 2.5C2 1.67157 2.67157 1 3.5 1H9.5C9.63261 1 9.75979 1.05268 9.85355 1.14645L12.7803 4.07322C12.921 4.21388 13 4.40464 13 4.60355V12.5C13 13.3284 12.3284 14 11.5 14H3.5C2.67157 14 2 13.3284 2 12.5V2.5ZM4.75 7.5C4.75 7.22386 4.97386 7 5.25 7H7V5.25C7 4.97386 7.22386 4.75 7.5 4.75C7.77614 4.75 8 4.97386 8 5.25V7H9.75C10.0261 7 10.25 7.22386 10.25 7.5C10.25 7.77614 10.0261 8 9.75 8H8V9.75C8 10.0261 7.77614 10.25 7.5 10.25C7.22386 10.25 7 10.0261 7 9.75V8H5.25C4.97386 8 4.75 7.77614 4.75 7.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2l = ["color"];
-	var GearIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2l);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M7.07095 0.650238C6.67391 0.650238 6.32977 0.925096 6.24198 1.31231L6.0039 2.36247C5.6249 2.47269 5.26335 2.62363 4.92436 2.81013L4.01335 2.23585C3.67748 2.02413 3.23978 2.07312 2.95903 2.35386L2.35294 2.95996C2.0722 3.2407 2.0232 3.6784 2.23493 4.01427L2.80942 4.92561C2.62307 5.2645 2.47227 5.62594 2.36216 6.00481L1.31209 6.24287C0.924883 6.33065 0.650024 6.6748 0.650024 7.07183V7.92897C0.650024 8.32601 0.924883 8.67015 1.31209 8.75794L2.36228 8.99603C2.47246 9.375 2.62335 9.73652 2.80979 10.0755L2.2354 10.9867C2.02367 11.3225 2.07267 11.7602 2.35341 12.041L2.95951 12.6471C3.24025 12.9278 3.67795 12.9768 4.01382 12.7651L4.92506 12.1907C5.26384 12.377 5.62516 12.5278 6.0039 12.6379L6.24198 13.6881C6.32977 14.0753 6.67391 14.3502 7.07095 14.3502H7.92809C8.32512 14.3502 8.66927 14.0753 8.75705 13.6881L8.99505 12.6383C9.37411 12.5282 9.73573 12.3773 10.0748 12.1909L10.986 12.7653C11.3218 12.977 11.7595 12.928 12.0403 12.6473L12.6464 12.0412C12.9271 11.7604 12.9761 11.3227 12.7644 10.9869L12.1902 10.076C12.3768 9.73688 12.5278 9.37515 12.638 8.99596L13.6879 8.75794C14.0751 8.67015 14.35 8.32601 14.35 7.92897V7.07183C14.35 6.6748 14.0751 6.33065 13.6879 6.24287L12.6381 6.00488C12.528 5.62578 12.3771 5.26414 12.1906 4.92507L12.7648 4.01407C12.9766 3.6782 12.9276 3.2405 12.6468 2.95975L12.0407 2.35366C11.76 2.07292 11.3223 2.02392 10.9864 2.23565L10.0755 2.80989C9.73622 2.62328 9.37437 2.47229 8.99505 2.36209L8.75705 1.31231C8.66927 0.925096 8.32512 0.650238 7.92809 0.650238H7.07095ZM4.92053 3.81251C5.44724 3.44339 6.05665 3.18424 6.71543 3.06839L7.07095 1.50024H7.92809L8.28355 3.06816C8.94267 3.18387 9.5524 3.44302 10.0794 3.81224L11.4397 2.9547L12.0458 3.56079L11.1882 4.92117C11.5573 5.44798 11.8164 6.0575 11.9321 6.71638L13.5 7.07183V7.92897L11.932 8.28444C11.8162 8.94342 11.557 9.55301 11.1878 10.0798L12.0453 11.4402L11.4392 12.0462L10.0787 11.1886C9.55192 11.5576 8.94241 11.8166 8.28355 11.9323L7.92809 13.5002H7.07095L6.71543 11.932C6.0569 11.8162 5.44772 11.5572 4.92116 11.1883L3.56055 12.046L2.95445 11.4399L3.81213 10.0794C3.4431 9.55266 3.18403 8.94326 3.06825 8.2845L1.50002 7.92897V7.07183L3.06818 6.71632C3.18388 6.05765 3.44283 5.44833 3.81171 4.92165L2.95398 3.561L3.56008 2.95491L4.92053 3.81251ZM9.02496 7.50008C9.02496 8.34226 8.34223 9.02499 7.50005 9.02499C6.65786 9.02499 5.97513 8.34226 5.97513 7.50008C5.97513 6.65789 6.65786 5.97516 7.50005 5.97516C8.34223 5.97516 9.02496 6.65789 9.02496 7.50008ZM9.92496 7.50008C9.92496 8.83932 8.83929 9.92499 7.50005 9.92499C6.1608 9.92499 5.07513 8.83932 5.07513 7.50008C5.07513 6.16084 6.1608 5.07516 7.50005 5.07516C8.83929 5.07516 9.92496 6.16084 9.92496 7.50008Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2u = ["color"];
-	var HeadingIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2u);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8.75432 2.0502C8.50579 2.0502 8.30432 2.25167 8.30432 2.5002C8.30432 2.74873 8.50579 2.9502 8.75432 2.9502H9.94997V7.05004H5.04997V2.9502H6.25432C6.50285 2.9502 6.70432 2.74873 6.70432 2.5002C6.70432 2.25167 6.50285 2.0502 6.25432 2.0502H2.75432C2.50579 2.0502 2.30432 2.25167 2.30432 2.5002C2.30432 2.74873 2.50579 2.9502 2.75432 2.9502H3.94997V12.0502H2.75432C2.50579 12.0502 2.30432 12.2517 2.30432 12.5002C2.30432 12.7487 2.50579 12.9502 2.75432 12.9502H6.25432C6.50285 12.9502 6.70432 12.7487 6.70432 12.5002C6.70432 12.2517 6.50285 12.0502 6.25432 12.0502H5.04997V7.95004H9.94997V12.0502H8.75432C8.50579 12.0502 8.30432 12.2517 8.30432 12.5002C8.30432 12.7487 8.50579 12.9502 8.75432 12.9502H12.2543C12.5028 12.9502 12.7043 12.7487 12.7043 12.5002C12.7043 12.2517 12.5028 12.0502 12.2543 12.0502H11.05V2.9502H12.2543C12.5028 2.9502 12.7043 2.74873 12.7043 2.5002C12.7043 2.25167 12.5028 2.0502 12.2543 2.0502H8.75432Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2C = ["color"];
-	var ImageIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2C);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5C1 1.67157 1.67157 1 2.5 1ZM2.5 2C2.22386 2 2 2.22386 2 2.5V8.3636L3.6818 6.6818C3.76809 6.59551 3.88572 6.54797 4.00774 6.55007C4.12975 6.55216 4.24568 6.60372 4.32895 6.69293L7.87355 10.4901L10.6818 7.6818C10.8575 7.50607 11.1425 7.50607 11.3182 7.6818L13 9.3636V2.5C13 2.22386 12.7761 2 12.5 2H2.5ZM2 12.5V9.6364L3.98887 7.64753L7.5311 11.4421L8.94113 13H2.5C2.22386 13 2 12.7761 2 12.5ZM12.5 13H10.155L8.48336 11.153L11 8.6364L13 10.6364V12.5C13 12.7761 12.7761 13 12.5 13ZM6.64922 5.5C6.64922 5.03013 7.03013 4.64922 7.5 4.64922C7.96987 4.64922 8.35078 5.03013 8.35078 5.5C8.35078 5.96987 7.96987 6.35078 7.5 6.35078C7.03013 6.35078 6.64922 5.96987 6.64922 5.5ZM7.5 3.74922C6.53307 3.74922 5.74922 4.53307 5.74922 5.5C5.74922 6.46693 6.53307 7.25078 7.5 7.25078C8.46693 7.25078 9.25078 6.46693 9.25078 5.5C9.25078 4.53307 8.46693 3.74922 7.5 3.74922Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2D = ["color"];
-	var InfoCircledIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2D);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M7.49991 0.876892C3.84222 0.876892 0.877075 3.84204 0.877075 7.49972C0.877075 11.1574 3.84222 14.1226 7.49991 14.1226C11.1576 14.1226 14.1227 11.1574 14.1227 7.49972C14.1227 3.84204 11.1576 0.876892 7.49991 0.876892ZM1.82707 7.49972C1.82707 4.36671 4.36689 1.82689 7.49991 1.82689C10.6329 1.82689 13.1727 4.36671 13.1727 7.49972C13.1727 10.6327 10.6329 13.1726 7.49991 13.1726C4.36689 13.1726 1.82707 10.6327 1.82707 7.49972ZM8.24992 4.49999C8.24992 4.9142 7.91413 5.24999 7.49992 5.24999C7.08571 5.24999 6.74992 4.9142 6.74992 4.49999C6.74992 4.08577 7.08571 3.74999 7.49992 3.74999C7.91413 3.74999 8.24992 4.08577 8.24992 4.49999ZM6.00003 5.99999H6.50003H7.50003C7.77618 5.99999 8.00003 6.22384 8.00003 6.49999V9.99999H8.50003H9.00003V11H8.50003H7.50003H6.50003H6.00003V9.99999H6.50003H7.00003V6.99999H6.50003H6.00003V5.99999Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2K = ["color"];
-	var LayoutIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2K);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M9 2H6V13H9V2ZM10 2V13H12.5C12.7761 13 13 12.7761 13 12.5V2.5C13 2.22386 12.7761 2 12.5 2H10ZM2.5 2H5V13H2.5C2.22386 13 2 12.7761 2 12.5V2.5C2 2.22386 2.22386 2 2.5 2ZM2.5 1C1.67157 1 1 1.67157 1 2.5V12.5C1 13.3284 1.67157 14 2.5 14H12.5C13.3284 14 14 13.3284 14 12.5V2.5C14 1.67157 13.3284 1 12.5 1H2.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2T = ["color"];
-	var Link2Icon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2T);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8.51194 3.00541C9.18829 2.54594 10.0435 2.53694 10.6788 2.95419C10.8231 3.04893 10.9771 3.1993 11.389 3.61119C11.8009 4.02307 11.9513 4.17714 12.046 4.32141C12.4633 4.95675 12.4543 5.81192 11.9948 6.48827C11.8899 6.64264 11.7276 6.80811 11.3006 7.23511L10.6819 7.85383C10.4867 8.04909 10.4867 8.36567 10.6819 8.56093C10.8772 8.7562 11.1938 8.7562 11.389 8.56093L12.0077 7.94221L12.0507 7.89929C12.4203 7.52976 12.6568 7.2933 12.822 7.0502C13.4972 6.05623 13.5321 4.76252 12.8819 3.77248C12.7233 3.53102 12.4922 3.30001 12.1408 2.94871L12.0961 2.90408L12.0515 2.85942C11.7002 2.508 11.4692 2.27689 11.2277 2.11832C10.2377 1.46813 8.94398 1.50299 7.95001 2.17822C7.70691 2.34336 7.47044 2.57991 7.1009 2.94955L7.058 2.99247L6.43928 3.61119C6.24401 3.80645 6.24401 4.12303 6.43928 4.31829C6.63454 4.51355 6.95112 4.51355 7.14638 4.31829L7.7651 3.69957C8.1921 3.27257 8.35757 3.11027 8.51194 3.00541ZM4.31796 7.14672C4.51322 6.95146 4.51322 6.63487 4.31796 6.43961C4.12269 6.24435 3.80611 6.24435 3.61085 6.43961L2.99213 7.05833L2.94922 7.10124C2.57957 7.47077 2.34303 7.70724 2.17788 7.95035C1.50265 8.94432 1.4678 10.238 2.11799 11.2281C2.27656 11.4695 2.50766 11.7005 2.8591 12.0518L2.90374 12.0965L2.94837 12.1411C3.29967 12.4925 3.53068 12.7237 3.77214 12.8822C4.76219 13.5324 6.05589 13.4976 7.04986 12.8223C7.29296 12.6572 7.52943 12.4206 7.89896 12.051L7.89897 12.051L7.94188 12.0081L8.5606 11.3894C8.75586 11.1941 8.75586 10.8775 8.5606 10.6823C8.36533 10.487 8.04875 10.487 7.85349 10.6823L7.23477 11.301C6.80777 11.728 6.6423 11.8903 6.48794 11.9951C5.81158 12.4546 4.95642 12.4636 4.32107 12.0464C4.17681 11.9516 4.02274 11.8012 3.61085 11.3894C3.19896 10.9775 3.0486 10.8234 2.95385 10.6791C2.53661 10.0438 2.54561 9.18863 3.00507 8.51227C3.10993 8.35791 3.27224 8.19244 3.69924 7.76544L4.31796 7.14672ZM9.62172 6.08558C9.81698 5.89032 9.81698 5.57373 9.62172 5.37847C9.42646 5.18321 9.10988 5.18321 8.91461 5.37847L5.37908 8.91401C5.18382 9.10927 5.18382 9.42585 5.37908 9.62111C5.57434 9.81637 5.89092 9.81637 6.08619 9.62111L9.62172 6.08558Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$2Z = ["color"];
-	var ListBulletIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$2Z);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M1.5 5.25C1.91421 5.25 2.25 4.91421 2.25 4.5C2.25 4.08579 1.91421 3.75 1.5 3.75C1.08579 3.75 0.75 4.08579 0.75 4.5C0.75 4.91421 1.08579 5.25 1.5 5.25ZM4 4.5C4 4.22386 4.22386 4 4.5 4H13.5C13.7761 4 14 4.22386 14 4.5C14 4.77614 13.7761 5 13.5 5H4.5C4.22386 5 4 4.77614 4 4.5ZM4.5 7C4.22386 7 4 7.22386 4 7.5C4 7.77614 4.22386 8 4.5 8H13.5C13.7761 8 14 7.77614 14 7.5C14 7.22386 13.7761 7 13.5 7H4.5ZM4.5 10C4.22386 10 4 10.2239 4 10.5C4 10.7761 4.22386 11 4.5 11H13.5C13.7761 11 14 10.7761 14 10.5C14 10.2239 13.7761 10 13.5 10H4.5ZM2.25 7.5C2.25 7.91421 1.91421 8.25 1.5 8.25C1.08579 8.25 0.75 7.91421 0.75 7.5C0.75 7.08579 1.08579 6.75 1.5 6.75C1.91421 6.75 2.25 7.08579 2.25 7.5ZM1.5 11.25C1.91421 11.25 2.25 10.9142 2.25 10.5C2.25 10.0858 1.91421 9.75 1.5 9.75C1.08579 9.75 0.75 10.0858 0.75 10.5C0.75 10.9142 1.08579 11.25 1.5 11.25Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3a = ["color"];
-	var MixerHorizontalIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3a);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M5.5 3C4.67157 3 4 3.67157 4 4.5C4 5.32843 4.67157 6 5.5 6C6.32843 6 7 5.32843 7 4.5C7 3.67157 6.32843 3 5.5 3ZM3 5C3.01671 5 3.03323 4.99918 3.04952 4.99758C3.28022 6.1399 4.28967 7 5.5 7C6.71033 7 7.71978 6.1399 7.95048 4.99758C7.96677 4.99918 7.98329 5 8 5H13.5C13.7761 5 14 4.77614 14 4.5C14 4.22386 13.7761 4 13.5 4H8C7.98329 4 7.96677 4.00082 7.95048 4.00242C7.71978 2.86009 6.71033 2 5.5 2C4.28967 2 3.28022 2.86009 3.04952 4.00242C3.03323 4.00082 3.01671 4 3 4H1.5C1.22386 4 1 4.22386 1 4.5C1 4.77614 1.22386 5 1.5 5H3ZM11.9505 10.9976C11.7198 12.1399 10.7103 13 9.5 13C8.28967 13 7.28022 12.1399 7.04952 10.9976C7.03323 10.9992 7.01671 11 7 11H1.5C1.22386 11 1 10.7761 1 10.5C1 10.2239 1.22386 10 1.5 10H7C7.01671 10 7.03323 10.0008 7.04952 10.0024C7.28022 8.8601 8.28967 8 9.5 8C10.7103 8 11.7198 8.8601 11.9505 10.0024C11.9668 10.0008 11.9833 10 12 10H13.5C13.7761 10 14 10.2239 14 10.5C14 10.7761 13.7761 11 13.5 11H12C11.9833 11 11.9668 10.9992 11.9505 10.9976ZM8 10.5C8 9.67157 8.67157 9 9.5 9C10.3284 9 11 9.67157 11 10.5C11 11.3284 10.3284 12 9.5 12C8.67157 12 8 11.3284 8 10.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3n = ["color"];
-	var Pencil1Icon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3n);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M11.8536 1.14645C11.6583 0.951184 11.3417 0.951184 11.1465 1.14645L3.71455 8.57836C3.62459 8.66832 3.55263 8.77461 3.50251 8.89155L2.04044 12.303C1.9599 12.491 2.00189 12.709 2.14646 12.8536C2.29103 12.9981 2.50905 13.0401 2.69697 12.9596L6.10847 11.4975C6.2254 11.4474 6.3317 11.3754 6.42166 11.2855L13.8536 3.85355C14.0488 3.65829 14.0488 3.34171 13.8536 3.14645L11.8536 1.14645ZM4.42166 9.28547L11.5 2.20711L12.7929 3.5L5.71455 10.5784L4.21924 11.2192L3.78081 10.7808L4.42166 9.28547Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3x = ["color"];
-	var PlusIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3x);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8 2.75C8 2.47386 7.77614 2.25 7.5 2.25C7.22386 2.25 7 2.47386 7 2.75V7H2.75C2.47386 7 2.25 7.22386 2.25 7.5C2.25 7.77614 2.47386 8 2.75 8H7V12.25C7 12.5261 7.22386 12.75 7.5 12.75C7.77614 12.75 8 12.5261 8 12.25V8H12.25C12.5261 8 12.75 7.77614 12.75 7.5C12.75 7.22386 12.5261 7 12.25 7H8V2.75Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3B = ["color"];
-	var QuoteIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3B);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M9.42503 3.44136C10.0561 3.23654 10.7837 3.2402 11.3792 3.54623C12.7532 4.25224 13.3477 6.07191 12.7946 8C12.5465 8.8649 12.1102 9.70472 11.1861 10.5524C10.262 11.4 8.98034 11.9 8.38571 11.9C8.17269 11.9 8 11.7321 8 11.525C8 11.3179 8.17644 11.15 8.38571 11.15C9.06497 11.15 9.67189 10.7804 10.3906 10.236C10.9406 9.8193 11.3701 9.28633 11.608 8.82191C12.0628 7.93367 12.0782 6.68174 11.3433 6.34901C10.9904 6.73455 10.5295 6.95946 9.97725 6.95946C8.7773 6.95946 8.0701 5.99412 8.10051 5.12009C8.12957 4.28474 8.66032 3.68954 9.42503 3.44136ZM3.42503 3.44136C4.05614 3.23654 4.78366 3.2402 5.37923 3.54623C6.7532 4.25224 7.34766 6.07191 6.79462 8C6.54654 8.8649 6.11019 9.70472 5.1861 10.5524C4.26201 11.4 2.98034 11.9 2.38571 11.9C2.17269 11.9 2 11.7321 2 11.525C2 11.3179 2.17644 11.15 2.38571 11.15C3.06497 11.15 3.67189 10.7804 4.39058 10.236C4.94065 9.8193 5.37014 9.28633 5.60797 8.82191C6.06282 7.93367 6.07821 6.68174 5.3433 6.34901C4.99037 6.73455 4.52948 6.95946 3.97725 6.95946C2.7773 6.95946 2.0701 5.99412 2.10051 5.12009C2.12957 4.28474 2.66032 3.68954 3.42503 3.44136Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3D = ["color"];
-	var ReaderIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3D);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M4.2 1H4.17741H4.1774C3.86936 0.999988 3.60368 0.999978 3.38609 1.02067C3.15576 1.04257 2.92825 1.09113 2.71625 1.22104C2.51442 1.34472 2.34473 1.51442 2.22104 1.71625C2.09113 1.92825 2.04257 2.15576 2.02067 2.38609C1.99998 2.60367 1.99999 2.86935 2 3.17738V3.1774V3.2V11.8V11.8226V11.8226C1.99999 12.1307 1.99998 12.3963 2.02067 12.6139C2.04257 12.8442 2.09113 13.0717 2.22104 13.2837C2.34473 13.4856 2.51442 13.6553 2.71625 13.779C2.92825 13.9089 3.15576 13.9574 3.38609 13.9793C3.60368 14 3.86937 14 4.17741 14H4.2H10.8H10.8226C11.1306 14 11.3963 14 11.6139 13.9793C11.8442 13.9574 12.0717 13.9089 12.2837 13.779C12.4856 13.6553 12.6553 13.4856 12.779 13.2837C12.9089 13.0717 12.9574 12.8442 12.9793 12.6139C13 12.3963 13 12.1306 13 11.8226V11.8V3.2V3.17741C13 2.86936 13 2.60368 12.9793 2.38609C12.9574 2.15576 12.9089 1.92825 12.779 1.71625C12.6553 1.51442 12.4856 1.34472 12.2837 1.22104C12.0717 1.09113 11.8442 1.04257 11.6139 1.02067C11.3963 0.999978 11.1306 0.999988 10.8226 1H10.8H4.2ZM3.23875 2.07368C3.26722 2.05623 3.32362 2.03112 3.48075 2.01618C3.64532 2.00053 3.86298 2 4.2 2H10.8C11.137 2 11.3547 2.00053 11.5193 2.01618C11.6764 2.03112 11.7328 2.05623 11.7613 2.07368C11.8285 2.11491 11.8851 2.17147 11.9263 2.23875C11.9438 2.26722 11.9689 2.32362 11.9838 2.48075C11.9995 2.64532 12 2.86298 12 3.2V11.8C12 12.137 11.9995 12.3547 11.9838 12.5193C11.9689 12.6764 11.9438 12.7328 11.9263 12.7613C11.8851 12.8285 11.8285 12.8851 11.7613 12.9263C11.7328 12.9438 11.6764 12.9689 11.5193 12.9838C11.3547 12.9995 11.137 13 10.8 13H4.2C3.86298 13 3.64532 12.9995 3.48075 12.9838C3.32362 12.9689 3.26722 12.9438 3.23875 12.9263C3.17147 12.8851 3.11491 12.8285 3.07368 12.7613C3.05624 12.7328 3.03112 12.6764 3.01618 12.5193C3.00053 12.3547 3 12.137 3 11.8V3.2C3 2.86298 3.00053 2.64532 3.01618 2.48075C3.03112 2.32362 3.05624 2.26722 3.07368 2.23875C3.11491 2.17147 3.17147 2.11491 3.23875 2.07368ZM5 10C4.72386 10 4.5 10.2239 4.5 10.5C4.5 10.7761 4.72386 11 5 11H8C8.27614 11 8.5 10.7761 8.5 10.5C8.5 10.2239 8.27614 10 8 10H5ZM4.5 7.5C4.5 7.22386 4.72386 7 5 7H10C10.2761 7 10.5 7.22386 10.5 7.5C10.5 7.77614 10.2761 8 10 8H5C4.72386 8 4.5 7.77614 4.5 7.5ZM5 4C4.72386 4 4.5 4.22386 4.5 4.5C4.5 4.77614 4.72386 5 5 5H10C10.2761 5 10.5 4.77614 10.5 4.5C10.5 4.22386 10.2761 4 10 4H5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$3V = ["color"];
-	var Share1Icon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$3V);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M5 7.50003C5 8.32845 4.32843 9.00003 3.5 9.00003C2.67157 9.00003 2 8.32845 2 7.50003C2 6.6716 2.67157 6.00003 3.5 6.00003C4.32843 6.00003 5 6.6716 5 7.50003ZM5.71313 8.66388C5.29445 9.45838 4.46048 10 3.5 10C2.11929 10 1 8.88074 1 7.50003C1 6.11931 2.11929 5.00003 3.5 5.00003C4.46048 5.00003 5.29445 5.54167 5.71313 6.33616L9.10424 4.21671C9.03643 3.98968 9 3.74911 9 3.50003C9 2.11932 10.1193 1.00003 11.5 1.00003C12.8807 1.00003 14 2.11932 14 3.50003C14 4.88074 12.8807 6.00003 11.5 6.00003C10.6915 6.00003 9.97264 5.61624 9.51566 5.0209L5.9853 7.22738C5.99502 7.31692 6 7.40789 6 7.50003C6 7.59216 5.99502 7.68312 5.9853 7.77267L9.51567 9.97915C9.97265 9.38382 10.6915 9.00003 11.5 9.00003C12.8807 9.00003 14 10.1193 14 11.5C14 12.8807 12.8807 14 11.5 14C10.1193 14 9 12.8807 9 11.5C9 11.2509 9.03643 11.0104 9.10425 10.7833L5.71313 8.66388ZM11.5 5.00003C12.3284 5.00003 13 4.32846 13 3.50003C13 2.6716 12.3284 2.00003 11.5 2.00003C10.6716 2.00003 10 2.6716 10 3.50003C10 4.32846 10.6716 5.00003 11.5 5.00003ZM13 11.5C13 12.3285 12.3284 13 11.5 13C10.6716 13 10 12.3285 10 11.5C10 10.6716 10.6716 10 11.5 10C12.3284 10 13 10.6716 13 11.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4l = ["color"];
-	var TableIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4l);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8 2H12.5C12.7761 2 13 2.22386 13 2.5V5H8V2ZM7 5V2H2.5C2.22386 2 2 2.22386 2 2.5V5H7ZM2 6V9H7V6H2ZM8 6H13V9H8V6ZM8 10H13V12.5C13 12.7761 12.7761 13 12.5 13H8V10ZM2 12.5V10H7V13H2.5C2.22386 13 2 12.7761 2 12.5ZM1 2.5C1 1.67157 1.67157 1 2.5 1H12.5C13.3284 1 14 1.67157 14 2.5V12.5C14 13.3284 13.3284 14 12.5 14H2.5C1.67157 14 1 13.3284 1 12.5V2.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4n = ["color"];
-	var TextIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4n);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M3.94993 2.95002L3.94993 4.49998C3.94993 4.74851 3.74845 4.94998 3.49993 4.94998C3.2514 4.94998 3.04993 4.74851 3.04993 4.49998V2.50004C3.04993 2.45246 3.05731 2.40661 3.07099 2.36357C3.12878 2.18175 3.29897 2.05002 3.49993 2.05002H11.4999C11.6553 2.05002 11.7922 2.12872 11.8731 2.24842C11.9216 2.32024 11.9499 2.40682 11.9499 2.50002L11.9499 2.50004V4.49998C11.9499 4.74851 11.7485 4.94998 11.4999 4.94998C11.2514 4.94998 11.0499 4.74851 11.0499 4.49998V2.95002H8.04993V12.05H9.25428C9.50281 12.05 9.70428 12.2515 9.70428 12.5C9.70428 12.7486 9.50281 12.95 9.25428 12.95H5.75428C5.50575 12.95 5.30428 12.7486 5.30428 12.5C5.30428 12.2515 5.50575 12.05 5.75428 12.05H6.94993V2.95002H3.94993Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4r = ["color"];
-	var TextAlignLeftIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4r);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M2 4.5C2 4.22386 2.22386 4 2.5 4H12.5C12.7761 4 13 4.22386 13 4.5C13 4.77614 12.7761 5 12.5 5H2.5C2.22386 5 2 4.77614 2 4.5ZM2 7.5C2 7.22386 2.22386 7 2.5 7H7.5C7.77614 7 8 7.22386 8 7.5C8 7.77614 7.77614 8 7.5 8H2.5C2.22386 8 2 7.77614 2 7.5ZM2 10.5C2 10.2239 2.22386 10 2.5 10H10.5C10.7761 10 11 10.2239 11 10.5C11 10.7761 10.7761 11 10.5 11H2.5C2.22386 11 2 10.7761 2 10.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4G = ["color"];
-	var TrashIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4G);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M5.5 1C5.22386 1 5 1.22386 5 1.5C5 1.77614 5.22386 2 5.5 2H9.5C9.77614 2 10 1.77614 10 1.5C10 1.22386 9.77614 1 9.5 1H5.5ZM3 3.5C3 3.22386 3.22386 3 3.5 3H5H10H11.5C11.7761 3 12 3.22386 12 3.5C12 3.77614 11.7761 4 11.5 4H11V12C11 12.5523 10.5523 13 10 13H5C4.44772 13 4 12.5523 4 12V4L3.5 4C3.22386 4 3 3.77614 3 3.5ZM5 4H10V12H5V4Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4P = ["color"];
-	var ValueIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4P);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M0.877075 7.49988C0.877075 3.84219 3.84222 0.877045 7.49991 0.877045C11.1576 0.877045 14.1227 3.84219 14.1227 7.49988C14.1227 11.1575 11.1576 14.1227 7.49991 14.1227C3.84222 14.1227 0.877075 11.1575 0.877075 7.49988ZM7.49991 1.82704C4.36689 1.82704 1.82708 4.36686 1.82708 7.49988C1.82708 10.6329 4.36689 13.1727 7.49991 13.1727C10.6329 13.1727 13.1727 10.6329 13.1727 7.49988C13.1727 4.36686 10.6329 1.82704 7.49991 1.82704Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-	var _excluded$4W = ["color"];
-	var ViewVerticalIcon = forwardRef(function (_ref, forwardedRef) {
-	  var _ref$color = _ref.color,
-	      color = _ref$color === void 0 ? 'currentColor' : _ref$color,
-	      props = _objectWithoutPropertiesLoose(_ref, _excluded$4W);
-	  return createElement("svg", Object.assign({
-	    width: "15",
-	    height: "15",
-	    viewBox: "0 0 15 15",
-	    fill: "none",
-	    xmlns: "http://www.w3.org/2000/svg"
-	  }, props, {
-	    ref: forwardedRef
-	  }), createElement("path", {
-	    d: "M8 2H13.5C13.7761 2 14 2.22386 14 2.5V12.5C14 12.7761 13.7761 13 13.5 13H8V2ZM7 2H1.5C1.22386 2 1 2.22386 1 2.5V12.5C1 12.7761 1.22386 13 1.5 13H7V2ZM0 2.5C0 1.67157 0.671573 1 1.5 1H13.5C14.3284 1 15 1.67157 15 2.5V12.5C15 13.3284 14.3284 14 13.5 14H1.5C0.671573 14 0 13.3284 0 12.5V2.5Z",
-	    fill: color,
-	    fillRule: "evenodd",
-	    clipRule: "evenodd"
-	  }));
-	});
-
-	const ATTRIBUTES = { fillRule: "fill-rule", clipRule: "clip-rule", strokeWidth: "stroke-width", strokeLinecap: "stroke-linecap", strokeLinejoin: "stroke-linejoin" };
-	const escapeAttribute = (value) => String(value).replaceAll("&", "&amp;").replaceAll("\"", "&quot;");
-	function markup(node) {
-	  if (node === null || node === undefined || node === false) return ""
-	  if (typeof node !== "object") return String(node)
-	  if (Array.isArray(node)) return node.map(markup).join("")
-	  const attributes = Object.entries(node.props)
-	    .filter(([name, value]) => name !== "ref" && name !== "children" && value !== undefined && value !== null)
-	    .map(([name, value]) => ` ${ATTRIBUTES[name] ?? name}="${escapeAttribute(value)}"`)
-	    .join("");
-	  return `<${node.tag}${attributes}>${markup(node.children)}</${node.tag}>`
-	}
-	const svg = (Icon) => markup(Icon.render({ "aria-hidden": "true", focusable: "false", class: "vowel-icon" }, null));
-	const ICONS = {
-	  gear: svg(GearIcon),
-	  plus: svg(PlusIcon),
-	  file: svg(FileIcon),
-	  filePlus: svg(FilePlusIcon),
-	  folderPlus: svg(ArchiveIcon),
-	  more: svg(DotsHorizontalIcon),
-	  close: svg(Cross2Icon),
-	  text: svg(TextIcon),
-	  date: svg(CalendarIcon),
-	  boolean: svg(CheckboxIcon),
-	  list: svg(ListBulletIcon),
-	  code: svg(CodeIcon),
-	  long: svg(TextAlignLeftIcon),
-	  object: svg(ComponentInstanceIcon),
-	  link: svg(Link2Icon),
-	  image: svg(ImageIcon),
-	  number: svg(ValueIcon),
-	  grip: svg(DragHandleDots2Icon),
-	  chevronDown: svg(ChevronDownIcon),
-	  chevronRight: svg(ChevronRightIcon),
-	  trash: svg(TrashIcon),
-	  copy: svg(CopyIcon),
-	  edit: svg(Pencil1Icon),
-	  page: svg(ReaderIcon),
-	  table: svg(TableIcon),
-	  board: svg(ViewVerticalIcon),
-	  info: svg(InfoCircledIcon),
-	  tip: svg(CheckCircledIcon),
-	  warning: svg(ExclamationTriangleIcon),
-	  share: svg(Share1Icon),
-	  quote: svg(QuoteIcon),
-	  heading: svg(HeadingIcon),
-	  divider: svg(DividerHorizontalIcon),
-	  listing: svg(LayoutIcon),
-	  select: svg(MixerHorizontalIcon)
-	};
-
-	const ENTRY = ":is(#nav-global, #nav-local) li:not(.vowel-nav-insert, .more, [aria-label='Social links'] li)";
+	const LIST = ":is(#nav-global, #nav-local) ul:not([aria-label='Social links'])";
 	function folderURL(href) {
 	  const url = new URL(href, location.href).pathname.replace(/\.html$/, "").replace(/\/$/, "");
 	  return url.slice(0, url.lastIndexOf("/")) || "/"
 	}
-	function folderLabel(entry) {
-	  const parent = entry.parentElement?.closest("li");
-	  const link = parent?.querySelector(":scope > a");
-	  return link?.textContent.trim() || "the site's root"
+	function listFolder(list) {
+	  const link = list.querySelector(":scope > li:not(.more, .vowel-nav-insert) > a[href^='/']");
+	  if (!link) return null
+	  const url = folderURL(link.getAttribute("href"));
+	  const parent = list.parentElement?.closest("li")?.querySelector(":scope > a");
+	  const label = url === "/" ? "the site's root" : parent?.textContent.trim() || url.split("/").at(-1);
+	  return { url, label }
 	}
-	function insertRow(entry) {
-	  const link = entry.querySelector(":scope > a[href]");
-	  const href = link?.getAttribute("href");
-	  if (!href?.startsWith("/")) return null
+	function insertRow(list) {
+	  const folder = listFolder(list);
+	  if (!folder) return null
+	  const local = Boolean(list.closest("#nav-local"));
 	  const row = document.createElement("li");
 	  row.className = "vowel-nav-insert";
 	  row.dataset.vowelClient = "";
 	  const button = document.createElement("button");
 	  button.type = "button";
-	  const label = folderLabel(entry);
-	  button.title = `A new page in ${label}`;
-	  button.innerHTML = `${ICONS.plus}<span>New page</span>`;
+	  button.title = `A new page in ${folder.label}`;
+	  if (local) button.setAttribute("aria-label", `New page in ${folder.label}`);
+	  button.innerHTML = local ? ICONS.filePlus : `${ICONS.plus}<span>New page</span>`;
 	  button.addEventListener("click", (event) => {
 	    event.preventDefault();
 	    event.stopPropagation();
 	    remove();
-	    const parentURL = folderURL(href);
-	    newPage(parentURL === "/" ? { kind: "page" } : { kind: "page", parentURL, parentLabel: label });
+	    newPage(folder.url === "/" ? { kind: "page" } : { kind: "page", parentURL: folder.url, parentLabel: folder.label });
 	  });
 	  row.append(button);
 	  return row
@@ -14849,24 +15132,18 @@ ${fallback_html}`;
 	}
 	function onpointerover(event) {
 	  const target = event.target instanceof Element ? event.target : null;
-	  if (!target) return
-	  if (target.closest(".vowel-nav-insert")) {
-	    clearTimeout(hideTimer);
-	    return
-	  }
-	  const entry = target.closest(ENTRY);
-	  if (!entry) {
-	    clearTimeout(hideTimer);
-	    if (current) hideTimer = setTimeout(remove, 250);
-	    return
-	  }
+	  const list = target?.closest(LIST);
 	  clearTimeout(hideTimer);
-	  if (current?.entry === entry) return
+	  if (!list) {
+	    if (current) hideTimer = setTimeout(remove, 300);
+	    return
+	  }
+	  if (current?.list === list) return
 	  remove();
-	  const row = insertRow(entry);
+	  const row = insertRow(list);
 	  if (!row) return
-	  entry.after(row);
-	  current = { entry, row };
+	  list.append(row);
+	  current = { list, row };
 	}
 	function injectNavTools() {
 	  document.addEventListener("pointerover", onpointerover);
@@ -14889,6 +15166,19 @@ ${fallback_html}`;
 .vowel-menu {
   display: grid;
   padding: 0.25em;
+}
+
+/* The dock at the bottom right: the format bar, then the page menu. */
+.vowel-dock {
+  position: fixed;
+  inset-block-end: 0.75em;
+  inset-inline-end: 0.75em;
+  z-index: 1500;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 0.5em;
+  max-inline-size: calc(100vw - 1.5em);
 }
 
 /* Text: inherited. Set apart only by grey. */
@@ -15000,32 +15290,32 @@ html[data-vowel-editing] main>h1:empty::before {
   opacity: 0.3;
 }
 
-/* "New page" between a nav's entries (nav.js): it appears after the
-   entry under the pointer, and moves the entries after it down. */
-/* A block, not one of the wiki's grid entries (a toggle's column, then
-   the link's), so its button is as wide as the list. */
+/* "New page" at the end of a nav's list (nav.js). Spaced as the nav
+   spaces its entries: the row is the nav's own li, and the button sets
+   nothing but its look, like a link. In the wiki, whose entries are a
+   toggle's column then the link's, it takes the link's column. */
 :is(#nav-global, #nav-local) li.vowel-nav-insert {
-  display: block;
   list-style: none;
 
   &>button {
-    display: flex;
+    grid-column: -2 / -1;
+    display: inline-flex;
     gap: 0.4em;
     align-items: center;
-    inline-size: 100%;
-    padding: 0.15em 0.4em;
-    white-space: nowrap;
+    margin: 0;
+    padding: 0;
     font: inherit;
+    line-height: inherit;
     text-align: start;
+    white-space: nowrap;
     color: color-mix(in oklab, currentColor 55%, transparent);
     background: none;
-    border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
-    border-radius: var(--borderradius-tight, 0.25em);
+    border: 0;
     cursor: pointer;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       color: inherit;
-      background: color-mix(in oklab, currentColor 8%, transparent);
     }
   }
 }
@@ -15033,67 +15323,38 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	var root$9 = from_html(`<button type="button" class="svelte-9fczuw"><span class="icon svelte-9fczuw"></span> </button>`);
 	var root_1$9 = from_html(`<div class="vowel-menu dropdown svelte-9fczuw"></div>`);
-	var root_2$8 = from_html(`<div class="turn svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <span class="divider svelte-9fczuw"></span>`, 1);
-	var root_3$8 = from_html(`<button type="button"><span> </span></button>`);
-	var root_4$6 = from_html(`<span class="divider svelte-9fczuw"></span> <button type="button" title="Link (⌘K)">Link</button>`, 1);
-	var root_5$6 = from_html(`<div class="vowel-format vowel-menu svelte-9fczuw" data-vowel-client=""><!> <!> <!></div>`);
+	var root_2$8 = from_html(`<button type="button"><span> </span></button>`);
+	var root_3$8 = from_html(`<div class="vowel-format vowel-surface svelte-9fczuw" data-vowel-client="" role="toolbar" aria-label="Formatting"><div class="turn svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <span class="divider svelte-9fczuw"></span> <!> <span class="divider svelte-9fczuw"></span> <button type="button" title="Link (⌘K)"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div>`);
 
 	const $$css$a = {
 		hash: 'svelte-9fczuw',
-		code: '.vowel-format.svelte-9fczuw {position:fixed;z-index:1000;display:flex;align-items:center;gap:1px;padding:4px;}button.svelte-9fczuw {display:inline-flex;align-items:center;gap:6px;min-inline-size:28px;block-size:32px;justify-content:center;padding:0 9px;font:inherit;font-weight:500;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-9fczuw:hover {background:color-mix(in oklab, currentColor 8%, transparent);}.mark.on.svelte-9fczuw {color:var(--color-link-body, LinkText);}.divider.svelte-9fczuw {inline-size:1px;block-size:20px;margin-inline:3px;background:color-mix(in oklab, currentColor 16%, transparent);}.turn.svelte-9fczuw {position:relative;}.dropdown.svelte-9fczuw {position:absolute;inset-block-start:34px;inset-inline-start:0;display:grid;inline-size:220px;padding:4px;}.dropdown.svelte-9fczuw button:where(.svelte-9fczuw) {justify-content:flex-start;font-weight:400;}.icon.svelte-9fczuw {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}'
+		code: '.vowel-format.svelte-9fczuw {position:relative;display:flex;align-items:center;gap:1px;padding:4px;}button.svelte-9fczuw {display:inline-flex;align-items:center;gap:6px;min-inline-size:28px;block-size:32px;justify-content:center;padding:0 9px;font:inherit;font-weight:500;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-9fczuw:hover {background:color-mix(in oklab, currentColor 8%, transparent);}.mark.on.svelte-9fczuw {color:var(--color-link-body, LinkText);}.divider.svelte-9fczuw {inline-size:1px;block-size:20px;margin-inline:3px;background:color-mix(in oklab, currentColor 16%, transparent);}.turn.svelte-9fczuw {position:relative;}\n\n  /* The bar is at the bottom, so its menu opens upward. */.dropdown.svelte-9fczuw {position:absolute;inset-block-end:calc(100% + 0.5em);inset-inline-start:0;display:grid;inline-size:220px;padding:4px;}button.svelte-9fczuw:disabled {opacity:0.35;cursor:default;}.dropdown.svelte-9fczuw button:where(.svelte-9fczuw) {justify-content:flex-start;font-weight:400;}.icon.svelte-9fczuw {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}'
 	};
 
 	function FormatBar($$anchor, $$props) {
 		push($$props, true);
 		append_styles$1($$anchor, $$css$a);
 
-		// Over a text selection: turn the block into another kind, and the
-		// inline marks. Hidden while the pointer is still selecting.
-		let dragging = state(false);
-
-		let position = state(null);
+		// At the bottom of the window while editing: the caret's block kind,
+		// and the marks, which apply to selected text.
 		const selection = user_derived(() => $$props.session?.selection);
-		const visible = user_derived(() => get$1(selection)?.type === "text" && get$1(selection).anchor_offset !== get$1(selection).focus_offset && !get$1(dragging));
 
-		const owner = user_derived(() => get$1(visible)
+		const inText = user_derived(() => get$1(selection)?.type === "text");
+		const ranged = user_derived(() => get$1(inText) && get$1(selection).anchor_offset !== get$1(selection).focus_offset);
+
+		const owner = user_derived(() => get$1(inText)
 			? $$props.session.get(get$1(selection).path.slice(0, -1))
 			: null);
 
 		const marks = user_derived(() => {
-			if (!get$1(visible)) return new Set();
+			if (!get$1(ranged)) return new Set();
 
 			return new Set($$props.session.selected_marks?.map((mark) => mark.node?.type ?? $$props.session.get(mark.node_id)?.type) ?? []);
 		});
 
-		const allowed = user_derived(() => get$1(visible)
+		const allowed = user_derived(() => get$1(inText)
 			? $$props.session.inspect(get$1(selection).path)?.mark_types ?? []
 			: []);
-
-		user_effect(() => {
-			if (!get$1(visible)) {
-				set(position, null);
-
-				return;
-			}
-
-			get$1(selection).focus_offset;
-
-			requestAnimationFrame(() => {
-				const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
-				const rect = range?.getBoundingClientRect();
-
-				if (!rect || !rect.width) return;
-
-				set(
-					position,
-					{
-						top: Math.max(8, rect.top - 46),
-						left: Math.max(8, Math.min(rect.left, window.innerWidth - 420))
-					},
-					true
-				);
-			});
-		});
 
 		function toggle(type) {
 			const tr = $$props.session.tr;
@@ -15111,7 +15372,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		});
 
 		let menuOpen = state(false);
-		const turnable = BLOCK_KINDS.filter((kind) => !["image", "listing", "divider", "page"].includes(kind.id));
+		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image", "card", "preview", "table"].includes(kind.id));
 
 		async function turn(kind) {
 			set(menuOpen, false);
@@ -15121,6 +15382,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			if (!place) return;
 
 			await chooseKind($$props.session, place, kind.id);
+		}
+
+		/** Into the dock beside the page menu (main.js), first. */
+		function dock(element) {
+			document.querySelector(".vowel-dock")?.prepend(element);
 		}
 
 		const MARKS = [
@@ -15135,7 +15401,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				type: "emphasis",
 				label: "i",
 				title: "Italic (⌘I)",
-				style: "font-style: italic; font-family: Georgia, serif"
+				style: "font-style: italic"
 			},
 
 			{
@@ -15149,7 +15415,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				type: "inline_code",
 				label: "</>",
 				title: "Code (⌘E)",
-				style: "font-family: ui-monospace, monospace; font-size: 12px"
+				style: "font-family: var(--fontfamily-monospace, ui-monospace, monospace); font-size: 0.85em"
 			},
 
 			{
@@ -15160,131 +15426,110 @@ html[data-vowel-editing] main>h1:empty::before {
 			}
 		];
 
-		var fragment = comment();
-
-		event('pointerdown', $window, (event) => {
-			if (!event.target.closest?.(".vowel-format")) set(dragging, true);
-		});
-
-		event('pointerup', $window, () => set(dragging, false));
-
-		var node = first_child(fragment);
+		var div = root_3$8();
+		var div_1 = child(div);
+		var button = child(div_1);
+		var text = only_child(button);
+		var node = sibling(button, 2);
 
 		{
-			var consequent_3 = ($$anchor) => {
-				var div = root_5$6();
-				var node_1 = child(div);
+			var consequent = ($$anchor) => {
+				var div_2 = root_1$9();
 
-				{
-					var consequent_1 = ($$anchor) => {
-						var fragment_1 = root_2$8();
-						var div_1 = first_child(fragment_1);
-						var button = child(div_1);
-						var text = only_child(button);
-						var node_2 = sibling(button, 2);
+				each(div_2, 21, () => turnable, index, ($$anchor, kind) => {
+					var button_1 = root$9();
+					var span = child(button_1);
 
-						{
-							var consequent = ($$anchor) => {
-								var div_2 = root_1$9();
+					html(span, () => ICONS[get$1(kind).icon], true);
 
-								each(div_2, 21, () => turnable, index, ($$anchor, kind) => {
-									var button_1 = root$9();
-									var span = child(button_1);
+					var text_1 = sibling(span, 1, true);
+					template_effect(() => set_text(text_1, get$1(kind).label));
 
-									html(span, () => ICONS[get$1(kind).icon], true);
-
-									var text_1 = sibling(span, 1, true);
-									template_effect(() => set_text(text_1, get$1(kind).label));
-
-									delegated('mousedown', button_1, (event) => {
-										event.preventDefault();
-										turn(get$1(kind));
-									});
-
-									append($$anchor, button_1);
-								});
-								append($$anchor, div_2);
-							};
-
-							if_block(node_2, ($$render) => {
-								if (get$1(menuOpen)) $$render(consequent);
-							});
-						}
-						template_effect(() => set_text(text, `${get$1(kindLabel) ?? ''} ▾`));
-
-						delegated('mousedown', button, (event) => {
-							event.preventDefault();
-							set(menuOpen, !get$1(menuOpen));
-						});
-
-						append($$anchor, fragment_1);
-					};
-
-					if_block(node_1, ($$render) => {
-						if (get$1(owner)?.type === "paragraph" || get$1(owner)?.type === "heading") $$render(consequent_1);
-					});
-				}
-
-				var node_3 = sibling(node_1, 2);
-
-				each(node_3, 17, () => MARKS.filter((mark) => get$1(allowed).includes(mark.type)), index, ($$anchor, mark) => {
-					var button_2 = root_3$8();
-					let classes;
-					var span_1 = child(button_2);
-					var text_2 = only_child(span_1, true);
-
-					template_effect(
-						($0) => {
-							classes = set_class(button_2, 1, 'mark svelte-9fczuw', null, classes, { on: $0 });
-							set_attribute(button_2, 'title', get$1(mark).title);
-							set_style(span_1, get$1(mark).style);
-							set_text(text_2, get$1(mark).label);
-						},
-						[() => get$1(marks).has(get$1(mark).type)]
-					);
-
-					delegated('mousedown', button_2, (event) => {
+					delegated('mousedown', button_1, (event) => {
 						event.preventDefault();
-						toggle(get$1(mark).type);
+						turn(get$1(kind));
 					});
 
-					append($$anchor, button_2);
+					append($$anchor, button_1);
 				});
-
-				var node_4 = sibling(node_3, 2);
-
-				{
-					var consequent_2 = ($$anchor) => {
-						var fragment_2 = root_4$6();
-						var button_3 = sibling(first_child(fragment_2), 2);
-						let classes_1;
-
-						template_effect(($0) => classes_1 = set_class(button_3, 1, 'mark link svelte-9fczuw', null, classes_1, { on: $0 }), [() => get$1(marks).has("link")]);
-
-						delegated('mousedown', button_3, (event) => {
-							event.preventDefault();
-							editLink($$props.session);
-						});
-
-						append($$anchor, fragment_2);
-					};
-
-					var d = user_derived(() => get$1(allowed).includes("link"));
-
-					if_block(node_4, ($$render) => {
-						if (get$1(d)) $$render(consequent_2);
-					});
-				}
-				template_effect(() => set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`));
-				append($$anchor, div);
+				append($$anchor, div_2);
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(visible) && get$1(position)) $$render(consequent_3);
+				if (get$1(menuOpen)) $$render(consequent);
 			});
 		}
 
-		append($$anchor, fragment);
+		var node_1 = sibling(div_1, 4);
+
+		each(node_1, 17, () => MARKS, index, ($$anchor, mark) => {
+			var button_2 = root_2$8();
+			let classes;
+			var span_1 = child(button_2);
+			var text_2 = only_child(span_1, true);
+
+			template_effect(
+				($0, $1) => {
+					classes = set_class(button_2, 1, 'mark svelte-9fczuw', null, classes, { on: $0 });
+					set_attribute(button_2, 'title', get$1(mark).title);
+					button_2.disabled = $1;
+					set_style(span_1, get$1(mark).style);
+					set_text(text_2, get$1(mark).label);
+				},
+				[
+					() => get$1(marks).has(get$1(mark).type),
+					() => !get$1(ranged) || !get$1(allowed).includes(get$1(mark).type)
+				]
+			);
+
+			delegated('mousedown', button_2, (event) => {
+				event.preventDefault();
+				toggle(get$1(mark).type);
+			});
+
+			append($$anchor, button_2);
+		});
+
+		var button_3 = sibling(node_1, 4);
+		let classes_1;
+
+		html(button_3, () => ICONS.link, true);
+
+		var button_4 = sibling(button_3, 2);
+
+		html(button_4, () => ICONS.clear, true);
+		attach(div, () => dock);
+
+		template_effect(
+			($0, $1) => {
+				button.disabled = get$1(owner)?.type !== "paragraph" && get$1(owner)?.type !== "heading";
+				set_text(text, `${get$1(kindLabel) ?? ''} ▾`);
+				classes_1 = set_class(button_3, 1, 'mark link svelte-9fczuw', null, classes_1, { on: $0 });
+				button_3.disabled = $1;
+				button_4.disabled = !get$1(ranged);
+			},
+			[
+				() => get$1(marks).has("link"),
+				() => !get$1(ranged) || !get$1(allowed).includes("link")
+			]
+		);
+
+		delegated('mousedown', button, (event) => {
+			event.preventDefault();
+			set(menuOpen, !get$1(menuOpen));
+		});
+
+		delegated('mousedown', button_3, (event) => {
+			event.preventDefault();
+			editLink($$props.session);
+		});
+
+		delegated('mousedown', button_4, (event) => {
+			event.preventDefault();
+			clearMarks($$props.session);
+		});
+
+		append($$anchor, div);
 		pop();
 	}
 
@@ -15292,16 +15537,18 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	var root$8 = from_html(`<div class="vowel-drop-line svelte-16s9cnx" data-vowel-client=""></div>`);
 	var root_1$8 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
-	var root_2$7 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="text svelte-16s9cnx"><span class="label"> </span><span class="hint svelte-16s9cnx"> </span></span></button>`);
+	var root_2$7 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
 	var root_3$7 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" aria-label="Add a block"></div>`, 1);
 	var root_4$5 = from_html(`<button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span> </button>`);
 	var root_5$5 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
-	var root_6$5 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client=""><button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx">›</span></button> <!> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Duplicate</button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Edit as markdown</button> <div class="separator svelte-16s9cnx"></div> <button type="button" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div>`, 1);
-	var root_7$5 = from_html(`<!> <!> <!>`, 1);
+	var root_6$5 = from_html(`<button type="button"><span class="icon svelte-16s9cnx"><!></span> </button>`);
+	var root_7$5 = from_html(`<div class="separator svelte-16s9cnx"></div> <p class="group-label svelte-16s9cnx">Alert type</p> <!> <form class="other svelte-16s9cnx"><span class="icon svelte-16s9cnx"><!></span> <input class="vowel-field svelte-16s9cnx" type="text" placeholder="Other" aria-label="Another alert type"/></form> <div class="separator svelte-16s9cnx"></div>`, 1);
+	var root_8$5 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client=""><button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx">›</span></button> <!> <!> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Duplicate</button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Edit as markdown</button> <div class="separator svelte-16s9cnx"></div> <button type="button" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div>`, 1);
+	var root_9$4 = from_html(`<!> <!> <!>`, 1);
 
 	const $$css$9 = {
 		hash: 'svelte-16s9cnx',
-		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:999;}.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1000;display:grid;inline-size:260px;padding:6px;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}\n\n  /* The kinds are a long list, so it scrolls, and keeps to the window. */.vowel-add-menu.svelte-16s9cnx {inline-size:320px;max-block-size:min(420px, calc(100vh - 16px));overflow-y:auto;}.text.svelte-16s9cnx {display:grid;}.hint.svelte-16s9cnx {opacity:0.55;}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
+		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:999;}.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1000;display:grid;inline-size:260px;padding:6px;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}\n\n  /* The kinds are a long list, so it scrolls, and keeps to the window. */.vowel-add-menu.svelte-16s9cnx {inline-size:320px;max-block-size:min(420px, calc(100vh - 16px));overflow-y:auto;}.group-label.svelte-16s9cnx {margin:0;padding:0.25em 0.6em;color:color-mix(in oklab, currentColor 55%, transparent);}.other.svelte-16s9cnx {display:flex;gap:0.25em;align-items:center;padding:0.15em 0.35em;& input:where(.svelte-16s9cnx) {flex:1;min-inline-size:0;}}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
 	};
 
 	function BlockHandle($$anchor, $$props) {
@@ -15514,8 +15761,42 @@ html[data-vowel-editing] main>h1:empty::before {
 			window.addEventListener("pointerup", up);
 		}
 
-		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image", "page"].includes(kind.id));
-		var fragment = root_7$5();
+		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image", "card", "preview", "table"].includes(kind.id));
+
+		// An alert's type: GFM's five, and the two more Vowel colors, or any
+		// word ("Other").
+		const ALERT_TYPES = [
+			"note",
+			"tip",
+			"important",
+			"warning",
+			"caution",
+			"success",
+			"danger"
+		];
+
+		const menuNode = user_derived(() => get$1(menu) && !get$1(menu).adding
+			? $$props.session.get([...get$1(menu).arrayPath, get$1(menu).index])
+			: null);
+
+		let otherType = state("");
+
+		function setAlertType(variant) {
+			const word = variant.trim().toLowerCase();
+
+			if (!(/^[a-z][\w-]*$/).test(word)) return;
+
+			const at = [...get$1(menu).arrayPath, get$1(menu).index];
+
+			close();
+
+			const tr = $$props.session.tr;
+
+			tr.set([...at, "variant"], word);
+			$$props.session.apply(tr);
+		}
+
+		var fragment = root_9$4();
 
 		event('pointermove', $window, onpointermove);
 
@@ -15578,15 +15859,8 @@ html[data-vowel-editing] main>h1:empty::before {
 					html(span, () => ICONS[get$1(kind).icon], true);
 
 					var span_1 = sibling(span);
-					var span_2 = child(span_1);
-					var text = only_child(span_2, true);
-					var span_3 = sibling(span_2);
-					var text_1 = only_child(span_3, true);
-
-					template_effect(() => {
-						set_text(text, get$1(kind).label);
-						set_text(text_1, get$1(kind).hint);
-					});
+					var text = only_child(span_1, true);
+					template_effect(() => set_text(text, get$1(kind).label));
 
 					delegated('mousedown', button_2, (event) => {
 						event.preventDefault();
@@ -15600,8 +15874,8 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, fragment_1);
 			};
 
-			var consequent_4 = ($$anchor) => {
-				var fragment_2 = root_6$5();
+			var consequent_7 = ($$anchor) => {
+				var fragment_2 = root_8$5();
 				var div_4 = first_child(fragment_2);
 				var div_5 = sibling(div_4, 2);
 				var button_3 = child(div_5);
@@ -15613,12 +15887,12 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						each(div_6, 21, () => turnable, index, ($$anchor, kind) => {
 							var button_4 = root_4$5();
-							var span_4 = child(button_4);
+							var span_2 = child(button_4);
 
-							html(span_4, () => ICONS[get$1(kind).icon], true);
+							html(span_2, () => ICONS[get$1(kind).icon], true);
 
-							var text_2 = sibling(span_4, 1, true);
-							template_effect(() => set_text(text_2, get$1(kind).label));
+							var text_1 = sibling(span_2, 1, true);
+							template_effect(() => set_text(text_1, get$1(kind).label));
 
 							delegated('mousedown', button_4, (event) => {
 								event.preventDefault();
@@ -15635,19 +15909,105 @@ html[data-vowel-editing] main>h1:empty::before {
 					});
 				}
 
-				var button_5 = sibling(node_3, 2);
-				var span_5 = child(button_5);
+				var node_4 = sibling(node_3, 2);
+
+				{
+					var consequent_6 = ($$anchor) => {
+						var fragment_3 = root_7$5();
+						var node_5 = sibling(first_child(fragment_3), 4);
+
+						each(node_5, 17, () => ALERT_TYPES, index, ($$anchor, type) => {
+							var button_5 = root_6$5();
+							let classes;
+							var span_3 = child(button_5);
+							var node_6 = child(span_3);
+
+							{
+								var consequent_4 = ($$anchor) => {
+									var fragment_4 = comment();
+									var node_7 = first_child(fragment_4);
+
+									html(node_7, () => ICONS.check);
+									append($$anchor, fragment_4);
+								};
+
+								if_block(node_6, ($$render) => {
+									if (get$1(menuNode).variant === get$1(type)) $$render(consequent_4);
+								});
+							}
+
+							var text_2 = sibling(span_3, 1, true);
+
+							template_effect(
+								($0) => {
+									classes = set_class(button_5, 1, 'svelte-16s9cnx', null, classes, { on: get$1(menuNode).variant === get$1(type) });
+									set_text(text_2, $0);
+								},
+								[() => alertLabel(get$1(type))]
+							);
+
+							delegated('mousedown', button_5, (event) => {
+								event.preventDefault();
+								setAlertType(get$1(type));
+							});
+
+							append($$anchor, button_5);
+						});
+
+						var form = sibling(node_5, 2);
+						var span_4 = child(form);
+						var node_8 = child(span_4);
+
+						{
+							var consequent_5 = ($$anchor) => {
+								var fragment_5 = comment();
+								var node_9 = first_child(fragment_5);
+
+								html(node_9, () => ICONS.check);
+								append($$anchor, fragment_5);
+							};
+
+							var d = user_derived(() => !ALERT_TYPES.includes(get$1(menuNode).variant));
+
+							if_block(node_8, ($$render) => {
+								if (get$1(d)) $$render(consequent_5);
+							});
+						}
+
+						var input = sibling(span_4, 2);
+
+						template_effect(($0) => set_value(input, $0), [
+							() => ALERT_TYPES.includes(get$1(menuNode).variant) ? "" : get$1(menuNode).variant
+						]);
+
+						event('submit', form, (event) => {
+							event.preventDefault();
+							setAlertType(get$1(otherType));
+						});
+
+						delegated('input', input, (event) => set(otherType, event.currentTarget.value, true));
+						delegated('mousedown', input, (event) => event.stopPropagation());
+						append($$anchor, fragment_3);
+					};
+
+					if_block(node_4, ($$render) => {
+						if (get$1(menuNode)?.type === "alert") $$render(consequent_6);
+					});
+				}
+
+				var button_6 = sibling(node_4, 2);
+				var span_5 = child(button_6);
 
 				html(span_5, () => ICONS.copy, true);
 
-				var button_6 = sibling(button_5, 2);
 				var button_7 = sibling(button_6, 2);
 				var button_8 = sibling(button_7, 2);
-				var span_6 = child(button_8);
+				var button_9 = sibling(button_8, 2);
+				var span_6 = child(button_9);
 
 				html(span_6, () => ICONS.edit, true);
 
-				var button_9 = sibling(button_8, 4);
+				var button_10 = sibling(button_9, 4);
 				template_effect(() => set_style(div_5, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`));
 				delegated('mousedown', div_4, close);
 
@@ -15656,27 +16016,27 @@ html[data-vowel-editing] main>h1:empty::before {
 					set(turnOpen, !get$1(turnOpen));
 				});
 
-				delegated('mousedown', button_5, (event) => {
+				delegated('mousedown', button_6, (event) => {
 					event.preventDefault();
 					act((at) => duplicateBlock($$props.session, at));
 				});
 
-				delegated('mousedown', button_6, (event) => {
+				delegated('mousedown', button_7, (event) => {
 					event.preventDefault();
 					act((at) => moveBlock($$props.session, at, -1));
 				});
 
-				delegated('mousedown', button_7, (event) => {
+				delegated('mousedown', button_8, (event) => {
 					event.preventDefault();
 					act((at) => moveBlock($$props.session, at, 1));
 				});
 
-				delegated('mousedown', button_8, (event) => {
+				delegated('mousedown', button_9, (event) => {
 					event.preventDefault();
 					act((at) => editRaw($$props.session, [...at.arrayPath, at.index]));
 				});
 
-				delegated('mousedown', button_9, (event) => {
+				delegated('mousedown', button_10, (event) => {
 					event.preventDefault();
 					act((at) => deleteBlock($$props.session, at));
 				});
@@ -15685,7 +16045,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			if_block(node_2, ($$render) => {
-				if (get$1(menu)?.adding) $$render(consequent_2); else if (get$1(menu)) $$render(consequent_4, 1);
+				if (get$1(menu)?.adding) $$render(consequent_2); else if (get$1(menu)) $$render(consequent_7, 1);
 			});
 		}
 
@@ -15693,7 +16053,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		pop();
 	}
 
-	delegate(['mousedown', 'pointerdown']);
+	delegate(['mousedown', 'pointerdown', 'input']);
 
 	var root$7 = from_html(`<div class="note svelte-4djlkz"><textarea spellcheck="true" aria-label="Footnote or link definition, as markdown" class="svelte-4djlkz"></textarea> <button type="button" title="Remove" class="svelte-4djlkz">×</button></div>`);
 	var root_1$7 = from_html(`<details class="vowel-notes svelte-4djlkz" data-vowel-client=""><summary class="svelte-4djlkz">Footnotes and link definitions <span class="svelte-4djlkz"> </span></summary> <!></details>`);
@@ -16267,16 +16627,15 @@ html[data-vowel-editing] main>h1:empty::before {
 			});
 		});
 
-		// A link is a span while editing; clicking it edits it, and with ⌘ or
-		// Ctrl it opens. A link inside a block shown as the page renders it (a
-		// listing's titles, a card) isn't text to edit, so a click follows it,
-		// after saving; one to another site opens as it would on the page.
+		// A click on a link follows it, as on the page, after saving: a
+		// wikilink or hashtag to its page (or to making it), a link to this
+		// site in place, and one to another site in a new tab. With ⌘ or Ctrl
+		// any link opens in a new tab. A link's text and address are edited
+		// with ⌘K or the format bar.
 		function onclick(event) {
 			const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag");
 
 			if (internal) {
-				if (!event.metaKey && !event.ctrlKey) return;
-
 				event.preventDefault();
 				openInternal(internal);
 
@@ -16289,23 +16648,19 @@ html[data-vowel-editing] main>h1:empty::before {
 
 			const href = link.dataset.href ?? link.getAttribute("href");
 
-			if (event.metaKey || event.ctrlKey) {
-				event.preventDefault();
-				window.open(href, "_blank");
-
-				return;
-			}
-
-			if (link.classList.contains("vowel-link")) {
-				window.dispatchEvent(new CustomEvent("vowel-edit-link"));
-
-				return;
-			}
-
-			if (link.target === "_blank") return;
+			if (!href) return;
 
 			event.preventDefault();
-			follow(href);
+
+			const url = new URL(href, location.href);
+
+			if (event.metaKey || event.ctrlKey || url.origin !== location.origin || link.target === "_blank") {
+				window.open(url.href, "_blank", "noopener");
+
+				return;
+			}
+
+			follow(url.href);
 		}
 
 		async function follow(href) {
@@ -16547,6 +16902,13 @@ html[data-vowel-editing] main>h1:empty::before {
 	  objects: () => [],
 	  select: () => ""
 	};
+	function inferScalar(text) {
+	  const trimmed = text.trim();
+	  if (trimmed === "true") return true
+	  if (trimmed === "false") return false
+	  if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(trimmed)) return Number(trimmed)
+	  return text
+	}
 
 	const valueView = (
 		$$anchor,
@@ -16650,20 +17012,15 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			var consequent_3 = ($$anchor) => {
-				var button_1 = root_5$4();
-				var text_2 = only_child(button_1, true);
+				var input = root_5$4();
 
-				template_effect(
-					($0) => {
-						set_attribute(button_1, 'aria-pressed', current());
-						set_attribute(button_1, 'title', `Switch to ${!current()}`);
-						set_text(text_2, $0);
-					},
-					[() => String(current())]
-				);
+				template_effect(() => {
+					set_checked(input, current());
+					set_attribute(input, 'aria-label', label());
+				});
 
-				delegated('click', button_1, () => onchange()(!current()));
-				append($$anchor, button_1);
+				delegated('change', input, (event) => onchange()(event.currentTarget.checked));
+				append($$anchor, input);
 			};
 
 			var consequent_4 = ($$anchor) => {
@@ -16721,28 +17078,28 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_2$5 = from_html(`<ul></ul>`);
 	var root_3$5 = from_html(`<dt class="svelte-14q1s61"> </dt> <dd class="svelte-14q1s61"><!></dd>`, 1);
 	var root_4$4 = from_html(`<dl class="svelte-14q1s61"></dl>`);
-	var root_5$4 = from_html(`<button type="button" class="vowel-toggle svelte-14q1s61"> </button>`);
+	var root_5$4 = from_html(`<input type="checkbox"/>`);
 	var root_6$4 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
 	var root_7$4 = from_html(`<p class="vowel-grey" data-vowel-client=""> </p>`);
 	var root_8$4 = from_html(`<input class="vowel-field" type="date" aria-label="Date"/>`);
 	var root_9$3 = from_html(`<time class="fm_date" itemprop="date"><button type="button" class="vowel-inline svelte-14q1s61" title="Change the date"> </button></time>`);
 	var root_10$3 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><!> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the date"></button></div>`);
 	var root_11$3 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><time itemprop="date"><!></time> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the date"></button></div>`);
-	var root_12$2 = from_html(`<img itemprop="image" alt=""/>`);
-	var root_13$2 = from_html(`<span class="vowel-grey"> </span>`);
-	var root_14$2 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><button type="button" class="vowel-image-button svelte-14q1s61" title="Change the image"><!></button> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the image"></button></div>`);
-	var root_15$2 = from_html(`<p class="fm_description" itemprop="description" data-vowel-client=""><!></p>`);
-	var root_16$2 = from_html(`<p itemprop="description" data-vowel-client=""><!></p>`);
-	var root_17$2 = from_html(`<dl data-vowel-client=""><dt class="svelte-14q1s61"> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61"></button></dt> <dd class="svelte-14q1s61"><!></dd></dl>`);
-	var root_18$2 = from_html(`<option> </option>`);
-	var root_19$1 = from_html(`<input class="vowel-field" type="text" placeholder="Property name" aria-label="Property name" list="vowel-page-property-names"/> <datalist id="vowel-page-property-names"></datalist>`, 1);
-	var root_20$1 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>New property</button>`);
-	var root_21 = from_html(`<div class="vowel-new-property svelte-14q1s61" data-vowel-client=""><!></div>`);
-	var root_22 = from_html(`<!> <!> <!> <!> <!> <!>`, 1);
+	var root_12$3 = from_html(`<img itemprop="image" alt=""/>`);
+	var root_13$3 = from_html(`<span class="vowel-grey"> </span>`);
+	var root_14$3 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><button type="button" class="vowel-image-button svelte-14q1s61" title="Change the image"><!></button> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the image"></button></div>`);
+	var root_15$3 = from_html(`<p class="fm_description" itemprop="description" data-vowel-client=""><!></p>`);
+	var root_16$3 = from_html(`<p itemprop="description" data-vowel-client=""><!></p>`);
+	var root_17$3 = from_html(`<dl data-vowel-client=""><dt class="svelte-14q1s61"> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61"></button></dt> <dd class="svelte-14q1s61"><!></dd></dl>`);
+	var root_18$3 = from_html(`<option></option>`);
+	var root_19$2 = from_html(`<input class="vowel-field" type="text" placeholder="Property name" aria-label="Property name" list="vowel-page-property-names"/> <datalist id="vowel-page-property-names"></datalist>`, 1);
+	var root_20$2 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>New property</button>`);
+	var root_21$1 = from_html(`<div class="vowel-new-property svelte-14q1s61" data-vowel-client=""><!> <button type="button" class="vowel-button vowel-grey"><!>All frontmatter</button></div>`);
+	var root_22$1 = from_html(`<!> <!> <!> <!> <!> <!>`, 1);
 
 	const $$css$5 = {
 		hash: 'svelte-14q1s61',
-		code: '\n  /* Only what editing needs: the elements are the page\'s, styled by its\n     theme. */.vowel-editable {outline:none;border-radius:var(--borderradius-tight, 0.25em);}.vowel-editable:hover {background:color-mix(in oklab, currentColor 6%, transparent);}.vowel-editable:focus {background:color-mix(in oklab, currentColor 6%, transparent);box-shadow:0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);}.vowel-editable:empty::before {content:attr(data-placeholder);color:color-mix(in oklab, currentColor 40%, transparent);}.vowel-property.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}.vowel-inline.svelte-14q1s61,\n  .vowel-toggle.svelte-14q1s61,\n  .vowel-image-button.svelte-14q1s61 {padding:0;font:inherit;color:inherit;text-align:inherit;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover {background:color-mix(in oklab, currentColor 6%, transparent);}}.vowel-image-button.svelte-14q1s61 {display:block;flex:1;min-inline-size:0;& img {display:block;max-inline-size:100%;block-size:auto;}}\n\n  /* A remove button shows on hover, beside what it removes. */.remove.svelte-14q1s61 {padding:0.2em;opacity:0;}.vowel-property.svelte-14q1s61:hover .remove:where(.svelte-14q1s61),\n  dl.svelte-14q1s61:hover>dt:where(.svelte-14q1s61)>.remove:where(.svelte-14q1s61),\n  .remove.svelte-14q1s61:focus-visible {opacity:1;}dt.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}\n\n  /* A list\'s "+" follows it on its line, outside it, so the theme\'s\n     separators stay the list\'s own. */dd.svelte-14q1s61:has(>.vowel-add:where(.svelte-14q1s61)) {display:flex;flex-wrap:wrap;gap:0.25em;align-items:baseline;}.vowel-add.svelte-14q1s61 {padding:0.15em;opacity:0;}dl.svelte-14q1s61:hover .vowel-add:where(.svelte-14q1s61),\n  .vowel-add.svelte-14q1s61:focus-visible {opacity:1;}.vowel-new-property.svelte-14q1s61 {display:flex;}'
+		code: '\n  /* Only what editing needs: the elements are the page\'s, styled by its\n     theme. */.vowel-editable {outline:none;border-radius:var(--borderradius-tight, 0.25em);}.vowel-editable:hover {background:color-mix(in oklab, currentColor 6%, transparent);}.vowel-editable:focus {background:color-mix(in oklab, currentColor 6%, transparent);box-shadow:0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);}.vowel-editable:empty::before {content:attr(data-placeholder);color:color-mix(in oklab, currentColor 40%, transparent);}.vowel-property.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}.vowel-inline.svelte-14q1s61,\n  .vowel-image-button.svelte-14q1s61 {padding:0;font:inherit;color:inherit;text-align:inherit;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover {background:color-mix(in oklab, currentColor 6%, transparent);}}.vowel-image-button.svelte-14q1s61 {display:block;flex:1;min-inline-size:0;& img {display:block;max-inline-size:100%;block-size:auto;}}\n\n  /* A remove button shows on hover, beside what it removes. */.remove.svelte-14q1s61 {padding:0.2em;opacity:0;}.vowel-property.svelte-14q1s61:hover .remove:where(.svelte-14q1s61),\n  dl.svelte-14q1s61:hover>dt:where(.svelte-14q1s61)>.remove:where(.svelte-14q1s61),\n  .remove.svelte-14q1s61:focus-visible {opacity:1;}dt.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}\n\n  /* A list\'s "+" follows it on its line, outside it, so the theme\'s\n     separators stay the list\'s own. */dd.svelte-14q1s61:has(>.vowel-add:where(.svelte-14q1s61)) {display:flex;flex-wrap:wrap;gap:0.25em;align-items:baseline;}.vowel-add.svelte-14q1s61 {padding:0.15em;opacity:0;}dl.svelte-14q1s61:hover .vowel-add:where(.svelte-14q1s61),\n  .vowel-add.svelte-14q1s61:focus-visible {opacity:1;}.vowel-new-property.svelte-14q1s61 {display:flex;flex-wrap:wrap;gap:0.25em;}'
 	};
 
 	function Properties($$anchor, $$props) {
@@ -16913,15 +17270,15 @@ html[data-vowel-editing] main>h1:empty::before {
 				};
 
 				var alternate_5 = ($$anchor) => {
-					var fragment_9 = root_22();
+					var fragment_9 = root_22$1();
 					var node_9 = first_child(fragment_9);
 
 					{
 						var consequent_7 = ($$anchor) => {
 							var p_1 = root_7$4();
-							var text_3 = only_child(p_1);
+							var text_2 = only_child(p_1);
 
-							template_effect(() => set_text(text_3, `This page's frontmatter isn't valid YAML, so its properties can't be edited: ${app.yamlError ?? ''}. Fix it in the page source (More → Edit page source).`));
+							template_effect(() => set_text(text_2, `This page's frontmatter isn't valid YAML, so its properties can't be edited: ${app.yamlError ?? ''}. Fix it in the page source (More → Edit page source).`));
 							append($$anchor, p_1);
 						};
 
@@ -16939,27 +17296,27 @@ html[data-vowel-editing] main>h1:empty::before {
 
 							{
 								var consequent_8 = ($$anchor) => {
-									var input = root_8$4();
-									attach(input, () => (element) => element.focus());
-									template_effect(($0) => set_value(input, $0), [() => String(value("date") ?? "").slice(0, 10)]);
+									var input_1 = root_8$4();
+									attach(input_1, () => (element) => element.focus());
+									template_effect(($0) => set_value(input_1, $0), [() => String(value("date") ?? "").slice(0, 10)]);
 
-									delegated('change', input, (event) => {
+									delegated('change', input_1, (event) => {
 										if (event.currentTarget.value) set$1("date", event.currentTarget.value);
 									});
 
-									event('blur', input, () => set(pickingDate, false));
-									append($$anchor, input);
+									event('blur', input_1, () => set(pickingDate, false));
+									append($$anchor, input_1);
 								};
 
 								var alternate_2 = ($$anchor) => {
 									var time = root_9$3();
-									var button_2 = child(time);
-									var text_4 = only_child(button_2, true);
+									var button_1 = child(time);
+									var text_3 = only_child(button_1, true);
 
 									template_effect(
 										($0, $1) => {
 											set_attribute(time, 'datetime', $0);
-											set_text(text_4, $1);
+											set_text(text_3, $1);
 										},
 										[
 											() => String(value("date") ?? ""),
@@ -16967,7 +17324,7 @@ html[data-vowel-editing] main>h1:empty::before {
 										]
 									);
 
-									delegated('click', button_2, () => set(pickingDate, true));
+									delegated('click', button_1, () => set(pickingDate, true));
 									append($$anchor, time);
 								};
 
@@ -16976,10 +17333,10 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 							}
 
-							var button_3 = sibling(node_11, 2);
+							var button_2 = sibling(node_11, 2);
 
-							html(button_3, () => ICONS.close, true);
-							delegated('click', button_3, () => unset("date"));
+							html(button_2, () => ICONS.close, true);
+							delegated('click', button_2, () => unset("date"));
 							append($$anchor, div);
 						};
 
@@ -16999,10 +17356,10 @@ html[data-vowel-editing] main>h1:empty::before {
 								onchange: (text) => get$1(entry).markdown = text
 							});
 
-							var button_4 = sibling(time_1, 2);
+							var button_3 = sibling(time_1, 2);
 
-							html(button_4, () => ICONS.close, true);
-							delegated('click', button_4, () => removeNatural(get$1(entry)));
+							html(button_3, () => ICONS.close, true);
+							delegated('click', button_3, () => removeNatural(get$1(entry)));
 							append($$anchor, div_1);
 						};
 
@@ -17018,13 +17375,13 @@ html[data-vowel-editing] main>h1:empty::before {
 					{
 						var consequent_13 = ($$anchor) => {
 							const entry = user_derived(() => has("image") ? null : natural("image"));
-							var div_2 = root_14$2();
-							var button_5 = child(div_2);
-							var node_14 = child(button_5);
+							var div_2 = root_14$3();
+							var button_4 = child(div_2);
+							var node_14 = child(button_4);
 
 							{
 								var consequent_11 = ($$anchor) => {
-									var img = root_12$2();
+									var img = root_12$3();
 
 									template_effect(() => {
 										set_class(img, 1, clsx(get$1(entry) ? "" : "fm_image"));
@@ -17043,10 +17400,10 @@ html[data-vowel-editing] main>h1:empty::before {
 								};
 
 								var alternate_3 = ($$anchor) => {
-									var span = root_13$2();
-									var text_5 = only_child(span, true);
+									var span = root_13$3();
+									var text_4 = only_child(span, true);
 
-									template_effect(($0) => set_text(text_5, $0), [() => get$1(entry) ? get$1(entry).markdown : value("image")]);
+									template_effect(($0) => set_text(text_4, $0), [() => get$1(entry) ? get$1(entry).markdown : value("image")]);
 									append($$anchor, span);
 								};
 
@@ -17055,12 +17412,12 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 							}
 
-							var button_6 = sibling(button_5, 2);
+							var button_5 = sibling(button_4, 2);
 
-							html(button_6, () => ICONS.close, true);
-							delegated('click', button_5, () => get$1(entry) ? changeNaturalImage(get$1(entry)) : changeImage());
+							html(button_5, () => ICONS.close, true);
+							delegated('click', button_4, () => get$1(entry) ? changeNaturalImage(get$1(entry)) : changeImage());
 
-							delegated('click', button_6, () => {
+							delegated('click', button_5, () => {
 								if (get$1(entry)) removeNatural(get$1(entry)); else {
 									unset("image");
 
@@ -17082,7 +17439,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					{
 						var consequent_14 = ($$anchor) => {
-							var p_2 = root_15$2();
+							var p_2 = root_15$3();
 							var node_17 = child(p_2);
 
 							{
@@ -17105,7 +17462,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						var consequent_15 = ($$anchor) => {
 							const entry = user_derived(() => natural("description"));
-							var p_3 = root_16$2();
+							var p_3 = root_16$3();
 							var node_18 = child(p_3);
 
 							Editable(node_18, {
@@ -17130,12 +17487,12 @@ html[data-vowel-editing] main>h1:empty::before {
 					var node_19 = sibling(node_16, 2);
 
 					each(node_19, 16, () => get$1(listed), (key) => key, ($$anchor, key) => {
-						var dl_1 = root_17$2();
+						var dl_1 = root_17$3();
 						var dt_1 = child(dl_1);
-						var text_6 = child(dt_1);
-						var button_7 = sibling(text_6);
+						var text_5 = child(dt_1);
+						var button_6 = sibling(text_5);
 
-						html(button_7, () => ICONS.close, true);
+						html(button_6, () => ICONS.close, true);
 
 						var dd_1 = sibling(dt_1, 2);
 						var node_20 = child(dd_1);
@@ -17148,11 +17505,11 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						template_effect(() => {
 							set_class(dl_1, 1, `fm_${key ?? ''}`, 'svelte-14q1s61');
-							set_text(text_6, key);
-							set_attribute(button_7, 'aria-label', `Remove ${key ?? ''}`);
+							set_text(text_5, key);
+							set_attribute(button_6, 'aria-label', `Remove ${key ?? ''}`);
 						});
 
-						delegated('click', button_7, () => unset(key));
+						delegated('click', button_6, () => unset(key));
 						append($$anchor, dl_1);
 					});
 
@@ -17160,25 +17517,22 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					{
 						var consequent_17 = ($$anchor) => {
-							var div_3 = root_21();
+							var div_3 = root_21$1();
 							var node_22 = child(div_3);
 
 							{
 								var consequent_16 = ($$anchor) => {
-									var fragment_11 = root_19$1();
-									var input_1 = first_child(fragment_11);
-									attach(input_1, () => (element) => element.focus());
+									var fragment_11 = root_19$2();
+									var input_2 = first_child(fragment_11);
+									attach(input_2, () => (element) => element.focus());
 
-									var datalist = sibling(input_1, 2);
+									var datalist = sibling(input_2, 2);
 
 									each(datalist, 21, () => get$1(suggestions), index, ($$anchor, item) => {
-										var option = root_18$2();
-										var text_7 = only_child(option, true);
+										var option = root_18$3();
 										var option_value = {};
 
 										template_effect(() => {
-											set_text(text_7, get$1(item).label);
-
 											if (option_value !== (option_value = get$1(item).key)) {
 												option.value = (option.__value = option_value) ?? '';
 											}
@@ -17187,32 +17541,38 @@ html[data-vowel-editing] main>h1:empty::before {
 										append($$anchor, option);
 									});
 
-									delegated('keydown', input_1, (event) => {
+									delegated('keydown', input_2, (event) => {
 										if (event.key === "Enter") add(get$1(newKey));
 										if (event.key === "Escape") set(adding, false);
 									});
 
-									event('blur', input_1, () => {
+									event('blur', input_2, () => {
 										if (!get$1(newKey).trim()) set(adding, false);
 									});
 
-									bind_value(input_1, () => get$1(newKey), ($$value) => set(newKey, $$value));
+									bind_value(input_2, () => get$1(newKey), ($$value) => set(newKey, $$value));
 									append($$anchor, fragment_11);
 								};
 
 								var alternate_4 = ($$anchor) => {
-									var button_8 = root_20$1();
-									var node_23 = child(button_8);
+									var button_7 = root_20$2();
+									var node_23 = child(button_7);
 
 									html(node_23, () => ICONS.plus);
-									delegated('click', button_8, () => set(adding, true));
-									append($$anchor, button_8);
+									delegated('click', button_7, () => set(adding, true));
+									append($$anchor, button_7);
 								};
 
 								if_block(node_22, ($$render) => {
 									if (get$1(adding)) $$render(consequent_16); else $$render(alternate_4, -1);
 								});
 							}
+
+							var button_8 = sibling(node_22, 2);
+							var node_24 = child(button_8);
+
+							html(node_24, () => ICONS.gear);
+							delegated('click', button_8, () => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } })));
 							append($$anchor, div_3);
 						};
 
@@ -17239,13 +17599,13 @@ html[data-vowel-editing] main>h1:empty::before {
 	delegate(['click', 'change', 'keydown']);
 
 	var root$3 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
-	var root_1$4 = from_html(`<button type="button" role="menuitem" class="vowel-button"><!>Edit page source</button> <button type="button" role="menuitem" class="vowel-button"><!>Copy link</button> <hr class="vowel-separator"/> <button type="button" role="menuitem" class="vowel-button danger"><!>Delete page</button> <hr class="vowel-separator"/>`, 1);
-	var root_2$4 = from_html(`<div class="backdrop svelte-pawomc" role="presentation"></div> <div class="more vowel-menu svelte-pawomc" role="menu"><!> <p class="keys vowel-grey svelte-pawomc">+ beside a block adds one. ⌘S saves now. ⌥⇧↑↓ moves a block. Tab nests a list item.</p></div>`, 1);
-	var root_3$4 = from_html(`<div class="vowel-page-menu vowel-surface svelte-pawomc" data-vowel-client="" role="toolbar" aria-label="Page"><!> <button type="button"><span class="dot svelte-pawomc" aria-hidden="true"></span> </button> <span class="divider svelte-pawomc" aria-hidden="true"></span> <button type="button" class="vowel-button icon-only" title="New page beside this one" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder beside this page" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only" title="More" aria-label="More"></button> <!></div>`);
+	var root_1$4 = from_html(`<dt class="svelte-pawomc"><kbd class="svelte-pawomc"> </kbd></dt> <dd class="svelte-pawomc"> </dd>`, 1);
+	var root_2$4 = from_html(`<div class="backdrop svelte-pawomc" role="presentation"></div> <div class="help vowel-surface svelte-pawomc" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl> <p class="vowel-grey svelte-pawomc">+ beside a block adds one.</p></div>`, 1);
+	var root_3$4 = from_html(`<div class="vowel-page-menu vowel-surface svelte-pawomc" data-vowel-client="" role="toolbar" aria-label="Page"><!> <button type="button"><span class="dot svelte-pawomc" aria-hidden="true"></span> </button> <span class="divider svelte-pawomc" aria-hidden="true"></span> <button type="button" class="vowel-button icon-only" title="New page beside this one" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder beside this page" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" title="Edit the page's source" aria-label="Edit page source"></button> <button type="button" class="vowel-button icon-only danger" title="Delete this page" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"></button> <!></div>`);
 
 	const $$css$4 = {
 		hash: 'svelte-pawomc',
-		code: '.vowel-page-menu.svelte-pawomc {position:fixed;inset-block-end:0.75em;inset-inline-end:0.75em;z-index:1500;display:flex;gap:0.125em;align-items:center;padding:0.25em;}.path.svelte-pawomc {max-inline-size:16em;padding:0 0.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.divider.svelte-pawomc {inline-size:1px;block-size:1.25em;margin:0 0.25em;background:color-mix(in oklab, currentColor 15%, transparent);}.dot.svelte-pawomc {inline-size:0.45em;block-size:0.45em;border-radius:50%;background:color-mix(in oklab, currentColor 40%, transparent);}\n\n  /* The status\'s dot is its one color: how the save went. */.good.svelte-pawomc .dot:where(.svelte-pawomc) {background:#4dab9a;}.busy.svelte-pawomc .dot:where(.svelte-pawomc) {background:#dfab01;}.bad.svelte-pawomc {color:var(--color-icon-alert-danger, #c4554d);}.bad.svelte-pawomc .dot:where(.svelte-pawomc) {background:currentColor;}.backdrop.svelte-pawomc {position:fixed;inset:0;}.more.svelte-pawomc {position:absolute;inset-block-end:calc(100% + 0.5em);inset-inline-end:0;inline-size:18em;}.keys.svelte-pawomc {margin:0;padding:0.35em 0.6em;}'
+		code: '.vowel-page-menu.svelte-pawomc {position:relative;display:flex;gap:0.125em;align-items:center;padding:0.25em;}.path.svelte-pawomc {max-inline-size:16em;padding:0 0.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.divider.svelte-pawomc {inline-size:1px;block-size:1.25em;margin:0 0.25em;background:color-mix(in oklab, currentColor 15%, transparent);}.dot.svelte-pawomc {inline-size:0.45em;block-size:0.45em;border-radius:50%;background:color-mix(in oklab, currentColor 40%, transparent);}\n\n  /* The status\'s dot is its one color: how the save went. */.good.svelte-pawomc .dot:where(.svelte-pawomc) {background:#4dab9a;}.busy.svelte-pawomc .dot:where(.svelte-pawomc) {background:#dfab01;}.bad.svelte-pawomc {color:var(--color-icon-alert-danger, #c4554d);}.bad.svelte-pawomc .dot:where(.svelte-pawomc) {background:currentColor;}.backdrop.svelte-pawomc {position:fixed;inset:0;}.help.svelte-pawomc {position:absolute;inset-block-end:calc(100% + 0.5em);inset-inline-end:0;padding:0.75em 1em;white-space:nowrap;& p:where(.svelte-pawomc) {margin:0.5em 0 0;}}dl.svelte-pawomc {display:grid;grid-template-columns:auto auto;gap:0.25em 1em;margin:0;}\n\n  /* The theme trims a dt\'s and a dd\'s text box; a list of keys wants\n     its lines\' full height. */dt.svelte-pawomc,\n  dd.svelte-pawomc {margin:0;text-box:normal;line-height:1.6;}kbd.svelte-pawomc {font:inherit;color:color-mix(in oklab, currentColor 55%, transparent);}'
 	};
 
 	function PageMenu($$anchor, $$props) {
@@ -17253,8 +17613,9 @@ html[data-vowel-editing] main>h1:empty::before {
 		append_styles$1($$anchor, $$css$4);
 
 		// Bottom right: the page's file and whether it is saved, a new page or
-		// folder beside this page, the settings, and "More" for the rest.
-		let more = state(false);
+		// folder beside this page, its source, deleting it, the settings, and
+		// the keyboard shortcuts.
+		let help = state(false);
 
 		const STATUS = {
 			saved: "Saved",
@@ -17288,13 +17649,20 @@ html[data-vowel-editing] main>h1:empty::before {
 				save();
 			}
 
-			if (event.key === "Escape") set(more, false);
+			if (event.key === "Escape") set(help, false);
 		}
 
-		function run(action) {
-			set(more, false);
-			action();
-		}
+		const SHORTCUTS = [
+			["⌘S", "Save now"],
+			["⌘B", "Bold"],
+			["⌘I", "Italic"],
+			["⌘E", "Code"],
+			["⌘K", "Link"],
+			["⌘⇧H", "Highlight"],
+			["⌥⇧↑ ⌥⇧↓", "Move a block"],
+			["Tab ⇧Tab", "Nest a list item, or not"],
+			["⌘ click", "Open a link in a new tab"]
+		];
 
 		var div = root_3$4();
 
@@ -17329,54 +17697,54 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		var button_3 = sibling(button_2, 2);
 
-		html(button_3, () => ICONS.gear, true);
+		html(button_3, () => ICONS.code, true);
 
 		var button_4 = sibling(button_3, 2);
 
-		html(button_4, () => ICONS.more, true);
+		html(button_4, () => ICONS.trash, true);
 
-		var node_1 = sibling(button_4, 2);
+		var button_5 = sibling(button_4, 2);
+
+		html(button_5, () => ICONS.gear, true);
+
+		var button_6 = sibling(button_5, 2);
+
+		html(button_6, () => ICONS.help, true);
+
+		var node_1 = sibling(button_6, 2);
 
 		{
-			var consequent_2 = ($$anchor) => {
+			var consequent_1 = ($$anchor) => {
 				var fragment = root_2$4();
 				var div_1 = first_child(fragment);
 				var div_2 = sibling(div_1, 2);
-				var node_2 = child(div_2);
+				var dl = child(div_2);
 
-				{
-					var consequent_1 = ($$anchor) => {
-						var fragment_1 = root_1$4();
-						var button_5 = first_child(fragment_1);
-						var node_3 = child(button_5);
+				each(dl, 21, () => SHORTCUTS, index, ($$anchor, $$item) => {
+					var $$array = user_derived(() => to_array(get$1($$item), 2));
+					let keys = () => get$1($$array)[0];
+					let action = () => get$1($$array)[1];
+					var fragment_1 = root_1$4();
+					var dt = first_child(fragment_1);
+					var kbd = child(dt);
+					var text_2 = only_child(kbd, true);
 
-						html(node_3, () => ICONS.code);
+					var dd = sibling(dt, 2);
+					var text_3 = only_child(dd, true);
 
-						var button_6 = sibling(button_5, 2);
-						var node_4 = child(button_6);
-
-						html(node_4, () => ICONS.copy);
-
-						var button_7 = sibling(button_6, 4);
-						var node_5 = child(button_7);
-
-						html(node_5, () => ICONS.trash);
-						delegated('click', button_5, () => run(editSource));
-						delegated('click', button_6, () => run(() => navigator.clipboard?.writeText(location.href)));
-						delegated('click', button_7, () => run(deletePage));
-						append($$anchor, fragment_1);
-					};
-
-					if_block(node_2, ($$render) => {
-						if (app.path) $$render(consequent_1);
+					template_effect(() => {
+						set_text(text_2, keys());
+						set_text(text_3, action());
 					});
-				}
-				delegated('mousedown', div_1, () => set(more, false));
+
+					append($$anchor, fragment_1);
+				});
+				delegated('mousedown', div_1, () => set(help, false));
 				append($$anchor, fragment);
 			};
 
 			if_block(node_1, ($$render) => {
-				if (get$1(more)) $$render(consequent_2);
+				if (get$1(help)) $$render(consequent_1);
 			});
 		}
 
@@ -17384,7 +17752,9 @@ html[data-vowel-editing] main>h1:empty::before {
 			set_class(button, 1, `vowel-button status ${get$1(tone) ?? ''}`, 'svelte-pawomc');
 			set_attribute(button, 'title', get$1(title));
 			set_text(text_1, get$1(status));
-			set_attribute(button_4, 'aria-expanded', get$1(more));
+			button_3.disabled = !app.path;
+			button_4.disabled = !app.path;
+			set_attribute(button_6, 'aria-expanded', get$1(help));
 		});
 
 		delegated('click', button, () => {
@@ -17396,10 +17766,18 @@ html[data-vowel-editing] main>h1:empty::before {
 		delegated('click', button_2, () => newPage({ kind: "folder" }));
 
 		delegated('click', button_3, function (...$$args) {
+			editSource?.apply(this, $$args);
+		});
+
+		delegated('click', button_4, function (...$$args) {
+			deletePage?.apply(this, $$args);
+		});
+
+		delegated('click', button_5, function (...$$args) {
 			$$props.onsettings?.apply(this, $$args);
 		});
 
-		delegated('click', button_4, () => set(more, !get$1(more)));
+		delegated('click', button_6, () => set(help, !get$1(help)));
 		append($$anchor, div);
 		pop();
 	}
@@ -17411,26 +17789,29 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_2$3 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit"> </button></div>`, 1);
 	var root_3$3 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
 	var root_4$3 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_5$3 = from_html(`<button type="button" role="radio"> </button>`);
-	var root_6$3 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
-	var root_7$3 = from_html(`<option> </option>`);
-	var root_8$3 = from_html(`<h2 class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_9$2 = from_html(`<button type="button" class="danger-text svelte-hnm5fr">Remove link</button>`);
-	var root_10$2 = from_html(`<h2 class="svelte-hnm5fr">Link</h2> <label class="svelte-hnm5fr">Link to<input type="text" placeholder="https://…, /a-page, ./file.pdf, #a-heading" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_11$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_12$1 = from_html(`<h2 class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_13$1 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
-	var root_14$1 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
-	var root_15$1 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
-	var root_16$1 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><button type="button" role="radio">Page</button> <button type="button" role="radio">Folder</button></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
-	var root_17$1 = from_html(`<div class="vowel-modal svelte-hnm5fr" data-vowel-client="" role="presentation"><form><!></form></div>`);
-	var root_18$1 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
-	var root_19 = from_html(`<div data-vowel-client="" role="status"><span> </span> <!></div>`);
-	var root_20 = from_html(`<!> <!>`, 1);
+	var root_5$3 = from_html(`<button type="button" role="option" aria-selected="false" class="svelte-hnm5fr"><span> </span><span class="hint svelte-hnm5fr"> </span></button>`);
+	var root_6$3 = from_html(`<button type="button" role="option" aria-selected="false" class="create svelte-hnm5fr"><!><span> </span></button>`);
+	var root_7$3 = from_html(`<h2 class="svelte-hnm5fr">Page preview</h2> <label class="svelte-hnm5fr">Page<input type="text" placeholder="A page's title" class="svelte-hnm5fr"/></label> <div class="choices svelte-hnm5fr" role="listbox" aria-label="Pages"><!> <!></div> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button></div>`, 1);
+	var root_8$3 = from_html(`<button type="button" role="radio"> </button>`);
+	var root_9$2 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
+	var root_10$2 = from_html(`<option> </option>`);
+	var root_11$2 = from_html(`<h2 class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_12$2 = from_html(`<button type="button" class="danger-text svelte-hnm5fr">Remove link</button>`);
+	var root_13$2 = from_html(`<h2 class="svelte-hnm5fr">Link</h2> <label class="svelte-hnm5fr">Link to<input type="text" placeholder="https://…, /a-page, ./file.pdf, #a-heading" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_14$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_15$2 = from_html(`<h2 class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_16$2 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
+	var root_17$2 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
+	var root_18$2 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
+	var root_19$1 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><button type="button" role="radio">Page</button> <button type="button" role="radio">Folder</button></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
+	var root_20$1 = from_html(`<div class="vowel-modal svelte-hnm5fr" data-vowel-client="" role="presentation"><form><!></form></div>`);
+	var root_21 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
+	var root_22 = from_html(`<div data-vowel-client="" role="status"><span> </span> <!></div>`);
+	var root_23 = from_html(`<!> <!>`, 1);
 
 	const $$css$3 = {
 		hash: 'svelte-hnm5fr',
-		code: '.vowel-modal.svelte-hnm5fr {position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-block-start:12vh;background:rgb(15 15 15 / 0.45);font:inherit;color:var(--color-text-body, CanvasText);}.panel.svelte-hnm5fr {display:grid;gap:12px;inline-size:min(440px, 92vw);max-block-size:76vh;overflow:auto;padding:20px;background:var(--color-background-menu, Canvas);border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;}.panel.wide.svelte-hnm5fr {inline-size:min(820px, 94vw);}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:8px 10px;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:4px;}label.svelte-hnm5fr {display:grid;gap:4px;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:7px 10px;font:inherit;color:var(--color-text-body, CanvasText);background:rgb(242 241 238 / 0.6);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;}input.svelte-hnm5fr:focus,\n  select.svelte-hnm5fr:focus,\n  textarea.svelte-hnm5fr:focus {outline:none;border-color:rgb(35 131 226 / 0.6);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;}label.check.svelte-hnm5fr {display:flex;gap:8px;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:rgb(242 241 238 / 0.6);border-radius:4px;overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:18px;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:6px;cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {display:none;}.conflicts.svelte-hnm5fr {display:grid;gap:4px;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-block-start:4px;}button.svelte-hnm5fr {padding:6px 12px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;cursor:pointer;}button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}.primary.svelte-hnm5fr {color:#fff;background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:3px;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:6px;}.segmented.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:5px 14px;background:none;border:0;border-radius:4px;}.segmented.svelte-hnm5fr button.on:where(.svelte-hnm5fr) {background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.vowel-toast.svelte-hnm5fr {position:fixed;inset-block-end:20px;inset-inline-start:50%;z-index:2100;display:flex;gap:12px;align-items:center;max-inline-size:min(560px, 90vw);padding:10px 14px;font:inherit;color:#fff;background:#2f3437;border-radius:6px;box-shadow:0 6px 20px rgb(15 15 15 / 0.25);transform:translateX(-50%);}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:4px 10px;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}'
+		code: '.choices.svelte-hnm5fr {display:grid;max-block-size:18em;overflow-y:auto;& button:where(.svelte-hnm5fr) {display:flex;gap:0.5em;align-items:baseline;justify-content:space-between;padding:0.35em 0.5em;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover,\n      &:focus-visible {background:color-mix(in oklab, currentColor 8%, transparent);}}& .create:where(.svelte-hnm5fr) {justify-content:flex-start;align-items:center;}}.vowel-modal.svelte-hnm5fr {position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-block-start:12vh;background:rgb(15 15 15 / 0.45);font:inherit;color:var(--color-text-body, CanvasText);}.panel.svelte-hnm5fr {display:grid;gap:12px;inline-size:min(440px, 92vw);max-block-size:76vh;overflow:auto;padding:20px;background:var(--color-background-menu, Canvas);border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;}.panel.wide.svelte-hnm5fr {inline-size:min(820px, 94vw);}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:8px 10px;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:4px;}label.svelte-hnm5fr {display:grid;gap:4px;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:7px 10px;font:inherit;color:var(--color-text-body, CanvasText);background:rgb(242 241 238 / 0.6);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;}input.svelte-hnm5fr:focus,\n  select.svelte-hnm5fr:focus,\n  textarea.svelte-hnm5fr:focus {outline:none;border-color:rgb(35 131 226 / 0.6);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;}label.check.svelte-hnm5fr {display:flex;gap:8px;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:rgb(242 241 238 / 0.6);border-radius:4px;overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:18px;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:6px;cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {display:none;}.conflicts.svelte-hnm5fr {display:grid;gap:4px;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:7px 10px;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-block-start:4px;}button.svelte-hnm5fr {padding:6px 12px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;cursor:pointer;}button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}.primary.svelte-hnm5fr {color:#fff;background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:3px;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:6px;}.segmented.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:5px 14px;background:none;border:0;border-radius:4px;}.segmented.svelte-hnm5fr button.on:where(.svelte-hnm5fr) {background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.vowel-toast.svelte-hnm5fr {position:fixed;inset-block-end:20px;inset-inline-start:50%;z-index:2100;display:flex;gap:12px;align-items:center;max-inline-size:min(560px, 90vw);padding:10px 14px;font:inherit;color:#fff;background:#2f3437;border-radius:6px;box-shadow:0 6px 20px rgb(15 15 15 / 0.25);transform:translateX(-50%);}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:4px 10px;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}'
 	};
 
 	function Dialogs($$anchor, $$props) {
@@ -17466,6 +17847,18 @@ html[data-vowel-editing] main>h1:empty::before {
 			);
 		});
 
+		// The site's pages that a page preview's query names, by title or url.
+		const matches = user_derived(() => {
+			if (get$1(dialog)?.kind !== "pagePreview") return [];
+
+			const query = (get$1(form).value ?? "").trim().toLowerCase();
+			const pages = get$1(dialog).pages ?? [];
+
+			if (!query) return pages.slice(0, 8);
+
+			return pages.filter((page) => page.name.toLowerCase().includes(query) || page.url.includes(query)).slice(0, 8);
+		});
+
 		function close(value = null) {
 			get$1(dialog)?.resolve(value);
 		}
@@ -17493,6 +17886,16 @@ html[data-vowel-editing] main>h1:empty::before {
 
 			if (kind === "confirm") return close(true);
 			if (kind === "prompt" || kind === "markdown" || kind === "link") return close(get$1(form).value);
+
+			if (kind === "pagePreview") {
+				const title = (get$1(form).value ?? "").trim();
+
+				if (get$1(matches).length) return close({ url: get$1(matches)[0].url });
+				if (title) return close({ create: title });
+
+				return;
+			}
+
 			if (kind === "listing") return close(writeListing(get$1(form).listing));
 
 			if (kind === "image") {
@@ -17537,15 +17940,15 @@ html[data-vowel-editing] main>h1:empty::before {
 			if (!get$1(form).alt) get$1(form).alt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
 		}
 
-		var fragment = root_20();
+		var fragment = root_23();
 
 		event('keydown', $window, onkeydown, true);
 
 		var node = first_child(fragment);
 
 		{
-			var consequent_15 = ($$anchor) => {
-				var div = root_17$1();
+			var consequent_17 = ($$anchor) => {
+				var div = root_20$1();
 				var form_1 = child(div);
 				let classes;
 				var node_1 = child(form_1);
@@ -17643,60 +18046,116 @@ html[data-vowel-editing] main>h1:empty::before {
 					};
 
 					var consequent_5 = ($$anchor) => {
-						var fragment_4 = root_8$3();
+						var fragment_4 = root_7$3();
 						var label_1 = sibling(first_child(fragment_4), 2);
 						var input_1 = sibling(child(label_1));
-						effect(() => bind_value(input_1, () => get$1(form).listing.pages, ($$value) => get$1(form).listing.pages = $$value));
+						effect(() => bind_value(input_1, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
 						action(input_1, ($$node) => focus?.($$node));
 
-						var div_4 = sibling(label_1, 4);
+						var div_4 = sibling(label_1, 2);
+						var node_3 = child(div_4);
 
-						each(div_4, 21, () => VIEWS, index, ($$anchor, view) => {
+						each(node_3, 17, () => get$1(matches), (page) => page.path, ($$anchor, page) => {
 							var button_7 = root_5$3();
-							let classes_2;
-							var text_10 = only_child(button_7, true);
+							var span = child(button_7);
+							var text_10 = only_child(span, true);
+							var span_1 = sibling(span);
+							var text_11 = only_child(span_1, true);
 
 							template_effect(() => {
-								set_attribute(button_7, 'aria-checked', get$1(form).listing.view === get$1(view).id);
-								classes_2 = set_class(button_7, 1, 'svelte-hnm5fr', null, classes_2, { on: get$1(form).listing.view === get$1(view).id });
-								set_text(text_10, get$1(view).label);
+								set_text(text_10, get$1(page).name);
+								set_text(text_11, get$1(page).url);
 							});
 
-							delegated('click', button_7, () => get$1(form).listing.view = get$1(view).id);
+							delegated('click', button_7, () => close({ url: get$1(page).url }));
 							append($$anchor, button_7);
 						});
 
-						var node_3 = sibling(div_4, 2);
+						var node_4 = sibling(node_3, 2);
 
 						{
 							var consequent_4 = ($$anchor) => {
-								var fragment_5 = root_6$3();
-								var label_2 = first_child(fragment_5);
-								var input_2 = sibling(child(label_2));
-								bind_value(input_2, () => get$1(form).listing.group, ($$value) => get$1(form).listing.group = $$value);
-								append($$anchor, fragment_5);
+								var button_8 = root_6$3();
+								var node_5 = child(button_8);
+
+								html(node_5, () => ICONS.filePlus);
+
+								var span_2 = sibling(node_5);
+								var text_12 = only_child(span_2);
+								template_effect(($0) => set_text(text_12, `New page “${$0 ?? ''}” inside this one`), [() => get$1(form).value.trim()]);
+								delegated('click', button_8, () => close({ create: get$1(form).value.trim() }));
+								append($$anchor, button_8);
 							};
 
-							if_block(node_3, ($$render) => {
-								if (get$1(form).listing.view === "kanban") $$render(consequent_4);
+							var d = user_derived(() => (get$1(form).value ?? "").trim());
+
+							if_block(node_4, ($$render) => {
+								if (get$1(d)) $$render(consequent_4);
 							});
 						}
 
-						var label_3 = sibling(node_3, 2);
-						var text_11 = child(label_3);
-						var input_3 = sibling(text_11);
+						var div_5 = sibling(div_4, 2);
+						var button_9 = only_child(div_5);
 
-						var div_5 = sibling(label_3, 2);
-						var label_4 = child(div_5);
-						var select = sibling(child(label_4));
+						delegated('click', button_9, () => close(null));
+						append($$anchor, fragment_4);
+					};
+
+					var consequent_7 = ($$anchor) => {
+						var fragment_5 = root_11$2();
+						var label_2 = sibling(first_child(fragment_5), 2);
+						var input_2 = sibling(child(label_2));
+						effect(() => bind_value(input_2, () => get$1(form).listing.pages, ($$value) => get$1(form).listing.pages = $$value));
+						action(input_2, ($$node) => focus?.($$node));
+
+						var div_6 = sibling(label_2, 4);
+
+						each(div_6, 21, () => VIEWS, index, ($$anchor, view) => {
+							var button_10 = root_8$3();
+							let classes_2;
+							var text_13 = only_child(button_10, true);
+
+							template_effect(() => {
+								set_attribute(button_10, 'aria-checked', get$1(form).listing.view === get$1(view).id);
+								classes_2 = set_class(button_10, 1, 'svelte-hnm5fr', null, classes_2, { on: get$1(form).listing.view === get$1(view).id });
+								set_text(text_13, get$1(view).label);
+							});
+
+							delegated('click', button_10, () => get$1(form).listing.view = get$1(view).id);
+							append($$anchor, button_10);
+						});
+
+						var node_6 = sibling(div_6, 2);
+
+						{
+							var consequent_6 = ($$anchor) => {
+								var fragment_6 = root_9$2();
+								var label_3 = first_child(fragment_6);
+								var input_3 = sibling(child(label_3));
+								bind_value(input_3, () => get$1(form).listing.group, ($$value) => get$1(form).listing.group = $$value);
+								append($$anchor, fragment_6);
+							};
+
+							if_block(node_6, ($$render) => {
+								if (get$1(form).listing.view === "kanban") $$render(consequent_6);
+							});
+						}
+
+						var label_4 = sibling(node_6, 2);
+						var text_14 = child(label_4);
+						var input_4 = sibling(text_14);
+
+						var div_7 = sibling(label_4, 2);
+						var label_5 = child(div_7);
+						var select = sibling(child(label_5));
 
 						each(select, 21, () => ORDERINGS, index, ($$anchor, ordering) => {
-							var option = root_7$3();
-							var text_12 = only_child(option, true);
+							var option = root_10$2();
+							var text_15 = only_child(option, true);
 							var option_value = {};
 
 							template_effect(() => {
-								set_text(text_12, get$1(ordering).label);
+								set_text(text_15, get$1(ordering).label);
 
 								if (option_value !== (option_value = get$1(ordering).id)) {
 									option.value = (option.__value = option_value) ?? '';
@@ -17707,176 +18166,176 @@ html[data-vowel-editing] main>h1:empty::before {
 						});
 						init_select(select);
 
-						var label_5 = sibling(label_4, 2);
-						var input_4 = sibling(child(label_5));
-
 						var label_6 = sibling(label_5, 2);
 						var input_5 = sibling(child(label_6));
 
-						var label_7 = sibling(div_5, 2);
-						var input_6 = child(label_7);
+						var label_7 = sibling(label_6, 2);
+						var input_6 = sibling(child(label_7));
 
-						var label_8 = sibling(label_7, 2);
+						var label_8 = sibling(div_7, 2);
 						var input_7 = child(label_8);
 
-						var p_3 = sibling(label_8, 2);
-						var text_13 = only_child(p_3, true);
-						var div_6 = sibling(p_3, 2);
-						var button_8 = child(div_6);
+						var label_9 = sibling(label_8, 2);
+						var input_8 = child(label_9);
+
+						var p_3 = sibling(label_9, 2);
+						var text_16 = only_child(p_3, true);
+						var div_8 = sibling(p_3, 2);
+						var button_11 = child(div_8);
 
 						template_effect(
 							($0) => {
-								set_text(text_11, get$1(form).listing.view === "table" ? "Columns" : "Show");
-								set_text(text_13, $0);
+								set_text(text_14, get$1(form).listing.view === "table" ? "Columns" : "Show");
+								set_text(text_16, $0);
 							},
 							[() => writeListing(get$1(form).listing)]
 						);
 
-						bind_value(input_3, () => get$1(form).listing.properties, ($$value) => get$1(form).listing.properties = $$value);
+						bind_value(input_4, () => get$1(form).listing.properties, ($$value) => get$1(form).listing.properties = $$value);
 						bind_select_value(select, () => get$1(form).listing.ordering, ($$value) => get$1(form).listing.ordering = $$value);
-						bind_value(input_4, () => get$1(form).listing.count, ($$value) => get$1(form).listing.count = $$value);
-						bind_value(input_5, () => get$1(form).listing.tag, ($$value) => get$1(form).listing.tag = $$value);
-						bind_checked(input_6, () => get$1(form).listing.reverse, ($$value) => get$1(form).listing.reverse = $$value);
-						bind_checked(input_7, () => get$1(form).listing.content, ($$value) => get$1(form).listing.content = $$value);
-						delegated('click', button_8, () => close(null));
-						append($$anchor, fragment_4);
+						bind_value(input_5, () => get$1(form).listing.count, ($$value) => get$1(form).listing.count = $$value);
+						bind_value(input_6, () => get$1(form).listing.tag, ($$value) => get$1(form).listing.tag = $$value);
+						bind_checked(input_7, () => get$1(form).listing.reverse, ($$value) => get$1(form).listing.reverse = $$value);
+						bind_checked(input_8, () => get$1(form).listing.content, ($$value) => get$1(form).listing.content = $$value);
+						delegated('click', button_11, () => close(null));
+						append($$anchor, fragment_5);
 					};
 
-					var consequent_7 = ($$anchor) => {
-						var fragment_6 = root_10$2();
-						var label_9 = sibling(first_child(fragment_6), 2);
-						var input_8 = sibling(child(label_9));
-						effect(() => bind_value(input_8, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
-						action(input_8, ($$node) => focus?.($$node));
+					var consequent_9 = ($$anchor) => {
+						var fragment_7 = root_13$2();
+						var label_10 = sibling(first_child(fragment_7), 2);
+						var input_9 = sibling(child(label_10));
+						effect(() => bind_value(input_9, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(input_9, ($$node) => focus?.($$node));
 
-						var div_7 = sibling(label_9, 4);
-						var node_4 = child(div_7);
+						var div_9 = sibling(label_10, 4);
+						var node_7 = child(div_9);
 
 						{
-							var consequent_6 = ($$anchor) => {
-								var button_9 = root_9$2();
+							var consequent_8 = ($$anchor) => {
+								var button_12 = root_12$2();
 
-								delegated('click', button_9, () => close(""));
-								append($$anchor, button_9);
+								delegated('click', button_12, () => close(""));
+								append($$anchor, button_12);
 							};
 
-							if_block(node_4, ($$render) => {
-								if (get$1(dialog).remove) $$render(consequent_6);
+							if_block(node_7, ($$render) => {
+								if (get$1(dialog).remove) $$render(consequent_8);
 							});
 						}
 
-						var button_10 = sibling(node_4, 2);
-						delegated('click', button_10, () => close(null));
-						append($$anchor, fragment_6);
+						var button_13 = sibling(node_7, 2);
+						delegated('click', button_13, () => close(null));
+						append($$anchor, fragment_7);
 					};
 
-					var consequent_8 = ($$anchor) => {
-						var fragment_7 = root_11$2();
-						var h2_2 = first_child(fragment_7);
-						var text_14 = only_child(h2_2, true);
+					var consequent_10 = ($$anchor) => {
+						var fragment_8 = root_14$2();
+						var h2_2 = first_child(fragment_8);
+						var text_17 = only_child(h2_2, true);
 						var textarea = sibling(h2_2, 2);
 						effect(() => bind_value(textarea, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
 						action(textarea, ($$node) => focus?.($$node));
 
-						var div_8 = sibling(textarea, 4);
-						var button_11 = child(div_8);
-						template_effect(() => set_text(text_14, get$1(dialog).title));
-						delegated('click', button_11, () => close(null));
-						append($$anchor, fragment_7);
+						var div_10 = sibling(textarea, 4);
+						var button_14 = child(div_10);
+						template_effect(() => set_text(text_17, get$1(dialog).title));
+						delegated('click', button_14, () => close(null));
+						append($$anchor, fragment_8);
 					};
 
-					var consequent_9 = ($$anchor) => {
-						var fragment_8 = root_12$1();
-						var label_10 = sibling(first_child(fragment_8), 2);
-						var span = child(label_10);
-						var text_15 = only_child(span, true);
-						var input_9 = sibling(span, 2);
-
-						var label_11 = sibling(label_10, 2);
-						var input_10 = sibling(child(label_11));
-						effect(() => bind_value(input_10, () => get$1(form).url, ($$value) => get$1(form).url = $$value));
-						action(input_10, ($$node) => focus?.($$node));
+					var consequent_11 = ($$anchor) => {
+						var fragment_9 = root_15$2();
+						var label_11 = sibling(first_child(fragment_9), 2);
+						var span_3 = child(label_11);
+						var text_18 = only_child(span_3, true);
+						var input_10 = sibling(span_3, 2);
 
 						var label_12 = sibling(label_11, 2);
 						var input_11 = sibling(child(label_12));
+						effect(() => bind_value(input_11, () => get$1(form).url, ($$value) => get$1(form).url = $$value));
+						action(input_11, ($$node) => focus?.($$node));
 
 						var label_13 = sibling(label_12, 2);
 						var input_12 = sibling(child(label_13));
 
-						var div_9 = sibling(label_13, 2);
-						var button_12 = child(div_9);
-						var button_13 = sibling(button_12, 2);
-						var text_16 = only_child(button_13, true);
+						var label_14 = sibling(label_13, 2);
+						var input_13 = sibling(child(label_14));
+
+						var div_11 = sibling(label_14, 2);
+						var button_15 = child(div_11);
+						var button_16 = sibling(button_15, 2);
+						var text_19 = only_child(button_16, true);
 
 						template_effect(() => {
-							set_text(text_15, get$1(form).file
+							set_text(text_18, get$1(form).file
 								? `Upload ${get$1(form).file.name}`
 								: "Choose a file to upload");
 
-							set_text(text_16, get$1(form).file ? "Upload" : "Save");
+							set_text(text_19, get$1(form).file ? "Upload" : "Save");
 						});
 
-						delegated('change', input_9, pick);
-						delegated('input', input_10, () => get$1(form).file = null);
-						bind_value(input_11, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
-						bind_value(input_12, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
-						delegated('click', button_12, () => close(null));
-						append($$anchor, fragment_8);
+						delegated('change', input_10, pick);
+						delegated('input', input_11, () => get$1(form).file = null);
+						bind_value(input_12, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
+						bind_value(input_13, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
+						delegated('click', button_15, () => close(null));
+						append($$anchor, fragment_9);
 					};
 
-					var consequent_14 = ($$anchor) => {
-						var fragment_9 = root_16$1();
-						var h2_3 = first_child(fragment_9);
-						var text_17 = only_child(h2_3);
-						var div_10 = sibling(h2_3, 2);
-						var button_14 = child(div_10);
+					var consequent_16 = ($$anchor) => {
+						var fragment_10 = root_19$1();
+						var h2_3 = first_child(fragment_10);
+						var text_20 = only_child(h2_3);
+						var div_12 = sibling(h2_3, 2);
+						var button_17 = child(div_12);
 						let classes_3;
-						var button_15 = sibling(button_14, 2);
+						var button_18 = sibling(button_17, 2);
 						let classes_4;
 
-						var label_14 = sibling(div_10, 2);
-						var input_13 = sibling(child(label_14));
-						effect(() => bind_value(input_13, () => get$1(form).title, ($$value) => get$1(form).title = $$value));
-						action(input_13, ($$node) => focus?.($$node));
+						var label_15 = sibling(div_12, 2);
+						var input_14 = sibling(child(label_15));
+						effect(() => bind_value(input_14, () => get$1(form).title, ($$value) => get$1(form).title = $$value));
+						action(input_14, ($$node) => focus?.($$node));
 
-						var label_15 = sibling(label_14, 2);
-						var select_1 = sibling(child(label_15));
-						var node_5 = child(select_1);
+						var label_16 = sibling(label_15, 2);
+						var select_1 = sibling(child(label_16));
+						var node_8 = child(select_1);
 
 						{
-							var consequent_10 = ($$anchor) => {
-								var option_1 = root_7$3();
-								var text_18 = only_child(option_1);
+							var consequent_12 = ($$anchor) => {
+								var option_1 = root_10$2();
+								var text_21 = only_child(option_1);
 
 								option_1.value = option_1.__value = 'parent';
-								template_effect(() => set_text(text_18, `In ${get$1(dialog).parentLabel ?? ''}`));
+								template_effect(() => set_text(text_21, `In ${get$1(dialog).parentLabel ?? ''}`));
 								append($$anchor, option_1);
 							};
 
-							if_block(node_5, ($$render) => {
-								if (get$1(dialog).parentLabel) $$render(consequent_10);
+							if_block(node_8, ($$render) => {
+								if (get$1(dialog).parentLabel) $$render(consequent_12);
 							});
 						}
 
-						var option_2 = sibling(node_5);
+						var option_2 = sibling(node_8);
 
 						option_2.value = option_2.__value = 'folder';
 						init_select(select_1);
 
-						var node_6 = sibling(label_15, 2);
+						var node_9 = sibling(label_16, 2);
 
 						{
-							var consequent_11 = ($$anchor) => {
-								var label_16 = root_13$1();
-								var select_2 = sibling(child(label_16));
+							var consequent_13 = ($$anchor) => {
+								var label_17 = root_16$2();
+								var select_2 = sibling(child(label_17));
 
 								each(select_2, 21, () => get$1(dialog).folders, index, ($$anchor, folder) => {
-									var option_3 = root_7$3();
-									var text_19 = only_child(option_3, true);
+									var option_3 = root_10$2();
+									var text_22 = only_child(option_3, true);
 									var option_3_value = {};
 
 									template_effect(() => {
-										set_text(text_19, get$1(folder) ? `${get$1(folder)}/` : "The site's root");
+										set_text(text_22, get$1(folder) ? `${get$1(folder)}/` : "The site's root");
 
 										if (option_3_value !== (option_3_value = get$1(folder))) {
 											option_3.value = (option_3.__value = option_3_value) ?? '';
@@ -17887,71 +18346,71 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 								init_select(select_2);
 								bind_select_value(select_2, () => get$1(form).folder, ($$value) => get$1(form).folder = $$value);
-								append($$anchor, label_16);
+								append($$anchor, label_17);
 							};
 
-							if_block(node_6, ($$render) => {
-								if (get$1(form).where === "folder") $$render(consequent_11);
+							if_block(node_9, ($$render) => {
+								if (get$1(form).where === "folder") $$render(consequent_13);
 							});
 						}
 
-						var p_4 = sibling(node_6, 2);
-						var text_20 = only_child(p_4, true);
-						var node_7 = sibling(p_4, 2);
+						var p_4 = sibling(node_9, 2);
+						var text_23 = only_child(p_4, true);
+						var node_10 = sibling(p_4, 2);
 
 						{
-							var consequent_12 = ($$anchor) => {
-								var p_5 = root_14$1();
-								var text_21 = only_child(p_5, true);
+							var consequent_14 = ($$anchor) => {
+								var p_5 = root_17$2();
+								var text_24 = only_child(p_5, true);
 
-								template_effect(() => set_text(text_21, get$1(dialog).error));
+								template_effect(() => set_text(text_24, get$1(dialog).error));
 								append($$anchor, p_5);
 							};
 
-							if_block(node_7, ($$render) => {
-								if (get$1(dialog).error) $$render(consequent_12);
+							if_block(node_10, ($$render) => {
+								if (get$1(dialog).error) $$render(consequent_14);
 							});
 						}
 
-						var div_11 = sibling(node_7, 2);
-						var node_8 = child(div_11);
+						var div_13 = sibling(node_10, 2);
+						var node_11 = child(div_13);
 
 						{
-							var consequent_13 = ($$anchor) => {
-								var button_16 = root_15$1();
+							var consequent_15 = ($$anchor) => {
+								var button_19 = root_18$2();
 
-								delegated('click', button_16, () => close({ restore: get$1(dialog).restorable }));
-								append($$anchor, button_16);
+								delegated('click', button_19, () => close({ restore: get$1(dialog).restorable }));
+								append($$anchor, button_19);
 							};
 
-							if_block(node_8, ($$render) => {
-								if (get$1(dialog).restorable) $$render(consequent_13);
+							if_block(node_11, ($$render) => {
+								if (get$1(dialog).restorable) $$render(consequent_15);
 							});
 						}
 
-						var button_17 = sibling(node_8, 2);
+						var button_20 = sibling(node_11, 2);
 
 						template_effect(() => {
-							set_text(text_17, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
-							set_attribute(button_14, 'aria-checked', get$1(form).pageKind === "page");
-							classes_3 = set_class(button_14, 1, 'svelte-hnm5fr', null, classes_3, { on: get$1(form).pageKind === "page" });
-							set_attribute(button_15, 'aria-checked', get$1(form).pageKind === "folder");
-							classes_4 = set_class(button_15, 1, 'svelte-hnm5fr', null, classes_4, { on: get$1(form).pageKind === "folder" });
+							set_text(text_20, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
+							set_attribute(button_17, 'aria-checked', get$1(form).pageKind === "page");
+							classes_3 = set_class(button_17, 1, 'svelte-hnm5fr', null, classes_3, { on: get$1(form).pageKind === "page" });
+							set_attribute(button_18, 'aria-checked', get$1(form).pageKind === "folder");
+							classes_4 = set_class(button_18, 1, 'svelte-hnm5fr', null, classes_4, { on: get$1(form).pageKind === "folder" });
 
-							set_text(text_20, get$1(form).pageKind === "folder"
+							set_text(text_23, get$1(form).pageKind === "folder"
 								? "A folder is a page with a folder of its own beside it: its subpages go in the folder, and the page lists them."
 								: "A markdown file, named after the title.");
 						});
 
-						delegated('click', button_14, () => get$1(form).pageKind = "page");
-						delegated('click', button_15, () => get$1(form).pageKind = "folder");
+						delegated('click', button_17, () => get$1(form).pageKind = "page");
+						delegated('click', button_18, () => get$1(form).pageKind = "folder");
 						bind_select_value(select_1, () => get$1(form).where, ($$value) => get$1(form).where = $$value);
-						delegated('click', button_17, () => close(null));
-						append($$anchor, fragment_9);
+						delegated('click', button_20, () => close(null));
+						append($$anchor, fragment_10);
 					};
 
 					if_block(node_1, ($$render) => {
-						if (get$1(dialog).kind === "conflict") $$render(consequent); else if (get$1(dialog).kind === "confirm") $$render(consequent_1, 1); else if (get$1(dialog).kind === "prompt") $$render(consequent_3, 2); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_5, 3); else if (get$1(dialog).kind === "link") $$render(consequent_7, 4); else if (get$1(dialog).kind === "markdown") $$render(consequent_8, 5); else if (get$1(dialog).kind === "image") $$render(consequent_9, 6); else if (get$1(dialog).kind === "newPage") $$render(consequent_14, 7);
+						if (get$1(dialog).kind === "conflict") $$render(consequent); else if (get$1(dialog).kind === "confirm") $$render(consequent_1, 1); else if (get$1(dialog).kind === "prompt") $$render(consequent_3, 2); else if (get$1(dialog).kind === "pagePreview") $$render(consequent_5, 3); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_7, 4); else if (get$1(dialog).kind === "link") $$render(consequent_9, 5); else if (get$1(dialog).kind === "markdown") $$render(consequent_10, 6); else if (get$1(dialog).kind === "image") $$render(consequent_11, 7); else if (get$1(dialog).kind === "newPage") $$render(consequent_16, 8);
 					});
 				}
 
@@ -17972,51 +18431,51 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(dialog)) $$render(consequent_15);
+				if (get$1(dialog)) $$render(consequent_17);
 			});
 		}
 
-		var node_9 = sibling(node, 2);
+		var node_12 = sibling(node, 2);
 
 		{
-			var consequent_17 = ($$anchor) => {
-				var div_12 = root_19();
-				var span_1 = child(div_12);
-				var text_22 = only_child(span_1, true);
-				var node_10 = sibling(span_1, 2);
+			var consequent_19 = ($$anchor) => {
+				var div_14 = root_22();
+				var span_4 = child(div_14);
+				var text_25 = only_child(span_4, true);
+				var node_13 = sibling(span_4, 2);
 
 				{
-					var consequent_16 = ($$anchor) => {
-						var button_18 = root_18$1();
-						var text_23 = only_child(button_18, true);
+					var consequent_18 = ($$anchor) => {
+						var button_21 = root_21();
+						var text_26 = only_child(button_21, true);
 
-						template_effect(() => set_text(text_23, ui.toast.action.label));
+						template_effect(() => set_text(text_26, ui.toast.action.label));
 
-						delegated('click', button_18, () => {
+						delegated('click', button_21, () => {
 							const action = ui.toast.action;
 
 							ui.toast = null;
 							action.run();
 						});
 
-						append($$anchor, button_18);
+						append($$anchor, button_21);
 					};
 
-					if_block(node_10, ($$render) => {
-						if (ui.toast.action) $$render(consequent_16);
+					if_block(node_13, ($$render) => {
+						if (ui.toast.action) $$render(consequent_18);
 					});
 				}
 
 				template_effect(() => {
-					set_class(div_12, 1, `vowel-toast ${ui.toast.tone ?? ''}`, 'svelte-hnm5fr');
-					set_text(text_22, ui.toast.message);
+					set_class(div_14, 1, `vowel-toast ${ui.toast.tone ?? ''}`, 'svelte-hnm5fr');
+					set_text(text_25, ui.toast.message);
 				});
 
-				append($$anchor, div_12);
+				append($$anchor, div_14);
 			};
 
-			if_block(node_9, ($$render) => {
-				if (ui.toast) $$render(consequent_17);
+			if_block(node_12, ($$render) => {
+				if (ui.toast) $$render(consequent_19);
 			});
 		}
 
@@ -18038,17 +18497,17 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_9$1 = from_html(`<button type="button" class="vowel-button icon-only remove svelte-kn62vv"></button>`);
 	var root_10$1 = from_html(`<div class="entry svelte-kn62vv"><span class="key vowel-grey svelte-kn62vv"> </span> <!> <!></div>`);
 	var root_11$1 = from_html(`<input class="vowel-field add-key" placeholder="New key…"/>`);
-	var root_12 = from_html(`<div class="nested svelte-kn62vv"><!> <!></div>`);
-	var root_13 = from_html(`<button type="button" class="vowel-button remove-item svelte-kn62vv"><!>Remove</button>`);
-	var root_14 = from_html(`<div class="item svelte-kn62vv"><!> <!></div>`);
-	var root_15 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>Add one</button>`);
-	var root_16 = from_html(`<div class="items svelte-kn62vv"><!> <!></div>`);
-	var root_17 = from_html(`<textarea class="vowel-field svelte-kn62vv" rows="3" placeholder="Empty"></textarea>`);
-	var root_18 = from_html(`<input class="vowel-field svelte-kn62vv" type="text" placeholder="Empty"/>`);
+	var root_12$1 = from_html(`<div class="nested svelte-kn62vv"><!> <!></div>`);
+	var root_13$1 = from_html(`<button type="button" class="vowel-button remove-item svelte-kn62vv"><!>Remove</button>`);
+	var root_14$1 = from_html(`<div class="item svelte-kn62vv"><!> <!></div>`);
+	var root_15$1 = from_html(`<button type="button" class="vowel-button vowel-grey"><!>Add one</button>`);
+	var root_16$1 = from_html(`<div class="items svelte-kn62vv"><!> <!></div>`);
+	var root_17$1 = from_html(`<textarea class="vowel-field svelte-kn62vv" rows="3" placeholder="Empty"></textarea>`);
+	var root_18$1 = from_html(`<input class="vowel-field svelte-kn62vv" type="text" placeholder="Empty"/>`);
 
 	const $$css$2 = {
 		hash: 'svelte-kn62vv',
-		code: 'input[type="text"].svelte-kn62vv,\n  input[type="number"].svelte-kn62vv,\n  input[type="date"].svelte-kn62vv,\n  select.svelte-kn62vv,\n  textarea.svelte-kn62vv {inline-size:100%;}textarea.svelte-kn62vv {resize:vertical;}input[type="checkbox"].svelte-kn62vv {justify-self:start;inline-size:1em;block-size:1em;margin:0.4em 0;accent-color:var(--color-link-body, LinkText);}.words.svelte-kn62vv {display:flex;flex-wrap:wrap;gap:0.25em;align-items:center;}.word.svelte-kn62vv {display:inline-flex;align-items:center;padding-inline-start:0.5em;background:color-mix(in oklab, currentColor 8%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.word.svelte-kn62vv .vowel-button:where(.svelte-kn62vv) {padding:0.25em;}.add-word.svelte-kn62vv {flex:1;min-inline-size:6em;}\n\n  /* An object\'s keys, each beside its value, indented under its key. */.nested.svelte-kn62vv {display:grid;gap:0.25em;padding-inline-start:0.75em;border-inline-start:1px solid color-mix(in oklab, currentColor 15%, transparent);}.entry.svelte-kn62vv {display:grid;grid-template-columns:minmax(5em, 9em) 1fr auto;gap:0.5em;align-items:start;}.key.svelte-kn62vv {padding-block:0.3em;overflow-wrap:anywhere;}.remove.svelte-kn62vv {opacity:0;}.entry.svelte-kn62vv:hover>.remove:where(.svelte-kn62vv),\n  .remove.svelte-kn62vv:focus-visible {opacity:1;}.items.svelte-kn62vv {display:grid;gap:0.5em;}.item.svelte-kn62vv {display:grid;gap:0.25em;padding:0.5em;border:1px solid color-mix(in oklab, currentColor 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.remove-item.svelte-kn62vv {justify-self:end;}'
+		code: 'input[type="text"].svelte-kn62vv,\n  input[type="number"].svelte-kn62vv,\n  input[type="date"].svelte-kn62vv,\n  select.svelte-kn62vv,\n  textarea.svelte-kn62vv {inline-size:100%;}textarea.svelte-kn62vv {resize:vertical;}input[type="checkbox"].svelte-kn62vv {justify-self:start;inline-size:1em;block-size:1em;margin:0.4em 0;accent-color:var(--color-link-body, LinkText);}.words.svelte-kn62vv {display:flex;flex-wrap:wrap;gap:0.25em;align-items:center;}.word.svelte-kn62vv {display:inline-flex;align-items:center;padding-inline-start:0.5em;background:color-mix(in oklab, currentColor 8%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.word.svelte-kn62vv .vowel-button:where(.svelte-kn62vv) {padding:0.25em;}.add-word.svelte-kn62vv {flex:1;min-inline-size:6em;}\n\n  /* An object\'s keys, each beside its value, indented under its key. */.nested.svelte-kn62vv {display:grid;gap:0.25em;padding-inline-start:0.75em;border-inline-start:1px solid color-mix(in oklab, currentColor 15%, transparent);}.entry.svelte-kn62vv {display:grid;grid-template-columns:minmax(4em, max-content) minmax(0, 1fr) auto;gap:0.5em;align-items:start;}.key.svelte-kn62vv {padding-block:0.3em;overflow-wrap:anywhere;}.remove.svelte-kn62vv {opacity:0;}.entry.svelte-kn62vv:hover>.remove:where(.svelte-kn62vv),\n  .remove.svelte-kn62vv:focus-visible {opacity:1;}.items.svelte-kn62vv {display:grid;gap:0.5em;}.item.svelte-kn62vv {display:grid;gap:0.25em;padding:0.5em;border:1px solid color-mix(in oklab, currentColor 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.remove-item.svelte-kn62vv {justify-self:end;}'
 	};
 
 	function ValueField_1($$anchor, $$props) {
@@ -18058,11 +18517,15 @@ html[data-vowel-editing] main>h1:empty::before {
 		// One value of a settings file, edited as what it is: an object as
 		// nested fields, a list of objects (social_links) as a group per item,
 		// a list of words as chips, and a scalar as a field of its kind.
-		// `onchange` receives the whole new value.
+		// `onchange` receives the whole new value. A value of no known kind is
+		// read as YAML would when its field is left: `3` is a number, `true` a
+		// boolean.
 		let kind = prop($$props, 'kind', 3, null),
 			options = prop($$props, 'options', 19, () => []),
 			readonly = prop($$props, 'readonly', 3, false),
 			label = prop($$props, 'label', 3, "");
+
+		const infer = user_derived(() => kind() === null || kind() === "yaml");
 
 		const shape = user_derived(() => kind() === "tags"
 			? "list"
@@ -18274,7 +18737,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			var consequent_9 = ($$anchor) => {
-				var div_1 = root_12();
+				var div_1 = root_12$1();
 				var node_4 = child(div_1);
 
 				each(node_4, 17, () => get$1(entries), ([key, nested]) => key, ($$anchor, $$item) => {
@@ -18340,11 +18803,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			var consequent_12 = ($$anchor) => {
-				var div_3 = root_16();
+				var div_3 = root_16$1();
 				var node_8 = child(div_3);
 
 				each(node_8, 17, () => get$1(items), index, ($$anchor, item, index) => {
-					var div_4 = root_14();
+					var div_4 = root_14$1();
 					var node_9 = child(div_4);
 
 					{
@@ -18370,7 +18833,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					{
 						var consequent_10 = ($$anchor) => {
-							var button_2 = root_13();
+							var button_2 = root_13$1();
 							var node_11 = child(button_2);
 
 							html(node_11, () => ICONS.trash);
@@ -18389,7 +18852,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 				{
 					var consequent_11 = ($$anchor) => {
-						var button_3 = root_15();
+						var button_3 = root_15$1();
 						var node_13 = child(button_3);
 
 						html(node_13, () => ICONS.plus);
@@ -18405,7 +18868,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			var consequent_13 = ($$anchor) => {
-				var textarea = root_17();
+				var textarea = root_17$1();
 
 				template_effect(() => {
 					set_value(textarea, $$props.value ?? "");
@@ -18418,7 +18881,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			var alternate = ($$anchor) => {
-				var input_5 = root_18();
+				var input_5 = root_18$1();
 
 				template_effect(() => {
 					set_value(input_5, $$props.value ?? "");
@@ -18427,6 +18890,11 @@ html[data-vowel-editing] main>h1:empty::before {
 				});
 
 				delegated('input', input_5, (event) => $$props.onchange(event.currentTarget.value));
+
+				delegated('change', input_5, (event) => {
+					if (get$1(infer)) $$props.onchange(inferScalar(event.currentTarget.value));
+				});
+
 				append($$anchor, input_5);
 			};
 
@@ -18443,8 +18911,8 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	var root = from_html(`<p class="hint vowel-grey svelte-l04ti1"> </p>`);
 	var root_1$1 = from_html(`<button type="button" class="vowel-button icon-only remove svelte-l04ti1"></button>`);
-	var root_2$1 = from_html(`<div class="row svelte-l04ti1"><div class="name svelte-l04ti1"><span class="vowel-grey svelte-l04ti1"></span> <span> </span></div> <div class="value svelte-l04ti1"><!> <!></div> <!></div>`);
-	var root_3$1 = from_html(`<option> </option>`);
+	var root_2$1 = from_html(`<div><div class="name svelte-l04ti1"><span class="vowel-grey svelte-l04ti1"></span> <span> </span></div> <div class="value svelte-l04ti1"><!> <!></div> <!></div>`);
+	var root_3$1 = from_html(`<option></option>`);
 	var root_4$1 = from_html(`<button type="button" class="vowel-button vowel-grey"> </button>`);
 	var root_5$1 = from_html(`<div class="chips svelte-l04ti1"></div>`);
 	var root_6$1 = from_html(`<div class="add-form svelte-l04ti1"><input class="vowel-field svelte-l04ti1" type="text" placeholder="Property name" list="vowel-property-names"/> <datalist id="vowel-property-names"></datalist> <button type="button" class="vowel-button">Add</button> <button type="button" class="vowel-button vowel-grey">Cancel</button></div> <!>`, 1);
@@ -18453,7 +18921,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$1 = {
 		hash: 'svelte-l04ti1',
-		code: '.vowel-property-table.svelte-l04ti1 {display:grid;gap:0.5em;}.row.svelte-l04ti1 {display:grid;grid-template-columns:minmax(7em, 11em) 1fr auto;gap:0.75em;align-items:start;}.name.svelte-l04ti1 {display:flex;gap:0.5em;align-items:center;padding-block:0.3em;overflow-wrap:anywhere;}.name.svelte-l04ti1>.vowel-grey:where(.svelte-l04ti1) {display:flex;}.value.svelte-l04ti1 {display:grid;gap:0.25em;min-inline-size:0;}.hint.svelte-l04ti1 {margin:0;}.remove.svelte-l04ti1 {opacity:0;}.row.svelte-l04ti1:hover>.remove:where(.svelte-l04ti1),\n  .remove.svelte-l04ti1:focus-visible {opacity:1;}.add.svelte-l04ti1 {justify-self:start;}.add-form.svelte-l04ti1 {display:flex;gap:0.5em;}.add-form.svelte-l04ti1 input:where(.svelte-l04ti1) {flex:1;}.chips.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:0.25em;}'
+		code: '.vowel-property-table.svelte-l04ti1 {display:grid;gap:0.5em;}.row.svelte-l04ti1 {display:grid;grid-template-columns:minmax(7em, 11em) minmax(0, 1fr) auto;gap:0.75em;align-items:start;}.name.svelte-l04ti1 {display:flex;gap:0.5em;align-items:center;padding-block:0.3em;overflow-wrap:anywhere;}.name.svelte-l04ti1>.vowel-grey:where(.svelte-l04ti1) {display:flex;}.value.svelte-l04ti1 {display:grid;gap:0.25em;min-inline-size:0;}.hint.svelte-l04ti1 {margin:0;}\n\n  /* An object takes the row\'s width, under its name. */.row.wide.svelte-l04ti1 .value:where(.svelte-l04ti1) {grid-column:1 / -1;grid-row:2;}.row.svelte-l04ti1 .remove:where(.svelte-l04ti1) {grid-column:3;grid-row:1;opacity:0;}.row.svelte-l04ti1:hover>.remove:where(.svelte-l04ti1),\n  .remove.svelte-l04ti1:focus-visible {opacity:1;}.add.svelte-l04ti1 {justify-self:start;}.add-form.svelte-l04ti1 {display:flex;gap:0.5em;}.add-form.svelte-l04ti1 input:where(.svelte-l04ti1) {flex:1;}.chips.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:0.25em;}'
 	};
 
 	function PropertyTable($$anchor, $$props) {
@@ -18504,6 +18972,17 @@ html[data-vowel-editing] main>h1:empty::before {
 			return kindOf(current, key);
 		}
 
+		/** The kind a field is told: none for a key Vowel doesn't read, so it infers one. */
+		const declaredKind = (key, current) => {
+			const suggested = suggestionFor(key)?.kind;
+
+			if (suggested && suggested !== "yaml") return suggested;
+
+			const kind = kindOf(current, key);
+
+			return kind === "text" ? null : kind;
+		};
+
 		const ICON_FOR = {
 			boolean: "boolean",
 			number: "number",
@@ -18545,6 +19024,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			const kind = user_derived(() => kindFor(key, get$1(current)));
 			const suggestion = user_derived(() => suggestionFor(key));
 			var div_1 = root_2$1();
+			let classes;
 			var div_2 = child(div_1);
 			var span = child(div_2);
 
@@ -18557,8 +19037,9 @@ html[data-vowel-editing] main>h1:empty::before {
 			var node_1 = child(div_3);
 
 			{
-				let $0 = user_derived(() => get$1(suggestion)?.options ?? []);
-				let $1 = user_derived(() => get$1(suggestion)?.label ?? key);
+				let $0 = user_derived(() => declaredKind(key, get$1(current)));
+				let $1 = user_derived(() => get$1(suggestion)?.options ?? []);
+				let $2 = user_derived(() => get$1(suggestion)?.label ?? key);
 
 				ValueField_1(node_1, {
 					get value() {
@@ -18566,15 +19047,15 @@ html[data-vowel-editing] main>h1:empty::before {
 					},
 
 					get kind() {
-						return get$1(kind);
-					},
-
-					get options() {
 						return get$1($0);
 					},
 
-					get label() {
+					get options() {
 						return get$1($1);
+					},
+
+					get label() {
+						return get$1($2);
 					},
 
 					get readonly() {
@@ -18623,6 +19104,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			}
 
 			template_effect(() => {
+				classes = set_class(div_1, 1, 'row svelte-l04ti1', null, classes, { wide: get$1(kind) === "object" || get$1(kind) === "objects" });
 				set_attribute(div_2, 'title', get$1(suggestion)?.hint ?? key);
 				set_text(text, get$1(suggestion)?.label ?? key);
 			});
@@ -18648,12 +19130,9 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						each(datalist, 21, () => get$1(available), index, ($$anchor, item) => {
 							var option = root_3$1();
-							var text_2 = only_child(option, true);
 							var option_value = {};
 
 							template_effect(() => {
-								set_text(text_2, get$1(item).label);
-
 								if (option_value !== (option_value = get$1(item).key)) {
 									option.value = (option.__value = option_value) ?? '';
 								}
@@ -18673,11 +19152,11 @@ html[data-vowel-editing] main>h1:empty::before {
 
 								each(div_5, 21, () => get$1(available).slice(0, 16), index, ($$anchor, item) => {
 									var button_3 = root_4$1();
-									var text_3 = only_child(button_3, true);
+									var text_2 = only_child(button_3, true);
 
 									template_effect(() => {
 										set_attribute(button_3, 'title', get$1(item).hint);
-										set_text(text_3, get$1(item).label);
+										set_text(text_2, get$1(item).label);
 									});
 
 									delegated('click', button_3, () => add(get$1(item).key));
@@ -18763,29 +19242,39 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	var root_1 = from_html(`<button type="button" role="tab"> </button>`);
 	var root_2 = from_html(`<p class="warning svelte-vlncj6"> </p>`);
-	var root_3 = from_html(`<p class="vowel-grey svelte-vlncj6">How the build treats this page. What the page shows (its date, description, tags and your own properties) is edited on the page itself. Saved with the page.</p> <!> <!>`, 1);
-	var root_4 = from_html(`<p class="vowel-grey svelte-vlncj6">Reading settings.md…</p>`);
-	var root_5 = from_html(`<label class="color svelte-vlncj6"><span> </span> <input type="color" class="svelte-vlncj6"/> <input class="vowel-field hex svelte-vlncj6" type="text" spellcheck="false"/></label>`);
-	var root_6 = from_html(`<label class="slider svelte-vlncj6"><span> </span> <input type="range" class="svelte-vlncj6"/> <output class="vowel-grey svelte-vlncj6"> </output></label>`);
-	var root_7 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Colors</h3> <p class="vowel-grey svelte-vlncj6">Two seeds. Every shade on the site is made from them, once saved.</p> <!></div> <div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Typography</h3> <p class="vowel-grey svelte-vlncj6">Shown on the page as you change it. A font family is set in your own stylesheet.</p> <!></div>`, 1);
-	var root_8 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p>`);
-	var root_9 = from_html(`<!> <!> <!>`, 1);
-	var root_10 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p> <!>`, 1);
-	var root_11 = from_html(`<dialog class="vowel-settings vowel-surface svelte-vlncj6" data-vowel-client="" aria-label="Settings"><div class="panel svelte-vlncj6"><div class="head svelte-vlncj6"><h2 class="svelte-vlncj6">Settings</h2> <button type="button" class="vowel-button icon-only" aria-label="Close settings"></button></div> <div class="tabs svelte-vlncj6" role="tablist"></div> <div class="body svelte-vlncj6" role="tabpanel"><!></div> <div class="foot svelte-vlncj6"><span class="vowel-grey svelte-vlncj6"> </span> <button type="button" class="vowel-button">Cancel</button> <button type="button" class="vowel-button primary"> </button></div></div></dialog>`);
+	var root_3 = from_html(`<dt class="vowel-grey"> </dt> <dd class="svelte-vlncj6"> </dd>`, 1);
+	var root_4 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Metadata in the text</h3> <p class="vowel-grey svelte-vlncj6">Written in the page's text, before its content, and read as metadata. Edited on the page.</p> <dl class="natural svelte-vlncj6"></dl></div>`);
+	var root_5 = from_html(`<p class="vowel-grey svelte-vlncj6">This page is in a secret folder, so it is secret already.</p>`);
+	var root_6 = from_html(`<p class="vowel-grey svelte-vlncj6">The home page can't be secret.</p>`);
+	var root_7 = from_html(`<p class="vowel-grey svelte-vlncj6">With a key, the page is published only at an address made from it, and listed nowhere. The key goes in the file's name after ##, so changing it changes the address. It hides the page from anyone without the address; it doesn't protect it.</p> <input class="vowel-field" type="text" placeholder="No key: public" aria-label="Secret key" spellcheck="false"/>`, 1);
+	var root_8 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Frontmatter</h3> <p class="vowel-grey svelte-vlncj6">What the page's file says of it, in YAML at its top: the same properties the page shows, and those that tell the build what to do with it. The title is the page's heading.</p> <!> <!></div> <!> <div class="group svelte-vlncj6"><h3 class="svelte-vlncj6"><!> Secret</h3> <!></div>`, 1);
+	var root_9 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p>`);
+	var root_10 = from_html(`<!> <!> <!>`, 1);
+	var root_11 = from_html(`<label class="color svelte-vlncj6"><span> </span> <input type="color" class="svelte-vlncj6"/> <input class="vowel-field hex svelte-vlncj6" type="text" spellcheck="false"/></label>`);
+	var root_12 = from_html(`<label class="slider svelte-vlncj6"><span> </span> <input type="range" class="svelte-vlncj6"/> <output class="vowel-grey svelte-vlncj6"> </output></label>`);
+	var root_13 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6">Theme</h3> <p class="vowel-grey svelte-vlncj6">Two colors. Every shade on the site is made from them, once saved.</p> <!> <p class="vowel-grey svelte-vlncj6">The headings' sizes, spacing and weights, shown on the page as you change them. A font family is set in your own stylesheet.</p> <!></div>`);
+	var root_14 = from_html(`<p class="vowel-grey svelte-vlncj6">Finding them…</p>`);
+	var root_15 = from_html(`<p class="vowel-grey svelte-vlncj6">None. A page is secret when it has a key (Settings → Page), or is in a folder with one.</p>`);
+	var root_16 = from_html(`<li><a> </a> <span class="vowel-grey"> </span></li>`);
+	var root_17 = from_html(`<p class="vowel-grey svelte-vlncj6">Published, and listed nowhere. Anyone with an address can open its page.</p> <ul class="secrets svelte-vlncj6"></ul>`, 1);
+	var root_18 = from_html(`<div class="group svelte-vlncj6"><h3 class="svelte-vlncj6"><!> Secret pages</h3> <!></div>`);
+	var root_19 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p> <!> <!> <!>`, 1);
+	var root_20 = from_html(`<dialog class="vowel-settings vowel-surface svelte-vlncj6" data-vowel-client="" aria-label="Settings"><div class="panel svelte-vlncj6"><div class="head svelte-vlncj6"><h2 class="svelte-vlncj6">Settings</h2> <button type="button" class="vowel-button icon-only" aria-label="Close settings"></button></div> <div class="tabs svelte-vlncj6" role="tablist"></div> <div class="body svelte-vlncj6" role="tabpanel"><!></div> <div class="foot svelte-vlncj6"><span class="vowel-grey svelte-vlncj6"> </span> <button type="button" class="vowel-button">Cancel</button> <button type="button" class="vowel-button primary"> </button></div></div></dialog>`);
 
 	const $$css = {
 		hash: 'svelte-vlncj6',
-		code: '\n  /* A sheet down the inline end of the window, over a light backdrop. */.vowel-settings.svelte-vlncj6 {position:fixed;inset-block:0;inset-inline:auto 0;box-sizing:border-box;inline-size:min(36em, 100vw);max-inline-size:100vw;block-size:100dvh;max-block-size:100dvh;margin:0;padding:0;border-block:0;border-inline-end:0;border-radius:0;&::backdrop {background:color-mix(in oklab, CanvasText 8%, transparent);}}.panel.svelte-vlncj6 {display:flex;flex-direction:column;block-size:100%;}.head.svelte-vlncj6,\n  .tabs.svelte-vlncj6,\n  .body.svelte-vlncj6,\n  .foot.svelte-vlncj6 {padding-inline:1.25em;}.head.svelte-vlncj6 {display:flex;justify-content:space-between;align-items:center;padding-block:0.75em 0.25em;}h2.svelte-vlncj6,\n  h3.svelte-vlncj6 {margin:0;font:inherit;font-weight:bolder;}.tabs.svelte-vlncj6 {display:flex;gap:0.25em;border-block-end:1px solid color-mix(in oklab, currentColor 12%, transparent);}.tabs.svelte-vlncj6 .vowel-button:where(.svelte-vlncj6) {border-radius:0;border-block-end:2px solid transparent;color:color-mix(in oklab, currentColor 55%, transparent);&.on {color:inherit;border-block-end-color:currentColor;}}.body.svelte-vlncj6 {display:grid;align-content:start;gap:0.75em;flex:1;padding-block:1em;overflow-y:auto;}.body.svelte-vlncj6 p:where(.svelte-vlncj6) {margin:0;}.group.svelte-vlncj6 {display:grid;gap:0.5em;padding-block-end:1em;}.warning.svelte-vlncj6 {padding:0.5em 0.75em;background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.color.svelte-vlncj6 {display:grid;grid-template-columns:6em auto 1fr;gap:0.5em;align-items:center;}input[type="color"].svelte-vlncj6 {inline-size:2.5em;block-size:2em;padding:0.15em;background:none;border:1px solid color-mix(in oklab, currentColor 18%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.hex.svelte-vlncj6 {font-family:ui-monospace, monospace;}.slider.svelte-vlncj6 {display:grid;grid-template-columns:6em 1fr 4em;gap:0.5em;align-items:center;}.slider.svelte-vlncj6 input:where(.svelte-vlncj6) {accent-color:var(--color-link-body, LinkText);}output.svelte-vlncj6 {font-variant-numeric:tabular-nums;text-align:end;}.foot.svelte-vlncj6 {display:flex;gap:0.5em;align-items:center;padding-block:0.75em;border-block-start:1px solid color-mix(in oklab, currentColor 12%, transparent);&>span:where(.svelte-vlncj6) {flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}}'
+		code: '\n  /* Centered, with the page around it, over a light backdrop. */.vowel-settings.svelte-vlncj6 {box-sizing:border-box;inline-size:min(46em, 100vw - 2em);max-inline-size:none;block-size:min(48em, 100dvh - 2em);max-block-size:none;margin:auto;padding:0;&::backdrop {background:color-mix(in oklab, CanvasText 8%, transparent);}}.panel.svelte-vlncj6 {display:flex;flex-direction:column;block-size:100%;}.head.svelte-vlncj6,\n  .tabs.svelte-vlncj6,\n  .body.svelte-vlncj6,\n  .foot.svelte-vlncj6 {padding-inline:1.25em;}.head.svelte-vlncj6 {display:flex;justify-content:space-between;align-items:center;padding-block:0.75em 0.25em;}h2.svelte-vlncj6,\n  h3.svelte-vlncj6 {display:flex;gap:0.4em;align-items:center;margin:0;font:inherit;font-weight:bolder;}.tabs.svelte-vlncj6 {display:flex;gap:0.25em;border-block-end:1px solid color-mix(in oklab, currentColor 12%, transparent);}.tabs.svelte-vlncj6 .vowel-button:where(.svelte-vlncj6) {border-radius:0;border-block-end:2px solid transparent;color:color-mix(in oklab, currentColor 55%, transparent);&.on {color:inherit;border-block-end-color:currentColor;}}.body.svelte-vlncj6 {display:grid;align-content:start;gap:0.75em;flex:1;padding-block:1em;overflow-y:auto;}.body.svelte-vlncj6 p:where(.svelte-vlncj6) {margin:0;}.group.svelte-vlncj6 {display:grid;gap:0.5em;padding-block-end:1em;}.natural.svelte-vlncj6 {display:grid;grid-template-columns:max-content 1fr;gap:0.25em 1em;margin:0;& dd:where(.svelte-vlncj6) {margin:0;overflow-wrap:anywhere;}}.secrets.svelte-vlncj6 {display:grid;gap:0.25em;margin:0;padding:0;list-style:none;}.warning.svelte-vlncj6 {padding:0.5em 0.75em;background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.color.svelte-vlncj6 {display:grid;grid-template-columns:9em auto 1fr;gap:0.5em;align-items:center;}input[type="color"].svelte-vlncj6 {inline-size:2.5em;block-size:2em;padding:0.15em;background:none;border:1px solid color-mix(in oklab, currentColor 18%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.hex.svelte-vlncj6 {font-family:ui-monospace, monospace;}.slider.svelte-vlncj6 {display:grid;grid-template-columns:9em 1fr 4em;gap:0.5em;align-items:center;}.slider.svelte-vlncj6 input:where(.svelte-vlncj6) {accent-color:var(--color-link-body, LinkText);}output.svelte-vlncj6 {font-variant-numeric:tabular-nums;text-align:end;}.foot.svelte-vlncj6 {display:flex;gap:0.5em;align-items:center;padding-block:0.75em;border-block-start:1px solid color-mix(in oklab, currentColor 12%, transparent);&>span:where(.svelte-vlncj6) {flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}}'
 	};
 
 	function SettingsModal($$anchor, $$props) {
 		push($$props, true);
 		append_styles$1($$anchor, $$css);
 
-		// Settings, in one modal: this page's options (the keys that instruct
-		// the build, saved with the page), the folder's settings.md and the
-		// site's, and the theme, which is the site's `theme:`. The backdrop is
-		// light, so a typography change shows on the page as it is made.
+		// Settings, in one modal: this page's frontmatter (the same edits as
+		// the page's own, saved with it), whether it is secret, the folder's
+		// settings.md, and the site's, with its theme and its secret pages.
+		// The backdrop is light, so a typography change shows on the page as
+		// it is made.
 		let initial = prop($$props, 'initial', 3, "page");
 
 		const folder = pageFolder();
@@ -18797,8 +19286,7 @@ html[data-vowel-editing] main>h1:empty::before {
 					{ id: "folder", label: "Folder", path: `${folder}/settings.md` }
 				]
 				: [],
-			{ id: "site", label: "Site", path: "settings.md" },
-			{ id: "theme", label: "Theme", path: "settings.md" }
+			{ id: "site", label: "Site", path: "settings.md" }
 		];
 
 		let tab = state(proxy(tabs.find((item) => item.id === initial()) ?? tabs[0]));
@@ -18826,10 +19314,51 @@ html[data-vowel-editing] main>h1:empty::before {
 			}
 		});
 
+		// A page is secret by its file's name (`Plans##blue-whale.md`), and
+		// the key is the part after the ##. Changing it renames the file.
+		const segments = (app.path ?? "").replace(/\.md$/, "").split("/");
+
+		const ownKey = segments.at(-1).includes("##") ? segments.at(-1).split("##")[1] : "";
+		const inheritedSecret = segments.slice(0, -1).some((segment) => segment.includes("##"));
+		let secretKey = state(proxy(ownKey));
+		let urlAfterRename = null;
+		const secretChanged = user_derived(() => get$1(secretKey).trim() !== ownKey);
+
+		// What the text of the page says of itself (a date line, an image, a
+		// description over a rule): its metadata, besides the frontmatter.
+		const NATURAL_LABELS = { date: "Date", image: "Image", description: "Description" };
+
+		const naturalEntries = user_derived(() => app.natural.filter((entry) => entry.natural !== "end" && !entry.deleted));
+		let secretPages = state(null);
+
+		user_effect(() => {
+			command("editor-secrets", {}).then((result) => set(secretPages, result.pages, true)).catch(() => set(secretPages, [], true));
+		});
+
 		const dirtyFiles = user_derived(() => Object.entries(files).filter(([, file]) => Object.keys(file.edits.set).length || file.edits.unset.length));
 
-		async function save() {
+		async function save$1() {
 			set(busy, true);
+
+			if (get$1(secretChanged)) {
+				if (dirtyState()) await save();
+
+				const result = await command("editor-secret", { path: app.path, key: get$1(secretKey).trim() }).catch((error) => ({ error: "failed", message: error.message }));
+
+				if (result.error) {
+					set(busy, false);
+					toast(result.message, "error");
+
+					return;
+				}
+
+				toast(get$1(secretKey).trim()
+					? `${result.path} is secret now, at ${result.url}.`
+					: `${result.path} is public again.`);
+
+				urlAfterRename = result.url;
+				app.paused = true;
+			}
 
 			for (const [path, file] of get$1(dirtyFiles)) {
 				const result = await command("editor-save", {
@@ -18856,11 +19385,14 @@ html[data-vowel-editing] main>h1:empty::before {
 
 			set(busy, false);
 			keepPreview = true;
+
+			if (get$1(secretChanged)) return goWhenBuilt(urlAfterRename);
+
 			$$props.onclose();
 		}
 
 		function close() {
-			if (get$1(dirtyFiles).length && !confirm("Close the settings without saving them?")) return;
+			if ((get$1(dirtyFiles).length || get$1(secretChanged)) && !confirm("Close the settings without saving them?")) return;
 
 			$$props.onclose();
 		}
@@ -18926,7 +19458,10 @@ html[data-vowel-editing] main>h1:empty::before {
 			return () => element.close();
 		}
 
-		var dialog = root_11();
+		var dialog = root_20();
+
+		autofocus(dialog, true);
+
 		var div = child(dialog);
 		var div_1 = child(div);
 		var button = sibling(child(div_1), 2);
@@ -18954,9 +19489,10 @@ html[data-vowel-editing] main>h1:empty::before {
 		var node = child(div_3);
 
 		{
-			var consequent_1 = ($$anchor) => {
-				var fragment = root_3();
-				var node_1 = sibling(first_child(fragment), 2);
+			var consequent_4 = ($$anchor) => {
+				var fragment = root_8();
+				var div_4 = first_child(fragment);
+				var node_1 = sibling(child(div_4), 4);
 
 				{
 					var consequent = ($$anchor) => {
@@ -18981,11 +19517,7 @@ html[data-vowel-editing] main>h1:empty::before {
 						get data() {
 							return app.data;
 						},
-
-						get include() {
-							return isOption;
-						},
-
+						include: (key) => key !== "title",
 						get suggestions() {
 							return PAGE_PROPERTIES;
 						},
@@ -19004,128 +19536,117 @@ html[data-vowel-editing] main>h1:empty::before {
 					});
 				}
 
-				append($$anchor, fragment);
-			};
+				var node_3 = sibling(div_4, 2);
 
-			var consequent_3 = ($$anchor) => {
-				var fragment_1 = comment();
-				var node_3 = first_child(fragment_1);
+				{
+					var consequent_1 = ($$anchor) => {
+						var div_5 = root_4();
+						var dl = sibling(child(div_5), 4);
+
+						each(dl, 21, () => get$1(naturalEntries), (entry) => entry.key, ($$anchor, entry) => {
+							var fragment_1 = root_3();
+							var dt = first_child(fragment_1);
+							var text_2 = only_child(dt, true);
+							var dd = sibling(dt, 2);
+							var text_3 = only_child(dd, true);
+
+							template_effect(() => {
+								set_text(text_2, NATURAL_LABELS[get$1(entry).natural] ?? get$1(entry).natural);
+								set_text(text_3, get$1(entry).markdown);
+							});
+
+							append($$anchor, fragment_1);
+						});
+						append($$anchor, div_5);
+					};
+
+					if_block(node_3, ($$render) => {
+						if (get$1(naturalEntries).length) $$render(consequent_1);
+					});
+				}
+
+				var div_6 = sibling(node_3, 2);
+				var h3 = child(div_6);
+				var node_4 = child(h3);
+
+				html(node_4, () => ICONS.lock);
+
+				var node_5 = sibling(h3, 2);
 
 				{
 					var consequent_2 = ($$anchor) => {
-						var p_1 = root_4();
+						var p_1 = root_5();
 
 						append($$anchor, p_1);
 					};
 
+					var consequent_3 = ($$anchor) => {
+						var p_2 = root_6();
+
+						append($$anchor, p_2);
+					};
+
 					var alternate = ($$anchor) => {
 						var fragment_2 = root_7();
-						var div_4 = first_child(fragment_2);
-						var node_4 = sibling(child(div_4), 4);
-
-						each(node_4, 18, () => ["First", "Second"], (label) => label, ($$anchor, label, index) => {
-							var label_1 = root_5();
-							var span = child(label_1);
-							var text_2 = only_child(span, true);
-							var input = sibling(span, 2);
-
-							var input_1 = sibling(input, 2);
-
-							template_effect(() => {
-								set_text(text_2, label);
-								set_value(input, get$1(colors)[get$1(index)]);
-								set_value(input_1, get$1(colors)[get$1(index)]);
-							});
-
-							delegated('input', input, (event) => setColor(get$1(index), event.currentTarget.value));
-							delegated('input', input_1, (event) => setColor(get$1(index), event.currentTarget.value));
-							append($$anchor, label_1);
-						});
-
-						var div_5 = sibling(div_4, 2);
-						var node_5 = sibling(child(div_5), 4);
-
-						each(node_5, 17, () => rampSettings, (setting) => setting.key, ($$anchor, setting) => {
-							const current = user_derived(() => Number(get$1(theme)[get$1(setting).key] ?? get$1(setting).default));
-							var label_2 = root_6();
-							var span_1 = child(label_2);
-							var text_3 = only_child(span_1, true);
-							var input_2 = sibling(span_1, 2);
-
-							var output = sibling(input_2, 2);
-							var text_4 = only_child(output);
-
-							template_effect(() => {
-								set_attribute(label_2, 'title', get$1(setting).hint);
-								set_text(text_3, get$1(setting).label);
-								set_attribute(input_2, 'min', get$1(setting).min);
-								set_attribute(input_2, 'max', get$1(setting).max);
-								set_attribute(input_2, 'step', get$1(setting).step);
-								set_value(input_2, get$1(current));
-								set_text(text_4, `${get$1(current) ?? ''}${get$1(setting).unit ?? ''}`);
-							});
-
-							delegated('input', input_2, (event) => setTheme(get$1(setting).key, Number(event.currentTarget.value)));
-							append($$anchor, label_2);
-						});
+						var input = sibling(first_child(fragment_2), 2);
+						bind_value(input, () => get$1(secretKey), ($$value) => set(secretKey, $$value));
 						append($$anchor, fragment_2);
 					};
 
-					if_block(node_3, ($$render) => {
-						if (!get$1(site)) $$render(consequent_2); else $$render(alternate, -1);
+					if_block(node_5, ($$render) => {
+						if (inheritedSecret) $$render(consequent_2); else if (app.path === "home.md") $$render(consequent_3, 1); else $$render(alternate, -1);
 					});
 				}
-
-				append($$anchor, fragment_1);
+				append($$anchor, fragment);
 			};
 
-			var alternate_2 = ($$anchor) => {
+			var alternate_3 = ($$anchor) => {
 				const file = user_derived(() => files[get$1(tab).path]);
-				var fragment_3 = root_10();
-				var p_2 = first_child(fragment_3);
-				var text_5 = only_child(p_2, true);
-				var node_6 = sibling(p_2, 2);
+				var fragment_3 = root_19();
+				var p_3 = first_child(fragment_3);
+				var text_4 = only_child(p_3, true);
+				var node_6 = sibling(p_3, 2);
 
 				{
-					var consequent_4 = ($$anchor) => {
-						var p_3 = root_8();
-						var text_6 = only_child(p_3);
+					var consequent_5 = ($$anchor) => {
+						var p_4 = root_9();
+						var text_5 = only_child(p_4);
 
-						template_effect(() => set_text(text_6, `Reading ${get$1(tab).path ?? ''}…`));
-						append($$anchor, p_3);
+						template_effect(() => set_text(text_5, `Reading ${get$1(tab).path ?? ''}…`));
+						append($$anchor, p_4);
 					};
 
 					var alternate_1 = ($$anchor) => {
-						var fragment_4 = root_9();
+						var fragment_4 = root_10();
 						var node_7 = first_child(fragment_4);
 
 						{
-							var consequent_5 = ($$anchor) => {
-								var p_4 = root_8();
-								var text_7 = only_child(p_4);
+							var consequent_6 = ($$anchor) => {
+								var p_5 = root_9();
+								var text_6 = only_child(p_5);
 
-								template_effect(() => set_text(text_7, `There is no ${get$1(tab).path ?? ''} yet. Saving creates it.`));
-								append($$anchor, p_4);
+								template_effect(() => set_text(text_6, `There is no ${get$1(tab).path ?? ''} yet. Saving creates it.`));
+								append($$anchor, p_5);
 							};
 
 							if_block(node_7, ($$render) => {
-								if (get$1(file).missing) $$render(consequent_5);
+								if (get$1(file).missing) $$render(consequent_6);
 							});
 						}
 
 						var node_8 = sibling(node_7, 2);
 
 						{
-							var consequent_6 = ($$anchor) => {
-								var p_5 = root_2();
-								var text_8 = only_child(p_5);
+							var consequent_7 = ($$anchor) => {
+								var p_6 = root_2();
+								var text_7 = only_child(p_6);
 
-								template_effect(() => set_text(text_8, `${get$1(tab).path ?? ''} isn't valid YAML, so it can't be edited here: ${get$1(file).error ?? ''}`));
-								append($$anchor, p_5);
+								template_effect(() => set_text(text_7, `${get$1(tab).path ?? ''} isn't valid YAML, so it can't be edited here: ${get$1(file).error ?? ''}`));
+								append($$anchor, p_6);
 							};
 
 							if_block(node_8, ($$render) => {
-								if (get$1(file).error) $$render(consequent_6);
+								if (get$1(file).error) $$render(consequent_7);
 							});
 						}
 
@@ -19162,11 +19683,132 @@ html[data-vowel-editing] main>h1:empty::before {
 					};
 
 					if_block(node_6, ($$render) => {
-						if (!get$1(file)) $$render(consequent_4); else $$render(alternate_1, -1);
+						if (!get$1(file)) $$render(consequent_5); else $$render(alternate_1, -1);
 					});
 				}
 
-				template_effect(() => set_text(text_5, get$1(tab).id === "site"
+				var node_10 = sibling(node_6, 2);
+
+				{
+					var consequent_8 = ($$anchor) => {
+						var div_7 = root_13();
+						var node_11 = sibling(child(div_7), 4);
+
+						each(node_11, 18, () => ["First", "Second"], (label) => label, ($$anchor, label, index) => {
+							var label_1 = root_11();
+							var span = child(label_1);
+							var text_8 = only_child(span);
+							var input_1 = sibling(span, 2);
+
+							var input_2 = sibling(input_1, 2);
+
+							template_effect(() => {
+								set_text(text_8, `${label ?? ''} color`);
+								set_value(input_1, get$1(colors)[get$1(index)]);
+								set_value(input_2, get$1(colors)[get$1(index)]);
+							});
+
+							delegated('input', input_1, (event) => setColor(get$1(index), event.currentTarget.value));
+							delegated('input', input_2, (event) => setColor(get$1(index), event.currentTarget.value));
+							append($$anchor, label_1);
+						});
+
+						var node_12 = sibling(node_11, 4);
+
+						each(node_12, 17, () => rampSettings, (setting) => setting.key, ($$anchor, setting) => {
+							const current = user_derived(() => Number(get$1(theme)[get$1(setting).key] ?? get$1(setting).default));
+							var label_2 = root_12();
+							var span_1 = child(label_2);
+							var text_9 = only_child(span_1, true);
+							var input_3 = sibling(span_1, 2);
+
+							var output = sibling(input_3, 2);
+							var text_10 = only_child(output);
+
+							template_effect(() => {
+								set_attribute(label_2, 'title', get$1(setting).hint);
+								set_text(text_9, get$1(setting).label);
+								set_attribute(input_3, 'min', get$1(setting).min);
+								set_attribute(input_3, 'max', get$1(setting).max);
+								set_attribute(input_3, 'step', get$1(setting).step);
+								set_value(input_3, get$1(current));
+								set_text(text_10, `${get$1(current) ?? ''}${get$1(setting).unit ?? ''}`);
+							});
+
+							delegated('input', input_3, (event) => setTheme(get$1(setting).key, Number(event.currentTarget.value)));
+							append($$anchor, label_2);
+						});
+						append($$anchor, div_7);
+					};
+
+					if_block(node_10, ($$render) => {
+						if (get$1(tab).id === "site" && get$1(site) && !get$1(site).error) $$render(consequent_8);
+					});
+				}
+
+				var node_13 = sibling(node_10, 2);
+
+				{
+					var consequent_11 = ($$anchor) => {
+						var div_8 = root_18();
+						var h3_1 = child(div_8);
+						var node_14 = child(h3_1);
+
+						html(node_14, () => ICONS.lock);
+
+						var node_15 = sibling(h3_1, 2);
+
+						{
+							var consequent_9 = ($$anchor) => {
+								var p_7 = root_14();
+
+								append($$anchor, p_7);
+							};
+
+							var consequent_10 = ($$anchor) => {
+								var p_8 = root_15();
+
+								append($$anchor, p_8);
+							};
+
+							var alternate_2 = ($$anchor) => {
+								var fragment_5 = root_17();
+								var ul = sibling(first_child(fragment_5), 2);
+
+								each(ul, 21, () => get$1(secretPages), (page) => page.path, ($$anchor, page) => {
+									var li = root_16();
+									var a = child(li);
+									var text_11 = only_child(a, true);
+									var span_2 = sibling(a, 2);
+									var text_12 = only_child(span_2, true);
+
+									template_effect(
+										($0) => {
+											set_attribute(a, 'href', get$1(page).url);
+											set_text(text_11, $0);
+											set_text(text_12, get$1(page).url);
+										},
+										[() => get$1(page).name.replace(/\.md$/, "")]
+									);
+
+									append($$anchor, li);
+								});
+								append($$anchor, fragment_5);
+							};
+
+							if_block(node_15, ($$render) => {
+								if (get$1(secretPages) === null) $$render(consequent_9); else if (!get$1(secretPages).length) $$render(consequent_10, 1); else $$render(alternate_2, -1);
+							});
+						}
+						append($$anchor, div_8);
+					};
+
+					if_block(node_13, ($$render) => {
+						if (get$1(tab).id === "site") $$render(consequent_11);
+					});
+				}
+
+				template_effect(() => set_text(text_4, get$1(tab).id === "site"
 					? "The site's settings.md. A folder's own settings.md overrides it for the pages in that folder."
 					: `${get$1(tab).path}: settings for every page in ${folder}/ and below it.`));
 
@@ -19174,23 +19816,23 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(tab).id === "page") $$render(consequent_1); else if (get$1(tab).id === "theme") $$render(consequent_3, 1); else $$render(alternate_2, -1);
+				if (get$1(tab).id === "page") $$render(consequent_4); else $$render(alternate_3, -1);
 			});
 		}
 
-		var div_6 = sibling(div_3, 2);
-		var span_2 = child(div_6);
-		var text_9 = only_child(span_2, true);
-		var button_2 = sibling(span_2, 2);
+		var div_9 = sibling(div_3, 2);
+		var span_3 = child(div_9);
+		var text_13 = only_child(span_3, true);
+		var button_2 = sibling(span_3, 2);
 		var button_3 = sibling(button_2, 2);
-		var text_10 = only_child(button_3, true);
+		var text_14 = only_child(button_3, true);
 		attach(dialog, () => showModal);
 
 		template_effect(
 			($0) => {
-				set_text(text_9, $0);
-				button_3.disabled = !get$1(dirtyFiles).length || get$1(busy);
-				set_text(text_10, get$1(busy) ? "Saving…" : "Save");
+				set_text(text_13, $0);
+				button_3.disabled = !get$1(dirtyFiles).length && !get$1(secretChanged) || get$1(busy);
+				set_text(text_14, get$1(busy) ? "Saving…" : "Save");
 			},
 			[
 				() => get$1(dirtyFiles).length
@@ -19210,7 +19852,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		delegated('click', button, close);
 		delegated('click', button_2, close);
-		delegated('click', button_3, save);
+		delegated('click', button_3, save$1);
 		append($$anchor, dialog);
 		pop();
 	}
@@ -19267,7 +19909,11 @@ html[data-vowel-editing] main>h1:empty::before {
 	  document.head.append(style);
 	  listen();
 	  mountHost(Dialogs);
-	  mountHost(PageMenu, { onsettings: () => openSettings() });
+	  const dock = document.createElement("div");
+	  dock.className = "vowel-dock";
+	  dock.dataset.vowelClient = "";
+	  document.body.append(dock);
+	  mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } });
 	  window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab));
 	  injectNavTools();
 	  offerUndo();

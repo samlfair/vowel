@@ -22,6 +22,19 @@ export default `
   padding: 0.25em;
 }
 
+/* The dock at the bottom right: the format bar, then the page menu. */
+.vowel-dock {
+  position: fixed;
+  inset-block-end: 0.75em;
+  inset-inline-end: 0.75em;
+  z-index: 1500;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 0.5em;
+  max-inline-size: calc(100vw - 1.5em);
+}
+
 /* Text: inherited. Set apart only by grey. */
 .vowel-grey {
   color: color-mix(in oklab, currentColor 55%, transparent);
@@ -131,32 +144,32 @@ html[data-vowel-editing] main>h1:empty::before {
   opacity: 0.3;
 }
 
-/* "New page" between a nav's entries (nav.js): it appears after the
-   entry under the pointer, and moves the entries after it down. */
-/* A block, not one of the wiki's grid entries (a toggle's column, then
-   the link's), so its button is as wide as the list. */
+/* "New page" at the end of a nav's list (nav.js). Spaced as the nav
+   spaces its entries: the row is the nav's own li, and the button sets
+   nothing but its look, like a link. In the wiki, whose entries are a
+   toggle's column then the link's, it takes the link's column. */
 :is(#nav-global, #nav-local) li.vowel-nav-insert {
-  display: block;
   list-style: none;
 
   &>button {
-    display: flex;
+    grid-column: -2 / -1;
+    display: inline-flex;
     gap: 0.4em;
     align-items: center;
-    inline-size: 100%;
-    padding: 0.15em 0.4em;
-    white-space: nowrap;
+    margin: 0;
+    padding: 0;
     font: inherit;
+    line-height: inherit;
     text-align: start;
+    white-space: nowrap;
     color: color-mix(in oklab, currentColor 55%, transparent);
     background: none;
-    border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
-    border-radius: var(--borderradius-tight, 0.25em);
+    border: 0;
     cursor: pointer;
 
-    &:hover {
+    &:hover,
+    &:focus-visible {
       color: inherit;
-      background: color-mix(in oklab, currentColor 8%, transparent);
     }
   }
 }

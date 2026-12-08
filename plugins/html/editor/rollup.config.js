@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 // Radix's icons import React; react-shim.js stands in for it.
 const reactShim = {
   name: "react-shim",
-  resolveId: (source) => source === "react" ? fileURLToPath(new URL("./react-shim.js", import.meta.url)) : null
+  resolveId: (source) => ["react", "react/jsx-runtime"].includes(source) ? fileURLToPath(new URL("./react-shim.js", import.meta.url)) : null
 }
 
 // Two inlineable bundles, both committed in ../bundle/:

@@ -21,11 +21,19 @@
     }, { count: 0, done: false }).count
     return (indent === 0 ? (list.start ?? 1) : 1) + count
   })
+  function toggle(event) {
+    const tr = svedit.session.tr
+    tr.set([...path, "checked"], event.currentTarget.checked)
+    svedit.session.apply(tr)
+  }
+
   const markers = ["disc", "circle", "square"]
   const numbers = ["decimal", "lower-alpha", "lower-roman"]
-  const style = $derived(`margin-inline-start: ${indent * 1.6}em; list-style-type: ${(list?.ordered ? numbers : markers)[indent % 3]};`)
+  const style = $derived(`margin-inline-start: ${indent * 1.6}em; list-style-type: ${node.task ? "none" : (list?.ordered ? numbers : markers)[indent % 3]};`)
 </script>
 
-<Node {path} tag="li" {style} value={number}>
-  <TextProperty tag="span" path={[...path, "content"]} placeholder="List" />
+<!-- A task is GFM's markup, as the build renders it, with a checkbox
+     that can be clicked. -->
+<Node {path} tag="li" class={node.task ? "task-list-item" : ""} {style} value={number}>
+  {#if node.task}<input type="checkbox" contenteditable="false" checked={node.checked} aria-label={node.checked ? "Done" : "Not done"} onchange={toggle} />{" "}{/if}<TextProperty tag="span" path={[...path, "content"]} placeholder={node.task ? "To do" : "List"} />
 </Node>

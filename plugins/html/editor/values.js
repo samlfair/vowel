@@ -28,3 +28,18 @@ export const EMPTY = {
   objects: () => [],
   select: () => ""
 }
+
+/**
+ * What text typed for a value of no known kind means, as YAML would
+ * read it: `true` and `false` are booleans and a plain number is a
+ * number. A number with a leading zero (`007`) stays text, as a code
+ * or a version would want.
+ * @param {string} text
+ */
+export function inferScalar(text) {
+  const trimmed = text.trim()
+  if (trimmed === "true") return true
+  if (trimmed === "false") return false
+  if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(trimmed)) return Number(trimmed)
+  return text
+}

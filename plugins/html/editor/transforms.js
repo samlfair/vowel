@@ -90,26 +90,22 @@ export function caretAt(tr, path, offset = 0, blockPath) {
  */
 // `icon` names one of icons.js's ICONS.
 export const BLOCK_KINDS = [
-  { id: "paragraph", label: "Text", hint: "Plain text", icon: "text", keywords: "paragraph text plain" },
-  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "heading", keywords: "heading title h2 large" },
-  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "heading", keywords: "heading h3 medium" },
-  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "heading", keywords: "heading h4 small" },
-  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "list", keywords: "list bullet unordered ul" },
-  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "list", keywords: "list numbered ordered ol" },
-  { id: "quote", label: "Quote", hint: "A blockquote", icon: "quote", keywords: "quote blockquote citation" },
-  { id: "note", label: "Alert", hint: "A note that stands out", icon: "info", keywords: "alert note info callout admonition" },
-  { id: "tip", label: "Tip", hint: "An alert with a tip", icon: "tip", keywords: "alert tip success callout" },
-  { id: "warning", label: "Warning", hint: "An alert with a warning", icon: "warning", keywords: "alert warning caution callout" },
-  { id: "code", label: "Code", hint: "A code block", icon: "code", keywords: "code pre fence snippet" },
-  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "divider", keywords: "divider rule hr line separator" },
-  { id: "image", label: "Image", hint: "Upload or link an image", icon: "image", keywords: "image picture photo media upload" },
-  { id: "table", label: "Table", hint: "Rows and columns", icon: "table", keywords: "table grid rows columns spreadsheet" },
-  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "listing", keywords: "listing pages index folder glob children cards" },
-  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "board", keywords: "kanban board columns status listing pages" },
-  { id: "page", label: "Page", hint: "A new page inside this one, as a card", icon: "filePlus", keywords: "page subpage new child sub" },
-  { id: "card", label: "Page card", hint: "One page, as a card", icon: "page", keywords: "card page reference mention link" },
-  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "link", keywords: "bookmark link preview embed url web" },
-  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "edit", keywords: "markdown raw source html table embed" }
+  { id: "paragraph", label: "Text", icon: "text" },
+  { id: "heading2", label: "Heading 1", icon: "heading" },
+  { id: "heading3", label: "Heading 2", icon: "heading" },
+  { id: "heading4", label: "Heading 3", icon: "heading" },
+  { id: "bulleted", label: "Bulleted list", icon: "list" },
+  { id: "numbered", label: "Numbered list", icon: "list" },
+  { id: "todo", label: "To-do list", icon: "boolean" },
+  { id: "quote", label: "Quote", icon: "quote" },
+  { id: "note", label: "Alert", icon: "alert" },
+  { id: "code", label: "Code", icon: "code" },
+  { id: "divider", label: "Divider", icon: "divider" },
+  { id: "image", label: "Image", icon: "image" },
+  { id: "table", label: "Table", icon: "table" },
+  { id: "listing", label: "Page list", icon: "listing" },
+  { id: "card", label: "Page preview", icon: "page" },
+  { id: "preview", label: "Link preview", icon: "link" }
 ]
 
 /**
@@ -156,8 +152,9 @@ export function turnInto(session, place, kind, options = {}) {
     heading2: () => [add({ type: "heading", level: 2, content })],
     heading3: () => [add({ type: "heading", level: 3, content })],
     heading4: () => [add({ type: "heading", level: 4, content })],
-    bulleted: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
-    numbered: () => node.type === "list" ? null : [add({ type: "list", ordered: true, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
+    bulleted: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0, task: false, checked: false })], marks: [], annotations: [] } })],
+    todo: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0, task: true, checked: false })], marks: [], annotations: [] } })],
+    numbered: () => node.type === "list" ? null : [add({ type: "list", ordered: true, items: { nodes: [add({ type: "list_item", content, indent: 0, task: false, checked: false })], marks: [], annotations: [] } })],
     quote: () => [add({ type: "blockquote", body: { nodes: [paragraph()], marks: [], annotations: [] } })],
     note: () => [add({ type: "alert", variant: "note", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
     tip: () => [add({ type: "alert", variant: "tip", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
@@ -271,5 +268,24 @@ export function insertParagraphAfter(session, { arrayPath, index }, text = "") {
   const tr = session.tr
   insertBlocks(tr, arrayPath, index, { [id]: { id, type: "paragraph", content: { ...emptyText(), content: text } } }, [id])
   caretAt(tr, [...arrayPath, index + 1, "content"], text.length)
+  session.apply(tr)
+}
+
+/**
+ * Takes the selection's marks off, as "Clear formatting" does: bold,
+ * italic, code and the rest. A link stays: it is what the text says,
+ * not how it looks.
+ * @param {any} session
+ */
+export function clearMarks(session) {
+  const tr = session.tr
+  const marks = tr.selected_marks.filter(mark => (mark.node?.type ?? session.get(mark.node_id)?.type) !== "link")
+  if (!marks.length) return
+  const path = tr.selection.path
+  const value = JSON.parse(JSON.stringify(tr.get(path)))
+  const removed = new Set(marks.map(({ index }) => index))
+  value.marks = value.marks.filter((_, index) => !removed.has(index))
+  tr.set(path, value)
+  tr._cascade_delete_unreferenced_nodes(marks.map(({ node_id }) => node_id))
   session.apply(tr)
 }

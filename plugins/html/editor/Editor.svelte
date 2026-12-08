@@ -143,14 +143,14 @@
     })
   })
 
-  // A link is a span while editing; clicking it edits it, and with ⌘ or
-  // Ctrl it opens. A link inside a block shown as the page renders it (a
-  // listing's titles, a card) isn't text to edit, so a click follows it,
-  // after saving; one to another site opens as it would on the page.
+  // A click on a link follows it, as on the page, after saving: a
+  // wikilink or hashtag to its page (or to making it), a link to this
+  // site in place, and one to another site in a new tab. With ⌘ or Ctrl
+  // any link opens in a new tab. A link's text and address are edited
+  // with ⌘K or the format bar.
   function onclick(event) {
     const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag")
     if (internal) {
-      if (!event.metaKey && !event.ctrlKey) return
       event.preventDefault()
       openInternal(internal)
       return
@@ -158,18 +158,14 @@
     const link = event.target.closest?.(".vowel-link, [data-vowel-raw] a[href]")
     if (!link) return
     const href = link.dataset.href ?? link.getAttribute("href")
-    if (event.metaKey || event.ctrlKey) {
-      event.preventDefault()
-      window.open(href, "_blank")
-      return
-    }
-    if (link.classList.contains("vowel-link")) {
-      window.dispatchEvent(new CustomEvent("vowel-edit-link"))
-      return
-    }
-    if (link.target === "_blank") return
+    if (!href) return
     event.preventDefault()
-    follow(href)
+    const url = new URL(href, location.href)
+    if (event.metaKey || event.ctrlKey || url.origin !== location.origin || link.target === "_blank") {
+      window.open(url.href, "_blank", "noopener")
+      return
+    }
+    follow(url.href)
   }
 
   async function follow(href) {

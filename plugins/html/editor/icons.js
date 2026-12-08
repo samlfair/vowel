@@ -1,15 +1,18 @@
-// The editor's icons: Radix's (https://www.radix-ui.com/icons), 15 by
-// 15, drawn in currentColor. Each is SVG markup for {@html}; see
-// react-shim.js for how the React components become markup.
+// The editor's icons: Radix's (https://www.radix-ui.com/icons), and
+// Eyecons' in the same style for what Radix lacks; 15 by 15, drawn in
+// currentColor. Each is SVG markup for {@html}; see react-shim.js for
+// how the React components become markup.
 import {
   GearIcon, PlusIcon, FileIcon, FilePlusIcon, DotsHorizontalIcon, Cross2Icon,
   TextIcon, CalendarIcon, CheckboxIcon, ListBulletIcon, CodeIcon, TextAlignLeftIcon,
-  ComponentInstanceIcon, Link2Icon, ImageIcon, ValueIcon, DragHandleDots2Icon,
+  Link2Icon, ImageIcon, DragHandleDots2Icon,
   ChevronDownIcon, ChevronRightIcon, TrashIcon, CopyIcon, Pencil1Icon, ReaderIcon,
-  ArchiveIcon, TableIcon, ViewVerticalIcon, InfoCircledIcon, CheckCircledIcon,
+  TableIcon, ViewVerticalIcon, InfoCircledIcon, CheckCircledIcon,
   ExclamationTriangleIcon, Share1Icon, QuoteIcon, HeadingIcon, DividerHorizontalIcon,
-  LayoutIcon, MixerHorizontalIcon
+  MixerHorizontalIcon, FrameIcon, Component1Icon, CardStackIcon,
+  ViewHorizontalIcon, QuestionMarkCircledIcon, TextNoneIcon, LockClosedIcon, CheckIcon
 } from "@radix-ui/react-icons"
+import { FolderAdd } from "eyecons-library"
 
 const ATTRIBUTES = { fillRule: "fill-rule", clipRule: "clip-rule", strokeWidth: "stroke-width", strokeLinecap: "stroke-linecap", strokeLinejoin: "stroke-linejoin" }
 const escapeAttribute = (value) => String(value).replaceAll("&", "&amp;").replaceAll("\"", "&quot;")
@@ -26,14 +29,15 @@ function markup(node) {
 }
 
 /** An icon's SVG: decorative, so hidden from assistive technology. */
-const svg = (Icon) => markup(Icon.render({ "aria-hidden": "true", focusable: "false", class: "vowel-icon" }, null))
+const PROPS = { "aria-hidden": "true", focusable: "false", class: "vowel-icon" }
+const svg = (Icon) => markup(Icon.render ? Icon.render(PROPS, null) : Icon(PROPS))
 
 export const ICONS = {
   gear: svg(GearIcon),
   plus: svg(PlusIcon),
   file: svg(FileIcon),
   filePlus: svg(FilePlusIcon),
-  folderPlus: svg(ArchiveIcon),
+  folderPlus: svg(FolderAdd),
   more: svg(DotsHorizontalIcon),
   close: svg(Cross2Icon),
   text: svg(TextIcon),
@@ -42,10 +46,10 @@ export const ICONS = {
   list: svg(ListBulletIcon),
   code: svg(CodeIcon),
   long: svg(TextAlignLeftIcon),
-  object: svg(ComponentInstanceIcon),
+  object: svg(Component1Icon),
   link: svg(Link2Icon),
   image: svg(ImageIcon),
-  number: svg(ValueIcon),
+  number: svg(FrameIcon),
   grip: svg(DragHandleDots2Icon),
   chevronDown: svg(ChevronDownIcon),
   chevronRight: svg(ChevronRightIcon),
@@ -62,6 +66,11 @@ export const ICONS = {
   quote: svg(QuoteIcon),
   heading: svg(HeadingIcon),
   divider: svg(DividerHorizontalIcon),
-  listing: svg(LayoutIcon),
-  select: svg(MixerHorizontalIcon)
+  listing: svg(ViewHorizontalIcon),
+  select: svg(MixerHorizontalIcon),
+  alert: svg(CardStackIcon),
+  help: svg(QuestionMarkCircledIcon),
+  clear: svg(TextNoneIcon),
+  lock: svg(LockClosedIcon),
+  check: svg(CheckIcon)
 }

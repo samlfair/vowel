@@ -23,6 +23,8 @@ import { gfmStrikethrough } from "micromark-extension-gfm-strikethrough"
 import { gfmStrikethroughFromMarkdown, gfmStrikethroughToMarkdown } from "mdast-util-gfm-strikethrough"
 import { gfmTable } from "micromark-extension-gfm-table"
 import { gfmTableFromMarkdown, gfmTableToMarkdown } from "mdast-util-gfm-table"
+import { gfmTaskListItem } from "micromark-extension-gfm-task-list-item"
+import { gfmTaskListItemFromMarkdown, gfmTaskListItemToMarkdown } from "mdast-util-gfm-task-list-item"
 import { highlightMark } from "micromark-extension-highlight-mark"
 import { highlightMarkFromMarkdown, highlightMarkToMarkdown } from "mdast-util-highlight-mark"
 import { parseDocument } from "yaml"
@@ -41,8 +43,8 @@ export function hashOf(text) {
  */
 export function parse(text) {
   return fromMarkdown(text, {
-    extensions: [frontmatter(), citationSyntax(), gfmFootnote(), gfmStrikethrough(), gfmTable(), highlightMark()],
-    mdastExtensions: [frontmatterFromMarkdown(), citationFromMarkdown(), gfmFootnoteFromMarkdown(), gfmStrikethroughFromMarkdown(), gfmTableFromMarkdown(), highlightMarkFromMarkdown]
+    extensions: [frontmatter(), citationSyntax(), gfmFootnote(), gfmStrikethrough(), gfmTable(), gfmTaskListItem(), highlightMark()],
+    mdastExtensions: [frontmatterFromMarkdown(), citationFromMarkdown(), gfmFootnoteFromMarkdown(), gfmStrikethroughFromMarkdown(), gfmTableFromMarkdown(), gfmTaskListItemFromMarkdown(), highlightMarkFromMarkdown]
   })
 }
 
@@ -221,7 +223,7 @@ function protect(node) {
  */
 export function serializeBlock(node) {
   const markdown = toMarkdown({ type: "root", children: [protect(node)] }, {
-    extensions: [gfmStrikethroughToMarkdown(), highlightMarkToMarkdown, gfmTableToMarkdown(), gfmFootnoteToMarkdown()],
+    extensions: [gfmStrikethroughToMarkdown(), highlightMarkToMarkdown, gfmTableToMarkdown(), gfmFootnoteToMarkdown(), gfmTaskListItemToMarkdown()],
     bullet: "-",
     emphasis: "_",
     strong: "*",

@@ -12,7 +12,7 @@ const DELETED = "vowel-editor-deleted"
  * file is written - then goes to it.
  * @param {string} url
  */
-async function goWhenBuilt(url) {
+export async function goWhenBuilt(url) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null)
     if (response?.ok) break

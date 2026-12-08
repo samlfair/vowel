@@ -1,7 +1,9 @@
-import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises"
+import { readFile, writeFile, mkdir, readdir, stat, rename } from "node:fs/promises"
 import path from "node:path"
+import { stringify } from "yaml"
 import { openFile, mergeEdit, hashOf, serializeBlock } from "./source.js"
 import { EXPECTED, STATUSES } from "../markdown/frontmatter.js"
+import { secretRouter, displayPath } from "../../secretPaths.js"
 
 // The in-page editor's commands: everything it reads from the project
 // and writes to it goes through these, over the dev server's socket.
@@ -212,10 +214,10 @@ async function locate(config, url) {
  * folder with its index page, in a folder or under a page. Refuses a
  * name that is taken, saying by what, and whether it is a deleted page
  * that `editor-restore` would bring back.
- * @param {{folder?: string, parent?: string | null, title: string, kind?: "page" | "folder"}} payload
+ * @param {{folder?: string, parent?: string | null, parentURL?: string, title: string, kind?: "page" | "folder", properties?: Record<string, unknown>}} payload
  * @param {{config: Votive.VotiveConfig}} context
  */
-async function create({ folder, parent, parentURL, title, kind = "page" }, { config }) {
+async function create({ folder, parent, parentURL, title, kind = "page", properties }, { config }) {
   const name = String(title ?? "").trim()
   if (!name) return { error: "invalid", message: "A page needs a title." }
   const baseName = fileNameOf(name)
@@ -249,7 +251,9 @@ async function create({ folder, parent, parentURL, title, kind = "page" }, { con
 
   // Named as Obsidian names a note, so the navs' label (the file's
   // name) is the title as typed, and a wikilink to the title finds it.
-  const text = `# ${name}\n`
+  // A board's column makes a page with its value (`status: draft`).
+  const frontmatter = properties && Object.keys(properties).length ? `---\n${stringify(properties)}---\n` : ""
+  const text = `${frontmatter}# ${name}\n`
   await mkdir(absoluteFolder, { recursive: true })
   await writeFile(path.join(absoluteFolder, fileName), text, { encoding: "utf-8", flag: "wx" })
   if (kind === "folder") await mkdir(path.join(absoluteFolder, baseName), { recursive: true })
@@ -287,7 +291,9 @@ async function setDeleted(config, filePath, deleted) {
  */
 function urlOf(filePath) {
   if (filePath === "home.md") return "/"
-  return "/" + filePath.replace(/\.md$/, "").split("/").map(routed).join("/")
+  // A secret segment is its hash, as the router (config.js) makes it.
+  const hashed = secretRouter(filePath.replace(/\.md$/, "").split("/").join(path.sep)).split(path.sep).join("/")
+  return "/" + hashed.split("/").map(routed).join("/")
 }
 
 /**
@@ -407,10 +413,59 @@ async function pagesIn(root, relative = "") {
   const entries = await readdir(path.join(root, relative), { withFileTypes: true }).catch(() => [])
   const files = entries
     .filter(entry => entry.isFile() && entry.name.endsWith(".md") && !entry.name.includes("##") && !/^(settings|agents)\.md$/i.test(entry.name))
-    .map(entry => ({ name: entry.name.slice(0, -3), path: path.posix.join(relative, entry.name) }))
+    .map(entry => ({ name: entry.name.slice(0, -3), path: path.posix.join(relative, entry.name), url: urlOf(path.posix.join(relative, entry.name)) }))
   const folders = entries.filter(entry => entry.isDirectory() && !/^[.$]/.test(entry.name) && entry.name !== "node_modules" && !entry.name.includes("##"))
   const nested = await Promise.all(folders.map(entry => pagesIn(root, path.posix.join(relative, entry.name))))
   return [...files, ...nested.flat()]
+}
+
+/** Every secret page: a file with a salt in its name or its folder's. */
+async function secretPagesIn(root, relative = "", inSecret = false) {
+  const entries = await readdir(path.join(root, relative), { withFileTypes: true }).catch(() => [])
+  const files = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith(".md") && (inSecret || entry.name.includes("##")) && !/^(settings|agents)\.md$/i.test(entry.name))
+    .map(entry => path.posix.join(relative, entry.name))
+  const folders = entries.filter(entry => entry.isDirectory() && !/^[.$]/.test(entry.name) && entry.name !== "node_modules")
+  const nested = await Promise.all(folders.map(entry => secretPagesIn(root, path.posix.join(relative, entry.name), inSecret || entry.name.includes("##"))))
+  return [...files, ...nested.flat()]
+}
+
+/**
+ * `editor-secrets`: the site's secret pages, with the urls they are
+ * served at. Only on the author's own machine: the dev server refuses
+ * commands from anywhere else.
+ * @param {unknown} _
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function secrets(_, { config }) {
+  const files = await secretPagesIn(config.sourceFolder)
+  return { pages: files.sort().map(file => ({ path: file, name: displayPath(file), url: urlOf(file) })) }
+}
+
+/**
+ * `editor-secret {path, key}`: makes a page secret, or public again, by
+ * its file's name: `Plans.md` with the key `blue-whale` is
+ * `Plans##blue-whale.md`, served at a hash of that path. A folder of
+ * the page's subpages beside it is renamed with it, so they stay under
+ * it. An empty key takes the salt off.
+ * @param {{path: string, key: string}} payload
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function secret({ path: filePath, key }, { config }) {
+  const salt = String(key ?? "").trim()
+  if (salt && !/^\w[\w-]*\w$|^\w$/.test(salt)) return { error: "invalid", message: "A key is letters, numbers, hyphens and underscores, starting and ending with a letter or number." }
+  const parsed = path.posix.parse(filePath)
+  if (parsed.base === "home.md") return { error: "invalid", message: "The home page can't be secret." }
+  const name = parsed.name.split("##")[0]
+  const stem = salt ? `${name}##${salt}` : name
+  if (stem === parsed.name) return { path: filePath, url: urlOf(filePath) }
+  const newPath = path.posix.join(parsed.dir, `${stem}.md`)
+  if (await exists(resolve(config, newPath))) return { error: "exists", message: `${newPath} already exists.` }
+  await rename(resolve(config, filePath), resolve(config, newPath))
+  const oldFolder = resolve(config, path.posix.join(parsed.dir, parsed.name))
+  const folderStat = await stat(oldFolder).catch(() => null)
+  if (folderStat?.isDirectory()) await rename(oldFolder, resolve(config, path.posix.join(parsed.dir, stem)))
+  return { path: newPath, url: urlOf(newPath) }
 }
 
 /**
@@ -445,6 +500,8 @@ export default {
     "editor-folders": folders,
     "editor-markdown": markdown,
     "editor-regroup": regroup,
-    "editor-pages": pages
+    "editor-pages": pages,
+    "editor-secrets": secrets,
+    "editor-secret": secret
   }
 }

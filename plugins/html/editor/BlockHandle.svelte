@@ -1,5 +1,6 @@
 <script>
   import { ICONS } from "./icons.js"
+  import { alertLabel } from "./directives.js"
   import { BLOCK_KINDS, duplicateBlock, moveBlock, deleteBlock, insertParagraphAfter } from "./transforms.js"
   import { chooseKind, editRaw } from "./actions.js"
 
@@ -118,7 +119,23 @@
     window.addEventListener("pointerup", up)
   }
 
-  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "page"].includes(kind.id))
+  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "card", "preview", "table"].includes(kind.id))
+
+  // An alert's type: GFM's five, and the two more Vowel colors, or any
+  // word ("Other").
+  const ALERT_TYPES = ["note", "tip", "important", "warning", "caution", "success", "danger"]
+  const menuNode = $derived(menu && !menu.adding ? session.get([...menu.arrayPath, menu.index]) : null)
+  let otherType = $state("")
+
+  function setAlertType(variant) {
+    const word = variant.trim().toLowerCase()
+    if (!/^[a-z][\w-]*$/.test(word)) return
+    const at = [...menu.arrayPath, menu.index]
+    close()
+    const tr = session.tr
+    tr.set([...at, "variant"], word)
+    session.apply(tr)
+  }
 </script>
 
 <svelte:window {onpointermove} onkeydown={(event) => { if (menu && event.key === "Escape") close() }} onscroll={() => (hovered = null)} />
@@ -138,7 +155,7 @@
   <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
   <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block">
     {#each BLOCK_KINDS as kind}
-      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="text"><span class="label">{kind.label}</span><span class="hint">{kind.hint}</span></span></button>
+      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span></button>
     {/each}
   </div>
 {:else if menu}
@@ -151,6 +168,18 @@
           <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
         {/each}
       </div>
+    {/if}
+    {#if menuNode?.type === "alert"}
+      <div class="separator"></div>
+      <p class="group-label">Alert type</p>
+      {#each ALERT_TYPES as type}
+        <button type="button" class:on={menuNode.variant === type} onmousedown={(event) => { event.preventDefault(); setAlertType(type) }}><span class="icon">{#if menuNode.variant === type}{@html ICONS.check}{/if}</span>{alertLabel(type)}</button>
+      {/each}
+      <form class="other" onsubmit={(event) => { event.preventDefault(); setAlertType(otherType) }}>
+        <span class="icon">{#if !ALERT_TYPES.includes(menuNode.variant)}{@html ICONS.check}{/if}</span>
+        <input class="vowel-field" type="text" placeholder="Other" aria-label="Another alert type" value={ALERT_TYPES.includes(menuNode.variant) ? "" : menuNode.variant} oninput={(event) => (otherType = event.currentTarget.value)} onmousedown={(event) => event.stopPropagation()} />
+      </form>
+      <div class="separator"></div>
     {/if}
     <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
     <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
@@ -269,6 +298,24 @@
 
   .text {
     display: grid;
+  }
+
+  .group-label {
+    margin: 0;
+    padding: 0.25em 0.6em;
+    color: color-mix(in oklab, currentColor 55%, transparent);
+  }
+
+  .other {
+    display: flex;
+    gap: 0.25em;
+    align-items: center;
+    padding: 0.15em 0.35em;
+
+    & input {
+      flex: 1;
+      min-inline-size: 0;
+    }
   }
 
   .hint {

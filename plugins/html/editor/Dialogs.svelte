@@ -1,4 +1,5 @@
 <script>
+  import { ICONS } from "./icons.js"
   import { ui } from "./store.svelte.js"
   import { VIEWS, ORDERINGS, readListing, writeListing } from "./embeds.js"
 
@@ -24,6 +25,15 @@
     }
   })
 
+  // The site's pages that a page preview's query names, by title or url.
+  const matches = $derived.by(() => {
+    if (dialog?.kind !== "pagePreview") return []
+    const query = (form.value ?? "").trim().toLowerCase()
+    const pages = dialog.pages ?? []
+    if (!query) return pages.slice(0, 8)
+    return pages.filter(page => page.name.toLowerCase().includes(query) || page.url.includes(query)).slice(0, 8)
+  })
+
   function close(value = null) {
     dialog?.resolve(value)
   }
@@ -47,6 +57,12 @@
     const kind = dialog.kind
     if (kind === "confirm") return close(true)
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
+    if (kind === "pagePreview") {
+      const title = (form.value ?? "").trim()
+      if (matches.length) return close({ url: matches[0].url })
+      if (title) return close({ create: title })
+      return
+    }
     if (kind === "listing") return close(writeListing(form.listing))
     if (kind === "image") {
       if (!form.file && !form.url.trim()) return
@@ -105,6 +121,20 @@
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
           <button type="submit" class="primary">{dialog.confirm ?? "OK"}</button>
+        </div>
+      {:else if dialog.kind === "pagePreview"}
+        <h2>Page preview</h2>
+        <label>Page<input type="text" bind:value={form.value} placeholder="A page's title" use:focus /></label>
+        <div class="choices" role="listbox" aria-label="Pages">
+          {#each matches as page (page.path)}
+            <button type="button" role="option" aria-selected="false" onclick={() => close({ url: page.url })}><span>{page.name}</span><span class="hint">{page.url}</span></button>
+          {/each}
+          {#if (form.value ?? "").trim()}
+            <button type="button" role="option" aria-selected="false" class="create" onclick={() => close({ create: form.value.trim() })}>{@html ICONS.filePlus}<span>New page “{form.value.trim()}” inside this one</span></button>
+          {/if}
+        </div>
+        <div class="actions">
+          <button type="button" onclick={() => close(null)}>Cancel</button>
         </div>
       {:else if dialog.kind === "listing" && form.listing}
         <h2>Page list</h2>
@@ -210,6 +240,37 @@
 {/if}
 
 <style>
+  .choices {
+    display: grid;
+    max-block-size: 18em;
+    overflow-y: auto;
+
+    & button {
+      display: flex;
+      gap: 0.5em;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0.35em 0.5em;
+      font: inherit;
+      color: inherit;
+      text-align: start;
+      background: none;
+      border: 0;
+      border-radius: var(--borderradius-tight, 0.25em);
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        background: color-mix(in oklab, currentColor 8%, transparent);
+      }
+    }
+
+    & .create {
+      justify-content: flex-start;
+      align-items: center;
+    }
+  }
+
   .vowel-modal {
     position: fixed;
     inset: 0;
