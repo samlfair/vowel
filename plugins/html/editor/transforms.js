@@ -85,7 +85,7 @@ export function caretAt(tr, path, offset = 0, blockPath) {
 }
 
 /**
- * The kinds a block can be turned into, for the slash menu and the
+ * The kinds a block can be, for the "+" menu and the
  * block menu.
  */
 export const BLOCK_KINDS = [

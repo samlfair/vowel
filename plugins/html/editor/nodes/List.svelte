@@ -10,6 +10,6 @@
 
 <!-- Items are flat, each with a depth (indent); ListItem draws the
      nesting. -->
-<Node {path}>
-  <NodeArrayProperty {tag} class="vowel-list" path={[...path, "items"]} />
+<Node {path} {tag}>
+  <NodeArrayProperty class="vowel-list" path={[...path, "items"]} />
 </Node>

@@ -3,21 +3,20 @@
   import { Svedit, KeyMapper } from "svedit"
   import { app, uploadImages } from "./app.svelte.js"
   import { turnInto } from "./transforms.js"
-  import SlashMenu from "./SlashMenu.svelte"
   import FormatBar from "./FormatBar.svelte"
   import BlockHandle from "./BlockHandle.svelte"
   import Notes from "./Notes.svelte"
   import LinkMenu from "./LinkMenu.svelte"
   import { openInternal } from "./pages.js"
 
-  // Mounted into section#content by main.js, after the rendered body is
-  // taken out. Remounted whenever app.version changes (a rebuild of the
+  // Mounted by main.js where section#content was, and with no element of
+  // its own: the page's blocks are section#content's children again
+  // (nodes/Page.svelte), inside Svedit's two root elements. Remounted whenever app.version changes (a rebuild of the
   // document from the file), so a session never outlives its document.
   const key_mapper = new KeyMapper()
   setContext("key_mapper", key_mapper)
 
   const session = $derived(app.session)
-  let host = $state(null)
 
   // Markdown shortcuts at the start of a paragraph, as Notion takes them:
   // "# " is a heading, "- " a list, "> " a quote, "```" code, "---" a
@@ -182,69 +181,71 @@
   function ondragover(event) {
     if (event.dataTransfer?.types?.includes("Files")) event.preventDefault()
   }
+
+  // The editor has no element of its own to listen on, so these listen
+  // on the document, for events inside Svedit's root.
+  $effect(() => {
+    const inside = (handler) => (event) => { if (event.target.closest?.(".svedit")) handler(event) }
+    const listeners = [["click", inside(onclick), false], ["drop", inside(ondrop), true], ["dragover", inside(ondragover), false]]
+    for (const [type, listener, capture] of listeners) document.addEventListener(type, listener, capture)
+    return () => {
+      for (const [type, listener, capture] of listeners) document.removeEventListener(type, listener, capture)
+    }
+  })
 </script>
 
 <svelte:window onkeydown={(event) => key_mapper.handle_keydown(event)} />
 
-<div class="vowel-editor" bind:this={host} {onclick} ondropcapture={ondrop} {ondragover} role="presentation">
-  {#key app.version}
-    <Svedit {session} editable={true} path={[session.doc.document_id]} />
-  {/key}
-  <Notes />
-</div>
+{#key app.version}
+  <Svedit {session} editable={true} path={[session.doc.document_id]} />
+{/key}
+<Notes />
 
-<SlashMenu {session} />
 <LinkMenu {session} />
 <FormatBar {session} />
-<BlockHandle {session} {host} />
+<BlockHandle {session} />
 
 <style>
-  .vowel-editor {
+  /* Svedit's root takes section#content's place in <main>, so it takes
+     page.css's rule for it too. Svedit names every element of its own
+     as an anchor, inline, so the caret's boundary is its root. */
+  :global(main>.svedit) {
+    min-inline-size: 0;
     anchor-name: --vowel-editor;
-    padding-inline-start: 0;
   }
 
   /* The blocks look as the page does: every rule here is about editing
      itself, never the page's typography. */
-  .vowel-editor :global(.svedit),
-  .vowel-editor :global([contenteditable]) {
+  :global(.svedit),
+  :global(.svedit [contenteditable]) {
     outline: none;
   }
 
-  .vowel-editor :global([data-type="node_array"]) {
+  :global(.svedit [data-type="node_array"]) {
     --node-caret-boundary-x: --vowel-editor;
   }
 
-  /* The theme spaces the content with gaps on flex columns (the
-     typography sheet): section#content's blocks 2lh apart, a quote's
-     and an alert's 1lh. Svedit's node arrays stand between them and
-     their blocks, so they take the same layout. */
-  .vowel-editor :global(.body-node-array) {
+  /* The theme lays out a list's items, and a quote's and an alert's
+     blocks, as a flex column with a gap. Svedit's node array stands
+     between them and their blocks, so it takes the same layout, and
+     the gap the theme (or the author) gave its parent. section#content
+     is a node array itself, and needs nothing. */
+  :global(.svedit :is(blockquote, aside, ul, ol) > [data-type="node_array"]) {
     display: flex;
     flex-direction: column;
-    row-gap: 2lh;
+    gap: inherit;
   }
 
-  .vowel-editor :global(:is(blockquote, aside) > [data-type="node_array"]) {
-    display: flex;
-    flex-direction: column;
-    row-gap: 1lh;
-  }
-
-  .vowel-editor :global([data-placeholder]:empty::before),
-  .vowel-editor :global(.placeholder) {
+  :global(.svedit [data-placeholder]:empty::before),
+  :global(.svedit .placeholder) {
     color: color-mix(in oklab, currentColor 35%, transparent);
   }
 
-  .vowel-editor :global(.vowel-list) {
-    padding-inline-start: 1.5em;
-  }
-
-  .vowel-editor :global(li[data-type="node"]) {
+  :global(.svedit li[data-type="node"]) {
     display: list-item;
   }
 
-  .vowel-editor :global(:is(.vowel-wikilink, .vowel-hashtag)) {
+  :global(.svedit :is(.vowel-wikilink, .vowel-hashtag)) {
     color: var(--color-link-body, LinkText);
     text-decoration: underline;
     text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
@@ -252,20 +253,20 @@
     cursor: text;
   }
 
-  .vowel-editor :global(.vowel-wikilink.unresolved) {
+  :global(.svedit .vowel-wikilink.unresolved) {
     text-decoration-style: dashed;
     opacity: 0.75;
   }
 
-  .vowel-editor :global(.vowel-link) {
+  :global(.svedit .vowel-link) {
     color: var(--color-link, LinkText);
     text-decoration: underline;
     text-underline-offset: 0.15em;
     cursor: text;
   }
 
-  .vowel-editor :global(.vowel-raw),
-  .vowel-editor :global(.vowel-image) {
+  :global(.svedit .vowel-raw),
+  :global(.svedit .vowel-image) {
     position: relative;
     margin: 0;
     border-radius: 4px;
@@ -273,13 +274,13 @@
     transition: outline-color 120ms, background 120ms;
   }
 
-  .vowel-editor :global(.vowel-raw:hover),
-  .vowel-editor :global(.vowel-image:hover) {
+  :global(.svedit .vowel-raw:hover),
+  :global(.svedit .vowel-image:hover) {
     outline-color: color-mix(in oklab, currentColor 15%, transparent);
     background: color-mix(in oklab, currentColor 3%, transparent);
   }
 
-  .vowel-editor :global(.vowel-raw-source) {
+  :global(.svedit .vowel-raw-source) {
     margin: 0;
     padding: 0.75em 1em;
     font-size: 0.85em;
@@ -289,7 +290,7 @@
     border-radius: 4px;
   }
 
-  .vowel-editor :global(.vowel-raw-edit) {
+  :global(.svedit .vowel-raw-edit) {
     position: absolute;
     inset-block-start: 6px;
     inset-inline-end: 6px;
@@ -305,17 +306,17 @@
     transition: opacity 120ms;
   }
 
-  .vowel-editor :global(.vowel-raw:hover .vowel-raw-edit),
-  .vowel-editor :global(.vowel-image:hover .vowel-raw-edit) {
+  :global(.svedit .vowel-raw:hover .vowel-raw-edit),
+  :global(.svedit .vowel-image:hover .vowel-raw-edit) {
     opacity: 1;
   }
 
-  .vowel-editor :global(.vowel-image img) {
+  :global(.svedit .vowel-image img) {
     max-inline-size: 100%;
     block-size: auto;
   }
 
-  .vowel-editor :global(.vowel-image-empty) {
+  :global(.svedit .vowel-image-empty) {
     padding: 2em;
     text-align: center;
     font: 14px system-ui, sans-serif;
@@ -324,14 +325,14 @@
     border-radius: 4px;
   }
 
-  .vowel-editor :global(.vowel-code-bar) {
+  :global(.svedit .vowel-code-bar) {
     display: flex;
     justify-content: flex-end;
     margin-block-end: -1.9em;
     padding: 6px 8px;
   }
 
-  .vowel-editor :global(.vowel-code-bar button) {
+  :global(.svedit .vowel-code-bar button) {
     position: relative;
     z-index: 1;
     padding: 3px 8px;
@@ -344,12 +345,9 @@
     cursor: pointer;
   }
 
-  .vowel-editor :global(.vowel-code-bar button:hover) {
+  :global(.svedit .vowel-code-bar button:hover) {
     opacity: 1;
     background: color-mix(in oklab, currentColor 10%, transparent);
   }
 
-  .vowel-editor :global(pre[data-type="property"]) {
-    white-space: pre-wrap;
-  }
 </style>

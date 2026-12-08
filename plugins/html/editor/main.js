@@ -1,7 +1,7 @@
 import { mount } from "svelte"
 import openSocket from "./socket.js"
 import { getSource } from "./source.js"
-import { app, open } from "./app.svelte.js"
+import { app, open, placement } from "./app.svelte.js"
 import { listen } from "./actions.js"
 import { offerUndo } from "./pages.js"
 import injectNavTools from "./nav.js"
@@ -22,9 +22,9 @@ import { unmount } from "svelte"
 // The page is editable as soon as it loads. The order matters: the
 // page's markdown is opened (app.svelte.js) while section#content still
 // holds the build's rendering, which shows embeds as the page does;
-// then the content is cleared and the editor mounted into it. Mounting
-// first would put Svelte's anchor inside the content and the clear
-// would detach it, leaving the section empty with no error.
+// then the editor takes its place. The editor's block list is
+// section#content (nodes/Page.svelte), so the built section goes, and
+// its footnotes follow the editor, after a marker it is mounted before.
 
 openSocket()
 
@@ -76,7 +76,7 @@ function focusFirstBlock() {
   const pageId = session.doc.document_id
   const blockPath = [pageId, "body", 0]
   const path = textPathIn(blockPath, session.get(blockPath), id => session.get(id))
-  document.querySelector(".vowel-editor .svedit-canvas")?.focus()
+  document.querySelector("main .svedit-canvas")?.focus()
   const tr = session.tr
   caretAt(tr, path, 0, blockPath)
   session.apply(tr)
@@ -121,14 +121,6 @@ async function start() {
   })
   if (!opened) return
 
-  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
-  content.replaceChildren()
-  const editorHost = document.createElement("div")
-  editorHost.dataset.vowelClient = ""
-  content.append(editorHost)
-  if (footnotes) content.append(footnotes)
-  mount(Editor, { target: editorHost })
-
   // The properties go where the page shows its metadata: after the
   // title and its navs, before the content.
   const heading = document.querySelector("main > h1")
@@ -139,8 +131,15 @@ async function start() {
   content.before(properties)
   mount(Properties, { target: properties })
 
+  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
+  const marker = document.createComment(" the editor ends here ")
+  placement.footnotes = marker
+  content.replaceWith(marker)
+  if (footnotes) marker.after(footnotes)
+  mount(Editor, { target: marker.parentNode, anchor: marker })
+
   // A page with nothing in it yet, as a new page is, is ready to type in.
-  const blocks = content.querySelectorAll(".body-node-array > [data-type=node]")
+  const blocks = document.querySelectorAll("#content > [data-type=node]")
   if (blocks.length === 1 && !blocks[0].textContent.trim()) requestAnimationFrame(focusFirstBlock)
 
   // For poking at the editor from the console.

@@ -39,6 +39,17 @@ let savedDoc = $state.raw(null)
 // there, and its fingerprint (model.js) when it was opened or saved.
 const base = new Map()
 
+/**
+ * Where the editor's footnotes go: after a marker main.js mounts the
+ * editor before, in section#content's old place.
+ */
+export const placement = { footnotes: null }
+
+// The page's content as last built: the editor reads embeds' and raw
+// blocks' renderings from it. Once the editor is mounted, the
+// document's #content is the editor's own.
+let built = null
+
 /** @param {string} id @param {Record<string, any>} nodes */
 function fingerprintOf(id, nodes) {
   const node = nodes[id]
@@ -128,7 +139,8 @@ export async function open() {
     app.missing = true
     return false
   }
-  applyOpened(opened, document.getElementById("content"))
+  built = document.getElementById("content")
+  applyOpened(opened, built)
   watch()
   return true
 }
@@ -140,7 +152,7 @@ export async function reload() {
     app.missing = true
     return
   }
-  applyOpened(opened, document.getElementById("content"))
+  applyOpened(opened, built)
 }
 
 /** Whether anything is unsaved. Reads reactive state, so it can drive an effect. */
@@ -247,7 +259,7 @@ async function run({ force = false } = {}) {
     // The file changed on disk too, and both changes are in it now:
     // the editor starts over from the merged file.
     if (session.doc === doc) {
-      applyOpened(opened, document.getElementById("content"))
+      applyOpened(opened, built)
       if (result.merged) toast("Saved, with the changes made to this file on disk.")
       app.savedAt = Date.now()
       return
@@ -344,6 +356,7 @@ async function refreshRendered(next) {
   const session = app.session
   if (!session) return
   const content = next.getElementById("content")
+  if (content) built = content
   collectInternalLinks(content)
   const nodes = session.doc.nodes
   const top = nodes[session.doc.document_id].body.nodes
@@ -363,9 +376,9 @@ async function refreshRendered(next) {
     if (fresh && current) current.replaceWith(document.importNode(fresh, true))
   }
   const footnotes = content?.querySelector(":scope > section[aria-label=Footnotes]")
-  const liveFootnotes = document.querySelector("#content > section[aria-label=Footnotes]")
+  const liveFootnotes = document.querySelector("main > section[aria-label=Footnotes]")
   if (footnotes && liveFootnotes) liveFootnotes.replaceWith(document.importNode(footnotes, true))
-  else if (footnotes) document.getElementById("content")?.append(document.importNode(footnotes, true))
+  else if (footnotes) placement.footnotes?.after(document.importNode(footnotes, true))
   else liveFootnotes?.remove()
 
   const markdown = getSource().markdown

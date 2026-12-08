@@ -60,7 +60,7 @@
         <button type="button" class="danger" onclick={() => run(deletePage)}><span class="icon">⌫</span>Delete page</button>
       {/if}
       <div class="separator"></div>
-      <p class="keys">Type / for blocks · ⌘S saves now · ⌥⇧↑↓ moves a block · Tab nests a list item</p>
+      <p class="keys">＋ beside a block adds one · ⌘S saves now · ⌥⇧↑↓ moves a block · Tab nests a list item</p>
     </div>
   {/if}
 </div>

@@ -11,9 +11,7 @@
 
 <!-- The html plugin's alert: the title is its heading, the type's name
      when it has none. -->
-<Node {path}>
-  <aside class="alert {variant}">
-    <TextProperty tag="h2" path={[...path, "title"]} placeholder={alertLabel(variant)} />
-    <NodeArrayProperty path={[...path, "body"]} />
-  </aside>
+<Node {path} tag="aside" class="alert {variant}">
+  <TextProperty tag="h2" path={[...path, "title"]} placeholder={alertLabel(variant)} />
+  <NodeArrayProperty path={[...path, "body"]} />
 </Node>

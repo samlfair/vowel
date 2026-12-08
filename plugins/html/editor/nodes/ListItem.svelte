@@ -27,5 +27,5 @@
 </script>
 
 <Node {path} tag="li" {style} value={number}>
-  <TextProperty tag="div" path={[...path, "content"]} placeholder="List" />
+  <TextProperty tag="span" path={[...path, "content"]} placeholder="List" />
 </Node>

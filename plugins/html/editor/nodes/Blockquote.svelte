@@ -4,6 +4,6 @@
   let { path } = $props()
 </script>
 
-<Node {path}>
-  <NodeArrayProperty tag="blockquote" path={[...path, "body"]} />
+<Node {path} tag="blockquote">
+  <NodeArrayProperty path={[...path, "body"]} />
 </Node>

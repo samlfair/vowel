@@ -10,6 +10,6 @@
   const tag = $derived(`h${node.level || 2}`)
 </script>
 
-<Node {path}>
-  <TextProperty {tag} path={[...path, "content"]} placeholder="Heading" />
+<Node {path} {tag}>
+  <TextProperty tag="span" path={[...path, "content"]} placeholder="Heading" />
 </Node>

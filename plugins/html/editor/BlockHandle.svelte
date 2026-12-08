@@ -3,18 +3,21 @@
   import { chooseKind, editRaw } from "./actions.js"
 
   // The handle beside the block under the pointer, as Notion's: "+"
-  // adds a block below it, "⋮⋮" opens the block's menu.
-  let { session, host } = $props()
+  // adds a block below it, of a kind chosen from a menu, and "⋮⋮" opens
+  // the block's menu. The blocks are section#content's children.
+  let { session } = $props()
 
   let hovered = $state(null)
   let menu = $state(null)
   let turnOpen = $state(false)
 
   function blocks() {
-    return host ? [...host.querySelectorAll(".body-node-array > [data-type=node]")] : []
+    const content = document.getElementById("content")
+    return content ? [...content.querySelectorAll(":scope > [data-type=node]")] : []
   }
 
   function onpointermove(event) {
+    const host = document.getElementById("content")
     if (menu || drag || !host) return
     const editorRect = host.getBoundingClientRect()
     if (event.clientX < editorRect.left - 90 || event.clientX > editorRect.right + 20) {
@@ -37,10 +40,21 @@
 
   const place = $derived(hovered && session ? { arrayPath: [session.doc.document_id, "body"], index: hovered.index } : null)
 
+  // "+" opens the kinds; the chosen one is added below the block.
   function add(event) {
     event.preventDefault()
     if (!place) return
-    insertParagraphAfter(session, place, "/")
+    const top = Math.max(8, Math.min(hovered.top, window.innerHeight - 436))
+    menu = { ...place, top, left: hovered.left + 24, adding: true }
+    turnOpen = false
+  }
+
+  async function addKind(kind) {
+    const at = { arrayPath: menu.arrayPath, index: menu.index }
+    close()
+    insertParagraphAfter(session, at)
+    if (kind === "paragraph") return
+    await chooseKind(session, { arrayPath: at.arrayPath, index: at.index + 1 }, kind)
   }
 
   function openMenu(event) {
@@ -81,7 +95,7 @@
       const before = rects.findIndex(rect => moveEvent.clientY < rect.top + rect.height / 2)
       const to = before === -1 ? elements.length : before
       const edge = to === elements.length ? rects.at(-1).bottom : rects[to].top
-      const editor = host.getBoundingClientRect()
+      const editor = document.getElementById("content").getBoundingClientRect()
       drag = { from, to, moved: true, line: { top: edge - 2, left: editor.left, width: editor.width } }
     }
     const up = () => {
@@ -119,7 +133,14 @@
   </div>
 {/if}
 
-{#if menu}
+{#if menu?.adding}
+  <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
+  <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block">
+    {#each BLOCK_KINDS as kind}
+      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{kind.icon}</span><span class="text"><span class="label">{kind.label}</span><span class="hint">{kind.hint}</span></span></button>
+    {/each}
+  </div>
+{:else if menu}
   <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
   <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px">
     <button type="button" onmousedown={(event) => { event.preventDefault(); turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">›</span></button>
@@ -239,6 +260,22 @@
     block-size: 1px;
     margin: 4px 0;
     background: rgb(55 53 47 / 0.09);
+  }
+
+  /* The kinds are a long list, so it scrolls, and keeps to the window. */
+  .vowel-add-menu {
+    inline-size: 320px;
+    max-block-size: min(420px, calc(100vh - 16px));
+    overflow-y: auto;
+  }
+
+  .text {
+    display: grid;
+  }
+
+  .hint {
+    font-size: 13px;
+    opacity: 0.55;
   }
 
   .danger:hover {
