@@ -36,9 +36,9 @@ export async function newPage(where = {}) {
     if (!answer) return
     Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null })
     if (answer.restore) {
-      await command("editor-restore", { path: answer.restore })
+      const restored = await command("editor-restore", { path: answer.restore })
       toast("Restored the page.")
-      return goWhenBuilt("/" + answer.restore.replace(/\.md$/, "").toLowerCase())
+      return goWhenBuilt(restored.url)
     }
     const payload = answer.where === "parent" && where.parentURL
       ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
@@ -51,6 +51,31 @@ export async function newPage(where = {}) {
     state.error = result.message
     state.restorable = result.deleted ? result.path : null
   }
+}
+
+/**
+ * Follows a wikilink or a hashtag (⌘-click). A wikilink to a page that
+ * doesn't exist yet offers to make it beside this one, titled as the
+ * link names it, as Obsidian does.
+ * @param {HTMLElement} element - `.vowel-wikilink` or `.vowel-hashtag`
+ */
+export async function openInternal(element) {
+  const href = element.dataset.href
+  if (href) {
+    if (dirtyState()) await save()
+    location.href = href
+    return
+  }
+  const title = (element.dataset.target ?? "").split("#")[0].split("/").at(-1).trim()
+  if (!title) return
+  const yes = await ask({ kind: "confirm", title: `Create “${title}”?`, message: `No page is called ${title} yet. Make one in ${currentFolder() || "the site's root"}, and go to it?`, confirm: "Create page" })
+  if (!yes) return
+  const result = await command("editor-create", { folder: currentFolder(), title }).catch(error => ({ error: "failed", message: error.message }))
+  if (result.error) {
+    toast(result.message, "error")
+    return
+  }
+  return goWhenBuilt(result.url)
 }
 
 /** The page's folder, for a new page beside it. */

@@ -1,0 +1,256 @@
+<script>
+  import { getContext, untrack } from "svelte"
+  import { Node, CustomProperty } from "svedit"
+  import { rendered, toast } from "../store.svelte.js"
+  import { embedKind } from "../model.js"
+  import { VIEWS, readListing, writeListing } from "../embeds.js"
+  import { command } from "../socket.js"
+
+  // A listing, a card or a link preview: one line of markdown that the
+  // page renders as something else. Shown as the page renders it, with
+  // a bar to change it: a listing's view, or its settings in a dialog.
+  // A board (a kanban listing) takes its cards being dragged between
+  // columns, which sets the property it groups by on the card's page.
+  const svedit = getContext("svedit")
+  let { path } = $props()
+  const node = $derived(svedit.session.get(path))
+  const kind = $derived(embedKind(node.value))
+  const listing = $derived(kind === "listing" ? readListing(node.value) : null)
+  // What the page last rendered for it; stale while an edit is built.
+  const html = $derived(rendered.get(node.id))
+  // The line the rendering is of: the one the page had when it last
+  // rendered. Until an edit is built, the old rendering shows, faded.
+  let renderedFor = $state(untrack(() => node.value))
+  const stale = $derived(Boolean(html) && renderedFor !== node.value)
+
+  $effect(() => {
+    html
+    renderedFor = untrack(() => svedit.session.get(path)?.value ?? null)
+  })
+
+  const LABELS = { listing: "Page list", card: "Card", preview: "Link preview" }
+
+  function setValue(value) {
+    if (!value || value === node.value) return
+    const tr = svedit.session.tr
+    tr.set([...path, "value"], value)
+    svedit.session.apply(tr)
+  }
+
+  function configure(event) {
+    event.preventDefault()
+    window.dispatchEvent(new CustomEvent("vowel-edit-embed", { detail: { path } }))
+  }
+
+  function view(event, id) {
+    event.preventDefault()
+    setValue(writeListing({ ...listing, view: id }))
+  }
+
+  // Dragging a card between a board's columns.
+  const drag = { card: null, from: undefined }
+
+  function columnValue(column) {
+    const data = column?.querySelector(":scope > p > data")
+    return data?.hasAttribute("value") ? data.getAttribute("value") : null
+  }
+
+  function board(element) {
+    const columns = () => [...element.querySelectorAll("ul.view_kanban > li")]
+    const cards = () => element.querySelectorAll("ul.view_kanban > li > ul > li")
+
+    const prepare = () => cards().forEach(card => { card.draggable = true })
+    prepare()
+    const observer = new MutationObserver(prepare)
+    observer.observe(element, { childList: true, subtree: true })
+
+    const ondragstart = (event) => {
+      const card = event.target.closest?.("ul.view_kanban > li > ul > li")
+      if (!card) return
+      event.stopPropagation()
+      drag.card = card
+      drag.from = columnValue(card.closest("ul.view_kanban > li"))
+      event.dataTransfer.effectAllowed = "move"
+      event.dataTransfer.setData("text/plain", card.querySelector("h1 a")?.textContent ?? "")
+      card.classList.add("vowel-dragging")
+    }
+    const ondragover = (event) => {
+      if (!drag.card) return
+      const column = event.target.closest?.("ul.view_kanban > li")
+      if (!column) return
+      event.preventDefault()
+      event.stopPropagation()
+      columns().forEach(each => each.classList.toggle("vowel-drop", each === column))
+    }
+    const ondragend = () => {
+      drag.card?.classList.remove("vowel-dragging")
+      columns().forEach(each => each.classList.remove("vowel-drop"))
+      drag.card = null
+    }
+    const ondrop = async (event) => {
+      const card = drag.card
+      const column = event.target.closest?.("ul.view_kanban > li")
+      if (!card || !column) return
+      event.preventDefault()
+      event.stopPropagation()
+      const from = drag.from
+      const to = columnValue(column)
+      ondragend()
+      if (from === to) return
+      const url = card.querySelector("h1 a[href], a[href]")?.getAttribute("href")
+      if (!url) return toast("This card's page has no url to find it by.", "warning")
+      // Moved now; the rebuild that follows shows it as the build has it.
+      column.querySelector(":scope > ul")?.prepend(card)
+      const group = listing?.group || "status"
+      const result = await command("editor-regroup", { url, key: group, from, to }).catch(error => ({ error: "failed", message: error.message }))
+      if (result.error) toast(result.message, "error")
+      else toast(to === null ? `Removed ${group} from ${result.path}.` : `Set ${group}: ${to} on ${result.path}.`)
+    }
+
+    const handlers = { dragstart: ondragstart, dragover: ondragover, dragend: ondragend, drop: ondrop }
+    Object.entries(handlers).forEach(([type, handler]) => element.addEventListener(type, handler))
+    return () => {
+      observer.disconnect()
+      Object.entries(handlers).forEach(([type, handler]) => element.removeEventListener(type, handler))
+    }
+  }
+</script>
+
+<Node {path}>
+  <CustomProperty path={[...path, "value"]}>
+    <div contenteditable="false" class="vowel-embed" class:stale data-vowel-raw>
+      <div class="bar">
+        <span class="kind">{LABELS[kind] ?? "Embed"}</span>
+        <code title={node.value}>{node.value}</code>
+        {#if listing}
+          <span class="views" role="radiogroup" aria-label="View">
+            {#each VIEWS as option}
+              <button type="button" role="radio" aria-checked={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => view(event, option.id)}>{option.label}</button>
+            {/each}
+          </span>
+        {/if}
+        <button type="button" class="settings" onmousedown={configure}>{kind === "listing" ? "Settings" : "Edit"}</button>
+      </div>
+      {#if html}
+        <div class="rendered" {@attach board}>{@html html}</div>
+      {:else}
+        <p class="pending">{kind === "listing" ? "The page list appears once the page is built." : "The card appears once the page is built."}</p>
+      {/if}
+    </div>
+  </CustomProperty>
+</Node>
+
+<style>
+  .vowel-embed {
+    position: relative;
+    z-index: 2;
+    border-radius: 6px;
+    outline: 1px solid transparent;
+    outline-offset: 6px;
+    transition: outline-color 0.15s;
+  }
+
+  .vowel-embed:hover {
+    outline-color: rgb(55 53 47 / 0.12);
+  }
+
+  .bar {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-start: 0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    max-inline-size: 100%;
+    padding: 3px 4px 3px 8px;
+    font: 12px/1.4 system-ui, sans-serif;
+    color: rgb(55 53 47 / 0.7);
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+
+  .vowel-embed:hover .bar,
+  .vowel-embed:focus-within .bar {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .kind {
+    font-weight: 600;
+  }
+
+  code {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .views {
+    display: flex;
+    padding: 2px;
+    background: rgb(55 53 47 / 0.06);
+    border-radius: 5px;
+  }
+
+  button {
+    padding: 2px 8px;
+    color: #37352f;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: rgb(55 53 47 / 0.08);
+  }
+
+  .views button.on {
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(15 15 15 / 0.15);
+  }
+
+  .stale .rendered {
+    opacity: 0.45;
+    transition: opacity 0.2s;
+  }
+
+  .pending {
+    padding: 1em;
+    font-size: 0.9em;
+    opacity: 0.6;
+    border: 1px dashed rgb(55 53 47 / 0.25);
+    border-radius: 6px;
+  }
+
+  /* The theme styles a listing that is a direct child of the content
+     (components.css), which an embed's isn't. */
+  .rendered > :global(ul.listing) {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    padding: 0;
+  }
+
+  .rendered > :global(ul.listing.view_kanban) {
+    flex-direction: row;
+  }
+
+  .rendered :global(ul.view_kanban > li > ul > li[draggable="true"]) {
+    cursor: grab;
+  }
+
+  .rendered :global(.vowel-dragging) {
+    opacity: 0.4;
+  }
+
+  .rendered :global(ul.view_kanban > li.vowel-drop) {
+    box-shadow: inset 0 0 0 2px rgb(35 131 226 / 0.5);
+  }
+</style>

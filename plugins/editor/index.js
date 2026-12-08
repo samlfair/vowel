@@ -1,6 +1,5 @@
 import { readFile, writeFile, mkdir, readdir, stat } from "node:fs/promises"
 import path from "node:path"
-import { labelFromName } from "../../utils.js"
 import { openFile, mergeEdit, hashOf, serializeBlock } from "./source.js"
 
 // The in-page editor's commands: everything it reads from the project
@@ -50,20 +49,42 @@ async function exists(absolute) {
 }
 
 /**
- * A name in a folder that is already taken, compared the way vowel's
- * urls are: lowercased, so `Notes.md` and `notes.md` are one page.
- * @param {string} folder - absolute
- * @param {string} name
- * @returns {Promise<string | null>} the name as it is on disk
+ * A file or folder name as its url segment, the way the markdown
+ * router (plugins/markdown/index.js) spells it: every character but a
+ * word character a hyphen, hyphens collapsed, lowercased.
+ * @param {string} name - without its extension
  */
-async function taken(folder, name) {
-  const entries = await readdir(folder).catch(() => [])
-  return entries.find(entry => entry.toLowerCase() === name.toLowerCase()) ?? null
+function routed(name) {
+  return name.replaceAll(/[^\w\/]/g, "-").replaceAll(/--+/g, "-").toLowerCase()
 }
 
 /**
- * A file name from a title: lowercase words joined by hyphens, which is
- * what the url would be anyway.
+ * The entry in a folder that a url segment names: a page (`.md`) or a
+ * folder whose routed name is the segment.
+ * @param {string} folder - absolute
+ * @param {string} segment
+ * @param {"file" | "folder"} kind
+ */
+async function entryFor(folder, segment, kind) {
+  const entries = await readdir(folder, { withFileTypes: true }).catch(() => [])
+  const found = entries.find(entry => kind === "folder"
+    ? entry.isDirectory() && routed(entry.name) === segment
+    : entry.isFile() && entry.name.endsWith(".md") && routed(entry.name.slice(0, -3)) === segment)
+  return found?.name ?? null
+}
+
+/**
+ * A page's title as its file's name, as Obsidian names a note: the
+ * title as typed, less the characters a file name or a wikilink can't
+ * hold.
+ * @param {string} title
+ */
+function fileNameOf(title) {
+  return title.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "")
+}
+
+/**
+ * A file name from an upload's name: lowercase words joined by hyphens.
  * @param {string} title
  */
 function slugOf(title) {
@@ -148,13 +169,38 @@ function subfolderOf(parent) {
  * @param {string} url
  */
 async function folderFromURL(config, url) {
-  const pathname = new URL(url, "thismessage:/").pathname.replace(/\.html$/, "").replace(/\/index$/, "")
-  const segments = pathname.split("/").filter(Boolean).map(decodeURIComponent)
+  const segments = urlSegments(url)
   return segments.reduce(async (folderPromise, segment) => {
     const folder = await folderPromise
-    const existing = await taken(resolve(config, folder || "."), segment)
-    return path.posix.join(folder, existing ?? segment)
+    // A folder that doesn't exist yet is named as the page that serves
+    // the segment is, so `Field Notes.md`'s subpages go in `Field Notes/`.
+    const absolute = resolve(config, folder || ".")
+    const existing = await entryFor(absolute, segment, "folder")
+    const page = existing ? null : await entryFor(absolute, segment, "file")
+    return path.posix.join(folder, existing ?? page?.slice(0, -3) ?? segment)
   }, Promise.resolve(""))
+}
+
+/** @param {string} url */
+function urlSegments(url) {
+  const pathname = new URL(url, "thismessage:/").pathname.replace(/\.html$/, "").replace(/\/index$/, "")
+  return pathname.split("/").filter(Boolean).map(decodeURIComponent)
+}
+
+/**
+ * The page a url serves, as its source path, or null: `/` is
+ * `home.md`, and `/blog/first-post` is the file in the folder that
+ * routes to `blog/` whose name routes to `first-post`. A secret page
+ * isn't found, since its url is a hash.
+ * @param {Votive.VotiveConfig} config
+ * @param {string} url
+ */
+async function locate(config, url) {
+  const segments = urlSegments(url)
+  if (!segments.length) return (await exists(resolve(config, "home.md"))) ? "home.md" : null
+  const folder = await folderFromURL(config, "/" + segments.slice(0, -1).join("/"))
+  const name = await entryFor(resolve(config, folder || "."), segments.at(-1), "file")
+  return name ? path.posix.join(folder, name) : null
 }
 
 /**
@@ -168,18 +214,20 @@ async function folderFromURL(config, url) {
 async function create({ folder, parent, parentURL, title, kind = "page" }, { config }) {
   const name = String(title ?? "").trim()
   if (!name) return { error: "invalid", message: "A page needs a title." }
-  const slug = slugOf(name)
-  if (!slug) return { error: "invalid", message: `"${name}" has no letters or numbers to name a file with.` }
-  if (slug === "settings" || slug === "agents") return { error: "invalid", message: `${slug}.md is a file Vowel reads as something other than a page.` }
+  const baseName = fileNameOf(name)
+  if (!routed(baseName).replaceAll("-", "")) return { error: "invalid", message: `"${name}" has no letters or numbers to name a file with.` }
+  if (["settings", "agents"].includes(baseName.toLowerCase())) return { error: "invalid", message: `${baseName}.md is a file Vowel reads as something other than a page.` }
 
   const relativeFolder = typeof folder === "string" ? folder.replace(/^\/+|\/+$/g, "")
     : typeof parentURL === "string" ? await folderFromURL(config, parentURL)
     : subfolderOf(parent ?? null)
   const absoluteFolder = resolve(config, relativeFolder || ".")
-  const fileName = `${slug}.md`
+  const fileName = `${baseName}.md`
   const relativeFile = path.posix.join(relativeFolder, fileName)
 
-  const takenFile = await taken(absoluteFolder, fileName)
+  // Taken is served at the same url: `Field Notes.md` and
+  // `field-notes.md` are both /field-notes.
+  const takenFile = await entryFor(absoluteFolder, routed(baseName), "file")
   if (takenFile) {
     const text = await readText(path.join(absoluteFolder, takenFile))
     const deleted = text !== null && /^status:\s*deleted\s*$/m.test(text.split(/\n---/)[0])
@@ -189,22 +237,21 @@ async function create({ folder, parent, parentURL, title, kind = "page" }, { con
       deleted,
       message: deleted
         ? `A deleted page is already called ${takenFile} in ${relativeFolder || "the root"}. Restore it, or choose another title.`
-        : `A page called ${takenFile} is already in ${relativeFolder || "the root"}.`
+        : `${takenFile} is already in ${relativeFolder || "the root"}, at the url this page would have.`
     }
   }
-  const takenFolder = kind === "folder" ? await taken(absoluteFolder, slug) : null
+  const takenFolder = kind === "folder" ? await entryFor(absoluteFolder, routed(baseName), "folder") : null
   if (takenFolder) return { error: "exists", path: path.posix.join(relativeFolder, takenFolder), message: `A folder called ${takenFolder} is already in ${relativeFolder || "the root"}.` }
 
-  // The navs label a page by its file's name, so a title that the name
-  // can't spell is its breadcrumb too.
-  const breadcrumb = labelFromName(slug) === name ? "" : `breadcrumb: ${JSON.stringify(name)}\n`
-  const text = `${breadcrumb ? `---\n${breadcrumb}---\n\n` : ""}# ${name}\n`
+  // Named as Obsidian names a note, so the navs' label (the file's
+  // name) is the title as typed, and a wikilink to the title finds it.
+  const text = `# ${name}\n`
   await mkdir(absoluteFolder, { recursive: true })
   await writeFile(path.join(absoluteFolder, fileName), text, { encoding: "utf-8", flag: "wx" })
-  if (kind === "folder") await mkdir(path.join(absoluteFolder, slug), { recursive: true })
+  if (kind === "folder") await mkdir(path.join(absoluteFolder, baseName), { recursive: true })
 
-  // Where the page will be served, as the markdown plugin routes it.
-  const url = "/" + path.posix.join(relativeFolder, slug).toLowerCase()
+  // Where the page will be served, as the markdown router spells it.
+  const url = "/" + [...relativeFolder.split("/").filter(Boolean), baseName].map(routed).join("/")
   return { path: relativeFile, url }
 }
 
@@ -226,7 +273,17 @@ async function setDeleted(config, filePath, deleted) {
     properties: deleted ? { set: { status: "deleted" } } : { unset: ["status"] }
   })
   await writeFile(absolute, result.text, "utf-8")
-  return { path: filePath }
+  return { path: filePath, url: urlOf(filePath) }
+}
+
+/**
+ * Where a page's file is served, as the markdown router spells it:
+ * `home.md` at the root is `/`.
+ * @param {string} filePath
+ */
+function urlOf(filePath) {
+  if (filePath === "home.md") return "/"
+  return "/" + filePath.replace(/\.md$/, "").split("/").map(routed).join("/")
 }
 
 /**
@@ -305,6 +362,63 @@ async function folders(_, { config }) {
 }
 
 /**
+ * `editor-regroup {url, key, from, to}`: a kanban card moved from one
+ * column to another sets its page's property. A list property (tags)
+ * swaps the one value; `to: null` is the column of pages without one.
+ * @param {{url: string, key: string, from: string | null, to: string | null}} payload
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function regroup({ url, key, from, to }, { config }) {
+  if (typeof key !== "string" || !/^[\w-]+$/.test(key)) return { error: "invalid", message: `${key} isn't a property name.` }
+  const filePath = await locate(config, url)
+  if (!filePath) return { error: "missing", message: `No page file serves ${url}.` }
+  const absolute = resolve(config, filePath)
+  const text = await readText(absolute)
+  const opened = openFile(text, filePath)
+  const current = opened.frontmatter.data?.[key]
+  // `tags` is a list even when the page has none yet.
+  const list = Array.isArray(current) || (current === undefined && key === "tags")
+  const next = list
+    ? [...new Set((current ?? []).flatMap(value => String(value) === from ? (to === null ? [] : [to]) : [value]).concat(from === null && to !== null ? [to] : []))]
+    : to
+  const empty = next === null || (Array.isArray(next) && !next.length)
+  const result = mergeEdit(text, filePath, {
+    hash: opened.hash,
+    base: [],
+    blocks: [],
+    properties: empty ? { unset: [key] } : { set: { [key]: next } }
+  })
+  if (result.text !== text) await writeFile(absolute, result.text, "utf-8")
+  return { path: filePath }
+}
+
+/**
+ * Every page's file in the project, for completing a wikilink: its
+ * name without `.md` (what a wikilink names) and its path.
+ * @param {string} root - absolute
+ * @param {string} relative
+ * @returns {Promise<Array<{name: string, path: string}>>}
+ */
+async function pagesIn(root, relative = "") {
+  const entries = await readdir(path.join(root, relative), { withFileTypes: true }).catch(() => [])
+  const files = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith(".md") && !entry.name.includes("##") && !/^(settings|agents)\.md$/i.test(entry.name))
+    .map(entry => ({ name: entry.name.slice(0, -3), path: path.posix.join(relative, entry.name) }))
+  const folders = entries.filter(entry => entry.isDirectory() && !/^[.$]/.test(entry.name) && entry.name !== "node_modules" && !entry.name.includes("##"))
+  const nested = await Promise.all(folders.map(entry => pagesIn(root, path.posix.join(relative, entry.name))))
+  return [...files, ...nested.flat()]
+}
+
+/**
+ * `editor-pages`: every page, for wikilink completion.
+ * @param {unknown} _
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function pages(_, { config }) {
+  return { pages: await pagesIn(config.sourceFolder) }
+}
+
+/**
  * `editor-markdown {mdast}`: a block as markdown, the way a save writes
  * it, for editing a block as markdown.
  * @param {{mdast: any}} payload
@@ -325,6 +439,8 @@ export default {
     "editor-restore": restore,
     "editor-upload": upload,
     "editor-folders": folders,
-    "editor-markdown": markdown
+    "editor-markdown": markdown,
+    "editor-regroup": regroup,
+    "editor-pages": pages
   }
 }

@@ -5,7 +5,7 @@ import { ask, rendered, toast } from "./store.svelte.js"
 import { app, pageFolder, toBase64 } from "./app.svelte.js"
 import { command } from "./socket.js"
 import { turnInto } from "./transforms.js"
-import { toMdast } from "./model.js"
+import { toMdast, embedKind } from "./model.js"
 
 /**
  * Turns a block into a kind, asking first for the kinds that need it.
@@ -22,17 +22,16 @@ export async function chooseKind(session, place, kind) {
     if (image.preview && node) rendered.set(node.id, `<img src="${image.preview}" alt="">`)
     return
   }
-  if (kind === "listing") {
-    const markdown = await ask({
-      kind: "prompt",
-      title: "List pages",
-      label: "Which pages?",
-      value: "./*",
-      hint: "./* lists this page's folder, ./notes/* a folder in it, /blog/** a folder and everything below it. Add ?count=5 or ?view=table.",
-      confirm: "Insert"
-    })
-    if (!markdown) return
-    turnInto(session, place, "listing", { markdown })
+  if (kind === "listing" || kind === "board") {
+    const value = await ask({ kind: "listing", value: kind === "board" ? "./*?view=kanban" : "./*" })
+    if (!value) return
+    turnInto(session, place, kind, { value })
+    return
+  }
+  if (kind === "card" || kind === "preview") {
+    const value = await ask(EMBED_PROMPTS[kind](""))
+    if (!value?.trim()) return
+    turnInto(session, place, kind, { value: value.trim() })
     return
   }
   if (kind === "markdown") {
@@ -42,6 +41,43 @@ export async function chooseKind(session, place, kind) {
     return
   }
   turnInto(session, place, kind)
+}
+
+const EMBED_PROMPTS = {
+  card: (value) => ({
+    kind: "prompt",
+    title: "Page card",
+    label: "Which page?",
+    value: value || "./",
+    hint: "A page's file from this one (./post.md, ../about.md), from the project's root (~/blog/post.md), or its url (/blog/post).",
+    confirm: "Apply"
+  }),
+  preview: (value) => ({
+    kind: "prompt",
+    title: "Link preview",
+    label: "Link",
+    value: value || "https://",
+    hint: "A page on another site. Its title, description and image are fetched when the page is built.",
+    confirm: "Apply"
+  })
+}
+
+/**
+ * Changes a listing, a card or a link preview, in its dialog.
+ * @param {any} session
+ * @param {any[]} path - the embed's path
+ */
+export async function editEmbed(session, path) {
+  const node = session.get(path)
+  if (!node) return
+  const kind = embedKind(node.value)
+  const value = kind === "listing"
+    ? await ask({ kind: "listing", value: node.value })
+    : await ask(EMBED_PROMPTS[kind === "preview" ? "preview" : "card"](node.value))
+  if (!value?.trim() || value.trim() === node.value) return
+  const tr = session.tr
+  tr.set([...path, "value"], value.trim())
+  session.apply(tr)
 }
 
 /**
@@ -154,5 +190,6 @@ export function listen() {
   window.addEventListener("vowel-edit-image", event => editImage(session(), event.detail.path))
   window.addEventListener("vowel-edit-language", event => editLanguage(session(), event.detail.path))
   window.addEventListener("vowel-edit-link", () => editLink(session()))
+  window.addEventListener("vowel-edit-embed", event => editEmbed(session(), event.detail.path))
 }
 

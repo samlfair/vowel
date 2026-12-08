@@ -56,9 +56,65 @@ function isComment(node) {
  * add, which is what the browser converts.
  * @param {any} node
  */
-function bare(node) {
+function bare(node, source) {
   const { position, data, children, ...rest } = node
-  return children ? { ...rest, children: children.map(bare) } : rest
+  if (!children) return rest
+  const own = INLINE_HOSTS.has(node.type) ? children.flatMap(child => child.type === "text" ? inlineLinks(child, source) : [child]) : children
+  const cell = node.type === "tableCell" ? { markdown: writtenInside(node, source) } : {}
+  return { ...rest, ...cell, children: own.map(child => bare(child, source)) }
+}
+
+// The blocks whose own text can hold a wikilink or a hashtag the editor
+// shows as a link. Inside a mark (`**[[x]]**`) one stays text: the
+// editor's marks don't nest.
+const INLINE_HOSTS = new Set(["paragraph", "heading", "tableCell"])
+
+// The read rules' patterns (plugins/markdown/readRules.js), global. An
+// embed (`![[x]]`) is left as text.
+const WIKILINK = /(?<!!)\[\[([^\]|#]+)(#[^\]|]+)?(\|[^\]]+)?\]\]/g
+const HASHTAG = /(^|\s)#([\w\-\/]+)\b/g
+
+/**
+ * A text node split around its wikilinks and hashtags, which become
+ * `wikilink {target, label}` and `hashtag {value}` nodes for the editor.
+ * A hashtag the file escapes (`\#not-a-tag`) stays text, so a save
+ * writes the escape back.
+ * @param {any} node - mdast text, with its position
+ * @param {string} source - the whole file
+ */
+function inlineLinks(node, source) {
+  const value = node.value
+  const written = node.position ? source.slice(node.position.start.offset, node.position.end.offset) : value
+  const links = [...value.matchAll(WIKILINK)].map(match => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    node: { type: "wikilink", target: (match[1] + (match[2] ?? "")).trim(), label: match[3] ? match[3].slice(1) : null }
+  }))
+  const tags = [...value.matchAll(HASHTAG)]
+    .filter(match => !written.includes(`\\#${match[2]}`))
+    .map(match => ({ start: match.index + match[1].length, end: match.index + match[0].length, node: { type: "hashtag", value: `#${match[2]}` } }))
+  const found = [...links, ...tags]
+    .sort((a, b) => a.start - b.start)
+    .filter((entry, index, all) => !all.slice(0, index).some(other => entry.start < other.end))
+  if (!found.length) return [node]
+  const { parts, cursor } = found.reduce((result, entry) => ({
+    parts: [...result.parts, ...(entry.start > result.cursor ? [{ type: "text", value: value.slice(result.cursor, entry.start) }] : []), entry.node],
+    cursor: entry.end
+  }), { parts: [], cursor: 0 })
+  return cursor < value.length ? [...parts, { type: "text", value: value.slice(cursor) }] : parts
+}
+
+/**
+ * A node's contents as the file writes them: a table cell's markdown,
+ * escapes and all, which the editor edits as text.
+ * @param {any} node
+ * @param {string} source
+ */
+function writtenInside(node, source) {
+  const first = node.children[0]?.position
+  const last = node.children.at(-1)?.position
+  if (!first || !last) return ""
+  return source.slice(first.start.offset, last.end.offset).trim()
 }
 
 /**
@@ -122,7 +178,7 @@ export function openFile(text, filePath) {
     frontmatter: { data, error: yamlError },
     blocks: blocks
       .filter(block => ["body", "natural", "note"].includes(block.role))
-      .map(({ key, role, natural, type, text, node }) => ({ key, role, natural, type, text, mdast: bare(node), plain: toString(node) }))
+      .map(block => ({ key: block.key, role: block.role, natural: block.natural, type: block.type, text: block.text, mdast: bare(block.node, text), plain: toString(block.node) }))
   }
 }
 
@@ -131,17 +187,26 @@ export function openFile(text, filePath) {
 // citation references, `![[embeds]]`.
 const PROTECTED = /!?\[\[[^\]\n]+\]\]|\[\^[^\]\n]+\]/g
 
-/** @param {any} node */
+/**
+ * Text the editor sends is literal: a wikilink or a hashtag it means
+ * comes as html (model.js). So in a block's own text, hashtag-shaped
+ * text is escaped (`\\#not-a-tag`), which the read leaves as text.
+ * @param {any} node
+ */
 function protect(node) {
   if (!node.children) return node
+  const host = INLINE_HOSTS.has(node.type)
   const children = node.children.flatMap(child => {
     if (child.type !== "text") return [protect(child)]
     const parts = []
     const value = child.value
-    const matches = [...value.matchAll(PROTECTED)]
+    const tags = host ? [...value.matchAll(HASHTAG)].map(match => ({ index: match.index + match[1].length, 0: `#${match[2]}`, escape: true })) : []
+    const matches = [...[...value.matchAll(PROTECTED)], ...tags]
+      .sort((a, b) => a.index - b.index)
+      .filter((match, index, all) => !all.slice(0, index).some(other => match.index < other.index + other[0].length))
     const last = matches.reduce((cursor, match) => {
       if (match.index > cursor) parts.push({ type: "text", value: value.slice(cursor, match.index) })
-      parts.push({ type: "html", value: match[0] })
+      parts.push({ type: "html", value: match.escape ? `\\${match[0]}` : match[0] })
       return match.index + match[0].length
     }, 0)
     if (last < value.length) parts.push({ type: "text", value: value.slice(last) })

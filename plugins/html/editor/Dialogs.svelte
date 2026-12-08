@@ -1,5 +1,6 @@
 <script>
   import { ui } from "./store.svelte.js"
+  import { VIEWS, ORDERINGS, readListing, writeListing } from "./embeds.js"
 
   // Every modal the editor asks with (store.svelte.js, ask), and the
   // toast. One dialog at a time; Escape or the backdrop cancels.
@@ -18,7 +19,8 @@
       file: null,
       pageKind: dialog.pageKind ?? "page",
       where: dialog.where ?? "folder",
-      folder: dialog.folder ?? ""
+      folder: dialog.folder ?? "",
+      listing: dialog.kind === "listing" ? readListing(dialog.value ?? "./*") : null
     }
   })
 
@@ -45,6 +47,7 @@
     const kind = dialog.kind
     if (kind === "confirm") return close(true)
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
+    if (kind === "listing") return close(writeListing(form.listing))
     if (kind === "image") {
       if (!form.file && !form.url.trim()) return
       return close({ url: form.url.trim(), alt: form.alt, caption: form.caption, file: form.file })
@@ -102,6 +105,32 @@
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
           <button type="submit" class="primary">{dialog.confirm ?? "OK"}</button>
+        </div>
+      {:else if dialog.kind === "listing" && form.listing}
+        <h2>Page list</h2>
+        <label>Pages<input type="text" bind:value={form.listing.pages} placeholder="./*" use:focus /></label>
+        <p class="hint">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p>
+        <div class="segmented" role="radiogroup" aria-label="View">
+          {#each VIEWS as view}
+            <button type="button" role="radio" aria-checked={form.listing.view === view.id} class:on={form.listing.view === view.id} onclick={() => (form.listing.view = view.id)}>{view.label}</button>
+          {/each}
+        </div>
+        {#if form.listing.view === "kanban"}
+          <label>Group by<input type="text" bind:value={form.listing.group} placeholder="status" /></label>
+          <p class="hint">A column for each value of this property. Dragging a card to another column changes its page's property.</p>
+        {/if}
+        <label>{form.listing.view === "table" ? "Columns" : "Show"}<input type="text" bind:value={form.listing.properties} placeholder="title, date, description, image" /></label>
+        <div class="row">
+          <label>Order<select bind:value={form.listing.ordering}>{#each ORDERINGS as ordering}<option value={ordering.id}>{ordering.label}</option>{/each}</select></label>
+          <label>At most<input type="number" min="1" bind:value={form.listing.count} placeholder="All" /></label>
+          <label>Tagged<input type="text" bind:value={form.listing.tag} placeholder="Any tag" /></label>
+        </div>
+        <label class="check"><input type="checkbox" bind:checked={form.listing.reverse} />Reverse the order (newest first)</label>
+        <label class="check"><input type="checkbox" bind:checked={form.listing.content} />Show each page's content</label>
+        <p class="hint code-line">{writeListing(form.listing)}</p>
+        <div class="actions">
+          <button type="button" onclick={() => close(null)}>Cancel</button>
+          <button type="submit" class="primary">Apply</button>
         </div>
       {:else if dialog.kind === "link"}
         <h2>Link</h2>
@@ -238,6 +267,7 @@
   }
 
   input[type="text"],
+  input[type="number"],
   select,
   textarea {
     box-sizing: border-box;
@@ -256,6 +286,28 @@
     outline: none;
     border-color: rgb(35 131 226 / 0.6);
     box-shadow: 0 0 0 3px rgb(35 131 226 / 0.15);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 8px;
+  }
+
+  label.check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    color: #37352f;
+  }
+
+  .code-line {
+    padding: 6px 8px;
+    font: 12px/1.4 ui-monospace, monospace;
+    background: rgb(242 241 238 / 0.6);
+    border-radius: 4px;
+    overflow-wrap: anywhere;
   }
 
   .code {

@@ -7,6 +7,8 @@
   import FormatBar from "./FormatBar.svelte"
   import BlockHandle from "./BlockHandle.svelte"
   import Notes from "./Notes.svelte"
+  import LinkMenu from "./LinkMenu.svelte"
+  import { openInternal } from "./pages.js"
 
   // Mounted into section#content by main.js, after the rendered body is
   // taken out. Remounted whenever app.version changes (a rebuild of the
@@ -44,11 +46,44 @@
     [/(==)([^=\s](?:[^=]*[^=\s])?)==$/, "highlight"]
   ]
 
+  /**
+   * Marks a range of text that is typed out, replacing it with `shown`:
+   * a closed `[[wikilink]]` becomes its label, a `#tag` stays itself.
+   */
+  function markTyped(selection, value, start, end, shown, mark, caretAfter) {
+    if (value.marks.some(existing => existing.end_offset > start && existing.start_offset < end)) return false
+    const shift = end - start - shown.length
+    const content = value.content.slice(0, start) + shown + value.content.slice(end)
+    const marks = value.marks.map(existing => existing.start_offset >= end ? { ...existing, start_offset: existing.start_offset - shift, end_offset: existing.end_offset - shift } : existing)
+    const id = session.generate_id()
+    const tr = session.tr
+    tr.create({ id, ...mark })
+    tr.set(selection.path, { ...value, content, marks: [...marks, { start_offset: start, end_offset: start + shown.length, node_id: id }].sort((a, b) => a.start_offset - b.start_offset) })
+    const caret = caretAfter - shift
+    tr.set_selection({ type: "text", path: selection.path, anchor_offset: caret, focus_offset: caret })
+    session.apply(tr)
+    return true
+  }
+
   function inlineShortcut(selection) {
     const value = session.get(selection.path)
     const allowed = session.inspect(selection.path)?.mark_types ?? []
     const caret = selection.anchor_offset
     const before = value.content.slice(0, caret)
+
+    // `[[Name]]` or `[[Name|words]]` closed: a wikilink showing its words.
+    const wikilink = allowed.includes("wikilink") && before.match(/(?<!!)\[\[([^\[\]\n|]+)(?:\|([^\[\]\n]+))?\]\]$/)
+    if (wikilink) {
+      const start = caret - wikilink[0].length
+      return markTyped(selection, value, start, caret, wikilink[2] ?? wikilink[1].trim(), { type: "wikilink", target: wikilink[1].trim() }, caret)
+    }
+    // `#tag` ended by a space or punctuation, as the build reads one.
+    const hashtag = allowed.includes("hashtag") && before.match(/(?:^|\s)(#[\w\-\/]*\w)[^\w\-\/]$/)
+    if (hashtag) {
+      const end = caret - 1
+      const start = end - hashtag[1].length
+      if (markTyped(selection, value, start, end, hashtag[1], { type: "hashtag" }, caret)) return true
+    }
     for (const [pattern, type] of INLINE) {
       if (!allowed.includes(type)) continue
       const match = before.match(pattern)
@@ -71,10 +106,17 @@
     return false
   }
 
+  // Shortcuts are for typing: a caret moved after "**bold**" or "#tag"
+  // that was already there changes nothing.
+  let typedIn = null
+
   $effect(() => {
     const doc = session?.doc
     const selection = session?.selection
     if (!doc || selection?.type !== "text" || selection.anchor_offset !== selection.focus_offset) return
+    const changed = typedIn !== null && typedIn !== doc
+    typedIn = doc
+    if (!changed) return
     untrack(() => {
       if (session.inspect(selection.path)?.mark_types?.length && inlineShortcut(selection)) return
       const ownerPath = selection.path.slice(0, -1)
@@ -106,6 +148,13 @@
   // Ctrl it opens. A link inside a block shown as the page renders it
   // (a listing, a card) only opens with ⌘ or Ctrl.
   function onclick(event) {
+    const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag")
+    if (internal) {
+      if (!event.metaKey && !event.ctrlKey) return
+      event.preventDefault()
+      openInternal(internal)
+      return
+    }
     const link = event.target.closest?.(".vowel-link, [data-vowel-raw] a[href]")
     if (!link) return
     const href = link.dataset.href ?? link.getAttribute("href")
@@ -145,6 +194,7 @@
 </div>
 
 <SlashMenu {session} />
+<LinkMenu {session} />
 <FormatBar {session} />
 <BlockHandle {session} {host} />
 
@@ -192,6 +242,19 @@
 
   .vowel-editor :global(li[data-type="node"]) {
     display: list-item;
+  }
+
+  .vowel-editor :global(:is(.vowel-wikilink, .vowel-hashtag)) {
+    color: var(--color-link-body, LinkText);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-underline-offset: 0.2em;
+    cursor: text;
+  }
+
+  .vowel-editor :global(.vowel-wikilink.unresolved) {
+    text-decoration-style: dashed;
+    opacity: 0.75;
   }
 
   .vowel-editor :global(.vowel-link) {

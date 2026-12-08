@@ -7,7 +7,7 @@ import { buildDocument, fingerprint, toMdast, plainOf, generateId, emptyText } f
 import { align, renderedBlocks, rendersAsEmbed } from "./align.js"
 import { insertBlocks, topIndex, caretAt } from "./transforms.js"
 import createSession from "./session.js"
-import { rendered, ask, toast } from "./store.svelte.js"
+import { rendered, ask, toast, collectInternalLinks } from "./store.svelte.js"
 import { getSource } from "./source.js"
 
 export const app = $state({
@@ -45,7 +45,7 @@ function fingerprintOf(id, nodes) {
   return node?.type === "raw" ? `raw:${node.markdown}` : fingerprint(id, nodes)
 }
 
-const MDAST_TYPE = { paragraph: "paragraph", heading: "heading", list: "list", blockquote: "blockquote", alert: "blockquote", code_block: "code", thematic_break: "thematicBreak", image: "paragraph", raw: "paragraph" }
+const MDAST_TYPE = { paragraph: "paragraph", heading: "heading", list: "list", blockquote: "blockquote", alert: "blockquote", code_block: "code", thematic_break: "thematicBreak", image: "paragraph", table: "table", embed: "paragraph", raw: "paragraph" }
 
 /** The folder the page's file is in, "" at the root. */
 export function pageFolder() {
@@ -81,6 +81,7 @@ function applyOpened(opened, content) {
   if (heading && heading.textContent !== titleValue) heading.textContent = titleValue
   Object.assign(app, sideBlocks(opened))
 
+  collectInternalLinks(content)
   const body = opened.blocks.filter(block => block.role === "body")
   const elements = renderedBlocks(content)
   const matched = align(body.map(block => ({ plain: block.plain, type: block.type })), elements)
@@ -104,7 +105,7 @@ function applyOpened(opened, content) {
     base.set(id, { key, text: body[index].text, fp: fingerprintOf(id, doc.nodes) })
     const element = matched[index]
     const type = doc.nodes[id].type
-    if (element && (type === "raw" || (type === "image" && element.querySelector("img, picture")))) rendered.set(id, element.outerHTML)
+    if (element && (type === "raw" || type === "embed" || (type === "image" && element.querySelector("img, picture")))) rendered.set(id, element.outerHTML)
   })
 
   app.session = createSession(doc, { onMedia: files => uploadImages(files) })
@@ -343,6 +344,7 @@ async function refreshRendered(next) {
   const session = app.session
   if (!session) return
   const content = next.getElementById("content")
+  collectInternalLinks(content)
   const nodes = session.doc.nodes
   const top = nodes[session.doc.document_id].body.nodes
   const matched = align(top.map(id => ({ plain: plainOf(id, nodes), type: MDAST_TYPE[nodes[id].type] })), renderedBlocks(content))
@@ -350,7 +352,7 @@ async function refreshRendered(next) {
     const element = matched[index]
     const type = nodes[id].type
     if (!element) return
-    if (type === "raw" || (type === "image" && element.querySelector("picture, img"))) rendered.set(id, element.outerHTML)
+    if (type === "raw" || type === "embed" || (type === "image" && element.querySelector("picture, img"))) rendered.set(id, element.outerHTML)
   })
 
   const live = document.querySelector("main")

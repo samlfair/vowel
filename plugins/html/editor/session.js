@@ -233,12 +233,16 @@ export default function createSession(doc, hooks) {
       thematic_break: components.ThematicBreak,
       image: components.Image,
       raw: components.Raw,
+      table: components.Table,
+      embed: components.Embed,
       strong: components.Strong,
       emphasis: components.Emphasis,
       inline_code: components.InlineCode,
       highlight: components.Highlight,
       strikethrough: components.Strikethrough,
-      link: components.Link
+      link: components.Link,
+      wikilink: components.Wikilink,
+      hashtag: components.Hashtag
     },
     handle_media_paste: (_session, media) => {
       hooks.onMedia(media.map(item => item.blob))

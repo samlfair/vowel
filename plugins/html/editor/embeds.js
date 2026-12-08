@@ -1,0 +1,62 @@
+// A listing's line (`/blog/*?view=table&count=5`), read into its
+// settings and written back, for the listing's settings dialog and its
+// view switcher. The parameters are the html plugin's directive's
+// (writeRules.js); one the dialog doesn't know is kept as written.
+
+export const VIEWS = [
+  { id: "", label: "Cards" },
+  { id: "table", label: "Table" },
+  { id: "kanban", label: "Board" }
+]
+
+export const ORDERINGS = [
+  { id: "", label: "Position, then date" },
+  { id: "chronological", label: "Date" },
+  { id: "alphabetical", label: "Title" }
+]
+
+/**
+ * @param {string} line
+ */
+export function readListing(line) {
+  const [pages, search = ""] = line.trim().split(/\?(.*)/s)
+  const params = new URLSearchParams(search)
+  const flag = (name) => params.has(name) && !/^(false|0|no|off)$/i.test(params.get(name) ?? "")
+  return {
+    pages,
+    view: params.get("view") ?? "",
+    group: params.get("group") ?? "",
+    properties: params.get("properties") ?? "",
+    count: params.get("count") ?? "",
+    tag: params.get("tag") ?? "",
+    ordering: params.get("ordering") ?? "",
+    reverse: flag("reverse"),
+    content: flag("content"),
+    // In the order written, so an unknown parameter keeps its place.
+    rest: [...params].filter(([name]) => !KNOWN.has(name))
+  }
+}
+
+const KNOWN = new Set(["view", "group", "properties", "count", "tag", "ordering", "reverse", "content"])
+
+/**
+ * A listing's settings as its line. An empty setting is left out, and
+ * so is a board's group when it is the default, status.
+ * @param {ReturnType<typeof readListing>} listing
+ */
+export function writeListing(listing) {
+  const entries = [
+    ["view", listing.view],
+    // Kept in any view, so switching to a table and back keeps a board's columns.
+    ["group", listing.group && listing.group !== "status" ? listing.group : ""],
+    ["properties", listing.properties.replace(/\s+/g, "")],
+    ["count", String(listing.count ?? "").trim()],
+    ["tag", listing.tag.trim().replace(/^#/, "")],
+    ["ordering", listing.ordering],
+    ["reverse", listing.reverse ? "true" : ""],
+    ["content", listing.content ? "true" : ""],
+    ...listing.rest
+  ].filter(([, value]) => value)
+  const search = entries.map(([name, value]) => `${name}=${value}`).join("&")
+  return `${listing.pages.trim() || "./*"}${search ? `?${search}` : ""}`
+}

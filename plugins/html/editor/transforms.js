@@ -102,7 +102,11 @@ export const BLOCK_KINDS = [
   { id: "code", label: "Code", hint: "A code block", icon: "</>", keywords: "code pre fence snippet" },
   { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "—", keywords: "divider rule hr line separator" },
   { id: "image", label: "Image", hint: "Upload or link an image", icon: "▣", keywords: "image picture photo media upload" },
-  { id: "listing", label: "Page list", hint: "List the pages in a folder", icon: "☰", keywords: "listing pages index folder glob children" },
+  { id: "table", label: "Table", hint: "Rows and columns", icon: "▦", keywords: "table grid rows columns spreadsheet" },
+  { id: "listing", label: "Page list", hint: "The pages in a folder, as cards", icon: "☰", keywords: "listing pages index folder glob children cards" },
+  { id: "board", label: "Board", hint: "The pages in a folder, in columns by status", icon: "▥", keywords: "kanban board columns status listing pages" },
+  { id: "card", label: "Page card", hint: "One page, as a card", icon: "▭", keywords: "card page reference mention link" },
+  { id: "preview", label: "Link preview", hint: "A card for a link to another site", icon: "↗", keywords: "bookmark link preview embed url web" },
   { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "M↓", keywords: "markdown raw source html table embed" }
 ]
 
@@ -119,7 +123,7 @@ function carriedText(node, nodes) {
     const first = nodes[node.body.nodes[0]]
     if (first?.content) return first.content
   }
-  return { ...emptyText(), content: node.type === "raw" ? "" : plainOf(node.id, nodes) }
+  return { ...emptyText(), content: ["raw", "embed", "table"].includes(node.type) ? "" : plainOf(node.id, nodes) }
 }
 
 /**
@@ -159,7 +163,11 @@ export function turnInto(session, place, kind, options = {}) {
     code: () => [add({ type: "code_block", code: { ...emptyText(), content: content.content }, language: "", meta: "" })],
     divider: () => [add({ type: "thematic_break" }), add({ type: "paragraph", content: emptyText() })],
     image: () => [add({ type: "image", url: options.url ?? "", alt: options.alt ?? "", caption: "" })],
-    listing: () => [add({ type: "raw", markdown: options.markdown ?? "./*" })],
+    table: () => [add({ type: "table", columns: 2, cells: [content.content, "", "", ""], align: ["", ""] })],
+    listing: () => [add({ type: "embed", value: options.value ?? "./*" })],
+    board: () => [add({ type: "embed", value: options.value ?? "./*?view=kanban" })],
+    card: () => [add({ type: "embed", value: options.value ?? "" })],
+    preview: () => [add({ type: "embed", value: options.value ?? "" })],
     markdown: () => [add({ type: "raw", markdown: options.markdown ?? content.content })]
   }
 

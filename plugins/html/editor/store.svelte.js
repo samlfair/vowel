@@ -30,3 +30,37 @@ export function toast(message, tone = "info", action = null) {
     if (ui.toast?.id === id) ui.toast = null
   }, tone === "error" || action ? 8000 : 3500)
 }
+
+// Where the page's wikilinks and hashtags go, as the build resolved
+// them: read from the rendered page (its `a.wikilink[data-note]` and
+// `a.hashtag`) when it opens and after each rebuild. A wikilink typed
+// since has no href until the next build resolves it.
+export const internalLinks = new SvelteMap()
+
+/**
+ * Reads the resolved wikilinks and hashtags from rendered content.
+ * @param {ParentNode | null} root
+ */
+export function collectInternalLinks(root) {
+  if (!root) return
+  for (const link of root.querySelectorAll("a.wikilink[data-note][href]")) {
+    const note = link.dataset.note.trim().toLowerCase()
+    const section = link.dataset.section ? `#${link.dataset.section.trim().toLowerCase()}` : ""
+    const href = link.getAttribute("href")
+    internalLinks.set(`note:${note}${section}`, href)
+    if (!internalLinks.has(`note:${note}`)) internalLinks.set(`note:${note}`, href.split("#")[0])
+  }
+  for (const link of root.querySelectorAll("a.hashtag[href]")) internalLinks.set(`tag:${link.textContent.trim().toLowerCase()}`, link.getAttribute("href"))
+}
+
+/** A wikilink's url, or null while it is unresolved. @param {string} target */
+export function hrefOfNote(target) {
+  const key = (target ?? "").trim().toLowerCase()
+  return internalLinks.get(`note:${key}`) ?? internalLinks.get(`note:${key.split("#")[0]}`) ?? null
+}
+
+/** A hashtag's tag page. @param {string} tag - with its `#` */
+export function hrefOfTag(tag) {
+  const name = (tag ?? "").replace(/^#/, "").toLowerCase()
+  return internalLinks.get(`tag:#${name}`) ?? internalLinks.get(`tag:${name}`) ?? `/tags/${name}`
+}
