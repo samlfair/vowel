@@ -62,6 +62,7 @@ const LAYOUT_PARTS = [
   "roles-wiki.css",
   "icon-above-title.css",
   "navs/local-popover.css",
+  "navs/local-hidden.css",
   "navs/local-inline.css",
   "navs/global-footer.css",
   "navs/global-sidebar-toggles.css",

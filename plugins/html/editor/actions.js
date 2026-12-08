@@ -5,7 +5,7 @@ import { ask, rendered, toast } from "./store.svelte.js"
 import { app, pageFolder, toBase64 } from "./app.svelte.js"
 import { command } from "./socket.js"
 import { turnInto } from "./transforms.js"
-import { toMdast, embedKind } from "./model.js"
+import { toMdast, embedKind, citationText } from "./model.js"
 import { footnotes, addFootnote } from "./notes.js"
 
 /**
@@ -211,43 +211,63 @@ export async function editLink(session) {
   session.apply(tr)
 }
 
-/** A footnote's label that is a source: a citation, with no definition. */
-const CITATION = /^(https?:\/\/|~\/|\.\.?\/)/
-
 /**
- * Inserts a footnote at the caret: one of the page's, or a new label,
- * whose definition is added to the notes, or a source to cite.
+ * Inserts a footnote at the caret, or edits the one clicked (its mark's
+ * id): a link to cite, which needs no definition, with a label to show;
+ * or a label alone, one of the page's footnotes or a new one, whose
+ * definition is added to the notes.
+ * @param {any} session
+ * @param {string | null} [markId]
  */
-export async function insertFootnote(session) {
+export async function footnote(session, markId = null, markPath = null) {
   const selection = session.selection
-  if (selection?.type !== "text") {
+  if (!markPath && selection?.type !== "text") {
     toast("Put the caret where the footnote goes.")
     return
   }
-  if (!(session.inspect(selection.path)?.mark_types ?? []).includes("footnote")) {
+  const path = markPath ?? selection.path
+  if (!(session.inspect(path)?.mark_types ?? []).includes("footnote")) {
     toast("A footnote can't go here.")
     return
   }
-  const path = selection.path
-  const caret = Math.max(selection.anchor_offset, selection.focus_offset)
-  const existing = footnotes()
-  const label = await ask({ kind: "footnote", notes: existing })
-  if (!label) return
+  const before = session.get(path)
+  const existing = markId ? before.marks.find(mark => mark.node_id === markId) : null
+  const node = existing ? session.get(markId) : null
+  const current = node ? { source: node.source, label: node.source ? node.comment : before.content.slice(existing.start_offset, existing.end_offset) } : { source: "", label: "" }
+  const notes = footnotes()
+  const answer = await ask({ kind: "footnote", ...current, labels: notes.map(note => note.label), remove: Boolean(existing) })
+  if (answer === null || answer === undefined) return
 
-  // Not inside another mark: after it.
   const value = session.get(path)
-  const inside = value.marks.find(mark => mark.start_offset < caret && mark.end_offset > caret)
-  const at = inside ? inside.end_offset : caret
-  const content = value.content.slice(0, at) + label + value.content.slice(at)
-  const marks = value.marks.map(mark => mark.start_offset >= at ? { ...mark, start_offset: mark.start_offset + label.length, end_offset: mark.end_offset + label.length } : mark)
-  const id = session.generate_id()
+  const mark = existing ? value.marks.find(item => item.node_id === markId) : null
+  const caret = mark ? mark.end_offset : Math.max(selection.anchor_offset, selection.focus_offset)
+  // Not inside another mark: after it.
+  const inside = mark ? null : value.marks.find(item => item.start_offset < caret && item.end_offset > caret)
+  const start = mark ? mark.start_offset : inside ? inside.end_offset : caret
+  const end = mark ? mark.end_offset : start
+  const source = answer.source?.trim() ?? ""
+  const label = answer.label?.trim() ?? ""
+  const shown = answer === "" ? "" : source ? citationText(source, label) : label
+  if (answer !== "" && !shown) return
+
+  const shift = shown.length - (end - start)
+  const content = value.content.slice(0, start) + shown + value.content.slice(end)
+  const others = value.marks
+    .filter(item => item !== mark)
+    .map(item => item.start_offset >= end ? { ...item, start_offset: item.start_offset + shift, end_offset: item.end_offset + shift } : item)
   const tr = session.tr
-  tr.create({ id, type: "footnote" })
-  tr.set(path, { ...value, content, marks: [...marks, { start_offset: at, end_offset: at + label.length, node_id: id }].sort((a, b) => a.start_offset - b.start_offset) })
-  tr.set_selection({ type: "text", path, anchor_offset: at + label.length, focus_offset: at + label.length })
+  const id = markId ?? session.generate_id()
+  if (!markId && shown) tr.create({ id, type: "footnote", source, comment: source ? label : "" })
+  if (markId && shown) {
+    tr.set([id, "source"], source)
+    tr.set([id, "comment"], source ? label : "")
+  }
+  const marks = shown ? [...others, { start_offset: start, end_offset: start + shown.length, node_id: id }] : others
+  tr.set(path, { ...value, content, marks: marks.sort((a, b) => a.start_offset - b.start_offset) })
+  tr.set_selection({ type: "text", path, anchor_offset: start + shown.length, focus_offset: start + shown.length })
   session.apply(tr)
 
-  if (CITATION.test(label) || existing.some(note => note.label === label)) return
+  if (!shown || source || notes.some(note => note.label === label)) return
   addFootnote(label)
   window.dispatchEvent(new CustomEvent("vowel-open-notes", { detail: { label } }))
 }
@@ -259,6 +279,7 @@ export function listen() {
   window.addEventListener("vowel-edit-image", event => editImage(session(), event.detail.path))
   window.addEventListener("vowel-edit-language", event => editLanguage(session(), event.detail.path))
   window.addEventListener("vowel-edit-link", () => editLink(session()))
+  window.addEventListener("vowel-edit-footnote", event => footnote(session(), event.detail.id, event.detail.path))
   window.addEventListener("vowel-edit-embed", event => editEmbed(session(), event.detail.path))
 }
 

@@ -1,7 +1,7 @@
 <script>
   import { ICONS } from "./icons.js"
   import { BLOCK_KINDS, blockAt, clearMarks } from "./transforms.js"
-  import { chooseKind, editLink, insertFootnote } from "./actions.js"
+  import { chooseKind, editLink, footnote } from "./actions.js"
 
   // At the bottom of the window while editing: the caret's block kind,
   // and the marks, which apply to selected text.
@@ -65,25 +65,17 @@
       </div>
     {/if}
   </div>
-  <span class="divider"></span>
+  <span class="vowel-divider" aria-hidden="true"></span>
   {#each MARKS as mark}
     <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} aria-label={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}>{#if mark.icon}{@html ICONS[mark.icon]}{:else}<span style={mark.style}>{mark.label}</span>{/if}</button>
   {/each}
-  <span class="divider"></span>
+  <span class="vowel-divider" aria-hidden="true"></span>
   <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" disabled={!ranged || !allowed.includes("link")} onmousedown={(event) => { event.preventDefault(); editLink(session) }}>{@html ICONS.link}</button>
-  <button type="button" class="mark" title="Footnote" aria-label="Footnote" disabled={!inText || !allowed.includes("footnote")} onmousedown={(event) => { event.preventDefault(); insertFootnote(session) }}>{@html ICONS.footnote}</button>
+  <button type="button" class="mark" title="Footnote" aria-label="Footnote" disabled={!inText || !allowed.includes("footnote")} onmousedown={(event) => { event.preventDefault(); footnote(session) }}>{@html ICONS.footnote}</button>
   <button type="button" class="mark" title="Clear formatting" aria-label="Clear formatting" disabled={!ranged} onmousedown={(event) => { event.preventDefault(); clearMarks(session) }}>{@html ICONS.clear}</button>
 </div>
 
 <style>
-  .vowel-format {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1px;
-  }
-
   button {
     display: inline-flex;
     align-items: center;
@@ -107,13 +99,6 @@
 
   .mark.on {
     color: var(--color-link-body, LinkText);
-  }
-
-  .divider {
-    inline-size: 1px;
-    block-size: 20px;
-    margin-inline: 3px;
-    background: color-mix(in oklab, currentColor 16%, transparent);
   }
 
   .turn {

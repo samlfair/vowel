@@ -106,7 +106,7 @@ test("a secret page is published only at its hashed path, and every listing omit
     assert.match(secret, /<h1>Secret page<\/h1>/)
 
     const paths = site.database.target.getAll().map(t => t.path)
-    assert.equal(paths.some(p => p.includes("hidden")), false, "nothing is published at a readable path")
+    assert.equal(paths.some(p => /(^|\/)hidden(\/|\.|##)/.test(p)), false, "nothing is published at a readable path")
 
     for (const file of ["index.html", "sitemap.xml", "feed.xml", "blog/post.html"]) {
       const html = await readFile(path.join(targetFolder, file), "utf-8")

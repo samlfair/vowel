@@ -71,8 +71,9 @@ export const schema = define_document_schema({
   // `[[target]]` showing its label (the mark's text), and `#tag`.
   wikilink: { kind: "mark", properties: { target: { type: "string", default: "" } } },
   hashtag: { kind: "mark", properties: {} },
-  // `[^label]`, showing its label (the mark's text).
-  footnote: { kind: "mark", properties: {} }
+  // `[^label]`, showing its label (the mark's text), or a citation,
+  // `[^source|comment]`, showing its comment, else its source's name.
+  footnote: { kind: "mark", properties: { source: { type: "string", default: "" }, comment: { type: "string", default: "" } } }
 })
 
 // Only letters: Svedit paths mix string and number segments.
@@ -122,6 +123,10 @@ function inlineFrom(children, create) {
       parts.push({ value: child.label ?? child.identifier, mark: { type: "footnote" } })
       continue
     }
+    if (child.type === "citation") {
+      parts.push({ value: citationText(child.source, child.comment), mark: { type: "footnote", source: child.source, comment: child.comment } })
+      continue
+    }
     const flat = child.children?.every(grandchild => grandchild.type === "text")
     if (!flat) return null
     const value = child.children.map(grandchild => grandchild.value.replace(/\s*\n\s*/g, " ")).join("")
@@ -167,11 +172,29 @@ export function inlineToMdast(value, nodes) {
       : node.type === "link" ? { type: "link", url: node.href || "", children: textNodes(inner) }
       : node.type === "wikilink" ? { type: "html", value: wikilinkText(node.target, inner) }
       : node.type === "hashtag" ? { type: "html", value: inner }
-      : node.type === "footnote" ? { type: "html", value: `[^${inner}]` }
+      : node.type === "footnote" ? { type: "html", value: node.source ? `[^${node.source}${node.comment ? `|${node.comment}` : ""}]` : `[^${inner}]` }
       : { type: MDAST_OF[node.type], children: textNodes(inner) }
     return { cursor: mark.end_offset, children: [...result.children, ...before, built] }
   }, { children: [], cursor: 0 })
   return [...children, ...textNodes(content.slice(cursor))]
+}
+
+/**
+ * What a citation shows in the editor: its comment, else its source's
+ * name (a site's host, a file's name).
+ * @param {string} source
+ * @param {string} comment
+ */
+export function citationText(source, comment) {
+  if (comment.trim()) return comment.trim()
+  if (/^https?:\/\//.test(source)) {
+    try {
+      return new URL(source).hostname.replace(/^www\./, "")
+    } catch {
+      return source
+    }
+  }
+  return source.split("/").at(-1).replace(/\.md$/, "") || source
 }
 
 /**

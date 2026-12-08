@@ -48,22 +48,23 @@
     {#each colors as color, index}
       <input type="color" value={color} disabled={readonly} aria-label="Color {index + 1}" oninput={(event) => setColor(index, event.currentTarget.value)} />
     {/each}
+    <span class="spacer"></span>
     {#if theme.colors && !readonly}
-      <button type="button" class="vowel-button icon-only vowel-grey reset" aria-label="Use Vowel's colors" title="Use Vowel's colors" onclick={() => set("colors", undefined)}>{@html ICONS.close}</button>
+      <button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Use Vowel's colors" title="Use Vowel's colors" onclick={() => set("colors", undefined)}>{@html ICONS.trash}</button>
     {/if}
   </div>
 </div>
 
 {#each SLIDERS as setting (setting.key)}
-  {@const current = Number(theme[setting.key] ?? setting.default)}
+  {@const unset = theme[setting.key] === undefined}
   <div class="vowel-row">
     <span class="vowel-row-icon vowel-grey">{@html ICONS.slider}</span>
     <span class="vowel-row-name">{labelFor(setting.key)}</span>
     <div class="vowel-row-value">
-      <input type="range" min={setting.min} max={setting.max} step={setting.step} value={current} disabled={readonly} aria-label={labelFor(setting.key)} oninput={(event) => set(setting.key, Number(event.currentTarget.value))} />
-      <output class:vowel-grey={theme[setting.key] === undefined}>{current}{setting.unit}</output>
-      {#if theme[setting.key] !== undefined && !readonly}
-        <button type="button" class="vowel-button icon-only vowel-grey reset" aria-label="Reset {labelFor(setting.key)}" title="Reset" onclick={() => set(setting.key, undefined)}>{@html ICONS.close}</button>
+      <input type="range" class:unset min={setting.min} max={setting.max} step={setting.step} value={unset ? 0 : Number(theme[setting.key])} disabled={readonly} aria-label={labelFor(setting.key)} oninput={(event) => set(setting.key, Number(event.currentTarget.value))} />
+      <output>{unset ? "" : `${theme[setting.key]}${setting.unit}`}</output>
+      {#if !unset && !readonly}
+        <button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Reset {labelFor(setting.key)}" title="Reset" onclick={() => set(setting.key, undefined)}>{@html ICONS.trash}</button>
       {/if}
     </div>
   </div>
@@ -84,6 +85,16 @@
     flex: 1;
     min-inline-size: 0;
     accent-color: var(--color-link-body, LinkText);
+
+    /* Unset: at 0, grey, with no value beside it. */
+    &.unset {
+      filter: grayscale(1);
+      opacity: 0.45;
+    }
+  }
+
+  .spacer {
+    flex: 1;
   }
 
   output {
@@ -92,9 +103,10 @@
     text-align: end;
   }
 
-  /* The reset keeps its place, so the sliders don't change width. */
-  .vowel-row-value:not(:has(.reset))::after {
+  /* The trash can keeps its place, so the sliders don't change width. */
+  .vowel-row-value:not(:has(.vowel-row-remove))::after {
     content: "";
-    inline-size: 1.75em;
+    flex: none;
+    inline-size: 2em;
   }
 </style>

@@ -3,6 +3,7 @@
   import { Svedit, KeyMapper } from "svedit"
   import { app, uploadImages, save, dirtyState } from "./app.svelte.js"
   import { turnInto } from "./transforms.js"
+  import { citationText } from "./model.js"
   import FormatBar from "./FormatBar.svelte"
   import BlockHandle from "./BlockHandle.svelte"
   import Notes from "./Notes.svelte"
@@ -76,11 +77,15 @@
       const start = caret - wikilink[0].length
       return markTyped(selection, value, start, caret, wikilink[2] ?? wikilink[1].trim(), { type: "wikilink", target: wikilink[1].trim() }, caret)
     }
-    // `[^label]` closed: a footnote showing its label.
-    const footnote = allowed.includes("footnote") && before.match(/\[\^([^\[\]\s]+)\]$/)
+    // `[^label]` closed: a footnote showing its label, or a citation,
+    // `[^source|comment]`, showing its comment or its source's name.
+    const footnote = allowed.includes("footnote") && before.match(/\[\^([^\[\]\s|]+)(?:\|([^\[\]]+))?\]$/)
     if (footnote) {
       const start = caret - footnote[0].length
-      return markTyped(selection, value, start, caret, footnote[1], { type: "footnote" }, caret)
+      const cited = /^(https?:\/\/|~\/|\.\.?\/)/.test(footnote[1])
+      const mark = cited ? { type: "footnote", source: footnote[1], comment: footnote[2]?.trim() ?? "" } : { type: "footnote" }
+      const shown = cited ? citationText(footnote[1], footnote[2] ?? "") : footnote[1]
+      return markTyped(selection, value, start, caret, shown, mark, caret)
     }
     // `#tag` ended by a space or punctuation, as the build reads one.
     const hashtag = allowed.includes("hashtag") && before.match(/(?:^|\s)(#[\w\-\/]*\w)[^\w\-\/]$/)
@@ -155,6 +160,13 @@
   // any link opens in a new tab. A link's text and address are edited
   // with ⌘K or the format bar.
   function onclick(event) {
+    // A footnote opens its link and label to edit.
+    const note = event.target.closest?.(".vowel-footnote")
+    if (note) {
+      const path = note.closest("[data-path]")?.dataset.path.split("__").map(part => (/^\d+$/.test(part) ? Number(part) : part))
+      window.dispatchEvent(new CustomEvent("vowel-edit-footnote", { detail: { id: note.dataset.nodeId, path } }))
+      return
+    }
     const internal = event.target.closest?.(".vowel-wikilink, .vowel-hashtag")
     if (internal) {
       event.preventDefault()

@@ -1,6 +1,6 @@
 <script>
   import { ICONS } from "./icons.js"
-  import { KIND_ICONS } from "./values.js"
+  import { iconFor } from "./values.js"
   import { labelFor } from "./properties.js"
 
   // "New property" at the end of a form's rows: a button that lines up
@@ -15,7 +15,7 @@
 
   const keyOf = (text) => text.trim().replace(/\s+/g, "_").toLowerCase()
   const match = $derived(suggestions.find(item => item.key === keyOf(name)))
-  const icon = $derived(match ? KIND_ICONS[match.kind] ?? "text" : "text")
+  const icon = $derived(match ? iconFor(match.key, match.kind) : "text")
   const offered = $derived(suggestions.filter(item => !taken.includes(item.key) && item.key.includes(keyOf(name))))
 
   function add(key) {
@@ -53,7 +53,7 @@
   {#if offered.length}
     <div class="vowel-row-badges">
       {#each offered as item (item.key)}
-        <button type="button" class="vowel-badge" onclick={() => add(item.key)}>{@html ICONS[KIND_ICONS[item.kind] ?? "text"]}{labelFor(item.key)}</button>
+        <button type="button" class="vowel-badge" onclick={() => add(item.key)}>{@html ICONS[iconFor(item.key, item.kind)]}{labelFor(item.key)}</button>
       {/each}
     </div>
   {/if}

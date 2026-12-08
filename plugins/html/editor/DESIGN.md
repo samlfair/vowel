@@ -57,6 +57,14 @@ classes every component uses; a component's own styles are for layout.
 | `.vowel-grey` | Secondary text. |
 | `.vowel-separator` | A line between groups in a menu. |
 | `.vowel-icon` | An icon, at the text's size. |
+| `.vowel-divider` | A line between the menubar's groups. |
+| `.vowel-rows` | A form's grid: an icon, a name, a value, then a gutter for the row's trash can (`chrome.js`). |
+| `.vowel-row` | One property, on the grid's columns. Its trash can shows on hover. |
+| `.vowel-row-tab` | An object's name, as the tab of its box. |
+| `.vowel-box` | An object's rows, inside a border, on the same columns. |
+| `.vowel-row-new` | "New property" or, in a bordered box, "New item". |
+| `.vowel-badge` | A suggestion or a list's item, with its kind's icon. |
+| `.vowel-input-bar` | A link's or a footnote's fields, on a bar above the menubar, with a cross and a check. |
 
 ## Icons
 
@@ -71,25 +79,29 @@ at `1em`, and hidden from assistive technology: a button with an icon
 alone has an `aria-label`. An icon is added to `icons.js` when a
 control needs it.
 
-A property's kind has its icon: text a T, long text lines, a number a
-frame, a date a calendar, a yes or no a checkbox, a list bullets, and
-an object a component.
+A property's kind has its icon (`KIND_ICONS` in `values.js`): text a
+T, long text lines, a number a frame, a date a calendar, a yes or no a
+checkbox, a list bullets, an object an activity log, a list of objects
+a dashboard, a slider a slider and a color a color wheel. `tag` and
+`tags` are a tag, whatever their kind. Removing anything is a trash can.
 
 ## Where things are
 
-- **The dock**, bottom right: the format bar, always there while
-  editing (the block's kind, the marks, a link, and clearing the
-  marks), then the page menu (`PageMenu.svelte`: the page's file,
-  whether it is saved, a new page and a new folder beside it, its
-  source, deleting it, the settings as a cog, and the keyboard
-  shortcuts as a question mark). Where the window is narrow, the dock
-  wraps to two rows.
+- **The menubar**, centered at the bottom, as wide as its items: the
+  formatting (the block's kind, the marks, a link, a footnote,
+  clearing the marks), then the page's actions (a new page, a new
+  folder, its code, deleting it, the settings as a cog, the keyboard
+  shortcuts as a question mark), then its file and whether it is
+  saved, at the far end. Its items wrap one by one where the window is
+  narrow. A link or a footnote is edited on a bar just above it.
 - **Settings**, a modal dialog in the middle of the window
   (`SettingsModal.svelte`): Page (all of its frontmatter, the metadata
   written in its text, and its secret key), Folder, and Site (its
   settings, its theme, and its secret pages). Its backdrop is light,
   so a typography change can be watched as it is made. An object is
-  edited as fields under its name, and a value of a key Vowel doesn't
+  its fields in a box, under its name as the box's tab; a list of
+  objects is a box per item, then "New item". An unset slider is at 0,
+  grey, with no value. A value of a key Vowel doesn't
   read takes the type YAML would give it.
 - **Metadata**, in place (`Properties.svelte`): the page's slogan, date,
   image, description, tags, status and the author's own keys, in the

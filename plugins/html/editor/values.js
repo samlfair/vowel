@@ -24,13 +24,20 @@ export const KIND_ICONS = {
   boolean: "boolean",
   select: "select",
   list: "list",
-  tags: "tag",
+  tags: "list",
   object: "object",
   objects: "objects",
   theme: "object",
   color: "color",
   range: "slider"
 }
+
+/**
+ * A property's icon: its kind's, but a tag for `tag` and `tags`.
+ * @param {string} key
+ * @param {string} kind
+ */
+export const iconFor = (key, kind) => ["tag", "tags"].includes(key) ? "tag" : KIND_ICONS[kind] ?? "text"
 
 /**
  * Whether a value is nothing: written, it would be an empty key.

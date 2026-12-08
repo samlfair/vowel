@@ -1,10 +1,11 @@
 /*
 	Vowel's breakpoint is 120ch.
 
-	The global nav as a column of every page, with no toggles. From
-	120ch it is part of the page, beneath the header and beside <main>,
-	always open with no button. Narrower, it is a popover: the header's
-	button opens it as a panel over the page's inline-start edge.
+	The global nav as a column of the current section's pages, a
+	folder among them with a toggle. From 120ch it is part of the page,
+	beneath the header and beside <main>, always open with no button.
+	Narrower, it is a popover: the header's button opens it as a panel
+	over the page's inline-start edge.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -21,24 +22,107 @@
 		--width-global: 26ch;
 	}
 
-	/* Every folder is open, so no folder has a toggle. */
-	aside nav li>details>summary {
-		display: none;
-	}
+	/*
+		Only the current section (per Sam, Dec 8): the pages of the
+		top-level folder the page is in, or that is the page, without its
+		own link. A page at the top with no folder shows none. The social
+		links stay.
+	*/
+	nav#nav-global>ul:not([aria-label="Social links"])>li {
+		&:not(:has([aria-current])),
+		&>a,
+		&>details>summary {
+			display: none;
+		}
 
-	aside nav li>details::details-content {
-		content-visibility: visible;
-		display: contents;
+		&>details::details-content {
+			content-visibility: visible;
+			display: contents;
+		}
 	}
 
 	nav#nav-global>ul {
-		gap: 0.5lh;
+		display: grid;
+		align-content: start;
+		gap: 0;
 
-		/* A folder's pages beneath its link, set in. */
 		ul {
-			gap: 0.5lh;
-			padding-inline-start: 2ch;
+			display: grid;
+			align-content: start;
+			gap: 0;
+			margin: 0;
+			padding: 0;
 		}
+
+		/* Each line is trimmed to its letters, so a link has room of its own. */
+		li li>a {
+			display: block;
+			padding-block: 0.3em;
+		}
+
+		&+ul[aria-label="Social links"] {
+			margin-block-start: 1lh;
+		}
+	}
+
+	/*
+		A folder in the section has a toggle, closed unless the page is in
+		it, and is raised to the top of its list, on a surface: the
+		chevron, a line, then its link, each darker on hover. Its pages
+		are under them, set in.
+	*/
+	nav#nav-global>ul>li>details li:has(>details) {
+		order: -1;
+		display: grid;
+		grid-template-columns: 2em 1fr;
+		gap: 0;
+		margin-block-end: 0.25rem;
+		border-radius: var(--borderradius-tight);
+		background: var(--color-background-panel);
+
+		&>a {
+			grid-column: 2;
+			grid-row: 1;
+			align-content: center;
+			padding: 0.5em 1ch;
+			border-inline-start: 1px solid var(--color-border-panel);
+			border-start-end-radius: var(--borderradius-tight);
+			border-end-end-radius: var(--borderradius-tight);
+		}
+
+		&>details {
+			display: contents;
+
+			&>summary {
+				grid-column: 1;
+				grid-row: 1;
+				inline-size: auto;
+				border-start-start-radius: var(--borderradius-tight);
+				border-end-start-radius: var(--borderradius-tight);
+			}
+
+			&::details-content {
+				grid-column: 1 / -1;
+				grid-row: 2;
+			}
+
+			&>ul {
+				padding: 0.25em 1ch 0.5em calc(2em + 1ch);
+			}
+		}
+
+		&>a:hover,
+		&>details>summary:hover {
+			background: color-mix(in oklab, var(--color-background-panel), var(--color-text-body) 8%);
+		}
+	}
+
+	/* The page itself, on a background, so it stands out from its folder's link. */
+	nav#nav-global li:not(:has(>details))>a[aria-current=page] {
+		margin-inline: -1ch;
+		padding-inline: 1ch;
+		border-radius: var(--borderradius-tight);
+		background: var(--color-background-panel);
 	}
 
 	/* Below 120ch, a panel down the inline-start edge, over the page. */

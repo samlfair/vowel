@@ -11,7 +11,7 @@ import {
   ExclamationTriangleIcon, Share1Icon, QuoteIcon, HeadingIcon, DividerHorizontalIcon,
   MixerHorizontalIcon, FrameIcon, CardStackIcon,
   ViewHorizontalIcon, QuestionMarkCircledIcon, TextNoneIcon, LockClosedIcon, CheckIcon,
-  PilcrowIcon, ActivityLogIcon, DashboardIcon, SliderIcon, ColorWheelIcon, CaretUpIcon
+  PilcrowIcon, ActivityLogIcon, DashboardIcon, SliderIcon, ColorWheelIcon, TextAlignBottomIcon, TextAlignTopIcon
 } from "@radix-ui/react-icons"
 import { FolderAdd, Code1, InterfaceText, Tag } from "eyecons-library"
 
@@ -55,7 +55,8 @@ export const ICONS = {
   paragraph: svg(PilcrowIcon),
   inlineCode: svg(Code1),
   highlight: svg(InterfaceText),
-  footnote: svg(CaretUpIcon),
+  footnote: svg(TextAlignBottomIcon),
+  definition: svg(TextAlignTopIcon),
   link: svg(Link2Icon),
   image: svg(ImageIcon),
   number: svg(FrameIcon),

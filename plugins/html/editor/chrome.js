@@ -12,7 +12,8 @@ export default `
   background: var(--color-background-menu, Canvas);
   border: 1px solid var(--color-border-menu, color-mix(in oklab, currentColor 15%, transparent));
   border-radius: var(--borderradius-loose, 0.5em);
-  box-shadow: 0 0.25em 1em color-mix(in oklab, CanvasText 12%, transparent);
+  /* A shadow is dark in a dark scheme too. */
+  box-shadow: 0 0.25em 1em rgb(0 0 0 / 0.15);
   font: inherit;
   line-height: 1.4;
 }
@@ -22,34 +23,38 @@ export default `
   padding: 0.25em;
 }
 
-/* The menubar at the bottom right (main.js): the formatting, then the
-   page's actions, each a group that wraps where the window is narrow.
-   Below 120ch it spans the window. */
+/* The menubar (main.js), centered at the bottom, as wide as its
+   items: the formatting, the page's actions, then its file and
+   whether it is saved. Its groups are its own items, so it wraps
+   item by item where the window is narrow. */
 .vowel-dock {
   position: fixed;
   inset-block-end: 0.75em;
-  inset-inline-end: 0.75em;
+  inset-inline: 0;
   z-index: 1500;
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  justify-content: center;
   align-items: center;
-  gap: 0.25em 0.5em;
+  gap: 0.25em 0.125em;
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: calc(100vw - 1.5em);
+  margin-inline: auto;
   padding: 0.25em;
 
-  &>*+* {
-    padding-inline-start: 0.5em;
-    border-inline-start: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  &>[role=group] {
+    display: contents;
   }
+}
 
-  @media (width < 120ch) {
-    inset-inline-start: 0.75em;
-    inline-size: auto;
-    justify-content: center;
-  }
+/* A line between the menubar's groups. */
+.vowel-divider {
+  flex: none;
+  inline-size: 1px;
+  block-size: 1.25em;
+  margin-inline: 0.25em;
+  background: color-mix(in oklab, currentColor 15%, transparent);
 }
 
 /* Text: inherited. Set apart only by grey. */
@@ -193,6 +198,14 @@ export default `
   }
 }
 
+/* Inside a box, a row with nothing to remove keeps the trash can's
+   place, so every field in the box is as wide. */
+.vowel-box .vowel-row:not(.vowel-row-tab)>.vowel-row-value:not(:has(>.vowel-row-remove))::after {
+  content: "";
+  flex: none;
+  inline-size: 2em;
+}
+
 .vowel-row-description {
   grid-column: 3;
   margin: 0;
@@ -217,16 +230,64 @@ export default `
   }
 }
 
-/* A box is tinted, and wider than its rows by the tint alone, so its
-   rows keep the form's columns. */
+/* A box is an object's rows inside a border, drawn outside them, so
+   they keep the form's columns. Its name above it is its tab: a border
+   on three sides, open into the box. */
 .vowel-box {
+  position: relative;
   grid-column: 1 / 4;
   row-gap: 0.5em;
-  margin-block: 0.5em;
+  margin-block: 0.75em;
   padding-block: 0.25em;
-  background: color-mix(in oklab, currentColor 4%, transparent);
-  border-radius: var(--borderradius-tight, 0.25em);
-  box-shadow: 0 0 0 0.5em color-mix(in oklab, currentColor 4%, transparent);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.5em;
+    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+    border-radius: var(--borderradius-tight, 0.25em);
+    pointer-events: none;
+  }
+
+  .vowel-row-tab+& {
+    margin-block-start: 0.5em;
+
+    &::before {
+      border-start-start-radius: 0;
+    }
+  }
+
+  & .vowel-box::before {
+    inset-inline: -0.25em;
+  }
+}
+
+/* A tab is as wide as its name, so it is laid out on its own, with the
+   form's gap between its icon and its name. */
+.vowel-row.vowel-row-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.75em;
+  grid-column: 1 / 3;
+  justify-self: start;
+  padding-inline-end: 0.5em;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.25em -0.5em calc(-0.5em - 1px);
+    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+    border-block-end: 0;
+    border-radius: var(--borderradius-tight, 0.25em) var(--borderradius-tight, 0.25em) 0 0;
+    background: var(--color-background-menu, Canvas);
+    z-index: -1;
+  }
+
+  /* Inside a box, the border is a step in. */
+  .vowel-box &::before {
+    inset-inline-start: -0.25em;
+  }
 }
 
 /* "New property" and "New item" line up with the rows' icons and names. */
@@ -241,6 +302,26 @@ export default `
   &:hover:not(:disabled) {
     color: inherit;
     background: none;
+  }
+}
+
+/* "New item" ends a list of objects, in a box's border. */
+.vowel-button.vowel-item-new {
+  position: relative;
+  grid-column: 1 / 4;
+  justify-self: stretch;
+  margin-block: 0.75em 0.25em;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.5em;
+    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+    border-radius: var(--borderradius-tight, 0.25em);
+  }
+
+  &:hover::before {
+    background: color-mix(in oklab, currentColor 4%, transparent);
   }
 }
 

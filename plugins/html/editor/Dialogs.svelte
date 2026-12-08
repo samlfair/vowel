@@ -13,8 +13,8 @@
     if (!dialog) return
     form = {
       value: dialog.value ?? "",
-      title: dialog.kind === "newPage" ? dialog.titleValue ?? "" : dialog.title ?? "",
-      url: dialog.url ?? "",
+      title: dialog.kind === "newPage" ? dialog.titleValue ?? "" : dialog.kind === "footnote" ? dialog.label ?? "" : dialog.title ?? "",
+      url: dialog.kind === "footnote" ? dialog.source ?? "" : dialog.url ?? "",
       alt: dialog.alt ?? "",
       caption: dialog.caption ?? "",
       file: null,
@@ -32,13 +32,6 @@
     const pages = dialog.pages ?? []
     if (!query) return pages.slice(0, 8)
     return pages.filter(page => page.name.toLowerCase().includes(query) || page.url.includes(query)).slice(0, 8)
-  })
-
-  // The page's footnotes a footnote's query names, by label or text.
-  const footnoteMatches = $derived.by(() => {
-    if (dialog?.kind !== "footnote") return []
-    const query = (form.value ?? "").trim().toLowerCase()
-    return (dialog.notes ?? []).filter(note => !query || note.label.toLowerCase().includes(query) || note.body.toLowerCase().includes(query)).slice(0, 8)
   })
 
   function close(value = null) {
@@ -64,7 +57,7 @@
     const kind = dialog.kind
     if (kind === "confirm") return close(true)
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
-    if (kind === "footnote") return (form.value ?? "").trim() ? close(form.value.trim()) : undefined
+    if (kind === "footnote") return close({ source: form.url, label: form.title })
     if (kind === "pagePreview") {
       const title = (form.value ?? "").trim()
       if (matches.length) return close({ url: matches[0].url })
@@ -80,6 +73,12 @@
       if (!form.title.trim()) return
       return close({ title: form.title.trim(), kind: form.pageKind, where: form.where, folder: form.folder })
     }
+  }
+
+  /** Just above the menubar, centered as it is. */
+  function aboveMenubar(element) {
+    const bar = document.querySelector(".vowel-dock")?.getBoundingClientRect()
+    element.style.insetBlockEnd = `${bar ? window.innerHeight - bar.top + 8 : 64}px`
   }
 
   function focus(element) {
@@ -100,7 +99,27 @@
 
 <svelte:window onkeydowncapture={onkeydown} />
 
-{#if dialog}
+{#if dialog?.kind === "link" || dialog?.kind === "footnote"}
+  <!-- A link's or a footnote's fields, on a bar above the menubar. -->
+  <form class="vowel-input-bar vowel-surface" data-vowel-client aria-label={dialog.kind === "link" ? "Link" : "Footnote"} {@attach aboveMenubar} onsubmit={(event) => { event.preventDefault(); submit() }}>
+    {#if dialog.kind === "link"}
+      <span class="vowel-grey">{@html ICONS.link}</span>
+      <input class="vowel-field" type="text" bind:value={form.value} placeholder="Link" aria-label="Link" spellcheck="false" use:focus />
+    {:else}
+      <span class="vowel-grey">{@html ICONS.footnote}</span>
+      <input class="vowel-field" type="text" bind:value={form.url} placeholder="Link" aria-label="Link to cite" spellcheck="false" use:focus />
+      <input class="vowel-field" type="text" bind:value={form.title} placeholder="Label" aria-label="Label" list="vowel-footnote-labels" spellcheck="false" />
+      <datalist id="vowel-footnote-labels">
+        {#each dialog.labels ?? [] as label}<option value={label}></option>{/each}
+      </datalist>
+    {/if}
+    {#if dialog.remove}
+      <button type="button" class="vowel-button icon-only danger" aria-label="Remove" title="Remove" onclick={() => close("")}>{@html ICONS.trash}</button>
+    {/if}
+    <button type="button" class="vowel-button icon-only" aria-label="Cancel" title="Cancel" onclick={() => close(null)}>{@html ICONS.close}</button>
+    <button type="submit" class="vowel-button icon-only primary" aria-label="Apply" title="Apply">{@html ICONS.check}</button>
+  </form>
+{:else if dialog}
   <div class="vowel-modal" data-vowel-client role="presentation" onmousedown={(event) => { if (event.target === event.currentTarget) close(null) }}>
     <form class="panel" class:wide={dialog.wide || dialog.kind === "markdown"} onsubmit={(event) => { event.preventDefault(); submit() }}>
       {#if dialog.kind === "conflict"}
@@ -144,21 +163,6 @@
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
         </div>
-      {:else if dialog.kind === "footnote"}
-        <h2>Footnote</h2>
-        <label>Label or source<input type="text" bind:value={form.value} placeholder="1, a word, or a link to cite" spellcheck="false" use:focus /></label>
-        <p class="hint">A new label gets a definition at the end of the page. A link, or a path to a page (~/sources/book.md), is a citation and needs none.</p>
-        {#if footnoteMatches.length}
-          <div class="choices" role="listbox" aria-label="Footnotes">
-            {#each footnoteMatches as note (note.label)}
-              <button type="button" role="option" aria-selected="false" onclick={() => close(note.label)}><span>{note.label}</span><span class="hint">{note.body}</span></button>
-            {/each}
-          </div>
-        {/if}
-        <div class="actions">
-          <button type="button" onclick={() => close(null)}>Cancel</button>
-          <button type="submit" class="primary">Insert</button>
-        </div>
       {:else if dialog.kind === "listing" && form.listing}
         <h2>Page list</h2>
         <label>Pages<input type="text" bind:value={form.listing.pages} placeholder="./*" use:focus /></label>
@@ -182,15 +186,6 @@
         <label class="check"><input type="checkbox" bind:checked={form.listing.content} />Show each page's content</label>
         <p class="hint code-line">{writeListing(form.listing)}</p>
         <div class="actions">
-          <button type="button" onclick={() => close(null)}>Cancel</button>
-          <button type="submit" class="primary">Apply</button>
-        </div>
-      {:else if dialog.kind === "link"}
-        <h2>Link</h2>
-        <label>Link to<input type="text" bind:value={form.value} placeholder="https://…, /a-page, ./file.pdf, #a-heading" use:focus /></label>
-        <p class="hint">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p>
-        <div class="actions">
-          {#if dialog.remove}<button type="button" class="danger-text" onclick={() => close("")}>Remove link</button>{/if}
           <button type="button" onclick={() => close(null)}>Cancel</button>
           <button type="submit" class="primary">Apply</button>
         </div>
@@ -254,7 +249,7 @@
 {/if}
 
 {#if ui.toast}
-  <div class="vowel-toast {ui.toast.tone}" data-vowel-client role="status">
+  <div class="vowel-toast {ui.toast.tone}" data-vowel-client role="status" {@attach aboveMenubar}>
     <span>{ui.toast.message}</span>
     {#if ui.toast.action}
       <button type="button" onclick={() => { const action = ui.toast.action; ui.toast = null; action.run() }}>{ui.toast.action.label}</button>
@@ -304,6 +299,24 @@
     background: rgb(15 15 15 / 0.45);
     font: inherit;
     color: var(--color-text-body, CanvasText);
+  }
+
+  .vowel-input-bar {
+    position: fixed;
+    inset-inline: 0;
+    z-index: 2000;
+    display: flex;
+    gap: 0.25em;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: min(34em, 100vw - 1.5em);
+    margin-inline: auto;
+    padding: 0.25em 0.25em 0.25em 0.75em;
+
+    & .vowel-field {
+      flex: 1;
+      min-inline-size: 0;
+    }
   }
 
   .panel {

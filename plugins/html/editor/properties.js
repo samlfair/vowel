@@ -38,20 +38,20 @@ export const SETTINGS_PROPERTIES = [
   { key: "wordmark", kind: "text" },
   { key: "icon", kind: "text" },
   { key: "fallback_image", kind: "text" },
-  { key: "social_links", kind: "objects" },
+  { key: "social_links", kind: "objects", properties: [{ key: "label", kind: "text" }, { key: "url", kind: "text" }, { key: "icon", kind: "text" }] },
   { key: "styles", kind: "tags" },
   { key: "shoutout", kind: "boolean", fallback: true },
   { key: "markdown_mirror", kind: "boolean", fallback: false, root: true },
   { key: "preview_images", kind: "boolean", fallback: false, root: true },
   { key: "feed_limit", kind: "number", fallback: 20, root: true },
-  { key: "robots", kind: "object", root: true },
+  { key: "robots", kind: "object", root: true, properties: [{ key: "ai", kind: "boolean", fallback: false }, { key: "images", kind: "boolean", fallback: false }, { key: "search", kind: "boolean", fallback: true }, { key: "all", kind: "boolean", fallback: true }] },
   { key: "atproto_did", kind: "text", root: true },
   { key: "atproto_pds", kind: "text", root: true },
   { key: "atproto_lexicon", kind: "text" },
   { key: "atproto_content", kind: "text" },
   { key: "atproto_interactions", kind: "tags", root: true },
   { key: "atproto_hide", kind: "tags", root: true },
-  { key: "atproto_publication", kind: "object", root: true },
+  { key: "atproto_publication", kind: "object", root: true, properties: [{ key: "description", kind: "long" }, { key: "icon", kind: "text" }] },
   { key: "cloudflare_project", kind: "text", root: true }
 ]
 

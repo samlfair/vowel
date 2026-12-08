@@ -316,6 +316,12 @@
 		inline icons and SVG images carry their url the same way, for an
 		author who wants this.
 	*/
+	/* A social link's icon is a letter high, wherever its list is. */
+	:where([aria-label="Social links"]) img {
+		block-size: 1em;
+		inline-size: auto;
+	}
+
 	[aria-label="Social links"] img {
 		background: currentColor;
 		mask: var(--url-source) center / contain no-repeat;

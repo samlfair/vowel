@@ -10,7 +10,7 @@
   // nowhere, so they are edited here, in place in the file.
   const visible = $derived(app.notes.filter(note => !note.deleted).map(note => ({ note, parts: noteParts(note.markdown) })))
   const groups = $derived([
-    { label: "Footnotes", icon: "footnote", notes: visible.filter(item => item.parts.kind === "footnote") },
+    { label: "Footnotes", icon: "definition", notes: visible.filter(item => item.parts.kind === "footnote") },
     { label: "Link references", icon: "link", notes: visible.filter(item => item.parts.kind === "link") }
   ].filter(group => group.notes.length))
 
