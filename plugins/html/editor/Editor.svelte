@@ -76,6 +76,12 @@
       const start = caret - wikilink[0].length
       return markTyped(selection, value, start, caret, wikilink[2] ?? wikilink[1].trim(), { type: "wikilink", target: wikilink[1].trim() }, caret)
     }
+    // `[^label]` closed: a footnote showing its label.
+    const footnote = allowed.includes("footnote") && before.match(/\[\^([^\[\]\s]+)\]$/)
+    if (footnote) {
+      const start = caret - footnote[0].length
+      return markTyped(selection, value, start, caret, footnote[1], { type: "footnote" }, caret)
+    }
     // `#tag` ended by a space or punctuation, as the build reads one.
     const hashtag = allowed.includes("hashtag") && before.match(/(?:^|\s)(#[\w\-\/]*\w)[^\w\-\/]$/)
     if (hashtag) {
@@ -255,6 +261,11 @@
     text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
     text-underline-offset: 0.2em;
     cursor: text;
+  }
+
+  /* A footnote shows its label, raised, as the page shows its number. */
+  :global(.svedit sup.vowel-footnote) {
+    color: var(--color-link-body, LinkText);
   }
 
   :global(.svedit .vowel-wikilink.unresolved) {

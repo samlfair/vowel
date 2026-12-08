@@ -3,8 +3,9 @@
   import Editable from "./Editable.svelte"
   import { askImage } from "./actions.js"
   import { isShown, isOption } from "./keys.js"
-  import { PAGE_PROPERTIES } from "./suggestions.js"
-  import { kindOf, EMPTY } from "./values.js"
+  import { PAGE_PROPERTIES, labelFor } from "./properties.js"
+  import { kindOf, inferScalar, EMPTY } from "./values.js"
+  import NewProperty from "./NewProperty.svelte"
   import { toast } from "./store.svelte.js"
   import { ICONS } from "./icons.js"
 
@@ -78,21 +79,15 @@
 
   // A new property: shown on the page when the page shows it, else an
   // option, in Settings → Page.
-  let adding = $state(false)
-  let newKey = $state("")
-  const suggestions = $derived(PAGE_PROPERTIES.filter(item => !has(item.key)))
-
-  function add(name) {
-    const key = name.trim().replace(/\s+/g, "_").toLowerCase()
-    adding = false
-    newKey = ""
-    if (!key || has(key)) return
+  function add(key) {
+    if (has(key)) return
     const suggestion = PAGE_PROPERTIES.find(item => item.key === key)
     set(key, suggestion?.default ?? EMPTY[suggestion?.kind ?? "text"]?.() ?? "")
     if (!isOption(key)) return
-    toast(`${suggestion?.label ?? key} tells the build what to do with the page, so it is in Settings → Page.`)
+    toast(`${labelFor(key)} tells the build what to do with the page, so it is in Settings → Page.`)
     window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }))
   }
+
 </script>
 
 {#snippet valueView(current, onchange, label)}
@@ -124,7 +119,7 @@
   {:else if kind === "number"}
     <Editable value={String(current)} {label} onchange={(text) => onchange(text.trim() !== "" && !isNaN(Number(text)) ? Number(text) : text)} />
   {:else}
-    <Editable value={String(current ?? "")} {label} multiline={kind === "long"} onchange={onchange} />
+    <Editable value={String(current ?? "")} {label} multiline={kind === "long"} onchange={onchange} onblur={(text) => { const typed = inferScalar(text); if (typed !== text) onchange(typed) }} />
   {/if}
 {/snippet}
 
@@ -192,26 +187,9 @@
     {/each}
 
     {#if !app.yamlError}
-      <div class="vowel-new-property" data-vowel-client>
-        {#if adding}
-          <input
-            class="vowel-field"
-            type="text"
-            placeholder="Property name"
-            aria-label="Property name"
-            bind:value={newKey}
-            list="vowel-page-property-names"
-            {@attach (element) => element.focus()}
-            onkeydown={(event) => { if (event.key === "Enter") add(newKey); if (event.key === "Escape") adding = false }}
-            onblur={() => { if (!newKey.trim()) adding = false }}
-          />
-          <datalist id="vowel-page-property-names">
-            {#each suggestions as item}<option value={item.key}></option>{/each}
-          </datalist>
-        {:else}
-          <button type="button" class="vowel-button vowel-grey" onclick={() => (adding = true)}>{@html ICONS.plus}New property</button>
-        {/if}
-        <button type="button" class="vowel-button vowel-grey" onclick={() => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }))}>{@html ICONS.gear}All frontmatter</button>
+      <div class="vowel-new-property vowel-rows" data-vowel-client>
+        <NewProperty suggestions={PAGE_PROPERTIES} taken={[...Object.keys(app.data), ...Object.keys(app.edits.set)].filter(has)} onadd={add} />
+        <button type="button" class="vowel-button vowel-grey all" onclick={() => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } }))}>{@html ICONS.gear}All frontmatter</button>
       </div>
     {/if}
   {/if}
@@ -310,9 +288,10 @@
     opacity: 1;
   }
 
-  .vowel-new-property {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25em;
+  /* "All frontmatter" stands where the values start, after "New
+     property", or under the form while one is being added. */
+  .vowel-new-property .all {
+    grid-column: 3;
+    justify-self: start;
   }
 </style>

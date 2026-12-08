@@ -6,6 +6,7 @@ import { app, pageFolder, toBase64 } from "./app.svelte.js"
 import { command } from "./socket.js"
 import { turnInto } from "./transforms.js"
 import { toMdast, embedKind } from "./model.js"
+import { footnotes, addFootnote } from "./notes.js"
 
 /**
  * Turns a block into a kind, asking first for the kinds that need it.
@@ -208,6 +209,47 @@ export async function editLink(session) {
     tr.toggle_mark("link", { href: answer })
   }
   session.apply(tr)
+}
+
+/** A footnote's label that is a source: a citation, with no definition. */
+const CITATION = /^(https?:\/\/|~\/|\.\.?\/)/
+
+/**
+ * Inserts a footnote at the caret: one of the page's, or a new label,
+ * whose definition is added to the notes, or a source to cite.
+ */
+export async function insertFootnote(session) {
+  const selection = session.selection
+  if (selection?.type !== "text") {
+    toast("Put the caret where the footnote goes.")
+    return
+  }
+  if (!(session.inspect(selection.path)?.mark_types ?? []).includes("footnote")) {
+    toast("A footnote can't go here.")
+    return
+  }
+  const path = selection.path
+  const caret = Math.max(selection.anchor_offset, selection.focus_offset)
+  const existing = footnotes()
+  const label = await ask({ kind: "footnote", notes: existing })
+  if (!label) return
+
+  // Not inside another mark: after it.
+  const value = session.get(path)
+  const inside = value.marks.find(mark => mark.start_offset < caret && mark.end_offset > caret)
+  const at = inside ? inside.end_offset : caret
+  const content = value.content.slice(0, at) + label + value.content.slice(at)
+  const marks = value.marks.map(mark => mark.start_offset >= at ? { ...mark, start_offset: mark.start_offset + label.length, end_offset: mark.end_offset + label.length } : mark)
+  const id = session.generate_id()
+  const tr = session.tr
+  tr.create({ id, type: "footnote" })
+  tr.set(path, { ...value, content, marks: [...marks, { start_offset: at, end_offset: at + label.length, node_id: id }].sort((a, b) => a.start_offset - b.start_offset) })
+  tr.set_selection({ type: "text", path, anchor_offset: at + label.length, focus_offset: at + label.length })
+  session.apply(tr)
+
+  if (CITATION.test(label) || existing.some(note => note.label === label)) return
+  addFootnote(label)
+  window.dispatchEvent(new CustomEvent("vowel-open-notes", { detail: { label } }))
 }
 
 /** The editor's window events: the node components and commands dispatch them. */

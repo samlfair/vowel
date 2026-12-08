@@ -22,7 +22,7 @@
 	:root {
 
 		/* The drawer. */
-		--width-global: 32ch;
+		--width-global: 26ch;
 	}
 
 	/* The aside's own box is empty: the drawer is fixed. */
@@ -47,6 +47,17 @@
 		&>button[popovertargetaction=hide] {
 			margin-block-end: 1lh;
 		}
+
+		/* A column, its social links at the foot of the screen. */
+		&:popover-open {
+			display: flex;
+			flex-direction: column;
+		}
+
+		&>ul[aria-label="Social links"] {
+			margin-block-start: auto;
+			padding-block-start: 2lh;
+		}
 	}
 
 	@media (width >= 120ch) {
@@ -64,7 +75,8 @@
 
 		/* Shown as though it were open: a closed popover is hidden. */
 		nav#nav-global {
-			display: block;
+			display: flex;
+			flex-direction: column;
 			inline-size: var(--width-global);
 			padding-block-start: 2lh;
 			border: 0 solid var(--color-border-panel, currentColor);

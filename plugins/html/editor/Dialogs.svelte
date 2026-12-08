@@ -34,6 +34,13 @@
     return pages.filter(page => page.name.toLowerCase().includes(query) || page.url.includes(query)).slice(0, 8)
   })
 
+  // The page's footnotes a footnote's query names, by label or text.
+  const footnoteMatches = $derived.by(() => {
+    if (dialog?.kind !== "footnote") return []
+    const query = (form.value ?? "").trim().toLowerCase()
+    return (dialog.notes ?? []).filter(note => !query || note.label.toLowerCase().includes(query) || note.body.toLowerCase().includes(query)).slice(0, 8)
+  })
+
   function close(value = null) {
     dialog?.resolve(value)
   }
@@ -57,6 +64,7 @@
     const kind = dialog.kind
     if (kind === "confirm") return close(true)
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
+    if (kind === "footnote") return (form.value ?? "").trim() ? close(form.value.trim()) : undefined
     if (kind === "pagePreview") {
       const title = (form.value ?? "").trim()
       if (matches.length) return close({ url: matches[0].url })
@@ -135,6 +143,21 @@
         </div>
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
+        </div>
+      {:else if dialog.kind === "footnote"}
+        <h2>Footnote</h2>
+        <label>Label or source<input type="text" bind:value={form.value} placeholder="1, a word, or a link to cite" spellcheck="false" use:focus /></label>
+        <p class="hint">A new label gets a definition at the end of the page. A link, or a path to a page (~/sources/book.md), is a citation and needs none.</p>
+        {#if footnoteMatches.length}
+          <div class="choices" role="listbox" aria-label="Footnotes">
+            {#each footnoteMatches as note (note.label)}
+              <button type="button" role="option" aria-selected="false" onclick={() => close(note.label)}><span>{note.label}</span><span class="hint">{note.body}</span></button>
+            {/each}
+          </div>
+        {/if}
+        <div class="actions">
+          <button type="button" onclick={() => close(null)}>Cancel</button>
+          <button type="submit" class="primary">Insert</button>
         </div>
       {:else if dialog.kind === "listing" && form.listing}
         <h2>Page list</h2>

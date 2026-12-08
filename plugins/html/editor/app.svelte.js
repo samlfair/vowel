@@ -214,14 +214,15 @@ async function run({ force = false } = {}) {
   })
   const sentSide = [...app.natural, ...app.notes].map(entry => ({ ...entry }))
   const patches = sentSide
-    .filter(entry => entry.deleted || entry.markdown !== entry.text)
+    .filter(entry => !entry.added && (entry.deleted || entry.markdown !== entry.text))
     .map(entry => ({ key: entry.key, text: entry.text, ...(entry.deleted ? { delete: true } : { markdown: entry.markdown }) }))
+  const append = sentSide.filter(entry => entry.added && !entry.deleted).map(entry => entry.markdown)
   const title = app.title.value !== app.title.original ? app.title.value : undefined
   const edits = $state.snapshot(app.edits)
   const touchesProperties = Object.keys(edits.set).length || edits.unset.length
 
   const bodyChanged = blocks.some(block => !block.key || block.mdast || typeof block.markdown === "string") || sent.length !== base.size
-  if (!bodyChanged && !patches.length && title === undefined && !touchesProperties) {
+  if (!bodyChanged && !patches.length && !append.length && title === undefined && !touchesProperties) {
     savedDoc = doc
     app.status = "saved"
     return
@@ -234,6 +235,7 @@ async function run({ force = false } = {}) {
     base: [...base.values()].map(({ key, text }) => ({ key, text })),
     blocks,
     patches,
+    append,
     title,
     properties: touchesProperties ? edits : undefined,
     force

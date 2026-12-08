@@ -90,14 +90,14 @@ export function caretAt(tr, path, offset = 0, blockPath) {
  */
 // `icon` names one of icons.js's ICONS.
 export const BLOCK_KINDS = [
-  { id: "paragraph", label: "Text", icon: "text" },
+  { id: "paragraph", label: "Paragraph", icon: "paragraph" },
   { id: "heading2", label: "Heading 1", icon: "heading" },
   { id: "heading3", label: "Heading 2", icon: "heading" },
   { id: "heading4", label: "Heading 3", icon: "heading" },
   { id: "bulleted", label: "Bulleted list", icon: "list" },
   { id: "numbered", label: "Numbered list", icon: "list" },
   { id: "todo", label: "To-do list", icon: "boolean" },
-  { id: "quote", label: "Quote", icon: "quote" },
+  { id: "quote", label: "Blockquote", icon: "quote" },
   { id: "note", label: "Alert", icon: "alert" },
   { id: "code", label: "Code", icon: "code" },
   { id: "divider", label: "Divider", icon: "divider" },

@@ -12,6 +12,7 @@
   let hovered = $state(null)
   let menu = $state(null)
   let turnOpen = $state(false)
+  let alertOpen = $state(false)
 
   function blocks() {
     const content = document.getElementById("content")
@@ -46,17 +47,21 @@
   function add(event) {
     event.preventDefault()
     if (!place) return
-    const top = Math.max(8, Math.min(hovered.top, window.innerHeight - 436))
+    const top = hovered.top
     menu = { ...place, top, left: hovered.left + 24, adding: true }
     turnOpen = false
   }
 
-  async function addKind(kind) {
+  async function addKind(kind, variant = null) {
     const at = { arrayPath: menu.arrayPath, index: menu.index }
     close()
     insertParagraphAfter(session, at)
     if (kind === "paragraph") return
     await chooseKind(session, { arrayPath: at.arrayPath, index: at.index + 1 }, kind)
+    if (!variant) return
+    const tr = session.tr
+    tr.set([...at.arrayPath, at.index + 1, "variant"], variant)
+    session.apply(tr)
   }
 
   function openMenu(event) {
@@ -72,6 +77,27 @@
   function close() {
     menu = null
     turnOpen = false
+    alertOpen = false
+  }
+
+  /**
+   * Keeps a menu on the screen and above the menubar, however tall it
+   * grows (a submenu opening): moved up, and scrolling if it must.
+   */
+  function fit(element) {
+    const place = () => {
+      const bar = document.querySelector(".vowel-dock")?.getBoundingClientRect()
+      const bottom = (bar ? bar.top : window.innerHeight) - 8
+      const room = bottom - 8
+      element.style.maxBlockSize = `${room}px`
+      const height = Math.min(element.scrollHeight, room)
+      const top = Math.max(8, Math.min(menu?.top ?? 8, bottom - height))
+      element.style.top = `${top}px`
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(element.firstElementChild ?? element)
+    return () => observer.disconnect()
   }
 
   async function act(action) {
@@ -127,9 +153,15 @@
   const menuNode = $derived(menu && !menu.adding ? session.get([...menu.arrayPath, menu.index]) : null)
   let otherType = $state("")
 
+  /** An alert type typed under "Other": one word. */
+  const alertWord = (text) => {
+    const word = text.trim().toLowerCase()
+    return /^[a-z][\w-]*$/.test(word) ? word : null
+  }
+
   function setAlertType(variant) {
-    const word = variant.trim().toLowerCase()
-    if (!/^[a-z][\w-]*$/.test(word)) return
+    const word = alertWord(variant)
+    if (!word) return
     const at = [...menu.arrayPath, menu.index]
     close()
     const tr = session.tr
@@ -151,42 +183,57 @@
   </div>
 {/if}
 
-{#if menu?.adding}
-  <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
-  <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block">
-    {#each BLOCK_KINDS as kind}
-      <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span></button>
+{#snippet alertTypes(current, choose)}
+  <div class="submenu">
+    {#each ALERT_TYPES as type}
+      <button type="button" onmousedown={(event) => { event.preventDefault(); choose(type) }}><span class="icon">{#if current === type}{@html ICONS.check}{/if}</span>{alertLabel(type)}</button>
     {/each}
+    <form class="other" onsubmit={(event) => { event.preventDefault(); const word = alertWord(otherType); if (word) choose(word) }}>
+      <span class="icon">{#if current && !ALERT_TYPES.includes(current)}{@html ICONS.check}{/if}</span>
+      <input class="vowel-field" type="text" placeholder="Other" aria-label="Another alert type" value={current && !ALERT_TYPES.includes(current) ? current : ""} oninput={(event) => (otherType = event.currentTarget.value)} onmousedown={(event) => event.stopPropagation()} />
+    </form>
+  </div>
+{/snippet}
+
+{#if menu}
+  <div class="vowel-backdrop" data-vowel-client role="presentation" onpointerdown={close}></div>
+{/if}
+
+{#if menu?.adding}
+  <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block" {@attach fit}>
+    <div class="scroll">
+      {#each BLOCK_KINDS as kind}
+        {#if kind.id === "note"}
+          <button type="button" role="menuitem" aria-expanded={alertOpen} onmousedown={(event) => { event.preventDefault(); alertOpen = !alertOpen }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span><span class="more">{alertOpen ? "⌄" : "›"}</span></button>
+          {#if alertOpen}{@render alertTypes(null, (type) => addKind("note", type))}{/if}
+        {:else}
+          <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span></button>
+        {/if}
+      {/each}
+    </div>
   </div>
 {:else if menu}
-  <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
-  <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px">
-    <button type="button" onmousedown={(event) => { event.preventDefault(); turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">›</span></button>
-    {#if turnOpen}
-      <div class="submenu">
-        {#each turnable as kind}
-          <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
-        {/each}
-      </div>
-    {/if}
-    {#if menuNode?.type === "alert"}
+  <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Block" {@attach fit}>
+    <div class="scroll">
+      <button type="button" aria-expanded={turnOpen} onmousedown={(event) => { event.preventDefault(); turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">{turnOpen ? "⌄" : "›"}</span></button>
+      {#if turnOpen}
+        <div class="submenu">
+          {#each turnable as kind}
+            <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
+          {/each}
+        </div>
+      {/if}
+      {#if menuNode?.type === "alert"}
+        <button type="button" aria-expanded={alertOpen} onmousedown={(event) => { event.preventDefault(); alertOpen = !alertOpen }}><span class="icon">{@html ICONS.alert}</span>Alert type <span class="more">{alertLabel(menuNode.variant || "note")} {alertOpen ? "⌄" : "›"}</span></button>
+        {#if alertOpen}{@render alertTypes(menuNode.variant || "note", setAlertType)}{/if}
+      {/if}
+      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
+      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
+      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
+      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">{@html ICONS.edit}</span>Edit as markdown</button>
       <div class="separator"></div>
-      <p class="group-label">Alert type</p>
-      {#each ALERT_TYPES as type}
-        <button type="button" class:on={menuNode.variant === type} onmousedown={(event) => { event.preventDefault(); setAlertType(type) }}><span class="icon">{#if menuNode.variant === type}{@html ICONS.check}{/if}</span>{alertLabel(type)}</button>
-      {/each}
-      <form class="other" onsubmit={(event) => { event.preventDefault(); setAlertType(otherType) }}>
-        <span class="icon">{#if !ALERT_TYPES.includes(menuNode.variant)}{@html ICONS.check}{/if}</span>
-        <input class="vowel-field" type="text" placeholder="Other" aria-label="Another alert type" value={ALERT_TYPES.includes(menuNode.variant) ? "" : menuNode.variant} oninput={(event) => (otherType = event.currentTarget.value)} onmousedown={(event) => event.stopPropagation()} />
-      </form>
-      <div class="separator"></div>
-    {/if}
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
-    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">{@html ICONS.edit}</span>Edit as markdown</button>
-    <div class="separator"></div>
-    <button type="button" class="danger" onmousedown={(event) => { event.preventDefault(); act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
+      <button type="button" class="danger" onmousedown={(event) => { event.preventDefault(); act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
+    </div>
   </div>
 {/if}
 
@@ -233,15 +280,28 @@
   .vowel-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 999;
+    z-index: 1550;
   }
 
+  /* The menu clips its scrolling list to its corners, so the scrollbar
+     stays inside them, on the menu's own background. */
   .vowel-block-menu {
     position: fixed;
-    z-index: 1000;
+    z-index: 1600;
+    display: flex;
+    inline-size: 280px;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .scroll {
     display: grid;
-    inline-size: 260px;
+    align-content: start;
+    flex: 1;
     padding: 6px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, currentColor 25%, transparent) transparent;
   }
 
   .vowel-block-menu button {
@@ -289,21 +349,8 @@
     background: color-mix(in oklab, currentColor 9%, transparent);
   }
 
-  /* The kinds are a long list, so it scrolls, and keeps to the window. */
-  .vowel-add-menu {
-    inline-size: 320px;
-    max-block-size: min(420px, calc(100vh - 16px));
-    overflow-y: auto;
-  }
-
   .text {
     display: grid;
-  }
-
-  .group-label {
-    margin: 0;
-    padding: 0.25em 0.6em;
-    color: color-mix(in oklab, currentColor 55%, transparent);
   }
 
   .other {

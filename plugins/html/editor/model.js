@@ -14,7 +14,7 @@
 
 import { define_document_schema, fill_document_defaults } from "svedit"
 
-export const INLINE_MARKS = ["strong", "emphasis", "inline_code", "highlight", "strikethrough", "link", "wikilink", "hashtag"]
+export const INLINE_MARKS = ["strong", "emphasis", "inline_code", "highlight", "strikethrough", "link", "wikilink", "hashtag", "footnote"]
 
 const BLOCK_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "table", "embed", "raw"]
 const QUOTE_TYPES = BLOCK_TYPES
@@ -70,7 +70,9 @@ export const schema = define_document_schema({
   link: { kind: "mark", properties: { href: { type: "string", default: "" } } },
   // `[[target]]` showing its label (the mark's text), and `#tag`.
   wikilink: { kind: "mark", properties: { target: { type: "string", default: "" } } },
-  hashtag: { kind: "mark", properties: {} }
+  hashtag: { kind: "mark", properties: {} },
+  // `[^label]`, showing its label (the mark's text).
+  footnote: { kind: "mark", properties: {} }
 })
 
 // Only letters: Svedit paths mix string and number segments.
@@ -116,6 +118,10 @@ function inlineFrom(children, create) {
       parts.push({ value: child.value, mark: { type: "hashtag" } })
       continue
     }
+    if (child.type === "footnoteReference") {
+      parts.push({ value: child.label ?? child.identifier, mark: { type: "footnote" } })
+      continue
+    }
     const flat = child.children?.every(grandchild => grandchild.type === "text")
     if (!flat) return null
     const value = child.children.map(grandchild => grandchild.value.replace(/\s*\n\s*/g, " ")).join("")
@@ -155,12 +161,13 @@ export function inlineToMdast(value, nodes) {
     if (!node || mark.start_offset < result.cursor) return result
     const inner = content.slice(mark.start_offset, mark.end_offset)
     const before = textNodes(content.slice(result.cursor, mark.start_offset))
-    // A wikilink and a hashtag are written as they are typed, as html so
+    // A wikilink, a hashtag and a footnote are written as they are typed, as html so
     // the server's serializer doesn't escape them.
     const built = node.type === "inline_code" ? { type: "inlineCode", value: inner }
       : node.type === "link" ? { type: "link", url: node.href || "", children: textNodes(inner) }
       : node.type === "wikilink" ? { type: "html", value: wikilinkText(node.target, inner) }
       : node.type === "hashtag" ? { type: "html", value: inner }
+      : node.type === "footnote" ? { type: "html", value: `[^${inner}]` }
       : { type: MDAST_OF[node.type], children: textNodes(inner) }
     return { cursor: mark.end_offset, children: [...result.children, ...before, built] }
   }, { children: [], cursor: 0 })

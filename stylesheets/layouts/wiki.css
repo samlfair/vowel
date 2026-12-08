@@ -1,8 +1,8 @@
 /*
 	Vowel's breakpoint is 120ch.
 
-	A wiki, after Notion: the local nav a menu at every width, the
-	global nav a sticky column from 120ch and a drawer below it, a
+	A wiki, after Notion: no local nav, the global nav a sticky column
+	from 120ch and a drawer below it, its social links at its foot, a
 	page's icon above its title, and quiet colors from the palette's
 	primary role.
 */
@@ -11,7 +11,7 @@
 
 @import url("../roles-wiki.css");
 @import url("../page.css");
-@import url("../navs/local-popover.css");
+@import url("../navs/local-hidden.css");
 @import url("../header-bar.css");
 @import url("../navs/global-sidebar-toggles.css");
 @import url("../icon-above-title.css");

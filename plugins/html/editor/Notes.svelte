@@ -1,93 +1,68 @@
 <script>
   import { app } from "./app.svelte.js"
+  import { ICONS } from "./icons.js"
+  import { noteParts, noteMarkdown } from "./notes.js"
 
-  // Footnote and link definitions: the page shows footnotes below its
-  // content, and a link definition nowhere, so they are edited here, as
-  // markdown, in place in the file.
-  const visible = $derived(app.notes.filter(note => !note.deleted))
-  let open = $state(false)
+  // The page's footnotes, and its link references (the definitions that
+  // `[text][label]` links point to), after the content, as rows of the
+  // form's grid (chrome.js): the label, then the text, which grows to
+  // fit it. The page shows footnotes at its end and link references
+  // nowhere, so they are edited here, in place in the file.
+  const visible = $derived(app.notes.filter(note => !note.deleted).map(note => ({ note, parts: noteParts(note.markdown) })))
+  const groups = $derived([
+    { label: "Footnotes", icon: "footnote", notes: visible.filter(item => item.parts.kind === "footnote") },
+    { label: "Link references", icon: "link", notes: visible.filter(item => item.parts.kind === "link") }
+  ].filter(group => group.notes.length))
 
   function grow(element) {
     const fit = () => {
       element.style.blockSize = "auto"
       element.style.blockSize = `${element.scrollHeight + 2}px`
     }
-    fit()
+    requestAnimationFrame(fit)
     element.addEventListener("input", fit)
   }
+
+  // A footnote just inserted (actions.js) is focused, to write its text.
+  $effect(() => {
+    const focus = (event) => requestAnimationFrame(() => document.querySelector(`.vowel-notes textarea[data-label="${CSS.escape(event.detail.label)}"]`)?.focus())
+    window.addEventListener("vowel-open-notes", focus)
+    return () => window.removeEventListener("vowel-open-notes", focus)
+  })
 </script>
 
-{#if visible.length}
-  <details class="vowel-notes" data-vowel-client bind:open>
-    <summary>Footnotes and link definitions <span>{visible.length}</span></summary>
-    {#each app.notes as note (note.key)}
-      {#if !note.deleted}
-        <div class="note">
-          <textarea use:grow bind:value={note.markdown} spellcheck="true" aria-label="Footnote or link definition, as markdown"></textarea>
-          <button type="button" title="Remove" onclick={() => (note.deleted = true)}>×</button>
+{#each groups as group (group.label)}
+  <section class="vowel-notes" data-vowel-client aria-label={group.label}>
+    <h2 class="vowel-grey">{group.label}</h2>
+    <div class="vowel-rows">
+      {#each group.notes as { note, parts } (note.key ?? note.id)}
+        <div class="vowel-row">
+          <span class="vowel-row-icon vowel-grey">{@html ICONS[group.icon]}</span>
+          <label class="vowel-row-name" for="vowel-note-{parts.label}">{parts.label}</label>
+          <div class="vowel-row-value">
+            <textarea id="vowel-note-{parts.label}" class="vowel-field" rows="1" data-label={parts.label} value={parts.body} spellcheck="true" {@attach grow} oninput={(event) => (note.markdown = noteMarkdown(parts, event.currentTarget.value))}></textarea>
+          </div>
+          <button type="button" class="vowel-button icon-only vowel-row-remove" aria-label="Remove {parts.label}" title="Remove" onclick={() => (note.deleted = true)}>{@html ICONS.close}</button>
         </div>
-      {/if}
-    {/each}
-  </details>
-{/if}
+      {/each}
+    </div>
+  </section>
+{/each}
 
 <style>
   .vowel-notes {
     margin-block-start: 2rem;
     font: inherit;
-    color: color-mix(in oklab, currentColor 80%, transparent);
   }
 
-  summary {
-    cursor: pointer;
-    color: color-mix(in oklab, currentColor 55%, transparent);
-  }
-
-  summary span {
-    padding: 0 8px;
-    background: color-mix(in oklab, currentColor 8%, transparent);
-    border-radius: 8px;
-  }
-
-  .note {
-    display: flex;
-    gap: 6px;
-    margin-block-start: 6px;
+  h2 {
+    margin: 0 0 0.5em;
+    font: inherit;
+    font-weight: bolder;
   }
 
   textarea {
-    flex: 1;
-    min-block-size: 2.2em;
-    padding: 7px 10px;
-    font: inherit;
-    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
-    color: inherit;
-    background: color-mix(in oklab, currentColor 4%, transparent);
-    border: 1px solid transparent;
-    border-radius: 4px;
+    overflow: hidden;
     resize: none;
-  }
-
-  textarea:focus {
-    outline: none;
-    border-color: rgb(35 131 226 / 0.5);
-    background: var(--color-background-menu, Canvas);
-  }
-
-  button {
-    align-self: start;
-    inline-size: 28px;
-    block-size: 28px;
-    color: inherit;
-    background: none;
-    border: 0;
-    border-radius: 4px;
-    cursor: pointer;
-    opacity: 0.5;
-  }
-
-  button:hover {
-    opacity: 1;
-    background: color-mix(in oklab, currentColor 8%, transparent);
   }
 </style>

@@ -1,7 +1,7 @@
 <script>
   import { ICONS } from "./icons.js"
   import { BLOCK_KINDS, blockAt, clearMarks } from "./transforms.js"
-  import { chooseKind, editLink } from "./actions.js"
+  import { chooseKind, editLink, insertFootnote } from "./actions.js"
 
   // At the bottom of the window while editing: the caret's block kind,
   // and the marks, which apply to selected text.
@@ -24,10 +24,10 @@
   }
 
   const kindLabel = $derived.by(() => {
-    if (!owner) return "Text"
+    if (!owner) return "Paragraph"
     if (owner.type === "heading") return `Heading ${Math.max(1, owner.level - 1)}`
     if (owner.type === "list_item") return "List"
-    return "Text"
+    return "Paragraph"
   })
 
   let menuOpen = $state(false)
@@ -49,12 +49,12 @@
     { type: "strong", label: "B", title: "Bold (⌘B)", style: "font-weight: 700" },
     { type: "emphasis", label: "i", title: "Italic (⌘I)", style: "font-style: italic" },
     { type: "strikethrough", label: "S", title: "Strikethrough (⌘⇧X)", style: "text-decoration: line-through" },
-    { type: "inline_code", label: "</>", title: "Code (⌘E)", style: "font-family: var(--fontfamily-monospace, ui-monospace, monospace); font-size: 0.85em" },
-    { type: "highlight", label: "A", title: "Highlight (⌘⇧H)", style: "background: #fbf3a5; padding: 0 3px; border-radius: 2px" }
+    { type: "inline_code", icon: "inlineCode", title: "Code (⌘E)" },
+    { type: "highlight", icon: "highlight", title: "Highlight (⌘⇧H)" }
   ]
 </script>
 
-<div class="vowel-format vowel-surface" data-vowel-client role="toolbar" aria-label="Formatting" {@attach dock}>
+<div class="vowel-format" data-vowel-client role="group" aria-label="Formatting" {@attach dock}>
   <div class="turn">
     <button type="button" class="kind" disabled={owner?.type !== "paragraph" && owner?.type !== "heading"} onmousedown={(event) => { event.preventDefault(); menuOpen = !menuOpen }}>{kindLabel} ▾</button>
     {#if menuOpen}
@@ -67,10 +67,11 @@
   </div>
   <span class="divider"></span>
   {#each MARKS as mark}
-    <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}><span style={mark.style}>{mark.label}</span></button>
+    <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} aria-label={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}>{#if mark.icon}{@html ICONS[mark.icon]}{:else}<span style={mark.style}>{mark.label}</span>{/if}</button>
   {/each}
   <span class="divider"></span>
   <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" disabled={!ranged || !allowed.includes("link")} onmousedown={(event) => { event.preventDefault(); editLink(session) }}>{@html ICONS.link}</button>
+  <button type="button" class="mark" title="Footnote" aria-label="Footnote" disabled={!inText || !allowed.includes("footnote")} onmousedown={(event) => { event.preventDefault(); insertFootnote(session) }}>{@html ICONS.footnote}</button>
   <button type="button" class="mark" title="Clear formatting" aria-label="Clear formatting" disabled={!ranged} onmousedown={(event) => { event.preventDefault(); clearMarks(session) }}>{@html ICONS.clear}</button>
 </div>
 
@@ -78,9 +79,9 @@
   .vowel-format {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 1px;
-    padding: 4px;
   }
 
   button {

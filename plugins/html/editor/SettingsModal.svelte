@@ -4,10 +4,9 @@
   import { app, pageFolder, save as savePage, dirtyState } from "./app.svelte.js"
   import { goWhenBuilt } from "./pages.js"
   import PropertyTable from "./PropertyTable.svelte"
-  import { PAGE_PROPERTIES, SETTINGS_PROPERTIES } from "./suggestions.js"
+  import { PAGE_PROPERTIES, SETTINGS_PROPERTIES, labelFor } from "./properties.js"
   import { ICONS } from "./icons.js"
   import { rampSettings, typographyVariables } from "../../markdown/typography.js"
-  import { fallbackColors } from "../../markdown/brandColors.js"
 
   // Settings, in one modal: this page's frontmatter (the same edits as
   // the page's own, saved with it), whether it is secret, the folder's
@@ -56,7 +55,7 @@
 
   // What the text of the page says of itself (a date line, an image, a
   // description over a rule): its metadata, besides the frontmatter.
-  const NATURAL_LABELS = { date: "Date", image: "Image", description: "Description" }
+  const NATURAL_ICONS = { date: "date", image: "image", description: "long" }
   const naturalEntries = $derived(app.natural.filter(entry => entry.natural !== "end" && !entry.deleted))
 
   let secretPages = $state(null)
@@ -101,35 +100,20 @@
     onclose()
   }
 
-  // The theme: the site's `theme:`, always edited as its object form.
-  const site = $derived(files["settings.md"])
-  function themeObject(value) {
-    if (value && typeof value === "object" && !Array.isArray(value)) return { ...value }
-    if (typeof value === "string") return { name: value }
-    return {}
-  }
-  const theme = $derived(site ? themeObject("theme" in site.edits.set ? site.edits.set.theme : site.data.theme) : {})
-  const colors = $derived([0, 1].map(index => theme.colors?.[index] ?? fallbackColors[index]))
-
-  function setTheme(key, value) {
-    const { [key]: _, ...rest } = theme
-    const next = value === undefined ? rest : { ...rest, [key]: value }
-    site.edits = { set: { ...site.edits.set, theme: next }, unset: site.edits.unset.filter(item => item !== "theme") }
-  }
-
-  /** Both seeds are written together: colorhorse takes a pair. */
-  function setColor(index, value) {
-    setTheme("colors", colors.map((current, position) => (position === index ? value : current)))
-  }
-
   // Typography previews on the page as it changes: TypographyStyles.css
   // computes every heading from these variables. Colors are generated on
   // the server, so they show once saved. Closed without saving, the
   // page's own values come back.
+  function themeOf(file) {
+    const value = "theme" in file.edits.set ? file.edits.set.theme : file.edits.unset.includes("theme") ? undefined : file.data.theme
+    return value && typeof value === "object" && !Array.isArray(value) ? value : {}
+  }
+  const previewFile = $derived(tab.id === "page" ? null : files[tab.path])
   let keepPreview = false
   $effect(() => {
+    if (!previewFile) return
     const root = document.documentElement
-    const preview = typographyVariables(theme)
+    const preview = typographyVariables(themeOf(previewFile))
     const set = new Set(preview.map(([name]) => name))
     for (const { variable } of rampSettings) {
       if (!set.has(variable)) root.style.removeProperty(variable)
@@ -161,91 +145,64 @@
 
     <div class="body" role="tabpanel">
       {#if tab.id === "page"}
-        <div class="group">
-          <h3>Frontmatter</h3>
-          <p class="vowel-grey">What the page's file says of it, in YAML at its top: the same properties the page shows, and those that tell the build what to do with it. The title is the page's heading.</p>
-          {#if app.yamlError}<p class="warning">This page's frontmatter isn't valid YAML: {app.yamlError}</p>{/if}
-          <PropertyTable data={app.data} bind:edits={app.edits} include={(key) => key !== "title"} suggestions={PAGE_PROPERTIES} readonly={Boolean(app.yamlError)} />
-        </div>
+        <h3>Frontmatter</h3>
+        {#if app.yamlError}<p class="warning">This page's frontmatter isn't valid YAML: {app.yamlError}</p>{/if}
+        <PropertyTable data={app.data} bind:edits={app.edits} properties={PAGE_PROPERTIES} include={(key) => key !== "title"} readonly={Boolean(app.yamlError)} />
         {#if naturalEntries.length}
-          <div class="group">
-            <h3>Metadata in the text</h3>
-            <p class="vowel-grey">Written in the page's text, before its content, and read as metadata. Edited on the page.</p>
-            <dl class="natural">
-              {#each naturalEntries as entry (entry.key)}
-                <dt class="vowel-grey">{NATURAL_LABELS[entry.natural] ?? entry.natural}</dt>
-                <dd>{entry.markdown}</dd>
-              {/each}
-            </dl>
+          <h3>Metadata in the text</h3>
+          <div class="vowel-rows">
+            {#each naturalEntries as entry (entry.key)}
+              <div class="vowel-row">
+                <span class="vowel-row-icon vowel-grey">{@html ICONS[NATURAL_ICONS[entry.natural] ?? "text"]}</span>
+                <span class="vowel-row-name">{labelFor(entry.natural)}</span>
+                <div class="vowel-row-value"><span class="natural">{entry.markdown}</span></div>
+              </div>
+            {/each}
           </div>
         {/if}
-        <div class="group">
-          <h3>{@html ICONS.lock} Secret</h3>
-          {#if inheritedSecret}
-            <p class="vowel-grey">This page is in a secret folder, so it is secret already.</p>
-          {:else if app.path === "home.md"}
-            <p class="vowel-grey">The home page can't be secret.</p>
-          {:else}
-            <p class="vowel-grey">With a key, the page is published only at an address made from it, and listed nowhere. The key goes in the file's name after ##, so changing it changes the address. It hides the page from anyone without the address; it doesn't protect it.</p>
-            <input class="vowel-field" type="text" placeholder="No key: public" aria-label="Secret key" spellcheck="false" bind:value={secretKey} />
-          {/if}
-        </div>
+        <h3>Secret</h3>
+        {#if inheritedSecret}
+          <p class="vowel-grey">This page is in a secret folder.</p>
+        {:else if app.path === "home.md"}
+          <p class="vowel-grey">The home page can't be secret.</p>
+        {:else}
+          <div class="vowel-rows">
+            <div class="vowel-row">
+              <span class="vowel-row-icon vowel-grey">{@html ICONS.lock}</span>
+              <label class="vowel-row-name" for="vowel-secret-key">Key</label>
+              <div class="vowel-row-value"><input id="vowel-secret-key" class="vowel-field" type="text" placeholder="Empty" spellcheck="false" bind:value={secretKey} /></div>
+            </div>
+          </div>
+        {/if}
       {:else}
         {@const file = files[tab.path]}
-        <p class="vowel-grey">
-          {tab.id === "site"
-            ? "The site's settings.md. A folder's own settings.md overrides it for the pages in that folder."
-            : `${tab.path}: settings for every page in ${folder}/ and below it.`}
-        </p>
         {#if !file}
           <p class="vowel-grey">Reading {tab.path}…</p>
         {:else}
-          {#if file.missing}<p class="vowel-grey">There is no {tab.path} yet. Saving creates it.</p>{/if}
+          {#if file.missing}<p class="vowel-grey">Save to create <code>{tab.path}</code>.</p>{/if}
           {#if file.error}<p class="warning">{tab.path} isn't valid YAML, so it can't be edited here: {file.error}</p>{/if}
-          <PropertyTable data={file.data} bind:edits={files[tab.path].edits} include={(key) => key !== "theme"} suggestions={SETTINGS_PROPERTIES.filter(item => item.key !== "theme")} readonly={Boolean(file.error)} />
-        {/if}
-        {#if tab.id === "site" && site && !site.error}
-          <div class="group">
-            <h3>Theme</h3>
-            <p class="vowel-grey">Two colors. Every shade on the site is made from them, once saved.</p>
-            {#each ["First", "Second"] as label, index (label)}
-              <label class="color">
-                <span>{label} color</span>
-                <input type="color" value={colors[index]} oninput={(event) => setColor(index, event.currentTarget.value)} />
-                <input class="vowel-field hex" type="text" value={colors[index]} spellcheck="false" oninput={(event) => setColor(index, event.currentTarget.value)} />
-              </label>
-            {/each}
-            <p class="vowel-grey">The headings' sizes, spacing and weights, shown on the page as you change them. A font family is set in your own stylesheet.</p>
-            {#each rampSettings as setting (setting.key)}
-              {@const current = Number(theme[setting.key] ?? setting.default)}
-              <label class="slider" title={setting.hint}>
-                <span>{setting.label}</span>
-                <input type="range" min={setting.min} max={setting.max} step={setting.step} value={current} oninput={(event) => setTheme(setting.key, Number(event.currentTarget.value))} />
-                <output class="vowel-grey">{current}{setting.unit}</output>
-              </label>
-            {/each}
-          </div>
+          <PropertyTable data={file.data} bind:edits={files[tab.path].edits} properties={tab.id === "site" ? SETTINGS_PROPERTIES : SETTINGS_PROPERTIES.filter(item => !item.root)} all readonly={Boolean(file.error)} />
         {/if}
         {#if tab.id === "site"}
-          <div class="group">
-            <h3>{@html ICONS.lock} Secret pages</h3>
-            {#if secretPages === null}
-              <p class="vowel-grey">Finding them…</p>
-            {:else if !secretPages.length}
-              <p class="vowel-grey">None. A page is secret when it has a key (Settings → Page), or is in a folder with one.</p>
-            {:else}
-              <p class="vowel-grey">Published, and listed nowhere. Anyone with an address can open its page.</p>
-              <ul class="secrets">
-                {#each secretPages as page (page.path)}
-                  <li><a href={page.url}>{page.name.replace(/\.md$/, "")}</a> <span class="vowel-grey">{page.url}</span></li>
-                {/each}
-              </ul>
-            {/if}
-          </div>
+          <h3>Secret pages</h3>
+          {#if secretPages === null}
+            <p class="vowel-grey">Finding them…</p>
+          {:else if !secretPages.length}
+            <p class="vowel-grey">None.</p>
+          {:else}
+            <div class="vowel-rows">
+              {#each secretPages as page (page.path)}
+                <div class="vowel-row">
+                  <span class="vowel-row-icon vowel-grey">{@html ICONS.lock}</span>
+                  <span class="vowel-row-name">{page.name.replace(/\.md$/, "").split("##")[0]}</span>
+                  <div class="vowel-row-value"><a class="secret" href={page.url}>{page.url}</a></div>
+                </div>
+              {/each}
+            </div>
+          {/if}
         {/if}
       {/if}
     </div>
-
     <div class="foot">
       <span class="vowel-grey">{dirtyFiles.length ? `Unsaved: ${dirtyFiles.map(([path]) => path).join(", ")}` : ""}</span>
       <button type="button" class="vowel-button" onclick={close}>Cancel</button>
@@ -321,6 +278,7 @@
     display: grid;
     align-content: start;
     gap: 0.75em;
+    scrollbar-gutter: stable;
     flex: 1;
     padding-block: 1em;
     overflow-y: auto;
@@ -330,73 +288,28 @@
     margin: 0;
   }
 
-  .group {
-    display: grid;
-    gap: 0.5em;
-    padding-block-end: 1em;
+  /* A heading is the space above it and its line. */
+  h3:not(:first-child) {
+    margin-block-start: 1.25em;
   }
 
   .natural {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.25em 1em;
-    margin: 0;
-
-    & dd {
-      margin: 0;
-      overflow-wrap: anywhere;
-    }
+    overflow-wrap: anywhere;
   }
 
-  .secrets {
-    display: grid;
-    gap: 0.25em;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .secret {
+    overflow: hidden;
+    color: inherit;
+    font-family: var(--fontfamily-monospace, ui-monospace, monospace);
+    font-size: 0.875em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .warning {
     padding: 0.5em 0.75em;
     background: color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);
     border-radius: var(--borderradius-tight, 0.25em);
-  }
-
-  .color {
-    display: grid;
-    grid-template-columns: 9em auto 1fr;
-    gap: 0.5em;
-    align-items: center;
-  }
-
-  input[type="color"] {
-    inline-size: 2.5em;
-    block-size: 2em;
-    padding: 0.15em;
-    background: none;
-    border: 1px solid color-mix(in oklab, currentColor 18%, transparent);
-    border-radius: var(--borderradius-tight, 0.25em);
-    cursor: pointer;
-  }
-
-  .hex {
-    font-family: ui-monospace, monospace;
-  }
-
-  .slider {
-    display: grid;
-    grid-template-columns: 9em 1fr 4em;
-    gap: 0.5em;
-    align-items: center;
-  }
-
-  .slider input {
-    accent-color: var(--color-link-body, LinkText);
-  }
-
-  output {
-    font-variant-numeric: tabular-nums;
-    text-align: end;
   }
 
   .foot {

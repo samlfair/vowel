@@ -47,7 +47,7 @@ test("socialLinks: the nearest folder's whole list wins; nothing above it contri
   assert.deepEqual(socialLinks(view([[{ label: "nowhere" }, ...leaf]])), leaf)
 })
 
-test("social links render in the header and the footer, with the icon's alt text being the label", async () => {
+test("social links render in the header and the global nav, with the icon's alt text being the label", async () => {
   await withSite({
     "settings.md": [
       "---",
@@ -70,9 +70,10 @@ test("social links render in the header and the footer, with the icon's alt text
     // The output is minified: attributes are unquoted where they can be.
     const header = home.match(/<header>.*<\/header>/s)?.[0] ?? ""
     assert.match(header, /<nav aria-label=Local id=nav-local popover>.*<ul aria-label="Social links">.*<\/nav>/s, "the header's are a list in the local nav")
-    assert.equal((home.match(/<nav aria-label="Social links">/g) ?? []).length, 1, "the footer's are a nav of their own")
     assert.match(home, /<header>.*<ul aria-label="Social links".*<\/header>/s)
-    assert.match(home, /<footer>.*<nav aria-label="Social links".*<\/footer>/s)
+    // They end the global nav, and the footer has none while there is one.
+    assert.match(home, /<nav aria-label=Global[^>]*>.*<ul aria-label="Social links">.*<\/nav><\/aside>/s, "the global nav's are a list at its end")
+    assert.ok(!/<footer>.*Social links.*<\/footer>/s.test(home), "the footer has none beside a global nav")
 
     // With an icon: an image whose alt is the label, carrying its own url
     // as --url-source (like img#logo) for a stylesheet mask.

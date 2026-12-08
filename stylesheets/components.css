@@ -497,6 +497,72 @@
 			object-fit: cover;
 		}
 
+		/*
+			In a footnote, a link preview is its title alone, in the line.
+			The footnotes are the content's last section, or, while the
+			editor is open, <main>'s own, after the content.
+		*/
+		:is(section#content section[aria-label=Footnotes], &>section[aria-label=Footnotes]) article[itemscope] {
+			display: contents;
+			color: inherit;
+
+			h1>a {
+				color: var(--color-link-body);
+
+				&::after {
+					content: none;
+				}
+			}
+
+			h1 {
+				display: inline;
+				font: inherit;
+				letter-spacing: inherit;
+				color: inherit;
+			}
+
+			p,
+			img,
+			picture,
+			dl {
+				display: none;
+			}
+		}
+
+		/* a citation reads as one: Title, Author, January 1, 1932, p. 213 */
+		:is(section#content section[aria-label=Footnotes], &>section[aria-label=Footnotes]) article[itemprop=citation] {
+			&>dl.fm_author {
+				display: inline;
+				margin: 0;
+
+				dt {
+					display: none;
+				}
+
+				dd {
+					display: inline;
+					margin: 0;
+				}
+			}
+
+			&>time {
+				display: inline;
+				font: inherit;
+				letter-spacing: inherit;
+				color: inherit;
+			}
+
+			&>dl.fm_author::before,
+			&>time::before,
+			&+p::before {
+				content: ", ";
+			}
+
+			&+p {
+				display: inline;
+			}
+		}
+
 		/* content */
 
 		section#content {
@@ -691,69 +757,6 @@
 					}
 				}
 			}
-
-			/* in a footnote, a link preview is its title alone, in the line */
-			section[aria-label=Footnotes] article[itemscope] {
-				display: contents;
-				color: inherit;
-
-				h1>a {
-					color: var(--color-link-body);
-
-					&::after {
-						content: none;
-					}
-				}
-
-				h1 {
-					display: inline;
-					font: inherit;
-					letter-spacing: inherit;
-					color: inherit;
-				}
-
-				p,
-				img,
-				picture,
-				dl {
-					display: none;
-				}
-			}
-
-			/* a citation reads as one: Title, Author, January 1, 1932, p. 213 */
-			section[aria-label=Footnotes] article[itemprop=citation] {
-				&>dl.fm_author {
-					display: inline;
-					margin: 0;
-
-					dt {
-						display: none;
-					}
-
-					dd {
-						display: inline;
-						margin: 0;
-					}
-				}
-
-				&>time {
-					display: inline;
-					font: inherit;
-					letter-spacing: inherit;
-					color: inherit;
-				}
-
-				&>dl.fm_author::before,
-				&>time::before,
-				&+p::before {
-					content: ", ";
-				}
-
-				&+p {
-					display: inline;
-				}
-			}
-
 
 			/* alerts */
 

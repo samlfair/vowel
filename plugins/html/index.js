@@ -981,9 +981,6 @@ function writeFile(target, { settings, api, config }) {
   //   headerElements.push(h('a#title', { href: "/", rel: "home" }, site))
   // }
 
-  // Same list in the header and the footer; a theme shows whichever it
-  // wants. Built twice rather than shared: a hast node in two parents
-  // would be visited twice by every rehype pass below.
   // Both navs are popovers (per Sam, Dec 7), each opened by a button in
   // the header: the global nav's first, the local nav's before it. The
   // local nav holds the social links, so it is there for them alone
@@ -993,7 +990,12 @@ function writeFile(target, { settings, api, config }) {
     ? { ...treeNav, children: [...treeNav.children, socialList].filter(Boolean) }
     : socialList ? localNav([socialList]) : null
   const asidePartial = api.target(ASIDE_PARTIAL)
-  const asideNav = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
+  const asideTree = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
+  // The social links end the global nav (per Sam, Dec 8), and are in
+  // the footer only where there is none. A list of their own: a hast
+  // node in two parents would be visited twice.
+  const asideSocial = asideTree ? socialLinksList(settings, api, { "aria-label": "Social links" }) : null
+  const asideNav = asideTree && asideSocial ? { ...asideTree, children: [...asideTree.children, asideSocial] } : asideTree
   const treeHeader = h('header', [
     asideNav ? globalNavButton() : null,
     identity,
@@ -1100,7 +1102,7 @@ function writeFile(target, { settings, api, config }) {
   // and below. The page's own wins, then the nearest folder's.
   const shoutout = metadata.fm_shoutout ?? settings.lastNonNull("fm_shoutout")
   const treeFooter = h('footer', [
-    socialLinksNav(settings, api),
+    asideNav ? null : socialLinksNav(settings, api),
     h('section#copyright', `© ${new Date().getFullYear()}`),
     shoutout === false ? null : h('section#shoutout', [
       "Made with ",

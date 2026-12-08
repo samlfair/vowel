@@ -22,17 +22,34 @@ export default `
   padding: 0.25em;
 }
 
-/* The dock at the bottom right: the format bar, then the page menu. */
+/* The menubar at the bottom right (main.js): the formatting, then the
+   page's actions, each a group that wraps where the window is narrow.
+   Below 120ch it spans the window. */
 .vowel-dock {
   position: fixed;
   inset-block-end: 0.75em;
   inset-inline-end: 0.75em;
   z-index: 1500;
   display: flex;
-  flex-wrap: wrap-reverse;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.5em;
+  align-items: center;
+  gap: 0.25em 0.5em;
+  box-sizing: border-box;
+  inline-size: max-content;
   max-inline-size: calc(100vw - 1.5em);
+  padding: 0.25em;
+
+  &>*+* {
+    padding-inline-start: 0.5em;
+    border-inline-start: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  }
+
+  @media (width < 120ch) {
+    inset-inline-start: 0.75em;
+    inline-size: auto;
+    justify-content: center;
+  }
 }
 
 /* Text: inherited. Set apart only by grey. */
@@ -117,6 +134,156 @@ export default `
     outline: 2px solid var(--editing, Highlight);
     outline-offset: -1px;
     border-color: transparent;
+  }
+}
+
+/* Forms (DESIGN.md, "Forms"): every property is a row of four
+   columns, its kind's icon, its name, its value, and a gutter for the
+   button that removes it. A row is a subgrid, and so is a box (an
+   object's rows), which spans the first three, so every value starts on
+   the same line however deep it is. Every line of a form is 2em high. */
+.vowel-rows {
+  display: grid;
+  grid-template-columns: 1em minmax(6em, 10em) minmax(0, 1fr) 2em;
+  gap: 0.5em 0.75em;
+  align-items: start;
+}
+
+.vowel-row,
+.vowel-box {
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+
+.vowel-row {
+  grid-column: 1 / -1;
+
+  &>:is(.vowel-row-icon, .vowel-row-name) {
+    display: flex;
+    align-items: center;
+    min-block-size: 2em;
+    overflow-wrap: anywhere;
+  }
+
+  &>.vowel-row-icon {
+    grid-column: 1;
+  }
+
+  &>.vowel-row-name {
+    grid-column: 2;
+  }
+
+  /* A name being typed (NewProperty.svelte) is a field in its column. */
+  &>input.vowel-row-name {
+    min-block-size: 0;
+  }
+}
+
+.vowel-row-value {
+  grid-column: 3;
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  min-block-size: 2em;
+  min-inline-size: 0;
+
+  &>:first-child:not(button, [type=checkbox], [type=color]) {
+    flex: 1;
+  }
+}
+
+.vowel-row-description {
+  grid-column: 3;
+  margin: 0;
+}
+
+/* The gutter's button, shown on its row's hover, or its box's. */
+.vowel-row-remove {
+  grid-column: 4;
+  justify-self: center;
+  opacity: 0;
+
+  .vowel-row:hover>&,
+  .vowel-row:hover>.vowel-row-value>&,
+  .vowel-box:hover+&,
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  .vowel-row-value>& {
+    flex: none;
+  }
+}
+
+/* A box is tinted, and wider than its rows by the tint alone, so its
+   rows keep the form's columns. */
+.vowel-box {
+  grid-column: 1 / 4;
+  row-gap: 0.5em;
+  margin-block: 0.5em;
+  padding-block: 0.25em;
+  background: color-mix(in oklab, currentColor 4%, transparent);
+  border-radius: var(--borderradius-tight, 0.25em);
+  box-shadow: 0 0 0 0.5em color-mix(in oklab, currentColor 4%, transparent);
+}
+
+/* "New property" and "New item" line up with the rows' icons and names. */
+.vowel-button.vowel-row-new {
+  grid-column: 1 / 3;
+  display: grid;
+  grid-template-columns: subgrid;
+  justify-self: start;
+  padding: 0;
+  min-block-size: 2em;
+
+  &:hover:not(:disabled) {
+    color: inherit;
+    background: none;
+  }
+}
+
+.vowel-row-badges {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375em;
+}
+
+/* A word in a list, or a property to add: a rounded chip. */
+.vowel-badge {
+  display: inline-flex;
+  gap: 0.375em;
+  align-items: center;
+  padding: 0.125em 0.625em;
+  font: inherit;
+  color: inherit;
+  background: color-mix(in oklab, currentColor 8%, transparent);
+  border: 0;
+  border-radius: 1em;
+
+  &:is(button) {
+    cursor: pointer;
+  }
+
+  &:is(button):hover {
+    background: color-mix(in oklab, currentColor 14%, transparent);
+  }
+
+  &>.vowel-icon {
+    opacity: 0.6;
+  }
+
+  &>button {
+    display: flex;
+    margin-inline-end: -0.375em;
+    padding: 0.125em;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
   }
 }
 

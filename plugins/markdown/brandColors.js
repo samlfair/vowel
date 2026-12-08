@@ -8,3 +8,15 @@
 // arrangement as typography.js and editor/directives.js - keep it free of
 // node builtins.
 export const fallbackColors = ["#5119ff", "#00edc6"]
+
+/**
+ * The `theme` keys that tune the scheme, each one colorhorse option, all
+ * numbers from 0 to 1. The defaults are vowel's, set before these were
+ * settings; `contrast` 0 is colorhorse's, evenly spread shades.
+ */
+export const schemeSettings = [
+  { key: "darkest-shade", option: "minLightness", default: 0.3 },
+  { key: "lightest-shade", option: "maxLightness", default: 0.99 },
+  { key: "min-saturation", option: "minChroma", default: 0.2 },
+  { key: "contrast", option: "contrast", default: 0 }
+]

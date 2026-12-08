@@ -15,6 +15,34 @@ export function kindOf(value, key = "") {
   return "text"
 }
 
+/** Each kind's icon (icons.js). */
+export const KIND_ICONS = {
+  text: "text",
+  long: "long",
+  number: "number",
+  date: "date",
+  boolean: "boolean",
+  select: "select",
+  list: "list",
+  tags: "tag",
+  object: "object",
+  objects: "objects",
+  theme: "object",
+  color: "color",
+  range: "slider"
+}
+
+/**
+ * Whether a value is nothing: written, it would be an empty key.
+ * @param {unknown} value
+ */
+export function isEmpty(value) {
+  if (value === null || value === undefined || value === "") return true
+  if (Array.isArray(value)) return value.length === 0
+  if (typeof value === "object") return Object.keys(value).length === 0
+  return false
+}
+
 /** An empty value of a kind, for a new property. */
 export const EMPTY = {
   text: () => "",

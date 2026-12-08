@@ -1,0 +1,15 @@
+/*
+	Vowel's breakpoint is 120ch.
+
+	No local nav (the wiki's): its pages are in the global nav, and so
+	are the social links. The header keeps its identity alone.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+	nav#nav-local,
+	body>header>button[popovertarget=nav-local] {
+		display: none;
+	}
+}

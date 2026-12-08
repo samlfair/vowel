@@ -1,5 +1,5 @@
 import { getScheme } from "colorhorse"
-import { fallbackColors } from "./brandColors.js"
+import { fallbackColors, schemeSettings } from "./brandColors.js"
 
 /**
  * Twelve shades per role, named `01` (darkest) to `12` (lightest) in
@@ -9,18 +9,6 @@ import { fallbackColors } from "./brandColors.js"
  * not ten, so the theme has two backgrounds at each end (per Sam, Nov 9).
  */
 const shadeCount = 12
-
-/**
- * The `theme` keys that tune the scheme, each one colorhorse option, all
- * numbers from 0 to 1. The defaults are vowel's, set before these were
- * settings; `contrast` 0 is colorhorse's, evenly spread shades.
- */
-const schemeSettings = [
-  { key: "darkest-shade", option: "minLightness", default: 0.3 },
-  { key: "lightest-shade", option: "maxLightness", default: 0.99 },
-  { key: "min-saturation", option: "minChroma", default: 0.2 },
-  { key: "contrast", option: "contrast", default: 0 }
-]
 
 const defaultOptions = Object.fromEntries(schemeSettings.map(setting => [setting.option, setting.default]))
 

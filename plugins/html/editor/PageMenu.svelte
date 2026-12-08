@@ -3,9 +3,9 @@
   import { newPage, deletePage, editSource } from "./pages.js"
   import { ICONS } from "./icons.js"
 
-  // Bottom right: the page's file and whether it is saved, a new page or
-  // folder beside this page, its source, deleting it, the settings, and
-  // the keyboard shortcuts.
+  // The menubar's second group (main.js): the page's file and whether it
+  // is saved, a new page or folder beside this page, its source,
+  // deleting it, the settings, and the keyboard shortcuts.
   let { onsettings } = $props()
 
   let help = $state(false)
@@ -40,27 +40,27 @@
     ["⌘S", "Save now"],
     ["⌘B", "Bold"],
     ["⌘I", "Italic"],
+    ["⌘⇧X", "Strikethrough"],
     ["⌘E", "Code"],
-    ["⌘K", "Link"],
     ["⌘⇧H", "Highlight"],
-    ["⌥⇧↑ ⌥⇧↓", "Move a block"],
-    ["Tab ⇧Tab", "Nest a list item, or not"],
-    ["⌘ click", "Open a link in a new tab"]
+    ["⌘K", "Link"],
+    ["⌥⇧↑", "Move block up"],
+    ["⌥⇧↓", "Move block down"],
+    ["Tab", "Indent list item"],
+    ["⇧Tab", "Unindent list item"]
   ]
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="vowel-page-menu vowel-surface" data-vowel-client role="toolbar" aria-label="Page">
+<div class="vowel-page-menu" role="group" aria-label="Page">
   {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
-  <button type="button" class="vowel-button status {tone}" {title} onclick={() => { app.paused = false; save() }}>
-    <span class="dot" aria-hidden="true"></span>{status}
-  </button>
+  <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
   <span class="divider" aria-hidden="true"></span>
-  <button type="button" class="vowel-button icon-only" title="New page beside this one" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
-  <button type="button" class="vowel-button icon-only" title="New folder beside this page" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
-  <button type="button" class="vowel-button icon-only" title="Edit the page's source" aria-label="Edit page source" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
-  <button type="button" class="vowel-button icon-only danger" title="Delete this page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
+  <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
+  <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
+  <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
+  <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
   <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
   <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} onclick={() => (help = !help)}>{@html ICONS.help}</button>
   {#if help}
@@ -72,7 +72,6 @@
           <dd>{action}</dd>
         {/each}
       </dl>
-      <p class="vowel-grey">+ beside a block adds one.</p>
     </div>
   {/if}
 </div>
@@ -81,9 +80,17 @@
   .vowel-page-menu {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     gap: 0.125em;
     align-items: center;
-    padding: 0.25em;
+  }
+
+  .status {
+    display: inline-flex;
+    gap: 0.5em;
+    align-items: center;
+    padding: 0.35em 0.6em;
+    white-space: nowrap;
   }
 
   .path {
@@ -136,10 +143,6 @@
     inset-inline-end: 0;
     padding: 0.75em 1em;
     white-space: nowrap;
-
-    & p {
-      margin: 0.5em 0 0;
-    }
   }
 
   dl {

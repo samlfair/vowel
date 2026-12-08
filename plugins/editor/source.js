@@ -450,7 +450,9 @@ export function mergeEdit(text, filePath, edit) {
     ...(slot.removed ? [] : [{ slot }]),
     ...slot.after.map(piece => ({ piece }))
   ])
-  const start = [...insertsAtStart.map(piece => ({ piece })), ...sequence]
+  // New notes go at the end of the file, where footnotes are written.
+  const appended = (edit.append ?? []).filter(note => note.trim()).map(note => ({ piece: { text: note.replace(/\n+$/, "") } }))
+  const start = [...insertsAtStart.map(piece => ({ piece })), ...sequence, ...appended]
   const prefix = blocks.length ? text.slice(0, blocks[0].start) : ""
   const tail = blocks.length ? text.slice(blocks.at(-1).end) : text
   const newYAML = !yamlSlot && touchesYAML && yamlOut !== null ? `---\n${yamlOut}---\n\n` : ""

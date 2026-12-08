@@ -95,10 +95,12 @@ async function start() {
 
   listen()
   mountHost(Dialogs)
-  // The page menu and the format bar share a dock at the bottom right,
-  // which wraps to two rows where the window is narrow.
+  // One menubar at the bottom right: the formatting, then the page's
+  // own actions. Where the window is narrow it wraps.
   const dock = document.createElement("div")
-  dock.className = "vowel-dock"
+  dock.className = "vowel-dock vowel-surface"
+  dock.setAttribute("role", "toolbar")
+  dock.setAttribute("aria-label", "Editor")
   dock.dataset.vowelClient = ""
   document.body.append(dock)
   mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } })
@@ -116,7 +118,9 @@ async function start() {
 
   // The metadata is edited where the page shows it, as <main>'s own
   // children: the slogan before the breadcrumbs, the rest before the
-  // content. The build's own elements are hidden while editing
+  // contents nav, as the build puts them (a <main> with one is a grid,
+  // and what comes after the nav is in its first column), else before
+  // the content. The build's own elements are hidden while editing
   // (chrome.js); the image keeps the build's <picture> to show.
   const heading = document.querySelector("main > h1")
   if (heading) editTitle(heading)
@@ -125,7 +129,8 @@ async function start() {
   const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))")
   const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : ""
   mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } })
-  mount(Properties, { target: main, anchor: content, props: { part: "below", builtImage } })
+  const contents = main.querySelector(":scope > nav[aria-label=Contents]")
+  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage } })
 
   const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
   const marker = document.createComment(" the editor ends here ")

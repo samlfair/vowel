@@ -110,6 +110,22 @@
 		}
 	}
 
+	/* The social links that end the global nav are a row too. */
+	nav#nav-global>ul[aria-label="Social links"] {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5lh 2ch;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		&>li {
+			display: block;
+		}
+	}
+
 	/*
 		From 120ch, a page other than the home page with a contents nav is
 		two columns: the nav beside the content, level with its top, and

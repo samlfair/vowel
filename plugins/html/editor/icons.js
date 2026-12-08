@@ -9,10 +9,11 @@ import {
   ChevronDownIcon, ChevronRightIcon, TrashIcon, CopyIcon, Pencil1Icon, ReaderIcon,
   TableIcon, ViewVerticalIcon, InfoCircledIcon, CheckCircledIcon,
   ExclamationTriangleIcon, Share1Icon, QuoteIcon, HeadingIcon, DividerHorizontalIcon,
-  MixerHorizontalIcon, FrameIcon, Component1Icon, CardStackIcon,
-  ViewHorizontalIcon, QuestionMarkCircledIcon, TextNoneIcon, LockClosedIcon, CheckIcon
+  MixerHorizontalIcon, FrameIcon, CardStackIcon,
+  ViewHorizontalIcon, QuestionMarkCircledIcon, TextNoneIcon, LockClosedIcon, CheckIcon,
+  PilcrowIcon, ActivityLogIcon, DashboardIcon, SliderIcon, ColorWheelIcon, CaretUpIcon
 } from "@radix-ui/react-icons"
-import { FolderAdd } from "eyecons-library"
+import { FolderAdd, Code1, InterfaceText, Tag } from "eyecons-library"
 
 const ATTRIBUTES = { fillRule: "fill-rule", clipRule: "clip-rule", strokeWidth: "stroke-width", strokeLinecap: "stroke-linecap", strokeLinejoin: "stroke-linejoin" }
 const escapeAttribute = (value) => String(value).replaceAll("&", "&amp;").replaceAll("\"", "&quot;")
@@ -46,7 +47,15 @@ export const ICONS = {
   list: svg(ListBulletIcon),
   code: svg(CodeIcon),
   long: svg(TextAlignLeftIcon),
-  object: svg(Component1Icon),
+  object: svg(ActivityLogIcon),
+  objects: svg(DashboardIcon),
+  tag: svg(Tag),
+  slider: svg(SliderIcon),
+  color: svg(ColorWheelIcon),
+  paragraph: svg(PilcrowIcon),
+  inlineCode: svg(Code1),
+  highlight: svg(InterfaceText),
+  footnote: svg(CaretUpIcon),
   link: svg(Link2Icon),
   image: svg(ImageIcon),
   number: svg(FrameIcon),

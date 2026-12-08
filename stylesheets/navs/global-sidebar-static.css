@@ -18,7 +18,7 @@
 	:root {
 
 		/* The global nav's column, and its panel on a narrow screen. */
-		--width-global: 32ch;
+		--width-global: 26ch;
 	}
 
 	/* Every folder is open, so no folder has a toggle. */

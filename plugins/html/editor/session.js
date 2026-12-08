@@ -187,6 +187,38 @@ class BackspaceAtStart extends Command {
   }
 }
 
+/**
+ * Backspace in an empty alert or quote, its only line empty (and an
+ * alert's heading too), deletes it: an empty paragraph takes its place.
+ */
+class DeleteEmptyContainer extends Command {
+  container() {
+    const caret = caretIn(this.context.session)
+    if (!this.context.editable || !caret?.collapsed || caret.selection.anchor_offset !== 0) return null
+    const session = this.context.session
+    const inTitle = caret.node?.type === "alert" && caret.selection.path.at(-1) === "title"
+    const path = inTitle ? caret.ownerPath : caret.ownerPath.slice(0, -2)
+    const container = session.get(path)
+    if (!["alert", "blockquote"].includes(container?.type) || path.length !== 3) return null
+    const lines = container.body.nodes.map(id => session.get(id))
+    const empty = lines.length <= 1 && lines.every(line => line.type === "paragraph" && !line.content.content)
+    if (!empty || container.title?.content) return null
+    return path
+  }
+  is_enabled() {
+    return Boolean(this.container())
+  }
+  execute() {
+    const session = this.context.session
+    const path = this.container()
+    const tr = session.tr
+    const id = generateId()
+    replaceBlock(tr, path.slice(0, -1), path.at(-1), { [id]: { id, type: "paragraph", content: { content: "", marks: [], annotations: [] } } }, [id])
+    caretAt(tr, [...path, "content"], 0)
+    session.apply(tr)
+  }
+}
+
 /** alt+shift+arrows move the block the caret is in. */
 class Move extends Command {
   constructor(direction, context) {
@@ -242,7 +274,8 @@ export default function createSession(doc, hooks) {
       strikethrough: components.Strikethrough,
       link: components.Link,
       wikilink: components.Wikilink,
-      hashtag: components.Hashtag
+      hashtag: components.Hashtag,
+      footnote: components.Footnote
     },
     handle_media_paste: (_session, media) => {
       hooks.onMedia(media.map(item => item.blob))
@@ -259,6 +292,7 @@ export default function createSession(doc, hooks) {
         indent: new Indent(1, context),
         outdent: new Indent(-1, context),
         backspace_at_start: new BackspaceAtStart(context),
+        delete_empty_container: new DeleteEmptyContainer(context),
         move_up: new Move(-1, context),
         move_down: new Move(1, context),
         undo: new UndoCommand(context),
@@ -278,7 +312,7 @@ export default function createSession(doc, hooks) {
         "shift+enter": [commands.add_new_line, commands.insert_default_node],
         tab: [commands.indent],
         "shift+tab": [commands.outdent],
-        backspace: [commands.backspace_at_start],
+        backspace: [commands.delete_empty_container, commands.backspace_at_start],
         "alt+shift+arrowup": [commands.move_up],
         "alt+shift+arrowdown": [commands.move_down],
         "meta+z,ctrl+z": [commands.undo],
