@@ -521,7 +521,10 @@ const directive = {
     const shown = content ? listed.filter(page => page.path !== target.path) : listed
     const targets = sortPages(shown, { ordering, reverse }).slice(0, limit)
 
-    const listClasses = globClasses({ folder, recursive, count, tag, view, properties, content, ordering, reverse })
+    // ?view=kanban groups the cards in a column per value of ?group
+    // (status by default).
+    const group = view === "kanban" ? url.searchParams.get("group") || "status" : null
+    const listClasses = globClasses({ folder, recursive, count, tag, view, group, properties, content, ordering, reverse })
     const bodyOf = (found) => embeddedContent(found, context)
 
     if (view === "table") {
@@ -531,8 +534,39 @@ const directive = {
     const item = (found) => content
       ? withContent(makeHeader(found.metadata, null, api, config, found.source, properties), cardLink(found), bodyOf(found))
       : makeHeader(found.metadata, cardLink(found), api, config, found.source, properties)
+    if (group) return kanban(listClasses, group, targets, item)
     return h("ul", { class: listClasses }, targets.map(found => h("li", item(found))))
   }
+}
+
+/**
+ * A kanban listing: a column per value of a property, in the order the
+ * values first appear in the listing's order, and the pages without one
+ * last. A page with a list of values (tags) is in each of their columns.
+ * Each column is `li[data-count] > p > data[value]` with the value as
+ * written, then a `ul` of cards; the column of pages without a value has
+ * a `data` with no value attribute, labeled "No <property>".
+ * @param {string[]} classes
+ * @param {string} group - the property, looked up as written, then with fm_
+ * @param {any[]} targets - in the listing's order
+ * @param {(found: any) => any} item - a page's card
+ */
+function kanban(classes, group, targets, item) {
+  const valuesOf = (found) => {
+    const value = found.metadata[group] ?? found.metadata[`fm_${group}`]
+    return [value].flat().filter(entry => entry !== undefined && entry !== null && entry !== "").map(String)
+  }
+  const columns = targets.reduce((result, found) => {
+    const values = valuesOf(found)
+    const keys = values.length ? values : [null]
+    return new Map([...result, ...keys.map(key => [key, [...(result.get(key) ?? []), found]])])
+  }, new Map())
+  const keys = [...[...columns.keys()].filter(key => key !== null), ...(columns.has(null) ? [null] : [])]
+  return h("ul", { class: classes }, keys.map(key => {
+    const pages = columns.get(key)
+    const label = key === null ? h("data", `No ${group}`) : h("data", { value: key }, key)
+    return h("li", { dataCount: pages.length }, [h("p", label), h("ul", pages.map(found => h("li", item(found))))])
+  }))
 }
 
 /** How many pages a listing with ?content shows when it names no count. */

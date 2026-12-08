@@ -652,6 +652,46 @@
 				}
 			}
 
+			/*
+				A kanban listing (`?view=kanban`): its columns side by side,
+				scrolling sideways when they don't fit, each a column of cards
+				under its value. Not only a direct child: the editor's blocks
+				stand between the content and a listing.
+			*/
+			ul.listing.view_kanban {
+				flex-direction: row;
+				align-items: flex-start;
+				gap: 2ch;
+				overflow-x: auto;
+				padding-block-end: 1lh;
+
+				&>li {
+					content-visibility: visible;
+					contain-intrinsic-size: none;
+					flex: 0 0 min(36ch, 85%);
+					display: flex;
+					flex-direction: column;
+					gap: 1lh;
+					padding: 1lh 1.5ch;
+					border-radius: var(--borderradius-loose);
+					background: var(--color-background-panel);
+
+					&>p {
+						font-weight: bold;
+						font-size: 0.9em;
+						color: var(--color-text-panel);
+					}
+
+					&>ul {
+						list-style: none;
+						padding: 0;
+						display: flex;
+						flex-direction: column;
+						gap: 1lh;
+					}
+				}
+			}
+
 			/* in a footnote, a link preview is its title alone, in the line */
 			section[aria-label=Footnotes] article[itemscope] {
 				display: contents;

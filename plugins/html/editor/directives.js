@@ -59,22 +59,23 @@ export function valueIsSafe(value) {
 /**
  * A listing's classes: `listing`, its folder's classes, then one token
  * per parameter - `recursive`, `count_5`, `tag_design`, `view_table`,
- * one `property_<name>` per property in order (class order is document
+ * `group_status` (a kanban's), one `property_<name>` per property in order (class order is document
  * order, so the list round-trips without a separator a property name
  * could contain), `content_true`, `ordering_chronological` and
  * `reverse_true`.
  * @param {{folder: string, recursive?: boolean, count?: number|string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globClasses({ folder, recursive, count, tag, view, properties = [], content, ordering, reverse }) {
+export function globClasses({ folder, recursive, count, tag, view, group, properties = [], content, ordering, reverse }) {
   const recursiveClass = recursive ? ["recursive"] : []
   const countClass = count ? [`count_${count}`] : []
   const tagClass = tag && valueIsSafe(tag) ? [`tag_${tag}`] : []
   const viewClass = view && valueIsSafe(view) ? [`view_${view}`] : []
+  const groupClass = group && valueIsSafe(group) ? [`group_${group}`] : []
   const propertyClasses = properties.filter(valueIsSafe).map(name => `property_${name}`)
   const contentClass = content ? ["content_true"] : []
   const orderingClass = ordering && valueIsSafe(ordering) ? [`ordering_${ordering}`] : []
   const reverseClass = reverse ? ["reverse_true"] : []
-  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...propertyClasses, ...contentClass, ...orderingClass, ...reverseClass]
+  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...groupClass, ...propertyClasses, ...contentClass, ...orderingClass, ...reverseClass]
 }
 
 /**
@@ -94,6 +95,7 @@ export function globParams(classList) {
     count: valueOf("count_"),
     tag: valueOf("tag_"),
     view: valueOf("view_"),
+    group: valueOf("group_"),
     properties,
     content: classList.includes("content_true"),
     ordering: valueOf("ordering_"),
@@ -105,7 +107,7 @@ export function globParams(classList) {
  * Rebuilds the markdown directive a glob list expanded from.
  * @param {{folder: string, recursive: boolean, count?: string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false, ordering = null, reverse = false }) {
+export function globDirective({ folder, recursive, count, tag, view = null, group = null, properties = [], content = false, ordering = null, reverse = false }) {
   // Built with the URL constructor and searchParams, not by hand - the
   // convention for anything url-shaped. `thismessage://` is a base that
   // parses without a real domain (RFC 2557); only the pathname and search
@@ -114,6 +116,8 @@ export function globDirective({ folder, recursive, count, tag, view = null, prop
   if (count) url.searchParams.set("count", count)
   if (tag) url.searchParams.set("tag", tag)
   if (view) url.searchParams.set("view", view)
+  // A kanban groups by status unless it says otherwise.
+  if (group && group !== "status") url.searchParams.set("group", group)
   if (properties.length) url.searchParams.set("properties", properties.join(","))
   if (content) url.searchParams.set("content", "true")
   if (ordering) url.searchParams.set("ordering", ordering)
