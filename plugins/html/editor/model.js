@@ -1,0 +1,362 @@
+// The editor's document, built from the page's markdown, and back.
+//
+// The dev server parses the page (plugins/editor/source.js) and hands
+// over each top-level block as mdast. A block becomes Svedit nodes when
+// Svedit can hold it faithfully: prose with one level of marks, headings,
+// flat or nested lists, quotes, alerts, code, rules and images. Anything
+// else - a table, raw HTML, a listing, bold inside italic - is a `raw`
+// block: shown as the page renders it, and edited as its markdown. On
+// save a block goes back as mdast only when it changed; the server
+// copies every other block from the file as it was.
+
+import { define_document_schema, fill_document_defaults } from "svedit"
+
+export const INLINE_MARKS = ["strong", "emphasis", "inline_code", "highlight", "strikethrough", "link"]
+
+const BLOCK_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "raw"]
+const QUOTE_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "raw"]
+
+const text = (allow_newlines, mark_types = INLINE_MARKS) => ({ type: "text", mark_types, allow_newlines })
+
+export const schema = define_document_schema({
+  page: { kind: "document", properties: { body: { type: "node_array", node_types: BLOCK_TYPES, default_node_type: "paragraph" } } },
+  paragraph: { kind: "text", properties: { content: text(true) } },
+  heading: { kind: "text", properties: { content: text(false), level: { type: "integer", min: 1, max: 6, default: 2 } } },
+  list: {
+    kind: "block",
+    properties: {
+      items: { type: "node_array", node_types: ["list_item"], default_node_type: "list_item" },
+      ordered: { type: "boolean", default: false },
+      start: { type: "integer", default: 1 },
+      spread: { type: "boolean", default: false }
+    }
+  },
+  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 } } },
+  blockquote: { kind: "block", properties: { body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" } } },
+  alert: {
+    kind: "block",
+    properties: {
+      variant: { type: "string", default: "note" },
+      title: text(false, []),
+      body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" }
+    }
+  },
+  code_block: { kind: "block", properties: { code: text(true, []), language: { type: "string", default: "" }, meta: { type: "string", default: "" } } },
+  thematic_break: { kind: "block", properties: {} },
+  image: {
+    kind: "block",
+    properties: { url: { type: "string", default: "" }, alt: { type: "string", default: "" }, caption: { type: "string", default: "" } }
+  },
+  raw: { kind: "block", properties: { markdown: { type: "string", default: "" } } },
+  strong: { kind: "mark", properties: {} },
+  emphasis: { kind: "mark", properties: {} },
+  inline_code: { kind: "mark", properties: {} },
+  highlight: { kind: "mark", properties: {} },
+  strikethrough: { kind: "mark", properties: {} },
+  link: { kind: "mark", properties: { href: { type: "string", default: "" } } }
+})
+
+// Only letters: Svedit paths mix string and number segments.
+export function generateId(length = 16) {
+  const alphabet = "abcdefghijklmnopqrstuvwxyz"
+  const values = crypto.getRandomValues(new Uint8Array(length))
+  return [...values].map(value => alphabet[value % alphabet.length]).join("")
+}
+
+export const emptyText = () => ({ content: "", marks: [], annotations: [] })
+
+const MARK_OF = { strong: "strong", emphasis: "emphasis", delete: "strikethrough", highlight: "highlight" }
+const MDAST_OF = { strong: "strong", emphasis: "emphasis", strikethrough: "delete", highlight: "highlight" }
+
+/**
+ * Inline mdast as Svedit text, or null when a mark holds another mark
+ * (Svedit's marks don't nest) or anything but text. A soft line break
+ * is a space: the page shows it as one, and the paragraph rewraps only
+ * if it is edited. A hard break is a newline.
+ * @param {any[]} children
+ * @param {(node: object) => string} create
+ */
+function inlineFrom(children, create) {
+  const parts = []
+  for (const child of children) {
+    if (child.type === "text") {
+      parts.push({ value: child.value.replace(/[ \t]*\n[ \t]*/g, " ") })
+      continue
+    }
+    if (child.type === "break") {
+      parts.push({ value: "\n" })
+      continue
+    }
+    if (child.type === "inlineCode") {
+      parts.push({ value: child.value, mark: { type: "inline_code" } })
+      continue
+    }
+    const flat = child.children?.every(grandchild => grandchild.type === "text")
+    if (!flat) return null
+    const value = child.children.map(grandchild => grandchild.value.replace(/\s*\n\s*/g, " ")).join("")
+    if (MARK_OF[child.type]) {
+      parts.push({ value, mark: { type: MARK_OF[child.type] } })
+      continue
+    }
+    if (child.type === "link" && !child.title) {
+      parts.push({ value, mark: { type: "link", href: child.url } })
+      continue
+    }
+    return null
+  }
+  return parts.reduce((result, part) => {
+    const start = result.content.length
+    const content = result.content + part.value
+    if (!part.mark || !part.value) return { ...result, content }
+    const node_id = create(part.mark)
+    return { ...result, content, marks: [...result.marks, { start_offset: start, end_offset: content.length, node_id }] }
+  }, emptyText())
+}
+
+/**
+ * Svedit text back to inline mdast.
+ * @param {{content: string, marks: any[]}} value
+ * @param {Record<string, any>} nodes
+ */
+export function inlineToMdast(value, nodes) {
+  const content = value?.content ?? ""
+  const marks = [...(value?.marks ?? [])].sort((a, b) => a.start_offset - b.start_offset)
+  const textNodes = (string) => string.split("\n").flatMap((line, index) => [
+    ...(index ? [{ type: "break" }] : []),
+    ...(line ? [{ type: "text", value: line }] : [])
+  ])
+  const { children, cursor } = marks.reduce((result, mark) => {
+    const node = nodes[mark.node_id]
+    if (!node || mark.start_offset < result.cursor) return result
+    const inner = content.slice(mark.start_offset, mark.end_offset)
+    const before = textNodes(content.slice(result.cursor, mark.start_offset))
+    const built = node.type === "inline_code" ? { type: "inlineCode", value: inner }
+      : node.type === "link" ? { type: "link", url: node.href || "", children: textNodes(inner) }
+      : { type: MDAST_OF[node.type], children: textNodes(inner) }
+    return { cursor: mark.end_offset, children: [...result.children, ...before, built] }
+  }, { children: [], cursor: 0 })
+  return [...children, ...textNodes(content.slice(cursor))]
+}
+
+const ALERT = /^\[!([A-Za-z][\w-]*)\][ \t]*([^\n]*)(?:\n|$)/
+
+/**
+ * Builds the Svedit nodes for one mdast block into `nodes`.
+ * @param {any} block - mdast
+ * @param {string} markdown - the block's text in the file
+ * @param {Record<string, any>} nodes
+ * @param {{embed?: boolean}} [hints] - `embed`: the page renders this
+ *   paragraph as something else (a listing, a card), so it is raw
+ * @returns {string} the top node's id
+ */
+export function blockFromMdast(block, markdown, nodes, hints = {}) {
+  const add = (node) => {
+    const id = generateId()
+    nodes[id] = { ...node, id }
+    return id
+  }
+  const raw = () => add({ type: "raw", markdown })
+  const attempt = (built) => {
+    const scratch = {}
+    const id = built(scratch)
+    if (!id) return raw()
+    Object.assign(nodes, scratch)
+    return id
+  }
+  return attempt(scratch => convert(block, scratch, { ...hints, top: true }))
+}
+
+/**
+ * @param {any} block
+ * @param {Record<string, any>} nodes
+ * @param {{embed?: boolean, top?: boolean}} hints
+ * @returns {string | null}
+ */
+function convert(block, nodes, hints) {
+  const add = (node) => {
+    const id = generateId()
+    nodes[id] = { ...node, id }
+    return id
+  }
+  const inline = (children) => inlineFrom(children, mark => add(mark))
+
+  if (block.type === "paragraph") {
+    if (hints.embed) return null
+    const [first, ...rest] = block.children
+    const captionOnly = rest.every(child => child.type === "text")
+    if (first?.type === "image" && captionOnly && !first.title) {
+      const caption = rest.map(child => child.value).join("").trim()
+      return add({ type: "image", url: first.url, alt: first.alt ?? "", caption })
+    }
+    const content = inline(block.children)
+    return content && add({ type: "paragraph", content })
+  }
+
+  if (block.type === "heading") {
+    const content = inline(block.children)
+    return content && add({ type: "heading", level: block.depth, content })
+  }
+
+  if (block.type === "thematicBreak") return add({ type: "thematic_break" })
+
+  if (block.type === "code") {
+    if (!block.lang && block.meta) return null
+    return add({ type: "code_block", code: { ...emptyText(), content: block.value }, language: block.lang ?? "", meta: block.meta ?? "" })
+  }
+
+  if (block.type === "list") {
+    const items = listItems(block, 0, inline, add)
+    if (!items) return null
+    const spread = Boolean(block.spread || block.children.some(item => item.spread))
+    return add({ type: "list", ordered: Boolean(block.ordered), start: block.start ?? 1, spread, items: { nodes: items, marks: [], annotations: [] } })
+  }
+
+  if (block.type === "blockquote") {
+    const [first, ...rest] = block.children
+    const firstText = first?.type === "paragraph" && first.children[0]?.type === "text" ? first.children[0].value : ""
+    const marker = firstText.match(ALERT)
+    if (marker) {
+      // The marker line is the alert's type and title; whatever followed
+      // it in the paragraph is the alert's first paragraph.
+      const remainder = [{ ...first.children[0], value: firstText.slice(marker[0].length) }, ...first.children.slice(1)]
+        .filter(child => child.type !== "text" || child.value)
+      const leading = remainder.length ? [{ type: "paragraph", children: remainder }] : []
+      const body = [...leading, ...rest].map(child => convert(child, nodes, {}))
+      if (body.some(id => !id)) return null
+      return add({ type: "alert", variant: marker[1].toLowerCase(), title: { ...emptyText(), content: marker[2].trim() }, body: { nodes: body, marks: [], annotations: [] } })
+    }
+    const body = block.children.map(child => convert(child, nodes, {}))
+    if (body.some(id => !id)) return null
+    return add({ type: "blockquote", body: { nodes: body, marks: [], annotations: [] } })
+  }
+
+  return null
+}
+
+/**
+ * A list's items, flattened with their depth as `indent`. Only an item
+ * that is one paragraph, and maybe a nested list of the same kind, can
+ * be flattened.
+ * @returns {string[] | null}
+ */
+function listItems(list, indent, inline, add) {
+  const ids = []
+  for (const item of list.children) {
+    if (item.checked !== null && item.checked !== undefined) return null
+    const [paragraph, nested, ...extra] = item.children
+    if (extra.length) return null
+    if (paragraph && paragraph.type !== "paragraph") return null
+    const content = paragraph ? inline(paragraph.children) : { content: "", marks: [], annotations: [] }
+    if (!content) return null
+    ids.push(add({ type: "list_item", content, indent }))
+    if (!nested) continue
+    if (nested.type !== "list" || Boolean(nested.ordered) !== Boolean(list.ordered)) return null
+    const children = listItems(nested, indent + 1, inline, add)
+    if (!children) return null
+    ids.push(...children)
+  }
+  return ids
+}
+
+/**
+ * A Svedit node back to mdast, the way the server serializes it.
+ * @param {string} id
+ * @param {Record<string, any>} nodes
+ * @returns {any}
+ */
+export function toMdast(id, nodes) {
+  const node = nodes[id]
+  if (!node) return null
+  const inline = (value) => inlineToMdast(value, nodes)
+  switch (node.type) {
+    case "paragraph": return { type: "paragraph", children: inline(node.content) }
+    case "heading": return { type: "heading", depth: node.level || 2, children: inline(node.content) }
+    case "thematic_break": return { type: "thematicBreak" }
+    case "code_block": return { type: "code", lang: node.language || null, meta: node.meta || null, value: node.code?.content ?? "" }
+    case "image": {
+      const caption = node.caption ? [{ type: "text", value: ` ${node.caption}` }] : []
+      return { type: "paragraph", children: [{ type: "image", url: node.url, alt: node.alt || "" }, ...caption] }
+    }
+    case "raw": return { type: "html", value: node.markdown }
+    case "blockquote": return { type: "blockquote", children: node.body.nodes.map(child => toMdast(child, nodes)) }
+    case "alert": {
+      const marker = { type: "html", value: `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}` }
+      return { type: "blockquote", children: [{ type: "paragraph", children: [marker] }, ...node.body.nodes.map(child => toMdast(child, nodes))] }
+    }
+    case "list": return listToMdast(node, nodes)
+    default: return null
+  }
+}
+
+/**
+ * Flat items with an indent back to nested lists. An item deeper than
+ * the one before it is that item's child, at most one level deeper.
+ */
+function listToMdast(list, nodes) {
+  const make = () => ({ type: "list", ordered: Boolean(list.ordered), start: list.ordered ? list.start ?? 1 : null, spread: Boolean(list.spread), children: [] })
+  const root = make()
+  const stack = [{ list: root, indent: 0 }]
+  for (const itemId of list.items.nodes) {
+    const item = nodes[itemId]
+    const indent = Math.min(item.indent ?? 0, stack.length)
+    while (stack.length > indent + 1) stack.pop()
+    const listItem = { type: "listItem", spread: Boolean(list.spread), children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] }
+    if (indent === stack.length) {
+      const parentItem = stack.at(-1).list.children.at(-1)
+      const nested = make()
+      nested.start = null
+      if (parentItem) {
+        parentItem.children.push(nested)
+        stack.push({ list: nested, indent })
+      }
+    }
+    stack.at(-1).list.children.push(listItem)
+  }
+  return root
+}
+
+/**
+ * A Svedit node's text, for matching it to the rendered page.
+ * @param {string} id
+ * @param {Record<string, any>} nodes
+ */
+export function plainOf(id, nodes) {
+  const node = nodes[id]
+  if (!node) return ""
+  if (node.content) return node.content.content
+  if (node.type === "code_block") return node.code?.content ?? ""
+  if (node.type === "raw") return node.markdown
+  if (node.type === "image") return `${node.alt} ${node.caption}`
+  if (node.items) return node.items.nodes.map(child => plainOf(child, nodes)).join(" ")
+  if (node.body) return [node.title?.content ?? "", ...node.body.nodes.map(child => plainOf(child, nodes))].join(" ")
+  return ""
+}
+
+/**
+ * The document for a page's body blocks.
+ * @param {Array<{key: string, text: string, mdast: any}>} blocks
+ * @param {Map<string, {embed?: boolean}>} hints - by key
+ * @returns {{doc: any, keys: Map<string, string>}} keys: top node id → block key
+ */
+export function buildDocument(blocks, hints = new Map()) {
+  const nodes = {}
+  const keys = new Map()
+  const body = blocks.map(block => {
+    const id = blockFromMdast(block.mdast, block.text, nodes, hints.get(block.key))
+    keys.set(id, block.key)
+    return id
+  })
+  const pageId = generateId()
+  nodes[pageId] = { id: pageId, type: "page", body: { nodes: body, marks: [], annotations: [] } }
+  return { doc: fill_document_defaults({ document_id: pageId, nodes }, schema), keys }
+}
+
+/**
+ * A block as the server will serialize it, to tell whether it changed:
+ * the same string at open and at save means the file's text is kept.
+ * @param {string} id
+ * @param {Record<string, any>} nodes
+ */
+export function fingerprint(id, nodes) {
+  return JSON.stringify(toMdast(id, nodes))
+}

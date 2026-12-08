@@ -12,7 +12,8 @@
 	// variables the panel writes for preview are the ones the sheet reads.
 	import { rampSettings, typographyVariables } from '../../markdown/typography.js';
 	import { fallbackColors } from '../../markdown/brandColors.js';
-	import { readSettings, joinFrontmatter, themeObject, writeSettings } from './settings-file.js';
+	import { readSettings, themeObject } from './settings-file.js';
+	import { command } from './socket.js';
 
 	let { onclose } = $props();
 
@@ -62,9 +63,16 @@
 		// by colorhorse on the server.
 	});
 
+	// What settings.md held when the panel opened, so a save sends only
+	// the keys that changed and the rest of the file keeps its comments.
+	let original = {};
+
 	$effect(() => {
 		readSettings()
-			.then((result) => (file = result))
+			.then((result) => {
+				file = result;
+				original = structuredClone($state.snapshot(result.data));
+			})
 			.catch((e) => (error = e.message))
 			.finally(() => (loading = false));
 	});
@@ -95,7 +103,18 @@
 		const data = editedTheme ? { ...file.data, theme: editedTheme } : file.data;
 
 		try {
-			await writeSettings('settings.md', joinFrontmatter(data, file.body));
+			const changed = Object.fromEntries(
+				Object.entries($state.snapshot(data)).filter(([key, value]) => JSON.stringify(original[key]) !== JSON.stringify(value))
+			);
+			const removed = Object.keys(original).filter((key) => !(key in data));
+			const result = await command('editor-save', {
+				path: 'settings.md',
+				hash: null,
+				base: [],
+				blocks: [],
+				properties: { set: changed, unset: removed }
+			});
+			if (result.error) throw new Error(result.message);
 			// No reload: the write lands in sourceFolder, the watcher
 			// rebuilds and votive's live-reload client patches the page - the
 			// same path a hand edit takes.

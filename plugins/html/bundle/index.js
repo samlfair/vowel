@@ -65,6 +65,7 @@
 	const CLASS_CACHE = Symbol('class');
 	const STYLE_CACHE = Symbol('style');
 	const TEXT_CACHE = Symbol('text');
+	const FORM_RESET_HANDLER = Symbol('form reset');
 	const STALE_REACTION = new (class StaleReactionError extends Error {
 		name = 'StaleReactionError';
 		message = 'The reaction that called `getAbortSignal()` was re-run or destroyed';
@@ -187,9 +188,9 @@
 		legacy_mode_flag = true;
 	}
 
-	const empty$2 = [];
+	const empty$1 = [];
 	function snapshot(value, skip_warning = false, no_tojson = false) {
-		return clone(value, new Map(), '', empty$2, null, no_tojson);
+		return clone(value, new Map(), '', empty$1, null, no_tojson);
 	}
 	function clone(value, cloned, path, paths, original = null, no_tojson = false) {
 		if (typeof value === 'object' && value !== null) {
@@ -392,6 +393,25 @@
 			});
 		}
 	}
+	let listening_to_form_reset = false;
+	function add_form_reset_listener() {
+		if (!listening_to_form_reset) {
+			listening_to_form_reset = true;
+			document.addEventListener(
+				'reset',
+				(evt) => {
+					Promise.resolve().then(() => {
+						if (!evt.defaultPrevented) {
+							for (const e of  (evt.target).elements) {
+								 (e)[FORM_RESET_HANDLER]?.();
+							}
+						}
+					});
+				},
+				{ capture: true }
+			);
+		}
+	}
 
 	function without_reactive_context(fn) {
 		var previous_reaction = active_reaction;
@@ -404,6 +424,19 @@
 			set_active_reaction(previous_reaction);
 			set_active_effect(previous_effect);
 		}
+	}
+	function listen_to_event_and_reset_event(element, event, handler, on_reset = handler) {
+		element.addEventListener(event, () => without_reactive_context(handler));
+		const prev =  (element)[FORM_RESET_HANDLER];
+		if (prev) {
+			 (element)[FORM_RESET_HANDLER] = () => {
+				prev();
+				on_reset(true);
+			};
+		} else {
+			 (element)[FORM_RESET_HANDLER] = () => on_reset(true);
+		}
+		add_form_reset_listener();
 	}
 
 	function flatten(blockers, sync, async, fn) {
@@ -1894,6 +1927,13 @@
 	}
 	function create_user_effect(fn) {
 		return create_effect(EFFECT | USER_EFFECT, fn);
+	}
+	function effect_root(fn) {
+		Batch.ensure();
+		const effect = create_effect(ROOT_EFFECT | EFFECT_PRESERVED, fn);
+		return () => {
+			destroy_effect(effect);
+		};
 	}
 	function component_root(fn) {
 		Batch.ensure();
@@ -3568,8 +3608,8 @@
 					}
 					if (effect.prev) effect.prev.next = effect.next;
 					if (effect.next) effect.next.prev = effect.prev;
-					link$1(state, prev, effect);
-					link$1(state, effect, next);
+					link(state, prev, effect);
+					link(state, effect, next);
 					move(effect, next, anchor);
 					prev = effect;
 					matched = [];
@@ -3592,9 +3632,9 @@
 						for (j = 0; j < stashed.length; j += 1) {
 							seen.delete(stashed[j]);
 						}
-						link$1(state, a.prev, b.next);
-						link$1(state, prev, a);
-						link$1(state, b, start);
+						link(state, a.prev, b.next);
+						link(state, prev, a);
+						link(state, b, start);
 						current = start;
 						prev = b;
 						i -= 1;
@@ -3603,9 +3643,9 @@
 					} else {
 						seen.delete(effect);
 						move(effect, current, anchor);
-						link$1(state, effect.prev, effect.next);
-						link$1(state, effect, prev === null ? state.effect.first : prev.next);
-						link$1(state, prev, effect);
+						link(state, effect.prev, effect.next);
+						link(state, effect, prev === null ? state.effect.first : prev.next);
+						link(state, prev, effect);
 						prev = effect;
 					}
 					continue;
@@ -3712,7 +3752,7 @@
 			node = next_node;
 		}
 	}
-	function link$1(state, prev, next) {
+	function link(state, prev, next) {
 		if (prev === null) {
 			state.effect.first = next;
 		} else {
@@ -3725,7 +3765,7 @@
 		}
 	}
 
-	function html$1(
+	function html(
 		node,
 		get_value,
 		is_controlled = false,
@@ -3795,7 +3835,7 @@
 		}, EFFECT_TRANSPARENT);
 	}
 
-	function element$1(node, get_tag, is_svg, render_fn, get_namespace, location) {
+	function element(node, get_tag, is_svg, render_fn, get_namespace, location) {
 		var element = null;
 		var anchor =  (node);
 		var branches = new BranchManager(anchor, false);
@@ -3841,6 +3881,15 @@
 				style.id = css.hash;
 				style.textContent = css.code;
 				target.appendChild(style);
+			}
+		});
+	}
+
+	function action(dom, action, get_value) {
+		effect(() => {
+			var payload = untrack(() => action(dom, get_value?.()) || {});
+			if (payload?.destroy) {
+				return () =>  (payload.destroy)();
 			}
 		});
 	}
@@ -4141,6 +4190,46 @@
 			observer.disconnect();
 		});
 	}
+	function bind_select_value(select, get, set = get) {
+		var batches = new WeakSet();
+		var mounting = true;
+		listen_to_event_and_reset_event(select, 'change', (is_reset) => {
+			var query = is_reset ? '[selected]' : ':checked';
+			var value;
+			if (select.multiple) {
+				value = [].map.call(select.querySelectorAll(query), get_option_value);
+			} else {
+				var selected_option =
+					select.querySelector(query) ??
+					select.querySelector('option:not([disabled])');
+				value = selected_option && get_option_value(selected_option);
+			}
+			set(value);
+			select.__value = value;
+			if (current_batch !== null) {
+				batches.add(current_batch);
+			}
+		});
+		effect(() => {
+			var value = get();
+			if (select === document.activeElement) {
+				var batch =  (current_batch);
+				if (batches.has(batch)) {
+					return;
+				}
+			}
+			select_option(select, value, mounting);
+			if (mounting && value === undefined) {
+				var selected_option = select.querySelector(':checked');
+				if (selected_option !== null) {
+					value = get_option_value(selected_option);
+					set(value);
+				}
+			}
+			select.__value = value;
+			mounting = false;
+		});
+	}
 	function get_option_value(option) {
 		if ('__value' in option) {
 			return option.__value;
@@ -4178,6 +4267,17 @@
 			return;
 		}
 		element.value = value ?? '';
+	}
+	function set_checked(element, checked) {
+		var attributes = get_attributes(element);
+		if (
+			attributes.checked ===
+			(attributes.checked =
+				checked ?? undefined)
+		) {
+			return;
+		}
+		element.checked = checked;
 	}
 	function set_attribute(element, attribute, value, skip_warning) {
 		var attributes = get_attributes(element);
@@ -4420,6 +4520,68 @@
 		return setters;
 	}
 
+	function bind_value(input, get, set = get) {
+		var batches = new WeakSet();
+		listen_to_event_and_reset_event(input, 'input', async (is_reset) => {
+			var value = is_reset ? input.defaultValue : input.value;
+			value = is_numberlike_input(input) ? to_number(value) : value;
+			set(value);
+			if (current_batch !== null) {
+				batches.add(current_batch);
+			}
+			await tick();
+			if (value !== (value = get())) {
+				var start = input.selectionStart;
+				var end = input.selectionEnd;
+				var length = input.value.length;
+				input.value = value ?? '';
+				if (end !== null) {
+					var new_length = input.value.length;
+					if (start === end && end === length && new_length > length) {
+						input.selectionStart = new_length;
+						input.selectionEnd = new_length;
+					} else {
+						input.selectionStart = start;
+						input.selectionEnd = Math.min(end, new_length);
+					}
+				}
+			}
+		});
+		if (
+			(untrack(get) == null && input.value)
+		) {
+			set(is_numberlike_input(input) ? to_number(input.value) : input.value);
+			if (current_batch !== null) {
+				batches.add(current_batch);
+			}
+		}
+		render_effect(() => {
+			var value = get();
+			if (input === document.activeElement) {
+				var batch =  (current_batch);
+				if (batches.has(batch)) {
+					return;
+				}
+			}
+			if (is_numberlike_input(input) && value === to_number(input.value)) {
+				return;
+			}
+			if (input.type === 'date' && !value && !input.value) {
+				return;
+			}
+			if (value !== input.value) {
+				input.value = value ?? '';
+			}
+		});
+	}
+	function is_numberlike_input(input) {
+		var type = input.type;
+		return type === 'number' || type === 'range';
+	}
+	function to_number(value) {
+		return value === '' ? null : +value;
+	}
+
 	function is_bound_this(bound_value, element_or_component) {
 		return (
 			bound_value === element_or_component || bound_value?.[STATE_SYMBOL] === element_or_component
@@ -4466,6 +4628,25 @@
 			};
 		});
 		return element_or_component;
+	}
+
+	function bind_property(property, event_name, element, set, get) {
+		var handler = () => {
+			set(element[property]);
+		};
+		element.addEventListener(event_name, handler);
+		if (get) {
+			render_effect(() => {
+				element[property] = get();
+			});
+		} else {
+			handler();
+		}
+		if (element === document.body || element === window || element === document) {
+			teardown(() => {
+				element.removeEventListener(event_name, handler);
+			});
+		}
 	}
 
 	const rest_props_handler = {
@@ -4596,6 +4777,195 @@
 				return get$1(d);
 			}
 		);
+	}
+
+	const empty = { path: null, markdown: null, settings: { path: "settings.md", markdown: null }, editor: false };
+	let current = null;
+	function seed() {
+	  if (current) return current
+	  const element = document.getElementById("vowel-source");
+	  try {
+	    current = element ? { ...empty, ...JSON.parse(element.textContent) } : { ...empty };
+	  } catch {
+	    current = { ...empty };
+	  }
+	  return current
+	}
+	function getSource() {
+	  return seed()
+	}
+	function updateFromTarget(target) {
+	  const source = seed();
+	  if (typeof target.source === "string") source.path = target.source;
+	  if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown;
+	}
+
+	const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set() };
+	async function command(name, payload) {
+	  const socket = channel.socket;
+	  if (socket?.readyState === 0) await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }));
+	  if (!socket || socket.readyState !== 1) throw new Error("Not connected to the preview server.")
+	  const id = channel.next++;
+	  return new Promise((resolve, reject) => {
+	    channel.pending.set(id, { resolve, reject });
+	    socket.send(JSON.stringify({ action: "command", id, command: name, payload }));
+	  })
+	}
+	function onConnection(listener) {
+	  channel.listeners.add(listener);
+	  listener(channel.socket?.readyState === 1);
+	  return () => channel.listeners.delete(listener)
+	}
+	function onPageTarget(listener) {
+	  channel.targets.add(listener);
+	  return () => channel.targets.delete(listener)
+	}
+	function openSocket() {
+	  console.info("Socket opened");
+	  const socket = new WebSocket(`ws://${window.location.host}`);
+	  channel.socket = socket;
+	  socket.addEventListener('open', () => {
+	    socket.send('opened');
+	    channel.listeners.forEach(listener => listener(true));
+	  });
+	  socket.addEventListener("close", () => {
+	    console.info("Socket closed");
+	    channel.listeners.forEach(listener => listener(false));
+	    channel.pending.forEach(({ reject }) => reject(new Error("The preview server went away.")));
+	    channel.pending.clear();
+	    socket.close();
+	    setTimeout(() => {
+	      console.info("socket closed refresh");
+	      if (document.documentElement.dataset.vowelDirty === "true") return
+	      location.reload();
+	    }, 1000);
+	  });
+	  function isOpen() {
+	    return socket.readyState === 1
+	  }
+	  socket.addEventListener('message', e => {
+	    if (!isOpen()) return
+	    const target = JSON.parse(e.data);
+	    if (target && target.id !== undefined && target.status) {
+	      const waiting = channel.pending.get(target.id);
+	      if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+	      channel.pending.delete(target.id);
+	      if (target.status === "ok") waiting.resolve(target.data);
+	      else waiting.reject(new Error(target.message));
+	      return
+	    }
+	    if (target.extension !== ".html") {
+	      retryImages("/" + target.path);
+	      return
+	    }
+	    const regex = new RegExp(window.location.pathname + "(index)?(\\.html)");
+	    if (!("/" + target.path).match(regex)) return
+	    updateFromTarget(target);
+	    if (!target.data) {
+	      if (document.documentElement.dataset.vowelEditing === "true") return
+	      location.reload();
+	      return
+	    }
+	    const next = new DOMParser().parseFromString(target.data, "text/html");
+	    patchHead(document.head, next.head);
+	    patchBody(document.body, next.body);
+	    channel.targets.forEach(listener => listener(next));
+	  });
+	}
+	function patchHead(head, nextHead) {
+	  const nextTitle = nextHead.querySelector("title");
+	  if (nextTitle && document.title !== nextTitle.textContent) document.title = nextTitle.textContent;
+	  const isTitle = element => element.tagName === "TITLE";
+	  const remaining = new Map();
+	  for (const element of head.children) {
+	    if (isTitle(element) || isClients(element)) continue
+	    const key = element.outerHTML;
+	    if (!remaining.has(key)) remaining.set(key, []);
+	    remaining.get(key).push(element);
+	  }
+	  const keep = new Set();
+	  const pending = [];
+	  const place = (clone, before) => {
+	    before ? head.insertBefore(clone, before) : head.appendChild(clone);
+	    keep.add(clone);
+	  };
+	  for (const element of nextHead.children) {
+	    if (isTitle(element)) continue
+	    const matches = remaining.get(element.outerHTML);
+	    const existing = matches && matches.shift();
+	    if (existing) {
+	      pending.forEach(clone => place(clone, existing));
+	      pending.length = 0;
+	      keep.add(existing);
+	      continue
+	    }
+	    pending.push(document.importNode(element, true));
+	  }
+	  pending.forEach(clone => place(clone, null));
+	  for (const element of [...head.children]) {
+	    if (isTitle(element) || keep.has(element) || isClients(element)) continue
+	    element.remove();
+	  }
+	}
+	function isClients(element) {
+	  return element.hasAttribute("data-vowel-client") || (element.tagName === "STYLE" && element.id.startsWith("svelte-"))
+	}
+	function patchBody(body, nextBody) {
+	  const editing = document.documentElement.dataset.vowelEditing === "true";
+	  const keyOf = element => element.id ? `${element.tagName}#${element.id}` : element.tagName;
+	  const incoming = [...nextBody.children].filter(wasProduced);
+	  const produced = new Set(incoming.map(keyOf));
+	  const current = new Map();
+	  for (const element of body.children) {
+	    if (!wasProduced(element)) continue
+	    const key = keyOf(element);
+	    if (produced.has(key) && !current.has(key)) current.set(key, element);
+	  }
+	  const placed = new Set();
+	  let cursor = null;
+	  for (const element of incoming) {
+	    const key = keyOf(element);
+	    const existing = current.get(key);
+	    if (existing && editing && existing.tagName === "MAIN") {
+	      placed.add(existing);
+	      cursor = existing;
+	      continue
+	    }
+	    const fresh = document.importNode(element, true);
+	    if (existing) {
+	      existing.replaceWith(fresh);
+	    } else if (cursor) {
+	      cursor.after(fresh);
+	    } else {
+	      body.prepend(fresh);
+	    }
+	    placed.add(fresh);
+	    cursor = fresh;
+	  }
+	  for (const [, element] of current) {
+	    if (!placed.has(element) && element.isConnected) element.remove();
+	  }
+	  for (const element of [...body.children]) {
+	    if (!produced.has(keyOf(element)) && wasProduced(element)) element.remove();
+	  }
+	}
+	function retryImages(url) {
+	  const failed = [...document.images].filter(img => img.complete && img.naturalWidth === 0);
+	  const elements = failed.map(img => img.parentElement?.tagName === "PICTURE" ? img.parentElement : img);
+	  const naming = elements.filter(element => urlsOf(element).includes(url));
+	  for (const element of naming) element.replaceWith(element.cloneNode(true));
+	}
+	function urlsOf(element) {
+	  const nodes = [element, ...element.querySelectorAll("source, img")];
+	  return nodes.flatMap(node => {
+	    const candidates = (node.getAttribute("srcset") ?? "").split(",").map(candidate => candidate.trim().split(/\s+/)[0]);
+	    return [node.getAttribute("src"), ...candidates].filter(Boolean)
+	  })
+	}
+	function wasProduced(element) {
+	  if (element.tagName === "SCRIPT") return false
+	  if (element.hasAttribute("data-vowel-client")) return false
+	  return ["HEADER", "MAIN", "ASIDE", "FOOTER", "NAV"].includes(element.tagName) || Boolean(element.id)
 	}
 
 	const PUBLIC_VERSION = '5';
@@ -5587,18 +5957,18 @@
 		return near.has(offset - 1) && near.has(offset);
 	}
 
-	var root$m = from_html(`<div class="selected-property-overlay svelte-ozckc"></div>`);
-	var root_1$8 = from_html(`<div class="selected-node-overlay svelte-ozckc"></div>`);
-	var root_2$4 = from_html(`<!> <!>`, 1);
+	var root$s = from_html(`<div class="selected-property-overlay svelte-ozckc"></div>`);
+	var root_1$i = from_html(`<div class="selected-node-overlay svelte-ozckc"></div>`);
+	var root_2$c = from_html(`<!> <!>`, 1);
 
-	const $$css$c = {
+	const $$css$k = {
 		hash: 'svelte-ozckc',
 		code: '.selected-node-overlay.svelte-ozckc,\n	.selected-property-overlay.svelte-ozckc {\n		/* Selection frame: a single 1px outline, offset -0.5px so the\n		   hairline centers on the node\'s edge and neighboring frames merge\n		   into one shared line. Alternatives tried and rejected:\n		   - Plain 1px border: adjacent selected nodes stack their borders\n		     into a 2px seam between them, which looks ugly.\n		   - Thick translucent frame (8px border) plus an inner hairline\n		     outline: multiple nested lines take more cognitive effort to\n		     parse than a single line.\n		   - Inset box-shadow rings (1px stroke + 8px translucent): same\n		     layered-frame look, same objection.\n		   Performance note: outlines don\'t participate in layout, so\n		   selection changes can\'t trigger reflows. */position:absolute;background:var(--editing-muted);outline:1px solid var(--editing);outline-offset:-0.5px;border-radius:1px;top:anchor(top);left:anchor(left);bottom:anchor(bottom);right:anchor(right);pointer-events:none;z-index:12;}'
 	};
 
 	function NodeSelectionMarkers($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$c);
+		append_styles$1($$anchor, $$css$k);
 
 		const svedit = getContext('svedit');
 		let selected_node_paths = user_derived(get_selected_node_paths);
@@ -5620,12 +5990,12 @@
 			return paths;
 		}
 
-		var fragment = root_2$4();
+		var fragment = root_2$c();
 		var node = first_child(fragment);
 
 		{
 			var consequent = ($$anchor) => {
-				var div = root$m();
+				var div = root$s();
 
 				template_effect(($0) => set_style(div, `position-anchor: --${$0 ?? ''};`), [() => serialize_path(svedit.session.selection.path)]);
 				append($$anchor, div);
@@ -5644,7 +6014,7 @@
 				var node_2 = first_child(fragment_1);
 
 				each(node_2, 17, () => get$1(selected_node_paths), (path) => serialize_path(path), ($$anchor, path) => {
-					var div_1 = root_1$8();
+					var div_1 = root_1$i();
 
 					template_effect(($0) => set_style(div_1, `position-anchor: --${$0 ?? ''};`), [() => serialize_path(get$1(path))]);
 					append($$anchor, div_1);
@@ -5662,16 +6032,16 @@
 		pop();
 	}
 
-	var root_1$7 = from_html(`<div><!> <!> <div><!></div></div>`);
+	var root_1$h = from_html(`<div><!> <!> <div><!></div></div>`);
 
-	const $$css$b = {
+	const $$css$j = {
 		hash: 'svelte-1fkh1fs',
 		code: '.svedit-canvas.svelte-1fkh1fs {caret-color:var(--editing);caret-shape:bar;\n		/* Default to vertical/ column flow with: --row: 0; (the most common case)\n		Prevents silent failures when developers forget to set the row property in their top level node component.\n		TODO: Warn developers in dev mode via console if they forget to set the --row property and use a different flow.*/--row: 0;&:focus {outline:none;}}\n\n	/* Selection paint — wrapped in :where() so consumers can override with\n	   a plain `::selection` rule. Svelte still adds the scope hash inside\n	   the :where(), but the wrapper zeroes its specificity contribution.\n	   Final specificity is just (0,0,1), trivially beatable. */:where(.svedit-canvas.svelte-1fkh1fs) ::selection {background:var(--editing-muted);}\n\n	@media not (pointer: coarse) {.svedit-canvas.hide-selection.svelte-1fkh1fs {caret-color:transparent;}\n	}\n\n	/* When the caret is in a node gap we never want to see the caret */.svedit-canvas.node-caret.svelte-1fkh1fs,\n	.svedit-canvas.property-selection.svelte-1fkh1fs {caret-color:transparent;}\n\n	@media not (pointer: coarse) {\n		@supports (anchor-name: --test) {.svedit-canvas.hide-selection.svelte-1fkh1fs ::selection {background:transparent;}\n		}\n	}'
 	};
 
 	function Svedit($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$b);
+		append_styles$1($$anchor, $$css$j);
 
 		let session = prop($$props, 'session', 7),
 			editable = prop($$props, 'editable', 15, false),
@@ -7296,7 +7666,7 @@ ${fallback_html}`;
 		});
 
 		var $$exports = { focus_canvas };
-		var div = root_1$7();
+		var div = root_1$h();
 
 		event('selectionchange', $document, onselectionchange);
 		event('cut', $document, oncut);
@@ -7398,19 +7768,19 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$l = from_html(`<span class="selection-highlight svelte-14pr6a7" style="anchor-name: --selection-highlight;"> </span>`);
-	var root_1$6 = from_html(`<span> </span>`);
-	var root_2$3 = from_html(`<br/>`);
-	var root_3$2 = from_html(`<!><!>`, 1);
+	var root$r = from_html(`<span class="selection-highlight svelte-14pr6a7" style="anchor-name: --selection-highlight;"> </span>`);
+	var root_1$g = from_html(`<span> </span>`);
+	var root_2$b = from_html(`<br/>`);
+	var root_3$9 = from_html(`<!><!>`, 1);
 
-	const $$css$a = {
+	const $$css$i = {
 		hash: 'svelte-14pr6a7',
 		code: '\n	/* Editable text base layout; :where() allows easy override without specificity conflicts. */:where(.text.svelte-14pr6a7) {white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:content-box;}\n\n	/* We switch from ::before to ::after when the element is focused. So the the caret is always before the placeholder. */[placeholder].empty.svelte-14pr6a7:not(.focused)::before,\n	[placeholder].empty.focused.svelte-14pr6a7::after {content:attr(placeholder);pointer-events:none;color:color-mix(in oklch, currentcolor 50%, transparent);}\n\n	/* A virtual caret: to fix the caret vertical alignment issue in Chrome and Firefox for empty focused contenteditable with placeholders */\n	/* Browser BUG: iOS Safari only considers the caret color set on the top contenteditable element, not on nested elements (e.g. the second selector doesn\'t work in iOS Safari) */.svedit.editable .svedit-canvas:has([placeholder].empty.focused),\n	.svedit.editable [placeholder].empty.focused.svelte-14pr6a7 {caret-color:transparent !important;}.svedit.editable [placeholder].empty.focused.svelte-14pr6a7::before {content:\'\';\n		/* we limit width & height to avoid layout shifts in case the text has a lower natural height */width:0px;height:1cap;display:inline-block;\n		/* we use box-shadow to draw the caret shape, matching the native caret */box-shadow:0 -0.4cap 0 0.65px var(--editing, AccentColor),\n			0 0 0 0.65px var(--editing, AccentColor),\n			0 0.4cap 0 0.65px var(--editing, AccentColor);\n		animation: var(\n			--node-caret-animation,\n			node-caret-blink var(--node-caret-blink-duration, 1.1s) ease-in-out infinite\n		);}\n\n	/* Hide flickering: in Chrome, the caret jumps from end of placeholder string to start of text property when we focus */.text.svelte-14pr6a7:not(.focused) {caret-color:transparent;}\n\n	/* Disable text-transform when editable and focused so users see original text */.svedit.editable .text.focused.svelte-14pr6a7 {text-transform:none !important;}\n\n	/* Dim the selection highlight when canvas loses native focus */.svedit-canvas:not(:focus-within) .selection-highlight.svelte-14pr6a7 {background:oklch(from var(--editing-muted) l 0 h / alpha);}\n\n	/* Make a collapsed caret visible */.svedit-canvas:not(:focus-within) .selection-highlight.svelte-14pr6a7:empty {background:none;outline:0.5px solid oklch(from var(--editing) l 0 h / alpha);}'
 	};
 
 	function TextProperty($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$a);
+		append_styles$1($$anchor, $$css$i);
 
 		const svedit = getContext('svedit');
 
@@ -7496,7 +7866,7 @@ ${fallback_html}`;
 		var fragment_1 = comment();
 		var node_1 = first_child(fragment_1);
 
-		element$1(node_1, tag, false, ($$element, $$anchor) => {
+		element(node_1, tag, false, ($$element, $$anchor) => {
 			attribute_effect(
 				$$element,
 				() => ({
@@ -7514,7 +7884,7 @@ ${fallback_html}`;
 				'svelte-14pr6a7'
 			);
 
-			var fragment_2 = root_3$2();
+			var fragment_2 = root_3$9();
 			var node_2 = first_child(fragment_2);
 
 			each(node_2, 17, () => get$1(fragments), index, ($$anchor, fragment) => {
@@ -7530,7 +7900,7 @@ ${fallback_html}`;
 					};
 
 					var consequent_1 = ($$anchor) => {
-						var span = root$l();
+						var span = root$r();
 						var text_2 = only_child(span, true);
 
 						template_effect(() => set_text(text_2, get$1(fragment).content));
@@ -7572,7 +7942,7 @@ ${fallback_html}`;
 							};
 
 							var alternate = ($$anchor) => {
-								var span_1 = root_1$6();
+								var span_1 = root_1$g();
 								var text_3 = only_child(span_1, true);
 
 								template_effect(() => {
@@ -7603,7 +7973,7 @@ ${fallback_html}`;
 
 			{
 				var consequent_4 = ($$anchor) => {
-					var br = root_2$3();
+					var br = root_2$b();
 
 					append($$anchor, br);
 				};
@@ -7631,16 +8001,16 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$k = from_html(`<div class="property-selectable svelte-i5fmbv"><div class="svedit-selectable svelte-i5fmbv"><br/></div></div> <!>`, 1);
+	var root$q = from_html(`<div class="property-selectable svelte-i5fmbv"><div class="svedit-selectable svelte-i5fmbv"><br/></div></div> <!>`, 1);
 
-	const $$css$9 = {
+	const $$css$h = {
 		hash: 'svelte-i5fmbv',
 		code: '[data-type=\'property\'].svelte-i5fmbv {position:relative;}.property-selectable.svelte-i5fmbv {position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;outline:none;\n		/* Position the hidden selectable element at the bottom so the\n		   browser\'s native scroll-to-caret ensures the full property\n		   is visible, not just the top edge. */display:none;align-items:flex-end;justify-content:center;}.svedit.editable .property-selectable.svelte-i5fmbv {display:flex;}.svedit-selectable.svelte-i5fmbv {caret-color:transparent;}'
 	};
 
 	function CustomProperty($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$9);
+		append_styles$1($$anchor, $$css$h);
 
 		let tag = prop($$props, 'tag', 3, 'div'),
 			rest = rest_props($$props, rest_excludes$2);
@@ -7649,7 +8019,7 @@ ${fallback_html}`;
 		var fragment = comment();
 		var node = first_child(fragment);
 
-		element$1(node, tag, false, ($$element, $$anchor) => {
+		element(node, tag, false, ($$element, $$anchor) => {
 			attribute_effect(
 				$$element,
 				() => ({
@@ -7665,7 +8035,7 @@ ${fallback_html}`;
 				'svelte-i5fmbv'
 			);
 
-			var fragment_1 = root$k();
+			var fragment_1 = root$q();
 			var node_1 = sibling(first_child(fragment_1), 2);
 
 			snippet(node_1, () => $$props.children);
@@ -7687,14 +8057,14 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	const $$css$8 = {
+	const $$css$g = {
 		hash: 'svelte-k0ibrx',
 		code: '[data-type=\'node\'].svelte-k0ibrx {\n		/** any other position than static will break the anchor positioning of node gaps and node gap-marker */\n		/* For developers who need to position their node with `position: absolute` or `position: relative`, they need to wrap their node in a div */position:static !important;}'
 	};
 
 	function Node$1($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$8);
+		append_styles$1($$anchor, $$css$g);
 
 		const svedit = getContext('svedit');
 
@@ -7743,7 +8113,7 @@ ${fallback_html}`;
 		var fragment = comment();
 		var node_1 = first_child(fragment);
 
-		element$1(node_1, tag, false, ($$element, $$anchor) => {
+		element(node_1, tag, false, ($$element, $$anchor) => {
 			attach($$element, () => svedit.visibility_registry.track_node(get$1(path_str)));
 
 			attribute_effect(
@@ -7810,17 +8180,17 @@ ${fallback_html}`;
 		el.setAttribute('data-sent-to-back', '');
 	}
 
-	var root$j = from_html(`<div><div class="svedit-selectable"><br/></div></div>`);
-	var root_1$5 = from_html(`<div class="node-gap svelte-1wyy3at"></div>`);
+	var root$p = from_html(`<div><div class="svedit-selectable"><br/></div></div>`);
+	var root_1$f = from_html(`<div class="node-gap svelte-1wyy3at"></div>`);
 
-	const $$css$7 = {
+	const $$css$f = {
 		hash: 'svelte-1wyy3at',
 		code: '.node-gap.svelte-1wyy3at {display:contents;\n		/* The native browser caret briefly appears inside .svedit-selectable for one frame \n		before the model-driven NodeCaret renders at the correct edge position. \n		Suppressing it here avoids a flash of the native caret. */caret-color:transparent;}\n\n	/* ------------------------------------------------------------------ */\n	/* Un-positioned: no layout box at all                                 */\n	/* ------------------------------------------------------------------ */\n\n	/*\n	 * display: none is load-bearing for large documents. A zero-size\n	 * absolutely-positioned selectable still belongs to the containing\n	 * block\'s out-of-flow list, and the browser lays out EVERY such box\n	 * on EVERY layout pass — measured ~430ms per pass at 2000 nodes\n	 * (~3500 gaps) in Chrome vs ~23ms with the boxes removed. That cost\n	 * hits every keystroke (the per-change reconcile reads a rect for\n	 * every node, and selection rendering forces layout), every window\n	 * resize frame, and every scroll-triggered layout.\n	 *\n	 * Off-screen gaps therefore contribute no layout box. DOM structure\n	 * stays stable (the .node-gap wrapper and selectable elements remain),\n	 * and DOM Ranges may still point into display:none elements, so\n	 * programmatic node selections targeting off-screen gaps keep working.\n	 * Empty-array gaps are excluded: they must stay clickable/visible even\n	 * before reconcile positions them.\n	 */.node-gap:not(.positioned):not(.empty) .svedit-selectable {display:none;}.node-gap:not(.positioned) .svedit-selectable {position:absolute;pointer-events:none;width:0;height:0;overflow:clip;}\n\n	/* ------------------------------------------------------------------ */\n	/* Positioned: full anchor layout                                      */\n	/* ------------------------------------------------------------------ */\n\n	/*\n	 * Anchor references resolved from CSS variable names passed via\n	 * inline style (--_pa = parent anchor, --_next, --_container).\n	 * Same pattern as NodeGapMarkers — keeps JS minimal and anchor() in CSS.\n	 *\n	 * --_pa references the anchor-name of the node this gap belongs to,\n	 * allowing us to position relative to that node\'s edges.\n	 *\n	 * Edge gaps extend outward and clamp to the containing block edge\n	 * (0px floor). This can overlap neighboring elements when the node\n	 * array isn\'t alone in its parent. anchor() only sees the border\n	 * box, so it can\'t detect margin, gap, or parent padding around\n	 * the container. --node-caret-boundary lets consumers set an\n	 * explicit clamp target (a parent element\'s anchor-name) so edge\n	 * gaps stop at that boundary instead. --node-caret-boundary-x and\n	 * --node-caret-boundary-y override per-axis, falling back to\n	 * --node-caret-boundary when unset.\n	 */.node-gap.positioned {\n		/* Fallback 9999999px: when --_pa is orphan (node briefly missing during\n		   edits), anchor() without a fallback invalidates the custom property\n		   and `top` falls back to 0, placing the gap at viewport top as a\n		   giant overlay. 9999999px ensures orphan anchors produce huge values\n		   that min() excludes instead.\n		   LIMIT: documents taller or wider than 9999999px will re-surface\n		   the reported giant-overlay bug — the fallback must exceed the\n		   containing block\'s dimensions to land off-screen. If you need to\n		   support larger documents, bump this value here and in the matching\n		   `* 9999999px` branch-disable trick throughout this file (and in\n		   NodeGapMarkers.svelte). Stay below ~33M px to avoid Blink\'s\n		   LayoutUnit ceiling. */--_s-t: anchor(var(--_pa) top, 9999999px);--_s-b: anchor(var(--_pa) bottom, 9999999px);--_s-l: anchor(var(--_pa) left, 9999999px);--_s-r: anchor(var(--_pa) right, 9999999px);}.node-gap.positioned.gap-before:not(.empty) {--_b-t: anchor(\n			var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) top,\n			0px\n		);--_b-l: anchor(\n			var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) left,\n			0px\n		);}.node-gap.positioned.gap-after:not(.last) {--_n-t: anchor(var(--_next) top);--_n-l: anchor(var(--_next) left);--_c-r: anchor(var(--_container) right);}.node-gap.positioned.gap-after.last,\n	.node-gap.positioned.gap-before.empty {--_c-t: anchor(var(--_container) top);--_c-b: anchor(var(--_container) bottom);--_c-l: anchor(var(--_container) left);--_c-r: anchor(var(--_container) right);--_b-b: anchor(\n			var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) bottom,\n			0px\n		);--_b-r: anchor(\n			var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) right,\n			0px\n		);--_b-bt: anchor(\n			var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) bottom,\n			9999999px\n		);--_b-rl: anchor(\n			var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) right,\n			9999999px\n		);}.node-gap.positioned .svedit-selectable {--_eg: var(--node-caret-edge-gap, 24px);--_gm: var(--node-caret-gap-min-size, 16px);--_R: var(--row, 1);--_C: calc(1 - var(--row, 1));user-select:none;pointer-events:auto;position:absolute;position-anchor:var(--_pa);position-visibility:anchors-visible;z-index:var(--node-caret-gap-z-index, 1);cursor:pointer;}.node-gap.positioned .svedit-selectable[data-sent-to-back] {z-index:0;}\n\n	/* ------------------------------------------------------------------ */\n	/* Merged column / row layout positioning                              */\n	/*                                                                    */\n	/* Uses var(--row, 1) with the * 99999 multiplier trick:              */\n	/*   --_R = var(--row, 1)          → 1 in row, 0 in column           */\n	/*   --_C = calc(1 - var(--row, 1))→ 1 in column, 0 in row           */\n	/* Inside min(), + var(--_R) * 9999999px disables a col branch in row,  */\n	/* + var(--_C) * 9999999px disables a row branch in column.             */\n	/* ------------------------------------------------------------------ */\n\n	/* Between two siblings: col centers vertically, row centers horizontally */.node-gap.positioned.gap-after:not(.last) .svedit-selectable {--_mid: calc((var(--_s-b) + var(--_n-t)) / 2 - var(--_gm) / 2);top:min(\n			calc(var(--_s-b) + var(--_R) * 9999999px),\n			calc(var(--_mid) + var(--_R) * 9999999px),\n			calc(var(--_s-t) + var(--_C) * 9999999px)\n		);bottom:min(\n			calc(var(--_n-t) + var(--_R) * 9999999px),\n			calc(var(--_mid) + var(--_R) * 9999999px),\n			calc(var(--_s-b) + var(--_C) * 9999999px)\n		);left:min(\n			calc(var(--_s-l) + var(--_R) * 9999999px),\n			calc(var(--_s-r) + var(--_C) * 9999999px),\n			calc(\n				(var(--_s-r) + var(--_n-l)) / 2 - var(--_gm) / 2 + max(0px, var(--_s-r) - var(--_n-l)) *\n					999 + var(--_C) * 9999999px\n			),\n			/* Safety clamp for wrap: pins gap inside CB when current/next\n			   wrap across rows. Disabled in nowrap/horizontal-scroll where\n			   next is side-by-side on the same row (n-l > s-r) — there\n			   the other branches position correctly and this clamp would\n			   wrongly force the gap to CB right minus eg. */\n			calc(\n					100% - var(--_eg) + max(0px, var(--_n-l) - var(--_s-r) + 0.5px) * 9999 + var(--_C) *\n						9999999px\n				)\n		);right:min(\n			calc(var(--_s-r) + var(--_R) * 9999999px),\n			calc(\n				max(\n						0px,\n						min(\n							var(--_n-l),\n							calc((var(--_s-r) + var(--_n-l)) / 2 - var(--_gm) / 2),\n							max(\n								min(calc(var(--_c-r) - var(--_eg)), calc(var(--_s-r) - var(--_eg))),\n								calc(var(--_s-r) - (var(--_n-l) - var(--_s-r)) * 999)\n							)\n						)\n					) +\n					var(--_C) * 9999999px\n			)\n		);min-height:calc(var(--_gm) * var(--_C));min-width:calc(var(--_gm) * var(--_R));\n		/* min-height: max(calc(var(--_gm) * var(--_C)), calc(anchor-size(var(--_pa) height, 100%) * var(--_R)));\n		min-width: max(calc(var(--_gm) * var(--_R)), calc(anchor-size(var(--_pa) width, 100%) * var(--_C))); */}\n\n	/* After last node: col extends down, row extends right.\n	   top also clamps to boundary_bottom - eg so that min-height\n	   (which wins over bottom in overconstrained abs-pos) cannot\n	   push the element past the boundary.\n\n	   left\'s third branch (100% - --_eg + max(0, --_s-r - 100% + 0.5px) * 9999)\n	   is the wrap-layout safety clamp: in column or row+wrap layouts\n	   where the last node sits WITHIN the CB (--_s-r < 100%), it pins\n	   the gap inside the CB so it doesn\'t extend past the right edge.\n	   The * 9999 multiplier disables this branch in nowrap horizontal-\n	   scroll (where --_s-r > 100% — the trailing node has overflowed\n	   the CB and the gap is expected to follow it).\n\n	   right\'s `min(--_c-r - --_eg, --_s-r - --_eg)` is what fills the\n	   gap into the whitespace between the last node and the container\n	   in non-overflow layouts. In non-overflow, --_c-r < --_s-r in the\n	   `right` axis (container right is further left than node right\n	   from the CB right edge), so min picks --_c-r - --_eg and the gap\n	   ends at container.right + --_eg (the MUST-RULE overshoot). In\n	   overflow, --_s-r < --_c-r and min picks --_s-r - --_eg — the gap\n	   follows the node out past the container. */.node-gap.positioned.gap-after.last .svedit-selectable {top:min(\n			calc(min(var(--_s-b), calc(var(--_b-bt) - var(--_eg))) + var(--_R) * 9999999px),\n			calc(var(--_s-t) + var(--_C) * 9999999px)\n		);bottom:min(\n			calc(max(var(--_b-b), var(--_s-b) - var(--_eg)) + var(--_R) * 9999999px),\n			calc(var(--_s-b) + var(--_C) * 9999999px)\n		);left:min(\n			calc(var(--_s-l) + var(--_R) * 9999999px),\n			calc(min(var(--_s-r), calc(var(--_b-rl) - var(--_eg))) + var(--_C) * 9999999px),\n			calc(100% - var(--_eg) + max(0px, var(--_s-r) - 100% + 0.5px) * 9999 + var(--_C) * 9999999px)\n		);right:min(\n			calc(var(--_s-r) + var(--_R) * 9999999px),\n			calc(\n				max(var(--_b-r), min(calc(var(--_c-r) - var(--_eg)), calc(var(--_s-r) - var(--_eg)))) +\n					var(--_C) * 9999999px\n			)\n		);min-height:calc(var(--_eg) * var(--_C));min-width:calc(var(--_eg) * var(--_R));}\n\n	/* Before first node: col extends up, row extends left */.node-gap.positioned.gap-before:not(.empty) .svedit-selectable {top:min(\n			calc(max(var(--_b-t), var(--_s-t) - var(--_eg)) + var(--_R) * 9999999px),\n			calc(var(--_s-t) + var(--_C) * 9999999px)\n		);bottom:min(\n			calc(var(--_s-t) + var(--_R) * 9999999px),\n			calc(var(--_s-b) + var(--_C) * 9999999px)\n		);left:min(\n			calc(var(--_s-l) + var(--_R) * 9999999px),\n			calc(max(var(--_b-l), var(--_s-l) - var(--_eg)) + var(--_C) * 9999999px)\n		);right:min(\n			calc(var(--_s-r) + var(--_R) * 9999999px),\n			calc(var(--_s-l) + var(--_C) * 9999999px)\n		);min-height:calc(var(--_eg) * var(--_C));min-width:calc(var(--_eg) * var(--_R));}\n\n	/* Empty array: the gap fills its placeholder, which is this\n	   selectable\'s containing block (NodeArrayProperty sets it\n	   position: relative). inset:0 fills it with no anchor() — so no\n	   .positioned gating and no anchor cost. The width:auto, height:auto\n	   and pointer-events:auto override the :not(.positioned) 0×0\n	   collapse; position-visibility:always overrides the .positioned\n	   rule\'s anchors-visible, so a transient positioned toggle can\'t\n	   hide the gap. */.node-gap.gap-before.empty .svedit-selectable {position:absolute;inset:0;width:auto;height:auto;pointer-events:auto;position-visibility:always;}\n\n	/* Debugging styles - DO NOT CHANGE OR REMOVE */\n	/* :global(.node-gap.positioned .svedit-selectable) {\n		outline: 2px solid rgba(238, 0, 255, 0.5);\n		background-color: rgba(238, 0, 255, 0.5);\n		outline-offset: -0.5px;\n	} */'
 	};
 
 	function NodeGap($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$7);
+		append_styles$1($$anchor, $$css$f);
 
 		/**
 		 * ┌─────────────────────────────────────────────────────────────────┐
@@ -7908,7 +8278,7 @@ ${fallback_html}`;
 
 		{
 			var consequent = ($$anchor) => {
-				var div = root$j();
+				var div = root$p();
 				let classes;
 				var div_1 = only_child(div);
 
@@ -7933,7 +8303,7 @@ ${fallback_html}`;
 			};
 
 			var alternate = ($$anchor) => {
-				var div_2 = root_1$5();
+				var div_2 = root_1$f();
 
 				append($$anchor, div_2);
 			};
@@ -7951,15 +8321,15 @@ ${fallback_html}`;
 
 	enable_legacy_mode_flag();
 
-	var root$i = from_html(`<div class="caret svelte-mzpbhk" role="none"></div>`);
+	var root$o = from_html(`<div class="caret svelte-mzpbhk" role="none"></div>`);
 
-	const $$css$6 = {
+	const $$css$e = {
 		hash: 'svelte-mzpbhk',
 		code: '.caret.svelte-mzpbhk {--_R: var(--row, 1);--_C: calc(1 - var(--row, 1));position:absolute;inset:0;pointer-events:none;z-index:var(--node-caret-z-index, 20);\n		animation: var(\n			--node-caret-animation,\n			node-caret-blink var(--node-caret-blink-duration, 1.1s) ease-in-out infinite\n		);}.caret.svelte-mzpbhk::before {--_ci: var(--node-caret-inset, var(--node-caret-marker-inset, 2px));--_ct: var(--node-caret-thickness, 2px);--_cp: var(--node-caret-row-inline-position, 50%);content:\'\';position:absolute;background:var(--node-caret-bg, var(--editing));\n		/* Increase the visibility of the caret by contrasting it with a box shadow that\'s the inverted brightness of the current text color. */\n		/* Component developers must set their background color and text color on the node itself, not a child element, for this to work. */box-shadow:var(--node-caret-shadow, 0 0 0 0.5px oklch(from currentColor calc(1 - l) c h));border:var(--node-caret-border, none);border-radius:var(--node-caret-radius, 1px);\n		/*\n		 * Column: horizontal line at 50% — top=50%, bottom=50%-thickness.\n		 * Row: vertical line at --_cp — left=cp, right=100%-cp-thickness.\n		 * No explicit height/width — inset pairs control dimensions.\n		 */top:min(\n			calc(50% + var(--_R) * 99999px),\n			calc(var(--_ci) + var(--_C) * 99999px)\n		);bottom:min(\n			calc(50% - var(--_ct) + var(--_R) * 99999px),\n			calc(var(--_ci) + var(--_C) * 99999px)\n		);left:min(\n			calc(var(--_ci) + var(--_R) * 99999px),\n			calc(var(--_cp) + var(--_C) * 99999px)\n		);right:min(\n			calc(var(--_ci) + var(--_R) * 99999px),\n			calc(100% - var(--_cp) - var(--_ct) + var(--_C) * 99999px)\n		);transform:translateY(calc(var(--_C) * -0.5px))\n			translateX(calc(var(--_R) * -0.5px));}'
 	};
 
 	function NodeCaret($$anchor) {
-		append_styles$1($$anchor, $$css$6);
+		append_styles$1($$anchor, $$css$e);
 
 		var /**
 		 * Visual insertion caret rendered inside the active insertion marker.
@@ -7968,22 +8338,22 @@ ${fallback_html}`;
 		 * color/shape/animation and switches orientation via var(--row, 1)
 		 * with the * 99999 multiplier trick — works in all browsers.
 		 */
-		div = root$i();
+		div = root$o();
 
 		append($$anchor, div);
 	}
 
-	var root$h = from_html(`<!> <!>`, 1);
-	var root_1$4 = from_html(`<div contenteditable="false"><!></div>`);
+	var root$n = from_html(`<!> <!>`, 1);
+	var root_1$e = from_html(`<div contenteditable="false"><!></div>`);
 
-	const $$css$5 = {
+	const $$css$d = {
 		hash: 'svelte-fcy96a',
 		code: '\n	/*\n	 * Public customization tokens (set on an ancestor or this component):\n	 * --editing-stroke\n	 * --node-caret-gap-color\n	 * --node-caret-symbol-size\n	 * --node-caret-symbol-stroke\n	 * --node-caret-symbol-gap\n	 * --node-caret-symbol-bg\n	 * --node-caret-symbol-mask\n	 * --node-caret-marker-inset\n	 * --node-caret-edge-gap\n	 * --node-caret-gap-min-size\n	 * --node-caret-marker-padding\n	 * --node-caret-marker-z-index\n	 * --node-caret-line-border\n	 * --node-caret-empty-border\n	 * --node-caret-empty-border-radius\n	 * --node-caret-bg\n	 * --node-caret-shadow\n	 * --node-caret-border\n	 * --node-caret-thickness\n	 * --node-caret-inset\n	 * --node-caret-radius\n	 * --node-caret-z-index\n	 * --node-caret-blink-duration\n	 * --node-caret-animation\n	 * --node-caret-row-inline-position\n	 * --node-caret-boundary          (anchor-name of a parent element; edge\n	 *                                  gaps clamp to its edges instead of 0px.\n	 *                                  Prevents overlap when the node array has\n	 *                                  neighbors. See NodeGap.svelte for details.)\n	 * --node-caret-boundary-x        (per-axis override; clamps left/right only)\n	 * --node-caret-boundary-y        (per-axis override; clamps top/bottom only)\n	 *\n	 * Row/column detection uses var(--row, 1) with the * 9999999 multiplier\n	 * trick throughout. Shorthand:\n	 *   --_R: var(--row, 1)              (1 when row, 0 when column)\n	 *   --_C: calc(1 - var(--row, 1))    (1 when column, 0 when row)\n	 *\n	 * Inside min(): + var(--_X) * 9999999px makes a branch huge → min ignores it.\n	 * Inside max(): + var(--_X) * -9999999px makes a branch tiny → max ignores it.\n	 * Nested min/max inherit the outermost convention: if the root is min(),\n	 * all branches (even inside inner max()) use + 9999999px to disable.\n	 */\n\n	/* Suppress caret blink during active click on a node gap. */.svedit-canvas:active .gap-marker.svelte-fcy96a {--node-caret-animation: none;}\n\n	/*\n	 * Base marker positioning.\n	 *\n	 * Each subclass (gap-empty, gap-mid, gap-edge) provides its own\n	 * top/left/bottom/right anchored to NODE elements directly — never\n	 * to the NodeGap .svedit-selectable. This avoids chained anchor\n	 * positioning (marker → selectable → node) which fails in some\n	 * layouts.\n	 *\n	 * Anchor CSS custom properties (set via inline style on each element):\n	 *   --_ct  node gap (.svedit-selectable anchor-name, unused by markers)\n	 *   --_a   adjacent node (edge gaps) or placeholder (empty arrays)\n	 *   --_p   previous node (mid gaps)\n	 *   --_n   next node (mid gaps, row same-line vs wrap detection)\n	 *   --_f   reference item 0 (row gap narrowing)\n	 *   --_s   reference item 1 (row gap narrowing)\n	 *   --_c   node-array container (edge row.last cap)\n	 */.gap-marker.svelte-fcy96a {--_eg: var(--node-caret-edge-gap, 24px);--_gm: var(--node-caret-gap-min-size, 16px);--_R: var(--row, 1);--_C: calc(1 - var(--row, 1));position:absolute;position-visibility:anchors-visible;pointer-events:none;z-index:var(--node-caret-marker-z-index, 2);padding:var(--node-caret-marker-padding, 2px);margin:0 !important; /* prevent unwanted margin from parent elements */}\n\n	/*\n	 * position-anchor ties the marker\'s containing-block/scroll behavior to\n	 * a specific anchor element, so the marker tracks its anchor\'s scroll\n	 * container the same way NodeGap\'s .svedit-selectable does. Without it,\n	 * markers inside a nested scroll container stay fixed in viewport space\n	 * while the anchored nodes scroll away.\n	 */.gap-marker.gap-empty.svelte-fcy96a,\n	.gap-marker.gap-edge.svelte-fcy96a {position-anchor:var(--_a);}.gap-marker.gap-mid.svelte-fcy96a {position-anchor:var(--_p);}\n\n	/* --------------------------------------------------------------------- */\n	/* Empty array                                                           */\n	/* --------------------------------------------------------------------- */.gap-marker.gap-empty.svelte-fcy96a {--node-caret-row-inline-position: calc(var(--_R) * 0px + var(--_C) * 50%);top:anchor(var(--_a) top);left:anchor(var(--_a) left);bottom:anchor(var(--_a) bottom);right:max(\n			calc(anchor(var(--_a) right) + var(--_R) * -9999999px),\n			calc(anchor(var(--_a) right) + var(--_C) * -9999999px),\n			calc(anchor(var(--_a) left) - var(--_eg) + var(--_C) * -9999999px)\n		);}\n\n	/* --------------------------------------------------------------------- */\n	/* Mid gap (between two nodes) — anchors directly to --_p and --_n.     */\n	/* Column: spans from prev bottom to next top, with a centering branch  */\n	/* that guarantees at least --_gm height when the gap is too small.     */\n	/* Row: spans prev node. Row left/right use complex narrowing logic;    */\n	/* row branches all get + var(--_C) * 9999999px so they\'re ignored in     */\n	/* column layout.                                                        */\n	/* --------------------------------------------------------------------- */.gap-marker.gap-mid.svelte-fcy96a {top:min(\n			calc(anchor(var(--_p) bottom) + var(--_R) * 9999999px),\n			calc(\n				(anchor(var(--_p) bottom) + anchor(var(--_n) top)) / 2\n				- var(--_gm) / 2\n				+ var(--_R) * 9999999px\n			),\n			calc(anchor(var(--_p) top) + var(--_C) * 9999999px)\n		);bottom:min(\n			calc(anchor(var(--_n) top) + var(--_R) * 9999999px),\n			calc(\n				(anchor(var(--_p) bottom) + anchor(var(--_n) top)) / 2\n				- var(--_gm) / 2\n				+ var(--_R) * 9999999px\n			),\n			calc(anchor(var(--_p) bottom) + var(--_C) * 9999999px)\n		);left:min(\n			calc(anchor(var(--_p) left) + var(--_R) * 9999999px),\n			calc(anchor(var(--_p) right) + var(--_C) * 9999999px),\n			calc(\n				(anchor(var(--_p) right) + anchor(var(--_n) left)) / 2\n				- var(--_gm) / 2\n				+ max(0px, anchor(var(--_p) right) - anchor(var(--_n) left)) * 9999\n				+ var(--_C) * 9999999px\n			),\n			/* Wrap narrowing: centers marker in a gap-width region at prev_right.\n			   The + 0.5px disables this branch for zero-gap grids (items touching)\n			   where gap/2 - max(gap,--_gm)/2 would incorrectly shift left by 8px. */\n			calc(\n				anchor(var(--_p) right)\n				+ (max(0px, anchor(var(--_s) left) - anchor(var(--_f) right))) / 2\n				- max(\n					max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)),\n					var(--_gm)\n				) / 2\n				+ max(0px, anchor(var(--_n) left) - anchor(var(--_p) right)) * 9999\n				+ max(0px, anchor(var(--_f) right) - anchor(var(--_s) left) + 0.5px) * 9999\n				+ var(--_C) * 9999999px\n			),\n			/* Safety clamp for wrap: pins marker inside CB when prev/next wrap\n			   across rows (so the marker ends at the right edge of row 1).\n			   Disabled in nowrap/horizontal-scroll where p and n are\n			   side-by-side on the same row — there the other branches\n			   position correctly and this clamp would wrongly force the\n			   marker to the CB right. */\n			calc(\n				100% - var(--_gm)\n				+ max(0px, anchor(var(--_n) left) - anchor(var(--_p) right) + 0.5px) * 9999\n				+ var(--_C) * 9999999px\n			),\n			calc(\n				100% - max(\n					max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)),\n					var(--_gm)\n				)\n				+ max(0px,\n					(max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)))\n					- (anchor(var(--_c) right) - anchor(var(--_p) right))\n					- 0.5px\n				) * 9999\n				+ max(0px, anchor(var(--_n) left) - anchor(var(--_p) right)) * 9999\n				+ var(--_C) * 9999999px\n			)\n		);right:max(\n			/* CB-right floor, disabled in nowrap/horizontal-scroll where n\n			   extends past CB right (p_right - n_left > 0 in right context,\n			   equivalent to n_left_body > p_right_body in layout). In that\n			   case the marker must extend past CB right to reach the gap,\n			   so right must be allowed to go negative. */\n			calc(\n				0px + var(--_C) * -9999999px\n				- max(0px, anchor(var(--_p) right) - anchor(var(--_n) left) + 0.5px) * 9999\n			),\n			min(\n				calc(anchor(var(--_p) right) + var(--_R) * 9999999px),\n				calc(\n					anchor(var(--_n) left) + var(--_C) * 9999999px\n				),\n				calc(\n					(anchor(var(--_p) right) + anchor(var(--_n) left)) / 2\n					- var(--_gm) / 2\n					+ var(--_C) * 9999999px\n				),\n				max(\n					/* Symmetric right-side narrowing. The + 0.5px mirrors the left\n					   fix: disables for zero-gap grids to prevent 8px inward shift. */\n					calc(\n						anchor(var(--_p) right)\n						- (\n							max(0px, anchor(var(--_f) right) - anchor(var(--_s) left))\n							+ max(\n								max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)),\n								var(--_gm)\n							)\n						) / 2\n						- max(0px, anchor(var(--_s) left) - anchor(var(--_f) right) + 0.5px) * 9999\n						+ var(--_C) * 9999999px\n					),\n					calc(\n						anchor(var(--_p) right) - var(--_gm)\n						- max(0px,\n							(anchor(var(--_p) right) - anchor(var(--_c) right))\n							- (max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)))\n							+ 0.5px\n						) * 9999\n						+ var(--_C) * 9999999px\n					),\n					calc(\n						anchor(var(--_p) right) - var(--_gm)\n						- max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)) * 9999\n						+ var(--_C) * 9999999px\n					),\n					calc(\n						anchor(var(--_p) right)\n						- (anchor(var(--_n) left) - anchor(var(--_p) right)) * 9999\n						+ var(--_C) * 9999999px\n					),\n					min(\n						calc(anchor(var(--_c) right) + var(--_C) * 9999999px),\n						calc(anchor(var(--_p) right) - var(--_eg) + var(--_C) * 9999999px)\n					)\n				)\n			)\n		);}\n\n	/* --------------------------------------------------------------------- */\n	/* Edge gaps                                                             */\n	/* --------------------------------------------------------------------- */.gap-marker.gap-edge.svelte-fcy96a {min-height:var(--_gm);min-width:var(--_gm);}\n\n	/* Edge first: column = above first node, row = left of first node */.gap-edge.first.svelte-fcy96a {--_b-t: anchor(var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) top, 0px);--_b-l: anchor(var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) left, 0px);top:min(\n			calc(anchor(var(--_a) top) + var(--_C) * 9999999px),\n			calc(max(var(--_b-t), calc(anchor(var(--_a) top) - var(--_gm))) + var(--_R) * 9999999px)\n		);bottom:min(\n			calc(anchor(var(--_a) bottom) + var(--_C) * 9999999px),\n			calc(anchor(var(--_a) top) + var(--_R) * 9999999px)\n		);left:min(\n			calc(anchor(var(--_a) left) + var(--_R) * 9999999px),\n			calc(max(var(--_b-l), calc(anchor(var(--_a) left) - var(--_gm))) + var(--_C) * 9999999px)\n		);right:min(\n			calc(anchor(var(--_a) right) + var(--_R) * 9999999px),\n			calc(anchor(var(--_a) left) + var(--_C) * 9999999px)\n		);}\n\n	/* Edge last: column = below last node, row = right of last node.\n	   top/left also clamp to boundary - gm so that min-height/min-width\n	   (which win over bottom/right in overconstrained abs-pos) cannot\n	   push the element past the boundary. */.gap-edge.last.svelte-fcy96a {--_b-b: anchor(var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) bottom, 0px);--_b-r: anchor(var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) right, 0px);--_b-bt: anchor(var(--node-caret-boundary-y, var(--node-caret-boundary, --_no-boundary)) bottom, 9999999px);--_b-rl: anchor(var(--node-caret-boundary-x, var(--node-caret-boundary, --_no-boundary)) right, 9999999px);top:min(\n			calc(anchor(var(--_a) top) + var(--_C) * 9999999px),\n			calc(\n				min(\n					anchor(var(--_a) bottom),\n					calc(var(--_b-bt) - var(--_gm))\n				) + var(--_R) * 9999999px\n			)\n		);bottom:min(\n			calc(anchor(var(--_a) bottom) + var(--_C) * 9999999px),\n			calc(max(var(--_b-b), calc(anchor(var(--_a) bottom) - var(--_gm))) + var(--_R) * 9999999px)\n		);left:min(\n			calc(anchor(var(--_a) left) + var(--_R) * 9999999px),\n			calc(\n				min(\n					anchor(var(--_a) right),\n					calc(var(--_b-rl) - var(--_gm))\n				) + var(--_C) * 9999999px\n			),\n			calc(100% - var(--_gm) + var(--_C) * 9999999px)\n		);right:max(\n			calc(var(--_b-r) + var(--_C) * -9999999px),\n			calc(anchor(var(--_a) right) + var(--_R) * -9999999px),\n			calc(anchor(var(--_a) right) - var(--_gm) + var(--_C) * -9999999px),\n			/* Column / wrap-layout fill: when the last item sits within\n			   the container (non-overflow), max picks anchor(--_c right)\n			   and the marker stretches to the containers trailing edge.\n			   In row-overflow this branch is dominated by anchor(--_a right)\n			   which is smaller, so the marker follows the trailing node\n			   past the container. */\n			calc(anchor(var(--_c) right) + var(--_C) * -9999999px)\n		);}\n\n	/* --------------------------------------------------------------------- */\n	/* Trailing gap in row with 2+ items: complex narrowing using --_f/--_s  */\n	/* Overrides .gap-edge.last — must re-include col branch for both left   */\n	/* (min: + 9999999px to disable) and right (max: * -9999999px to disable).   */\n	/* --------------------------------------------------------------------- */\n\n	/* Purpose of this + 0.5px: disable for zero-gap grids (see .gap-mid comment). */.gap-marker.gap-edge.last.pair.svelte-fcy96a {left:min(\n			calc(anchor(var(--_a) left) + var(--_R) * 9999999px),\n			calc(anchor(var(--_a) right) + var(--_C) * 9999999px),\n			calc(var(--_b-rl) - var(--_gm) + var(--_C) * 9999999px),\n			calc(\n				anchor(var(--_a) right)\n				+ (max(0px, anchor(var(--_s) left) - anchor(var(--_f) right))) / 2\n				- max(\n					max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)),\n					var(--_gm)\n				) / 2\n				+ max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)) * 9999\n				+ max(0px, anchor(var(--_a) right) - anchor(var(--_c) right) + 0.5px) * 9999\n				+ var(--_C) * 9999999px\n			),\n			/* Safety clamp for wrap: pins marker inside CB when items 0 and 1\n			   wrap across rows. Disabled in nowrap/horizontal-scroll where\n			   items 0 and 1 are side-by-side on the same row — there the\n			   anchor-based branches position correctly and this clamp would\n			   wrongly force the marker to the CB right. */\n			calc(\n				100% - var(--_gm)\n				+ max(0px, anchor(var(--_s) left) - anchor(var(--_f) right) + 0.5px) * 9999\n				+ var(--_C) * 9999999px\n			),\n			calc(\n				100% - max(\n					max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)),\n					var(--_gm)\n				)\n				+ max(0px,\n					(max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)))\n					- (anchor(var(--_c) right) - anchor(var(--_a) right))\n					- 0.5px\n				) * 9999\n				+ var(--_C) * 9999999px\n			)\n		);right:max(\n			calc(anchor(var(--_a) right) + var(--_R) * -9999999px),\n			calc(var(--_b-r) + var(--_C) * -9999999px),\n			calc(\n				anchor(var(--_a) right)\n				- (\n					max(0px, anchor(var(--_f) right) - anchor(var(--_s) left))\n					+ max(\n						max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)),\n						var(--_gm)\n					)\n				) / 2\n				- max(0px, anchor(var(--_s) left) - anchor(var(--_f) right)) * 9999\n				- max(0px, anchor(var(--_c) right) - anchor(var(--_a) right) + 0.5px) * 9999\n				+ var(--_C) * -9999999px\n			),\n			calc(\n				anchor(var(--_a) right) - var(--_gm)\n				- max(0px,\n					(anchor(var(--_a) right) - anchor(var(--_c) right))\n					- (max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)))\n					+ 0.5px\n				) * 9999\n				+ var(--_C) * -9999999px\n			),\n			calc(\n				anchor(var(--_a) right) - var(--_gm)\n				- max(0px, anchor(var(--_f) right) - anchor(var(--_s) left)) * 9999\n				+ var(--_C) * -9999999px\n			),\n			min(\n				calc(anchor(var(--_c) right) + var(--_C) * -9999999px),\n				calc(anchor(var(--_a) right) - var(--_eg) + var(--_C) * -9999999px)\n			)\n		);}\n\n	/* --------------------------------------------------------------------- */\n	/* Marker visuals (line + symbol). Hidden when active (caret shows).     */\n	/* --------------------------------------------------------------------- */.gap-marker.svelte-fcy96a:not(.active) {&::before {content:\'\';position:absolute;--gap-center: calc( var(--node-caret-symbol-size, 6px) / 2 + var(--node-caret-symbol-gap, 4px) );}\n\n		/* Dashed line: horizontal (column) or vertical (row).\n		   Column: top=50% bottom=50% → zero height, border-top is the line.\n		   Row: left=50% right=50% → zero width, border-left is the line.\n		   No explicit height/width — inset pairs control dimensions. */&:not(.gap-empty)::before {--_mi: var(--node-caret-marker-inset, 2px);top:min(\n				calc(50% + var(--_R) * 9999999px),\n				calc(var(--_mi) + var(--_C) * 9999999px)\n			);bottom:min(\n				calc(50% + var(--_R) * 9999999px),\n				calc(var(--_mi) + var(--_C) * 9999999px)\n			);left:min(\n				calc(var(--_mi) + var(--_R) * 9999999px),\n				calc(50% + var(--_C) * 9999999px)\n			);right:min(\n				calc(var(--_mi) + var(--_R) * 9999999px),\n				calc(50% + var(--_C) * 9999999px)\n			);border-top:calc(var(--_C) * 1px) dashed var(--node-caret-gap-color, var(--editing-stroke));border-left:calc(var(--_R) * 1px) dashed var(--node-caret-gap-color, var(--editing-stroke));transform:translateY(calc(var(--_C) * -0.5px))\n				translateX(calc(var(--_R) * -0.5px));mask-image:radial-gradient(\n				circle at center,\n				transparent calc(var(--gap-center) - 0.5px),\n				black var(--gap-center)\n			);}\n\n		/* Empty array marker (dashed outline for discoverability). */&.gap-empty::before {inset:0px;border:var(--node-caret-empty-border, 1px dashed var(--node-caret-gap-color, var(--editing-stroke)));border-radius:var(--node-caret-empty-border-radius, 3px);}\n\n		/* Centered insertion symbol (default mask renders a plus). */&::after {content:\'\';position:absolute;width:var(--node-caret-symbol-size, 6px);height:var(--node-caret-symbol-size, 6px);top:50%;left:50%;transform:translate(-50%, -50%);background:var(--node-caret-symbol-bg, var(--node-caret-gap-color, var(--editing-stroke)));mask:var(--node-caret-symbol-mask,\n				linear-gradient(black, black) center / 100% var(--node-caret-symbol-stroke, 1px) no-repeat,\n				linear-gradient(black, black) center / var(--node-caret-symbol-stroke, 1px) 100% no-repeat\n			);}}\n\n	/* Debugging styles - DO NOT CHANGE OR REMOVE */\n	/* :global([data-type="node_array"]) {\n		outline: 0.1px solid green;\n	}\n	.gap-marker {\n		outline: 1px solid blue;\n		outline-offset: 0.5px;\n	} */'
 	};
 
 	function NodeGapMarkers($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$5);
+		append_styles$1($$anchor, $$css$d);
 
 		/**
 		 * ┌─────────────────────────────────────────────────────────────────┐
@@ -8147,13 +8517,13 @@ ${fallback_html}`;
 		var node = first_child(fragment);
 
 		each(node, 17, () => get$1(my_gaps), (gap) => gap.key, ($$anchor, gap) => {
-			var div = root_1$4();
+			var div = root_1$e();
 			let classes;
 			var node_1 = child(div);
 
 			{
 				var consequent_1 = ($$anchor) => {
-					var fragment_1 = root$h();
+					var fragment_1 = root$n();
 					var node_2 = first_child(fragment_1);
 
 					NodeCaret(node_2);
@@ -8231,18 +8601,18 @@ ${fallback_html}`;
 		'style'
 	]);
 
-	var root$g = from_html(`<!> <!>`, 1);
-	var root_1$3 = from_html(`<div class="empty-node-placeholder svelte-1lsqwip" data-type="node"><!></div>`);
-	var root_2$2 = from_html(`<!> <!> <!> <!>`, 1);
+	var root$m = from_html(`<!> <!>`, 1);
+	var root_1$d = from_html(`<div class="empty-node-placeholder svelte-1lsqwip" data-type="node"><!></div>`);
+	var root_2$a = from_html(`<!> <!> <!> <!>`, 1);
 
-	const $$css$4 = {
+	const $$css$c = {
 		hash: 'svelte-1lsqwip',
 		code: '\n	/* position: relative makes this the containing block for the gap\'s\n   .svedit-selectable, which fills it via inset:0. You may override to\n   position: absolute (e.g. so an empty array doesn\'t occupy flow space)\n   — still a containing block; then also set position: relative on the\n   parent node-array container so this placeholder\'s inset:0 resolves\n   against it. */:where(.empty-node-placeholder.svelte-1lsqwip) {position:relative;inset:0;min-height:40px;min-width:24px;cursor:pointer;}'
 	};
 
 	function NodeArrayProperty($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$4);
+		append_styles$1($$anchor, $$css$c);
 
 		const svedit = getContext('svedit');
 		let NodeGap$1 = user_derived(() => svedit.session.config.system_components?.node_gap ?? NodeGap);
@@ -8357,7 +8727,7 @@ ${fallback_html}`;
 		var fragment_1 = comment();
 		var node_1 = first_child(fragment_1);
 
-		element$1(node_1, tag, false, ($$element, $$anchor) => {
+		element(node_1, tag, false, ($$element, $$anchor) => {
 			attach($$element, () => svedit.visibility_registry.track_array(get$1(path_str)));
 
 			attribute_effect(
@@ -8386,7 +8756,7 @@ ${fallback_html}`;
 					const mark = user_derived(() => get_mark(get$1(index)));
 					const annotations = user_derived(() => get_annotation_contexts(get$1(index)));
 					const Component = user_derived(() => svedit.session.config.node_components[get$1(node).type]);
-					var fragment_3 = root$g();
+					var fragment_3 = root$m();
 					var node_3 = first_child(fragment_3);
 
 					component(node_3, () => get$1(NodeGap$1), ($$anchor, NodeGap_1) => {
@@ -8458,12 +8828,12 @@ ${fallback_html}`;
 				append($$anchor, fragment_2);
 			};
 
-			var fragment_6 = root_2$2();
+			var fragment_6 = root_2$a();
 			var node_6 = first_child(fragment_6);
 
 			{
 				var consequent_1 = ($$anchor) => {
-					var div = root_1$3();
+					var div = root_1$d();
 					var node_7 = child(div);
 
 					component(node_7, () => get$1(NodeGap$1), ($$anchor, NodeGap_2) => {
@@ -10598,1760 +10968,3337 @@ ${fallback_html}`;
 		}
 	}
 
-	const own$1 = {}.hasOwnProperty;
-	function zwitch(key, options) {
-	  const settings = options || {};
-	  function one(value, ...parameters) {
-	    let fn = one.invalid;
-	    const handlers = one.handlers;
-	    if (value && own$1.call(value, key)) {
-	      const id = String(value[key]);
-	      fn = own$1.call(handlers, id) ? handlers[id] : one.unknown;
+	const INLINE_MARKS = ["strong", "emphasis", "inline_code", "highlight", "strikethrough", "link"];
+	const BLOCK_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "raw"];
+	const QUOTE_TYPES = ["paragraph", "heading", "list", "blockquote", "alert", "code_block", "thematic_break", "image", "raw"];
+	const text = (allow_newlines, mark_types = INLINE_MARKS) => ({ type: "text", mark_types, allow_newlines });
+	const schema$3 = define_document_schema({
+	  page: { kind: "document", properties: { body: { type: "node_array", node_types: BLOCK_TYPES, default_node_type: "paragraph" } } },
+	  paragraph: { kind: "text", properties: { content: text(true) } },
+	  heading: { kind: "text", properties: { content: text(false), level: { type: "integer", min: 1, max: 6, default: 2 } } },
+	  list: {
+	    kind: "block",
+	    properties: {
+	      items: { type: "node_array", node_types: ["list_item"], default_node_type: "list_item" },
+	      ordered: { type: "boolean", default: false },
+	      start: { type: "integer", default: 1 },
+	      spread: { type: "boolean", default: false }
 	    }
-	    if (fn) {
-	      return fn.call(this, value, ...parameters)
+	  },
+	  list_item: { kind: "text", properties: { content: text(true), indent: { type: "integer", min: 0, max: 8, default: 0 } } },
+	  blockquote: { kind: "block", properties: { body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" } } },
+	  alert: {
+	    kind: "block",
+	    properties: {
+	      variant: { type: "string", default: "note" },
+	      title: text(false, []),
+	      body: { type: "node_array", node_types: QUOTE_TYPES, default_node_type: "paragraph" }
 	    }
-	  }
-	  one.handlers = settings.handlers || {};
-	  one.invalid = settings.invalid;
-	  one.unknown = settings.unknown;
-	  return one
+	  },
+	  code_block: { kind: "block", properties: { code: text(true, []), language: { type: "string", default: "" }, meta: { type: "string", default: "" } } },
+	  thematic_break: { kind: "block", properties: {} },
+	  image: {
+	    kind: "block",
+	    properties: { url: { type: "string", default: "" }, alt: { type: "string", default: "" }, caption: { type: "string", default: "" } }
+	  },
+	  raw: { kind: "block", properties: { markdown: { type: "string", default: "" } } },
+	  strong: { kind: "mark", properties: {} },
+	  emphasis: { kind: "mark", properties: {} },
+	  inline_code: { kind: "mark", properties: {} },
+	  highlight: { kind: "mark", properties: {} },
+	  strikethrough: { kind: "mark", properties: {} },
+	  link: { kind: "mark", properties: { href: { type: "string", default: "" } } }
+	});
+	function generateId(length = 16) {
+	  const alphabet = "abcdefghijklmnopqrstuvwxyz";
+	  const values = crypto.getRandomValues(new Uint8Array(length));
+	  return [...values].map(value => alphabet[value % alphabet.length]).join("")
 	}
-
-	const own = {}.hasOwnProperty;
-	function configure(base, extension) {
-	  let index = -1;
-	  let key;
-	  if (extension.extensions) {
-	    while (++index < extension.extensions.length) {
-	      configure(base, extension.extensions[index]);
+	const emptyText = () => ({ content: "", marks: [], annotations: [] });
+	const MARK_OF = { strong: "strong", emphasis: "emphasis", delete: "strikethrough", highlight: "highlight" };
+	const MDAST_OF = { strong: "strong", emphasis: "emphasis", strikethrough: "delete", highlight: "highlight" };
+	function inlineFrom(children, create) {
+	  const parts = [];
+	  for (const child of children) {
+	    if (child.type === "text") {
+	      parts.push({ value: child.value.replace(/[ \t]*\n[ \t]*/g, " ") });
+	      continue
 	    }
-	  }
-	  for (key in extension) {
-	    if (own.call(extension, key)) {
-	      switch (key) {
-	        case 'extensions': {
-	          break
-	        }
-	        case 'unsafe': {
-	          list$1(base[key], extension[key]);
-	          break
-	        }
-	        case 'join': {
-	          list$1(base[key], extension[key]);
-	          break
-	        }
-	        case 'handlers': {
-	          map$3(base[key], extension[key]);
-	          break
-	        }
-	        default: {
-	          base.options[key] = extension[key];
-	        }
-	      }
+	    if (child.type === "break") {
+	      parts.push({ value: "\n" });
+	      continue
 	    }
-	  }
-	  return base
-	}
-	function list$1(left, right) {
-	  if (right) {
-	    left.push(...right);
-	  }
-	}
-	function map$3(left, right) {
-	  if (right) {
-	    Object.assign(left, right);
-	  }
-	}
-
-	function blockquote(node, _, state, info) {
-	  const exit = state.enter('blockquote');
-	  const tracker = state.createTracker(info);
-	  tracker.move('> ');
-	  tracker.shift(2);
-	  const value = state.indentLines(
-	    state.containerFlow(node, tracker.current()),
-	    map$2
-	  );
-	  exit();
-	  return value
-	}
-	function map$2(line, _, blank) {
-	  return '>' + (blank ? '' : ' ') + line
-	}
-
-	function patternInScope(stack, pattern) {
-	  return (
-	    listInScope(stack, pattern.inConstruct, true) &&
-	    !listInScope(stack, pattern.notInConstruct, false)
-	  )
-	}
-	function listInScope(stack, list, none) {
-	  if (typeof list === 'string') {
-	    list = [list];
-	  }
-	  if (!list || list.length === 0) {
-	    return none
-	  }
-	  let index = -1;
-	  while (++index < list.length) {
-	    if (stack.includes(list[index])) {
-	      return true
+	    if (child.type === "inlineCode") {
+	      parts.push({ value: child.value, mark: { type: "inline_code" } });
+	      continue
 	    }
-	  }
-	  return false
-	}
-
-	function hardBreak(_, _1, state, info) {
-	  let index = -1;
-	  while (++index < state.unsafe.length) {
-	    if (
-	      state.unsafe[index].character === '\n' &&
-	      patternInScope(state.stack, state.unsafe[index])
-	    ) {
-	      return /[ \t]/.test(info.before) ? '' : ' '
+	    const flat = child.children?.every(grandchild => grandchild.type === "text");
+	    if (!flat) return null
+	    const value = child.children.map(grandchild => grandchild.value.replace(/\s*\n\s*/g, " ")).join("");
+	    if (MARK_OF[child.type]) {
+	      parts.push({ value, mark: { type: MARK_OF[child.type] } });
+	      continue
 	    }
-	  }
-	  return '\\\n'
-	}
-
-	function longestStreak(value, substring) {
-	  const source = String(value);
-	  let index = source.indexOf(substring);
-	  let expected = index;
-	  let count = 0;
-	  let max = 0;
-	  if (typeof substring !== 'string') {
-	    throw new TypeError('Expected substring')
-	  }
-	  while (index !== -1) {
-	    if (index === expected) {
-	      if (++count > max) {
-	        max = count;
-	      }
-	    } else {
-	      count = 1;
+	    if (child.type === "link" && !child.title) {
+	      parts.push({ value, mark: { type: "link", href: child.url } });
+	      continue
 	    }
-	    expected = index + substring.length;
-	    index = source.indexOf(substring, expected);
+	    return null
 	  }
-	  return max
+	  return parts.reduce((result, part) => {
+	    const start = result.content.length;
+	    const content = result.content + part.value;
+	    if (!part.mark || !part.value) return { ...result, content }
+	    const node_id = create(part.mark);
+	    return { ...result, content, marks: [...result.marks, { start_offset: start, end_offset: content.length, node_id }] }
+	  }, emptyText())
 	}
-
-	function formatCodeAsIndented(node, state) {
-	  return Boolean(
-	    state.options.fences === false &&
-	      node.value &&
-	      !node.lang &&
-	      /[^ \r\n]/.test(node.value) &&
-	      !/^[\t ]*(?:[\r\n]|$)|(?:^|[\r\n])[\t ]*$/.test(node.value)
-	  )
+	function inlineToMdast(value, nodes) {
+	  const content = value?.content ?? "";
+	  const marks = [...(value?.marks ?? [])].sort((a, b) => a.start_offset - b.start_offset);
+	  const textNodes = (string) => string.split("\n").flatMap((line, index) => [
+	    ...(index ? [{ type: "break" }] : []),
+	    ...(line ? [{ type: "text", value: line }] : [])
+	  ]);
+	  const { children, cursor } = marks.reduce((result, mark) => {
+	    const node = nodes[mark.node_id];
+	    if (!node || mark.start_offset < result.cursor) return result
+	    const inner = content.slice(mark.start_offset, mark.end_offset);
+	    const before = textNodes(content.slice(result.cursor, mark.start_offset));
+	    const built = node.type === "inline_code" ? { type: "inlineCode", value: inner }
+	      : node.type === "link" ? { type: "link", url: node.href || "", children: textNodes(inner) }
+	      : { type: MDAST_OF[node.type], children: textNodes(inner) };
+	    return { cursor: mark.end_offset, children: [...result.children, ...before, built] }
+	  }, { children: [], cursor: 0 });
+	  return [...children, ...textNodes(content.slice(cursor))]
 	}
-
-	function checkFence(state) {
-	  const marker = state.options.fence || '`';
-	  if (marker !== '`' && marker !== '~') {
-	    throw new Error(
-	      'Cannot serialize code with `' +
-	        marker +
-	        '` for `options.fence`, expected `` ` `` or `~`'
-	    )
-	  }
-	  return marker
-	}
-
-	function code(node, _, state, info) {
-	  const marker = checkFence(state);
-	  const raw = node.value || '';
-	  const suffix = marker === '`' ? 'GraveAccent' : 'Tilde';
-	  if (formatCodeAsIndented(node, state)) {
-	    const exit = state.enter('codeIndented');
-	    const value = state.indentLines(raw, map$1);
-	    exit();
-	    return value
-	  }
-	  const tracker = state.createTracker(info);
-	  const sequence = marker.repeat(Math.max(longestStreak(raw, marker) + 1, 3));
-	  const exit = state.enter('codeFenced');
-	  let value = tracker.move(sequence);
-	  if (node.lang) {
-	    const subexit = state.enter(`codeFencedLang${suffix}`);
-	    value += tracker.move(
-	      state.safe(node.lang, {
-	        before: value,
-	        after: ' ',
-	        encode: ['`'],
-	        ...tracker.current()
-	      })
-	    );
-	    subexit();
-	  }
-	  if (node.lang && node.meta) {
-	    const subexit = state.enter(`codeFencedMeta${suffix}`);
-	    value += tracker.move(' ');
-	    value += tracker.move(
-	      state.safe(node.meta, {
-	        before: value,
-	        after: '\n',
-	        encode: ['`'],
-	        ...tracker.current()
-	      })
-	    );
-	    subexit();
-	  }
-	  value += tracker.move('\n');
-	  if (raw) {
-	    value += tracker.move(raw + '\n');
-	  }
-	  value += tracker.move(sequence);
-	  exit();
-	  return value
-	}
-	function map$1(line, _, blank) {
-	  return (blank ? '' : '    ') + line
-	}
-
-	function checkQuote(state) {
-	  const marker = state.options.quote || '"';
-	  if (marker !== '"' && marker !== "'") {
-	    throw new Error(
-	      'Cannot serialize title with `' +
-	        marker +
-	        '` for `options.quote`, expected `"`, or `\'`'
-	    )
-	  }
-	  return marker
-	}
-
-	function definition(node, _, state, info) {
-	  const quote = checkQuote(state);
-	  const suffix = quote === '"' ? 'Quote' : 'Apostrophe';
-	  const exit = state.enter('definition');
-	  let subexit = state.enter('label');
-	  const tracker = state.createTracker(info);
-	  let value = tracker.move('[');
-	  value += tracker.move(
-	    state.safe(state.associationId(node), {
-	      before: value,
-	      after: ']',
-	      ...tracker.current()
-	    })
-	  );
-	  value += tracker.move(']: ');
-	  subexit();
-	  if (
-	    !node.url ||
-	    /[\0- \u007F]/.test(node.url)
-	  ) {
-	    subexit = state.enter('destinationLiteral');
-	    value += tracker.move('<');
-	    value += tracker.move(
-	      state.safe(node.url, {before: value, after: '>', ...tracker.current()})
-	    );
-	    value += tracker.move('>');
-	  } else {
-	    subexit = state.enter('destinationRaw');
-	    value += tracker.move(
-	      state.safe(node.url, {
-	        before: value,
-	        after: node.title ? ' ' : '\n',
-	        ...tracker.current()
-	      })
-	    );
-	  }
-	  subexit();
-	  if (node.title) {
-	    subexit = state.enter(`title${suffix}`);
-	    value += tracker.move(' ' + quote);
-	    value += tracker.move(
-	      state.safe(node.title, {
-	        before: value,
-	        after: quote,
-	        ...tracker.current()
-	      })
-	    );
-	    value += tracker.move(quote);
-	    subexit();
-	  }
-	  exit();
-	  return value
-	}
-
-	function checkEmphasis(state) {
-	  const marker = state.options.emphasis || '*';
-	  if (marker !== '*' && marker !== '_') {
-	    throw new Error(
-	      'Cannot serialize emphasis with `' +
-	        marker +
-	        '` for `options.emphasis`, expected `*`, or `_`'
-	    )
-	  }
-	  return marker
-	}
-
-	function encodeCharacterReference(code) {
-	  return '&#x' + code.toString(16).toUpperCase() + ';'
-	}
-
-	function markdownLineEndingOrSpace(code) {
-	  return code !== null && (code < 0 || code === 32);
-	}
-	const unicodePunctuation = regexCheck(/\p{P}|\p{S}/u);
-	const unicodeWhitespace = regexCheck(/\s/);
-	function regexCheck(regex) {
-	  return check;
-	  function check(code) {
-	    return code !== null && code > -1 && regex.test(String.fromCharCode(code));
-	  }
-	}
-
-	function classifyCharacter(code) {
-	  if (code === null || markdownLineEndingOrSpace(code) || unicodeWhitespace(code)) {
-	    return 1;
-	  }
-	  if (unicodePunctuation(code)) {
-	    return 2;
-	  }
-	}
-
-	function encodeInfo(outside, inside, marker) {
-	  const outsideKind = classifyCharacter(outside);
-	  const insideKind = classifyCharacter(inside);
-	  if (outsideKind === undefined) {
-	    return insideKind === undefined
-	      ?
-	        marker === '_'
-	        ? {inside: true, outside: true}
-	        : {inside: false, outside: false}
-	      : insideKind === 1
-	        ?
-	          {inside: true, outside: true}
-	        :
-	          {inside: false, outside: true}
-	  }
-	  if (outsideKind === 1) {
-	    return insideKind === undefined
-	      ?
-	        {inside: false, outside: false}
-	      : insideKind === 1
-	        ?
-	          {inside: true, outside: true}
-	        :
-	          {inside: false, outside: false}
-	  }
-	  return insideKind === undefined
-	    ?
-	      {inside: false, outside: false}
-	    : insideKind === 1
-	      ?
-	        {inside: true, outside: false}
-	      :
-	        {inside: false, outside: false}
-	}
-
-	emphasis.peek = emphasisPeek;
-	function emphasis(node, _, state, info) {
-	  const marker = checkEmphasis(state);
-	  const exit = state.enter('emphasis');
-	  const tracker = state.createTracker(info);
-	  const before = tracker.move(marker);
-	  let between = tracker.move(
-	    state.containerPhrasing(node, {
-	      after: marker,
-	      before,
-	      ...tracker.current()
-	    })
-	  );
-	  const betweenHead = between.charCodeAt(0);
-	  const open = encodeInfo(
-	    info.before.charCodeAt(info.before.length - 1),
-	    betweenHead,
-	    marker
-	  );
-	  if (open.inside) {
-	    between = encodeCharacterReference(betweenHead) + between.slice(1);
-	  }
-	  const betweenTail = between.charCodeAt(between.length - 1);
-	  const close = encodeInfo(info.after.charCodeAt(0), betweenTail, marker);
-	  if (close.inside) {
-	    between = between.slice(0, -1) + encodeCharacterReference(betweenTail);
-	  }
-	  const after = tracker.move(marker);
-	  exit();
-	  state.attentionEncodeSurroundingInfo = {
-	    after: close.outside,
-	    before: open.outside
+	const ALERT = /^\[!([A-Za-z][\w-]*)\][ \t]*([^\n]*)(?:\n|$)/;
+	function blockFromMdast(block, markdown, nodes, hints = {}) {
+	  const add = (node) => {
+	    const id = generateId();
+	    nodes[id] = { ...node, id };
+	    return id
 	  };
-	  return before + between + after
-	}
-	function emphasisPeek(_, _1, state) {
-	  return state.options.emphasis || '*'
-	}
-
-	const convert =
-	  (
-	    function (test) {
-	      if (test === null || test === undefined) {
-	        return ok
-	      }
-	      if (typeof test === 'function') {
-	        return castFactory(test)
-	      }
-	      if (typeof test === 'object') {
-	        return Array.isArray(test)
-	          ? anyFactory(test)
-	          :
-	            propertiesFactory( (test))
-	      }
-	      if (typeof test === 'string') {
-	        return typeFactory(test)
-	      }
-	      throw new Error('Expected function, string, or object as test')
-	    }
-	  );
-	function anyFactory(tests) {
-	  const checks = [];
-	  let index = -1;
-	  while (++index < tests.length) {
-	    checks[index] = convert(tests[index]);
-	  }
-	  return castFactory(any)
-	  function any(...parameters) {
-	    let index = -1;
-	    while (++index < checks.length) {
-	      if (checks[index].apply(this, parameters)) return true
-	    }
-	    return false
-	  }
-	}
-	function propertiesFactory(check) {
-	  const checkAsRecord =  (check);
-	  return castFactory(all)
-	  function all(node) {
-	    const nodeAsRecord =  (
-	       (node)
-	    );
-	    let key;
-	    for (key in check) {
-	      if (nodeAsRecord[key] !== checkAsRecord[key]) return false
-	    }
-	    return true
-	  }
-	}
-	function typeFactory(check) {
-	  return castFactory(type)
-	  function type(node) {
-	    return node && node.type === check
-	  }
-	}
-	function castFactory(testFunction) {
-	  return check
-	  function check(value, index, parent) {
-	    return Boolean(
-	      looksLikeANode(value) &&
-	        testFunction.call(
-	          this,
-	          value,
-	          typeof index === 'number' ? index : undefined,
-	          parent || undefined
-	        )
-	    )
-	  }
-	}
-	function ok() {
-	  return true
-	}
-	function looksLikeANode(value) {
-	  return value !== null && typeof value === 'object' && 'type' in value
-	}
-
-	function color(d) {
-	  return d
-	}
-
-	const empty$1 = [];
-	const CONTINUE = true;
-	const EXIT = false;
-	const SKIP$1 = 'skip';
-	function visitParents(tree, test, visitor, reverse) {
-	  let check;
-	  if (typeof test === 'function' && typeof visitor !== 'function') {
-	    reverse = visitor;
-	    visitor = test;
-	  } else {
-	    check = test;
-	  }
-	  const is = convert(check);
-	  const step = reverse ? -1 : 1;
-	  factory(tree, undefined, [])();
-	  function factory(node, index, parents) {
-	    const value =  (
-	      node && typeof node === 'object' ? node : {}
-	    );
-	    if (typeof value.type === 'string') {
-	      const name =
-	        typeof value.tagName === 'string'
-	          ? value.tagName
-	          :
-	            typeof value.name === 'string'
-	            ? value.name
-	            : undefined;
-	      Object.defineProperty(visit, 'name', {
-	        value:
-	          'node (' + color(node.type + (name ? '<' + name + '>' : '')) + ')'
-	      });
-	    }
-	    return visit
-	    function visit() {
-	      let result = empty$1;
-	      let subresult;
-	      let offset;
-	      let grandparents;
-	      if (!test || is(node, index, parents[parents.length - 1] || undefined)) {
-	        result = toResult(visitor(node, parents));
-	        if (result[0] === EXIT) {
-	          return result
-	        }
-	      }
-	      if ('children' in node && node.children) {
-	        const nodeAsParent =  (node);
-	        if (nodeAsParent.children && result[0] !== SKIP$1) {
-	          offset = (reverse ? nodeAsParent.children.length : -1) + step;
-	          grandparents = parents.concat(nodeAsParent);
-	          while (offset > -1 && offset < nodeAsParent.children.length) {
-	            const child = nodeAsParent.children[offset];
-	            subresult = factory(child, offset, grandparents)();
-	            if (subresult[0] === EXIT) {
-	              return subresult
-	            }
-	            offset =
-	              typeof subresult[1] === 'number' ? subresult[1] : offset + step;
-	          }
-	        }
-	      }
-	      return result
-	    }
-	  }
-	}
-	function toResult(value) {
-	  if (Array.isArray(value)) {
-	    return value
-	  }
-	  if (typeof value === 'number') {
-	    return [CONTINUE, value]
-	  }
-	  return value === null || value === undefined ? empty$1 : [value]
-	}
-
-	function visit$1(tree, testOrVisitor, visitorOrReverse, maybeReverse) {
-	  let reverse;
-	  let test;
-	  let visitor;
-	  if (
-	    typeof testOrVisitor === 'function' &&
-	    typeof visitorOrReverse !== 'function'
-	  ) {
-	    test = undefined;
-	    visitor = testOrVisitor;
-	    reverse = visitorOrReverse;
-	  } else {
-	    test = testOrVisitor;
-	    visitor = visitorOrReverse;
-	    reverse = maybeReverse;
-	  }
-	  visitParents(tree, test, overload, reverse);
-	  function overload(node, parents) {
-	    const parent = parents[parents.length - 1];
-	    const index = parent ? parent.children.indexOf(node) : undefined;
-	    return visitor(node, index, parent)
-	  }
-	}
-
-	const emptyOptions = {};
-	function toString(value, options) {
-	  const settings = emptyOptions;
-	  const includeImageAlt =
-	    typeof settings.includeImageAlt === 'boolean'
-	      ? settings.includeImageAlt
-	      : true;
-	  const includeHtml =
-	    typeof settings.includeHtml === 'boolean' ? settings.includeHtml : true;
-	  return one(value, includeImageAlt, includeHtml)
-	}
-	function one(value, includeImageAlt, includeHtml) {
-	  if (node(value)) {
-	    if ('value' in value) {
-	      return value.type === 'html' && !includeHtml ? '' : value.value
-	    }
-	    if (includeImageAlt && 'alt' in value && value.alt) {
-	      return value.alt
-	    }
-	    if ('children' in value) {
-	      return all(value.children, includeImageAlt, includeHtml)
-	    }
-	  }
-	  if (Array.isArray(value)) {
-	    return all(value, includeImageAlt, includeHtml)
-	  }
-	  return ''
-	}
-	function all(values, includeImageAlt, includeHtml) {
-	  const result = [];
-	  let index = -1;
-	  while (++index < values.length) {
-	    result[index] = one(values[index], includeImageAlt, includeHtml);
-	  }
-	  return result.join('')
-	}
-	function node(value) {
-	  return Boolean(value && typeof value === 'object')
-	}
-
-	function formatHeadingAsSetext(node, state) {
-	  let literalWithBreak = false;
-	  visit$1(node, function (node) {
-	    if (
-	      ('value' in node && /\r?\n|\r/.test(node.value)) ||
-	      node.type === 'break'
-	    ) {
-	      literalWithBreak = true;
-	      return EXIT
-	    }
-	  });
-	  return Boolean(
-	    (!node.depth || node.depth < 3) &&
-	      toString(node) &&
-	      (state.options.setext || literalWithBreak)
-	  )
-	}
-
-	function heading(node, _, state, info) {
-	  const rank = Math.max(Math.min(6, node.depth || 1), 1);
-	  const tracker = state.createTracker(info);
-	  if (formatHeadingAsSetext(node, state)) {
-	    const exit = state.enter('headingSetext');
-	    const subexit = state.enter('phrasing');
-	    const value = state.containerPhrasing(node, {
-	      ...tracker.current(),
-	      before: '\n',
-	      after: '\n'
-	    });
-	    subexit();
-	    exit();
-	    return (
-	      value +
-	      '\n' +
-	      (rank === 1 ? '=' : '-').repeat(
-	        value.length -
-	          (Math.max(value.lastIndexOf('\r'), value.lastIndexOf('\n')) + 1)
-	      )
-	    )
-	  }
-	  const sequence = '#'.repeat(rank);
-	  const exit = state.enter('headingAtx');
-	  const subexit = state.enter('phrasing');
-	  tracker.move(sequence + ' ');
-	  let value = state.containerPhrasing(node, {
-	    before: '# ',
-	    after: '\n',
-	    ...tracker.current()
-	  });
-	  if (/^[\t ]/.test(value)) {
-	    value = encodeCharacterReference(value.charCodeAt(0)) + value.slice(1);
-	  }
-	  value = value ? sequence + ' ' + value : sequence;
-	  if (state.options.closeAtx) {
-	    value += ' ' + sequence;
-	  }
-	  subexit();
-	  exit();
-	  return value
-	}
-
-	html.peek = htmlPeek;
-	function html(node) {
-	  return node.value || ''
-	}
-	function htmlPeek() {
-	  return '<'
-	}
-
-	image.peek = imagePeek;
-	function image(node, _, state, info) {
-	  const quote = checkQuote(state);
-	  const suffix = quote === '"' ? 'Quote' : 'Apostrophe';
-	  const exit = state.enter('image');
-	  let subexit = state.enter('label');
-	  const tracker = state.createTracker(info);
-	  let value = tracker.move('![');
-	  value += tracker.move(
-	    state.safe(node.alt, {before: value, after: ']', ...tracker.current()})
-	  );
-	  value += tracker.move('](');
-	  subexit();
-	  if (
-	    (!node.url && node.title) ||
-	    /[\0- \u007F]/.test(node.url)
-	  ) {
-	    subexit = state.enter('destinationLiteral');
-	    value += tracker.move('<');
-	    value += tracker.move(
-	      state.safe(node.url, {before: value, after: '>', ...tracker.current()})
-	    );
-	    value += tracker.move('>');
-	  } else {
-	    subexit = state.enter('destinationRaw');
-	    value += tracker.move(
-	      state.safe(node.url, {
-	        before: value,
-	        after: node.title ? ' ' : ')',
-	        ...tracker.current()
-	      })
-	    );
-	  }
-	  subexit();
-	  if (node.title) {
-	    subexit = state.enter(`title${suffix}`);
-	    value += tracker.move(' ' + quote);
-	    value += tracker.move(
-	      state.safe(node.title, {
-	        before: value,
-	        after: quote,
-	        ...tracker.current()
-	      })
-	    );
-	    value += tracker.move(quote);
-	    subexit();
-	  }
-	  value += tracker.move(')');
-	  exit();
-	  return value
-	}
-	function imagePeek() {
-	  return '!'
-	}
-
-	imageReference.peek = imageReferencePeek;
-	function imageReference(node, _, state, info) {
-	  const type = node.referenceType;
-	  const exit = state.enter('imageReference');
-	  let subexit = state.enter('label');
-	  const tracker = state.createTracker(info);
-	  let value = tracker.move('![');
-	  const alt = state.safe(node.alt, {
-	    before: value,
-	    after: ']',
-	    ...tracker.current()
-	  });
-	  value += tracker.move(alt + '][');
-	  subexit();
-	  const stack = state.stack;
-	  state.stack = [];
-	  subexit = state.enter('reference');
-	  const reference = state.safe(state.associationId(node), {
-	    before: value,
-	    after: ']',
-	    ...tracker.current()
-	  });
-	  subexit();
-	  state.stack = stack;
-	  exit();
-	  if (type === 'full' || !alt || alt !== reference) {
-	    value += tracker.move(reference + ']');
-	  } else if (type === 'shortcut') {
-	    value = value.slice(0, -1);
-	  } else {
-	    value += tracker.move(']');
-	  }
-	  return value
-	}
-	function imageReferencePeek() {
-	  return '!'
-	}
-
-	inlineCode.peek = inlineCodePeek;
-	function inlineCode(node, _, state) {
-	  let value = node.value || '';
-	  let sequence = '`';
-	  let index = -1;
-	  while (new RegExp('(^|[^`])' + sequence + '([^`]|$)').test(value)) {
-	    sequence += '`';
-	  }
-	  if (
-	    /[^ \r\n]/.test(value) &&
-	    ((/^[ \r\n]/.test(value) && /[ \r\n]$/.test(value)) || /^`|`$/.test(value))
-	  ) {
-	    value = ' ' + value + ' ';
-	  }
-	  while (++index < state.unsafe.length) {
-	    const pattern = state.unsafe[index];
-	    const expression = state.compilePattern(pattern);
-	    let match;
-	    if (!pattern.atBreak) continue
-	    while ((match = expression.exec(value))) {
-	      let position = match.index;
-	      if (
-	        value.charCodeAt(position) === 10  &&
-	        value.charCodeAt(position - 1) === 13
-	      ) {
-	        position--;
-	      }
-	      value = value.slice(0, position) + ' ' + value.slice(match.index + 1);
-	    }
-	  }
-	  return sequence + value + sequence
-	}
-	function inlineCodePeek() {
-	  return '`'
-	}
-
-	function formatLinkAsAutolink(node, state) {
-	  const raw = toString(node);
-	  return Boolean(
-	    !state.options.resourceLink &&
-	      node.url &&
-	      !node.title &&
-	      node.children &&
-	      node.children.length === 1 &&
-	      node.children[0].type === 'text' &&
-	      (raw === node.url || 'mailto:' + raw === node.url) &&
-	      /^[a-z][a-z+.-]+:/i.test(node.url) &&
-	      !/[\0- <>\u007F]/.test(node.url)
-	  )
-	}
-
-	link.peek = linkPeek;
-	function link(node, _, state, info) {
-	  const quote = checkQuote(state);
-	  const suffix = quote === '"' ? 'Quote' : 'Apostrophe';
-	  const tracker = state.createTracker(info);
-	  let exit;
-	  let subexit;
-	  if (formatLinkAsAutolink(node, state)) {
-	    const stack = state.stack;
-	    state.stack = [];
-	    exit = state.enter('autolink');
-	    let value = tracker.move('<');
-	    value += tracker.move(
-	      state.containerPhrasing(node, {
-	        before: value,
-	        after: '>',
-	        ...tracker.current()
-	      })
-	    );
-	    value += tracker.move('>');
-	    exit();
-	    state.stack = stack;
-	    return value
-	  }
-	  exit = state.enter('link');
-	  subexit = state.enter('label');
-	  let value = tracker.move('[');
-	  value += tracker.move(
-	    state.containerPhrasing(node, {
-	      before: value,
-	      after: '](',
-	      ...tracker.current()
-	    })
-	  );
-	  value += tracker.move('](');
-	  subexit();
-	  if (
-	    (!node.url && node.title) ||
-	    /[\0- \u007F]/.test(node.url)
-	  ) {
-	    subexit = state.enter('destinationLiteral');
-	    value += tracker.move('<');
-	    value += tracker.move(
-	      state.safe(node.url, {before: value, after: '>', ...tracker.current()})
-	    );
-	    value += tracker.move('>');
-	  } else {
-	    subexit = state.enter('destinationRaw');
-	    value += tracker.move(
-	      state.safe(node.url, {
-	        before: value,
-	        after: node.title ? ' ' : ')',
-	        ...tracker.current()
-	      })
-	    );
-	  }
-	  subexit();
-	  if (node.title) {
-	    subexit = state.enter(`title${suffix}`);
-	    value += tracker.move(' ' + quote);
-	    value += tracker.move(
-	      state.safe(node.title, {
-	        before: value,
-	        after: quote,
-	        ...tracker.current()
-	      })
-	    );
-	    value += tracker.move(quote);
-	    subexit();
-	  }
-	  value += tracker.move(')');
-	  exit();
-	  return value
-	}
-	function linkPeek(node, _, state) {
-	  return formatLinkAsAutolink(node, state) ? '<' : '['
-	}
-
-	linkReference.peek = linkReferencePeek;
-	function linkReference(node, _, state, info) {
-	  const type = node.referenceType;
-	  const exit = state.enter('linkReference');
-	  let subexit = state.enter('label');
-	  const tracker = state.createTracker(info);
-	  let value = tracker.move('[');
-	  const text = state.containerPhrasing(node, {
-	    before: value,
-	    after: ']',
-	    ...tracker.current()
-	  });
-	  value += tracker.move(text + '][');
-	  subexit();
-	  const stack = state.stack;
-	  state.stack = [];
-	  subexit = state.enter('reference');
-	  const reference = state.safe(state.associationId(node), {
-	    before: value,
-	    after: ']',
-	    ...tracker.current()
-	  });
-	  subexit();
-	  state.stack = stack;
-	  exit();
-	  if (type === 'full' || !text || text !== reference) {
-	    value += tracker.move(reference + ']');
-	  } else if (type === 'shortcut') {
-	    value = value.slice(0, -1);
-	  } else {
-	    value += tracker.move(']');
-	  }
-	  return value
-	}
-	function linkReferencePeek() {
-	  return '['
-	}
-
-	function checkBullet(state) {
-	  const marker = state.options.bullet || '*';
-	  if (marker !== '*' && marker !== '+' && marker !== '-') {
-	    throw new Error(
-	      'Cannot serialize items with `' +
-	        marker +
-	        '` for `options.bullet`, expected `*`, `+`, or `-`'
-	    )
-	  }
-	  return marker
-	}
-
-	function checkBulletOther(state) {
-	  const bullet = checkBullet(state);
-	  const bulletOther = state.options.bulletOther;
-	  if (!bulletOther) {
-	    return bullet === '*' ? '-' : '*'
-	  }
-	  if (bulletOther !== '*' && bulletOther !== '+' && bulletOther !== '-') {
-	    throw new Error(
-	      'Cannot serialize items with `' +
-	        bulletOther +
-	        '` for `options.bulletOther`, expected `*`, `+`, or `-`'
-	    )
-	  }
-	  if (bulletOther === bullet) {
-	    throw new Error(
-	      'Expected `bullet` (`' +
-	        bullet +
-	        '`) and `bulletOther` (`' +
-	        bulletOther +
-	        '`) to be different'
-	    )
-	  }
-	  return bulletOther
-	}
-
-	function checkBulletOrdered(state) {
-	  const marker = state.options.bulletOrdered || '.';
-	  if (marker !== '.' && marker !== ')') {
-	    throw new Error(
-	      'Cannot serialize items with `' +
-	        marker +
-	        '` for `options.bulletOrdered`, expected `.` or `)`'
-	    )
-	  }
-	  return marker
-	}
-
-	function checkRule(state) {
-	  const marker = state.options.rule || '*';
-	  if (marker !== '*' && marker !== '-' && marker !== '_') {
-	    throw new Error(
-	      'Cannot serialize rules with `' +
-	        marker +
-	        '` for `options.rule`, expected `*`, `-`, or `_`'
-	    )
-	  }
-	  return marker
-	}
-
-	function list(node, parent, state, info) {
-	  const exit = state.enter('list');
-	  const bulletCurrent = state.bulletCurrent;
-	  let bullet = node.ordered ? checkBulletOrdered(state) : checkBullet(state);
-	  const bulletOther = node.ordered
-	    ? bullet === '.'
-	      ? ')'
-	      : '.'
-	    : checkBulletOther(state);
-	  let useDifferentMarker =
-	    parent && state.bulletLastUsed ? bullet === state.bulletLastUsed : false;
-	  if (!node.ordered) {
-	    const firstListItem = node.children ? node.children[0] : undefined;
-	    if (
-	      (bullet === '*' || bullet === '-') &&
-	      firstListItem &&
-	      (!firstListItem.children || !firstListItem.children[0]) &&
-	      state.stack[state.stack.length - 1] === 'list' &&
-	      state.stack[state.stack.length - 2] === 'listItem' &&
-	      state.stack[state.stack.length - 3] === 'list' &&
-	      state.stack[state.stack.length - 4] === 'listItem' &&
-	      state.indexStack[state.indexStack.length - 1] === 0 &&
-	      state.indexStack[state.indexStack.length - 2] === 0 &&
-	      state.indexStack[state.indexStack.length - 3] === 0
-	    ) {
-	      useDifferentMarker = true;
-	    }
-	    if (checkRule(state) === bullet && firstListItem) {
-	      let index = -1;
-	      while (++index < node.children.length) {
-	        const item = node.children[index];
-	        if (
-	          item &&
-	          item.type === 'listItem' &&
-	          item.children &&
-	          item.children[0] &&
-	          item.children[0].type === 'thematicBreak'
-	        ) {
-	          useDifferentMarker = true;
-	          break
-	        }
-	      }
-	    }
-	  }
-	  if (useDifferentMarker) {
-	    bullet = bulletOther;
-	  }
-	  state.bulletCurrent = bullet;
-	  const value = state.containerFlow(node, info);
-	  state.bulletLastUsed = bullet;
-	  state.bulletCurrent = bulletCurrent;
-	  exit();
-	  return value
-	}
-
-	function checkListItemIndent(state) {
-	  const style = state.options.listItemIndent || 'one';
-	  if (style !== 'tab' && style !== 'one' && style !== 'mixed') {
-	    throw new Error(
-	      'Cannot serialize items with `' +
-	        style +
-	        '` for `options.listItemIndent`, expected `tab`, `one`, or `mixed`'
-	    )
-	  }
-	  return style
-	}
-
-	function listItem(node, parent, state, info) {
-	  const listItemIndent = checkListItemIndent(state);
-	  let bullet = state.bulletCurrent || checkBullet(state);
-	  if (parent && parent.type === 'list' && parent.ordered) {
-	    bullet =
-	      (typeof parent.start === 'number' && parent.start > -1
-	        ? parent.start
-	        : 1) +
-	      (state.options.incrementListMarker === false
-	        ? 0
-	        : parent.children.indexOf(node)) +
-	      bullet;
-	  }
-	  let size = bullet.length + 1;
-	  if (
-	    listItemIndent === 'tab' ||
-	    (listItemIndent === 'mixed' &&
-	      ((parent && parent.type === 'list' && parent.spread) || node.spread))
-	  ) {
-	    size = Math.ceil(size / 4) * 4;
-	  }
-	  const tracker = state.createTracker(info);
-	  tracker.move(bullet + ' '.repeat(size - bullet.length));
-	  tracker.shift(size);
-	  const exit = state.enter('listItem');
-	  const value = state.indentLines(
-	    state.containerFlow(node, tracker.current()),
-	    map
-	  );
-	  exit();
-	  return value
-	  function map(line, index, blank) {
-	    if (index) {
-	      return (blank ? '' : ' '.repeat(size)) + line
-	    }
-	    return (blank ? bullet : bullet + ' '.repeat(size - bullet.length)) + line
-	  }
-	}
-
-	function paragraph(node, _, state, info) {
-	  const exit = state.enter('paragraph');
-	  const subexit = state.enter('phrasing');
-	  const value = state.containerPhrasing(node, info);
-	  subexit();
-	  exit();
-	  return value
-	}
-
-	const phrasing =
-	  (
-	    convert([
-	      'break',
-	      'delete',
-	      'emphasis',
-	      'footnote',
-	      'footnoteReference',
-	      'image',
-	      'imageReference',
-	      'inlineCode',
-	      'inlineMath',
-	      'link',
-	      'linkReference',
-	      'mdxJsxTextElement',
-	      'mdxTextExpression',
-	      'strong',
-	      'text',
-	      'textDirective'
-	    ])
-	  );
-
-	function root$f(node, _, state, info) {
-	  const hasPhrasing = node.children.some(function (d) {
-	    return phrasing(d)
-	  });
-	  const container = hasPhrasing ? state.containerPhrasing : state.containerFlow;
-	  return container.call(state, node, info)
-	}
-
-	function checkStrong(state) {
-	  const marker = state.options.strong || '*';
-	  if (marker !== '*' && marker !== '_') {
-	    throw new Error(
-	      'Cannot serialize strong with `' +
-	        marker +
-	        '` for `options.strong`, expected `*`, or `_`'
-	    )
-	  }
-	  return marker
-	}
-
-	strong.peek = strongPeek;
-	function strong(node, _, state, info) {
-	  const marker = checkStrong(state);
-	  const exit = state.enter('strong');
-	  const tracker = state.createTracker(info);
-	  const before = tracker.move(marker + marker);
-	  let between = tracker.move(
-	    state.containerPhrasing(node, {
-	      after: marker,
-	      before,
-	      ...tracker.current()
-	    })
-	  );
-	  const betweenHead = between.charCodeAt(0);
-	  const open = encodeInfo(
-	    info.before.charCodeAt(info.before.length - 1),
-	    betweenHead,
-	    marker
-	  );
-	  if (open.inside) {
-	    between = encodeCharacterReference(betweenHead) + between.slice(1);
-	  }
-	  const betweenTail = between.charCodeAt(between.length - 1);
-	  const close = encodeInfo(info.after.charCodeAt(0), betweenTail, marker);
-	  if (close.inside) {
-	    between = between.slice(0, -1) + encodeCharacterReference(betweenTail);
-	  }
-	  const after = tracker.move(marker + marker);
-	  exit();
-	  state.attentionEncodeSurroundingInfo = {
-	    after: close.outside,
-	    before: open.outside
+	  const raw = () => add({ type: "raw", markdown });
+	  const attempt = (built) => {
+	    const scratch = {};
+	    const id = built(scratch);
+	    if (!id) return raw()
+	    Object.assign(nodes, scratch);
+	    return id
 	  };
-	  return before + between + after
+	  return attempt(scratch => convert(block, scratch, { ...hints}))
 	}
-	function strongPeek(_, _1, state) {
-	  return state.options.strong || '*'
-	}
-
-	function text(node, _, state, info) {
-	  return state.safe(node.value, info)
-	}
-
-	function checkRuleRepetition(state) {
-	  const repetition = state.options.ruleRepetition || 3;
-	  if (repetition < 3) {
-	    throw new Error(
-	      'Cannot serialize rules with repetition `' +
-	        repetition +
-	        '` for `options.ruleRepetition`, expected `3` or more'
-	    )
+	function convert(block, nodes, hints) {
+	  const add = (node) => {
+	    const id = generateId();
+	    nodes[id] = { ...node, id };
+	    return id
+	  };
+	  const inline = (children) => inlineFrom(children, mark => add(mark));
+	  if (block.type === "paragraph") {
+	    if (hints.embed) return null
+	    const [first, ...rest] = block.children;
+	    const captionOnly = rest.every(child => child.type === "text");
+	    if (first?.type === "image" && captionOnly && !first.title) {
+	      const caption = rest.map(child => child.value).join("").trim();
+	      return add({ type: "image", url: first.url, alt: first.alt ?? "", caption })
+	    }
+	    const content = inline(block.children);
+	    return content && add({ type: "paragraph", content })
 	  }
-	  return repetition
+	  if (block.type === "heading") {
+	    const content = inline(block.children);
+	    return content && add({ type: "heading", level: block.depth, content })
+	  }
+	  if (block.type === "thematicBreak") return add({ type: "thematic_break" })
+	  if (block.type === "code") {
+	    if (!block.lang && block.meta) return null
+	    return add({ type: "code_block", code: { ...emptyText(), content: block.value }, language: block.lang ?? "", meta: block.meta ?? "" })
+	  }
+	  if (block.type === "list") {
+	    const items = listItems(block, 0, inline, add);
+	    if (!items) return null
+	    const spread = Boolean(block.spread || block.children.some(item => item.spread));
+	    return add({ type: "list", ordered: Boolean(block.ordered), start: block.start ?? 1, spread, items: { nodes: items, marks: [], annotations: [] } })
+	  }
+	  if (block.type === "blockquote") {
+	    const [first, ...rest] = block.children;
+	    const firstText = first?.type === "paragraph" && first.children[0]?.type === "text" ? first.children[0].value : "";
+	    const marker = firstText.match(ALERT);
+	    if (marker) {
+	      const remainder = [{ ...first.children[0], value: firstText.slice(marker[0].length) }, ...first.children.slice(1)]
+	        .filter(child => child.type !== "text" || child.value);
+	      const leading = remainder.length ? [{ type: "paragraph", children: remainder }] : [];
+	      const body = [...leading, ...rest].map(child => convert(child, nodes, {}));
+	      if (body.some(id => !id)) return null
+	      return add({ type: "alert", variant: marker[1].toLowerCase(), title: { ...emptyText(), content: marker[2].trim() }, body: { nodes: body, marks: [], annotations: [] } })
+	    }
+	    const body = block.children.map(child => convert(child, nodes, {}));
+	    if (body.some(id => !id)) return null
+	    return add({ type: "blockquote", body: { nodes: body, marks: [], annotations: [] } })
+	  }
+	  return null
+	}
+	function listItems(list, indent, inline, add) {
+	  const ids = [];
+	  for (const item of list.children) {
+	    if (item.checked !== null && item.checked !== undefined) return null
+	    const [paragraph, nested, ...extra] = item.children;
+	    if (extra.length) return null
+	    if (paragraph && paragraph.type !== "paragraph") return null
+	    const content = paragraph ? inline(paragraph.children) : { content: "", marks: [], annotations: [] };
+	    if (!content) return null
+	    ids.push(add({ type: "list_item", content, indent }));
+	    if (!nested) continue
+	    if (nested.type !== "list" || Boolean(nested.ordered) !== Boolean(list.ordered)) return null
+	    const children = listItems(nested, indent + 1, inline, add);
+	    if (!children) return null
+	    ids.push(...children);
+	  }
+	  return ids
+	}
+	function toMdast(id, nodes) {
+	  const node = nodes[id];
+	  if (!node) return null
+	  const inline = (value) => inlineToMdast(value, nodes);
+	  switch (node.type) {
+	    case "paragraph": return { type: "paragraph", children: inline(node.content) }
+	    case "heading": return { type: "heading", depth: node.level || 2, children: inline(node.content) }
+	    case "thematic_break": return { type: "thematicBreak" }
+	    case "code_block": return { type: "code", lang: node.language || null, meta: node.meta || null, value: node.code?.content ?? "" }
+	    case "image": {
+	      const caption = node.caption ? [{ type: "text", value: ` ${node.caption}` }] : [];
+	      return { type: "paragraph", children: [{ type: "image", url: node.url, alt: node.alt || "" }, ...caption] }
+	    }
+	    case "raw": return { type: "html", value: node.markdown }
+	    case "blockquote": return { type: "blockquote", children: node.body.nodes.map(child => toMdast(child, nodes)) }
+	    case "alert": {
+	      const marker = { type: "html", value: `[!${(node.variant || "note").toUpperCase()}]${node.title?.content ? ` ${node.title.content}` : ""}` };
+	      return { type: "blockquote", children: [{ type: "paragraph", children: [marker] }, ...node.body.nodes.map(child => toMdast(child, nodes))] }
+	    }
+	    case "list": return listToMdast(node, nodes)
+	    default: return null
+	  }
+	}
+	function listToMdast(list, nodes) {
+	  const make = () => ({ type: "list", ordered: Boolean(list.ordered), start: list.ordered ? list.start ?? 1 : null, spread: Boolean(list.spread), children: [] });
+	  const root = make();
+	  const stack = [{ list: root, indent: 0 }];
+	  for (const itemId of list.items.nodes) {
+	    const item = nodes[itemId];
+	    const indent = Math.min(item.indent ?? 0, stack.length);
+	    while (stack.length > indent + 1) stack.pop();
+	    const listItem = { type: "listItem", spread: Boolean(list.spread), children: [{ type: "paragraph", children: inlineToMdast(item.content, nodes) }] };
+	    if (indent === stack.length) {
+	      const parentItem = stack.at(-1).list.children.at(-1);
+	      const nested = make();
+	      nested.start = null;
+	      if (parentItem) {
+	        parentItem.children.push(nested);
+	        stack.push({ list: nested, indent });
+	      }
+	    }
+	    stack.at(-1).list.children.push(listItem);
+	  }
+	  return root
+	}
+	function plainOf(id, nodes) {
+	  const node = nodes[id];
+	  if (!node) return ""
+	  if (node.content) return node.content.content
+	  if (node.type === "code_block") return node.code?.content ?? ""
+	  if (node.type === "raw") return node.markdown
+	  if (node.type === "image") return `${node.alt} ${node.caption}`
+	  if (node.items) return node.items.nodes.map(child => plainOf(child, nodes)).join(" ")
+	  if (node.body) return [node.title?.content ?? "", ...node.body.nodes.map(child => plainOf(child, nodes))].join(" ")
+	  return ""
+	}
+	function buildDocument(blocks, hints = new Map()) {
+	  const nodes = {};
+	  const keys = new Map();
+	  const body = blocks.map(block => {
+	    const id = blockFromMdast(block.mdast, block.text, nodes, hints.get(block.key));
+	    keys.set(id, block.key);
+	    return id
+	  });
+	  const pageId = generateId();
+	  nodes[pageId] = { id: pageId, type: "page", body: { nodes: body, marks: [], annotations: [] } };
+	  return { doc: fill_document_defaults({ document_id: pageId, nodes }, schema$3), keys }
+	}
+	function fingerprint(id, nodes) {
+	  return JSON.stringify(toMdast(id, nodes))
 	}
 
-	function thematicBreak(_, _1, state) {
-	  const value = (
-	    checkRule(state) + (state.options.ruleSpaces ? ' ' : '')
-	  ).repeat(checkRuleRepetition(state));
-	  return state.options.ruleSpaces ? value.slice(0, -1) : value
+	function normalize(text) {
+	  return (text ?? "").toLowerCase().replace(/[*_`#>\[\]()!~=|:-]+/g, " ").replace(/\s+/g, " ").trim()
+	}
+	function bigrams(text) {
+	  const grams = new Map();
+	  for (let index = 0; index < text.length - 1; index++) {
+	    const gram = text.slice(index, index + 2);
+	    grams.set(gram, (grams.get(gram) ?? 0) + 1);
+	  }
+	  return grams
+	}
+	function similarity(left, right) {
+	  const a = normalize(left);
+	  const b = normalize(right);
+	  if (!a && !b) return 1
+	  if (!a || !b) return 0
+	  if (a === b) return 1
+	  const gramsA = bigrams(a);
+	  const gramsB = bigrams(b);
+	  const shared = [...gramsA].reduce((sum, [gram, count]) => sum + Math.min(count, gramsB.get(gram) ?? 0), 0);
+	  return (2 * shared) / Math.max(1, a.length - 1 + b.length - 1)
+	}
+	const TAGS = {
+	  paragraph: ["P", "FIGURE", "PICTURE", "UL", "ARTICLE", "TABLE", "DIV", "IMG"],
+	  heading: ["H1", "H2", "H3", "H4", "H5", "H6"],
+	  list: ["UL", "OL"],
+	  blockquote: ["BLOCKQUOTE"],
+	  alert: ["ASIDE"],
+	  code: ["PRE", "FIGURE"],
+	  thematicBreak: ["HR"],
+	  table: ["FIGURE", "TABLE"]
+	};
+	function renderedBlocks(content) {
+	  if (!content) return []
+	  return [...content.children].filter(element => {
+	    if (element.matches("script, style, template, [data-vowel-client]")) return false
+	    return !element.matches("section[aria-label=Footnotes]")
+	  })
+	}
+	function align(items, elements) {
+	  const rows = items.length;
+	  const columns = elements.length;
+	  const texts = elements.map(element => element.textContent ?? "");
+	  const score = (i, j) => {
+	    const compatible = (TAGS[items[i].type] ?? []).includes(elements[j].tagName);
+	    return 0.05 + similarity(items[i].plain, texts[j]) + (compatible ? 0.3 : 0)
+	  };
+	  const best = Array.from({ length: rows + 1 }, () => new Float64Array(columns + 1));
+	  for (let i = 1; i <= rows; i++) {
+	    for (let j = 1; j <= columns; j++) {
+	      best[i][j] = Math.max(best[i - 1][j], best[i][j - 1], best[i - 1][j - 1] + score(i - 1, j - 1));
+	    }
+	  }
+	  const matched = new Array(rows).fill(null);
+	  let i = rows;
+	  let j = columns;
+	  while (i > 0 && j > 0) {
+	    if (best[i][j] === best[i - 1][j]) i--;
+	    else if (best[i][j] === best[i][j - 1]) j--;
+	    else {
+	      matched[i - 1] = elements[j - 1];
+	      i--;
+	      j--;
+	    }
+	  }
+	  return matched
+	}
+	function rendersAsEmbed(element) {
+	  if (!element) return false
+	  if (element.tagName !== "P") return !["H1", "H2", "H3", "H4", "H5", "H6"].includes(element.tagName)
+	  return Boolean(element.querySelector("picture, article, img.icon:only-child"))
 	}
 
-	const handle = {
-	  blockquote,
-	  break: hardBreak,
-	  code,
-	  definition,
-	  emphasis,
-	  hardBreak,
-	  heading,
-	  html,
-	  image,
-	  imageReference,
-	  inlineCode,
-	  link,
-	  linkReference,
-	  list,
-	  listItem,
-	  paragraph,
-	  root: root$f,
-	  strong,
-	  text,
-	  thematicBreak
+	function blockAt(selection) {
+	  if (!selection) return null
+	  if (selection.type === "node") {
+	    return { arrayPath: selection.path, index: Math.min(selection.anchor_offset, selection.focus_offset) }
+	  }
+	  const path = selection.path;
+	  const ownerPath = selection.type === "text" ? path.slice(0, -1) : path.slice(0, -1);
+	  const index = ownerPath.at(-1);
+	  if (typeof index !== "number") return null
+	  return { arrayPath: ownerPath.slice(0, -1), index }
+	}
+	function topIndex(selection) {
+	  if (!selection || selection.path?.[1] !== "body") return null
+	  if (selection.type === "node" && selection.path.length === 2) return Math.min(selection.anchor_offset, selection.focus_offset)
+	  const index = selection.path[2];
+	  return typeof index === "number" ? index : null
+	}
+	function replaceBlock(tr, arrayPath, index, nodes, ids) {
+	  for (const node of Object.values(nodes)) tr.create(node);
+	  const current = tr.get(arrayPath);
+	  const next = [...current.nodes];
+	  next.splice(index, 1, ...ids);
+	  tr.set(arrayPath, { ...current, nodes: next });
+	}
+	function insertBlocks(tr, arrayPath, index, nodes, ids) {
+	  for (const node of Object.values(nodes)) tr.create(node);
+	  const current = tr.get(arrayPath);
+	  const next = [...current.nodes];
+	  next.splice(index + 1, 0, ...ids);
+	  tr.set(arrayPath, { ...current, nodes: next });
+	}
+	function textPathIn(blockPath, node, lookup) {
+	  if (!node) return null
+	  if (node.content) return [...blockPath, "content"]
+	  if (node.type === "code_block") return [...blockPath, "code"]
+	  if (node.type === "list") return [...blockPath, "items", 0, "content"]
+	  if (node.body?.nodes?.length) {
+	    const first = lookup(node.body.nodes[0]);
+	    return textPathIn([...blockPath, "body", 0], first, lookup)
+	  }
+	  return null
+	}
+	function caretAt(tr, path, offset = 0, blockPath) {
+	  if (path) {
+	    tr.set_selection({ type: "text", path, anchor_offset: offset, focus_offset: offset });
+	    return
+	  }
+	  if (blockPath) {
+	    const index = blockPath.at(-1);
+	    tr.set_selection({ type: "node", path: blockPath.slice(0, -1), anchor_offset: index, focus_offset: index + 1 });
+	  }
+	}
+	const BLOCK_KINDS = [
+	  { id: "paragraph", label: "Text", hint: "Plain text", icon: "¶", keywords: "paragraph text plain" },
+	  { id: "heading2", label: "Heading 1", hint: "Section heading", icon: "H1", keywords: "heading title h2 large" },
+	  { id: "heading3", label: "Heading 2", hint: "Subsection heading", icon: "H2", keywords: "heading h3 medium" },
+	  { id: "heading4", label: "Heading 3", hint: "Small heading", icon: "H3", keywords: "heading h4 small" },
+	  { id: "bulleted", label: "Bulleted list", hint: "A simple list", icon: "•", keywords: "list bullet unordered ul" },
+	  { id: "numbered", label: "Numbered list", hint: "A list with numbers", icon: "1.", keywords: "list numbered ordered ol" },
+	  { id: "quote", label: "Quote", hint: "A blockquote", icon: "❝", keywords: "quote blockquote citation" },
+	  { id: "note", label: "Callout", hint: "A note that stands out", icon: "ⓘ", keywords: "callout alert note info admonition" },
+	  { id: "tip", label: "Tip", hint: "A helpful callout", icon: "✓", keywords: "callout alert tip success" },
+	  { id: "warning", label: "Warning", hint: "A cautionary callout", icon: "!", keywords: "callout alert warning caution" },
+	  { id: "code", label: "Code", hint: "A code block", icon: "</>", keywords: "code pre fence snippet" },
+	  { id: "divider", label: "Divider", hint: "A horizontal rule", icon: "—", keywords: "divider rule hr line separator" },
+	  { id: "image", label: "Image", hint: "Upload or link an image", icon: "▣", keywords: "image picture photo media upload" },
+	  { id: "listing", label: "Page list", hint: "List the pages in a folder", icon: "☰", keywords: "listing pages index folder glob children" },
+	  { id: "markdown", label: "Markdown", hint: "Write markdown directly", icon: "M↓", keywords: "markdown raw source html table embed" }
+	];
+	function carriedText(node, nodes) {
+	  if (node.content) return node.content
+	  if (node.type === "code_block") return { ...emptyText(), content: node.code.content }
+	  if (node.type === "list" && node.items.nodes.length) return nodes[node.items.nodes[0]].content
+	  if (node.body?.nodes?.length) {
+	    const first = nodes[node.body.nodes[0]];
+	    if (first?.content) return first.content
+	  }
+	  return { ...emptyText(), content: node.type === "raw" ? "" : plainOf(node.id, nodes) }
+	}
+	function turnInto(session, place, kind, options = {}) {
+	  const { arrayPath, index } = place;
+	  const array = session.get(arrayPath);
+	  const node = session.get([...arrayPath, index]);
+	  if (!node) return
+	  const nodes = session.doc.nodes;
+	  const content = carriedText(node, nodes);
+	  const created = {};
+	  const add = (fields) => {
+	    const id = generateId();
+	    created[id] = { id, ...fields };
+	    return id
+	  };
+	  const paragraph = () => add({ type: "paragraph", content });
+	  const build = {
+	    paragraph: () => [paragraph()],
+	    heading2: () => [add({ type: "heading", level: 2, content })],
+	    heading3: () => [add({ type: "heading", level: 3, content })],
+	    heading4: () => [add({ type: "heading", level: 4, content })],
+	    bulleted: () => node.type === "list" ? null : [add({ type: "list", ordered: false, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
+	    numbered: () => node.type === "list" ? null : [add({ type: "list", ordered: true, items: { nodes: [add({ type: "list_item", content, indent: 0 })], marks: [], annotations: [] } })],
+	    quote: () => [add({ type: "blockquote", body: { nodes: [paragraph()], marks: [], annotations: [] } })],
+	    note: () => [add({ type: "alert", variant: "note", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
+	    tip: () => [add({ type: "alert", variant: "tip", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
+	    warning: () => [add({ type: "alert", variant: "warning", title: emptyText(), body: { nodes: [paragraph()], marks: [], annotations: [] } })],
+	    code: () => [add({ type: "code_block", code: { ...emptyText(), content: content.content }, language: "", meta: "" })],
+	    divider: () => [add({ type: "thematic_break" }), add({ type: "paragraph", content: emptyText() })],
+	    image: () => [add({ type: "image", url: options.url ?? "", alt: options.alt ?? "", caption: "" })],
+	    listing: () => [add({ type: "raw", markdown: options.markdown ?? "./*" })],
+	    markdown: () => [add({ type: "raw", markdown: options.markdown ?? content.content })]
+	  };
+	  if ((kind === "bulleted" || kind === "numbered") && node.type === "list") {
+	    const tr = session.tr;
+	    tr.set([...arrayPath, index, "ordered"], kind === "numbered");
+	    session.apply(tr);
+	    return
+	  }
+	  const ids = build[kind]?.();
+	  if (!ids) return
+	  const allowed = session.inspect(arrayPath)?.node_types ?? [];
+	  if (!ids.every(id => allowed.includes(created[id].type))) return
+	  const tr = session.tr;
+	  replaceBlock(tr, arrayPath, index, created, ids);
+	  const focusIndex = kind === "divider" ? index + 1 : index;
+	  const focusId = ids[kind === "divider" ? 1 : 0];
+	  const focusPath = textPathIn([...arrayPath, focusIndex], created[focusId], id => created[id] ?? nodes[id]);
+	  const offset = focusPath && kind !== "divider" ? (created[focusId].content ?? content).content?.length ?? 0 : 0;
+	  caretAt(tr, focusPath, offset, [...arrayPath, focusIndex]);
+	  session.apply(tr);
+	  return array
+	}
+	function copyNode(id, nodes, into) {
+	  const node = nodes[id];
+	  const newId = generateId();
+	  const copy = { ...node, id: newId };
+	  for (const [key, value] of Object.entries(node)) {
+	    if (value && typeof value === "object" && Array.isArray(value.nodes)) {
+	      copy[key] = { ...value, nodes: value.nodes.map(child => copyNode(child, nodes, into)) };
+	    } else if (value && typeof value === "object" && Array.isArray(value.marks) && typeof value.content === "string") {
+	      copy[key] = { ...value, marks: value.marks.map(mark => ({ ...mark, node_id: copyNode(mark.node_id, nodes, into) })) };
+	    }
+	  }
+	  into[newId] = copy;
+	  return newId
+	}
+	function duplicateBlock(session, { arrayPath, index }) {
+	  const id = session.get(arrayPath).nodes[index];
+	  const created = {};
+	  const copy = copyNode(id, session.doc.nodes, created);
+	  const tr = session.tr;
+	  insertBlocks(tr, arrayPath, index, created, [copy]);
+	  caretAt(tr, null, 0, [...arrayPath, index + 1]);
+	  session.apply(tr);
+	}
+	function moveBlock(session, { arrayPath, index }, direction) {
+	  const array = session.get(arrayPath);
+	  const target = index + direction;
+	  if (target < 0 || target >= array.nodes.length) return
+	  const next = [...array.nodes];
+	  const [id] = next.splice(index, 1);
+	  next.splice(target, 0, id);
+	  const tr = session.tr;
+	  tr.set(arrayPath, { ...array, nodes: next });
+	  const selection = session.selection;
+	  const moved = selection?.type === "text" && selection.path[arrayPath.length] === index
+	    ? { ...selection, path: [...arrayPath, target, ...selection.path.slice(arrayPath.length + 1)] }
+	    : { type: "node", path: arrayPath, anchor_offset: target, focus_offset: target + 1 };
+	  tr.set_selection(moved);
+	  session.apply(tr);
+	}
+	function deleteBlock(session, { arrayPath, index }) {
+	  const array = session.get(arrayPath);
+	  const next = array.nodes.filter((_, position) => position !== index);
+	  const tr = session.tr;
+	  if (!next.length) {
+	    const id = generateId();
+	    tr.create({ id, type: "paragraph", content: emptyText() });
+	    next.push(id);
+	  }
+	  tr.set(arrayPath, { ...array, nodes: next });
+	  const focus = Math.min(index, next.length - 1);
+	  const focusNode = tr.get([...arrayPath, focus]);
+	  caretAt(tr, textPathIn([...arrayPath, focus], focusNode, id => tr.get(id)), 0, [...arrayPath, focus]);
+	  session.apply(tr);
+	}
+	function insertParagraphAfter(session, { arrayPath, index }, text = "") {
+	  const id = generateId();
+	  const tr = session.tr;
+	  insertBlocks(tr, arrayPath, index, { [id]: { id, type: "paragraph", content: { ...emptyText(), content: text } } }, [id]);
+	  caretAt(tr, [...arrayPath, index + 1, "content"], text.length);
+	  session.apply(tr);
+	}
+
+	function Overlays($$anchor) {
+		// Overlays component for custom UI only (link previews, image editors, etc.)
+		// Node selection rendering is now handled by the library's NodeSelectionMarkers.
+	}
+
+	var root$l = from_html(`<div class="page"><!></div>`);
+
+	const $$css$b = {
+		hash: 'svelte-xibch9',
+		code: '.body-node-array {display:grid;grid-template-columns:1fr;--row: 0;}'
 	};
 
-	const join = [joinDefaults];
-	function joinDefaults(left, right, parent, state) {
-	  if (
-	    right.type === 'code' &&
-	    formatCodeAsIndented(right, state) &&
-	    (left.type === 'list' ||
-	      (left.type === right.type && formatCodeAsIndented(left, state)))
-	  ) {
-	    return false
+	function Page($$anchor, $$props) {
+		append_styles$1($$anchor, $$css$b);
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				var div = root$l();
+				var node = child(div);
+
+				{
+					let $0 = user_derived(() => [...$$props.path, 'body']);
+
+					NodeArrayProperty(node, {
+						class: 'body-node-array',
+						get path() {
+							return get$1($0);
+						}
+					});
+				}
+				append($$anchor, div);
+			},
+			$$slots: { default: true }
+		});
+	}
+
+	function Paragraph($$anchor, $$props) {
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "content"]);
+
+					TextProperty($$anchor, {
+						tag: 'p',
+						get path() {
+							return get$1($0);
+						},
+						placeholder: 'Type / for blocks'
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+	}
+
+	function Heading($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const tag = user_derived(() => `h${get$1(node).level || 2}`);
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "content"]);
+
+					TextProperty($$anchor, {
+						get tag() {
+							return get$1(tag);
+						},
+
+						get path() {
+							return get$1($0);
+						},
+						placeholder: 'Heading'
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	function List($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const tag = user_derived(() => get$1(node).ordered ? "ol" : "ul");
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "items"]);
+
+					NodeArrayProperty($$anchor, {
+						get tag() {
+							return get$1(tag);
+						},
+						class: 'vowel-list',
+						get path() {
+							return get$1($0);
+						}
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	function ListItem($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const list = user_derived(() => svedit.session.get($$props.path.slice(0, -2)));
+		const index = user_derived(() => $$props.path.at(-1));
+		const indent = user_derived(() => get$1(node).indent ?? 0);
+
+		// The item's number among the items at its depth since the last
+		// shallower one, as nested <ol>s would count.
+		const number = user_derived(() => {
+			if (!get$1(list)?.ordered) return undefined;
+
+			const items = get$1(list).items.nodes.slice(0, get$1(index)).map((id) => svedit.session.get(id));
+
+			const count = items.reduceRight(
+				(state, item) => {
+					if (state.done) return state;
+					if ((item.indent ?? 0) < get$1(indent)) return { ...state, done: true };
+
+					return (item.indent ?? 0) === get$1(indent) ? { ...state, count: state.count + 1 } : state;
+				},
+				{ count: 0, done: false }
+			).count;
+
+			return (get$1(indent) === 0 ? get$1(list).start ?? 1 : 1) + count;
+		});
+
+		const markers = ["disc", "circle", "square"];
+		const numbers = ["decimal", "lower-alpha", "lower-roman"];
+		const style = user_derived(() => `margin-inline-start: ${get$1(indent) * 1.6}em; list-style-type: ${(get$1(list)?.ordered ? numbers : markers)[get$1(indent) % 3]};`);
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+			tag: 'li',
+			get style() {
+				return get$1(style);
+			},
+
+			get value() {
+				return get$1(number);
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "content"]);
+
+					TextProperty($$anchor, {
+						tag: 'div',
+						get path() {
+							return get$1($0);
+						},
+						placeholder: 'List'
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	function Blockquote($$anchor, $$props) {
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "body"]);
+
+					NodeArrayProperty($$anchor, {
+						tag: 'blockquote',
+						get path() {
+							return get$1($0);
+						}
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+	}
+
+	function alertLabel(type) {
+	  const spaced = type.replace(/[-_]+/g, " ");
+	  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+	}
+
+	var root$k = from_html(`<aside><!> <!></aside>`);
+
+	function Alert($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const variant = user_derived(() => get$1(node).variant || "note");
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				var aside = root$k();
+				var node_1 = child(aside);
+
+				{
+					let $0 = user_derived(() => [...$$props.path, "title"]);
+					let $1 = user_derived(() => alertLabel(get$1(variant)));
+
+					TextProperty(node_1, {
+						tag: 'h2',
+						get path() {
+							return get$1($0);
+						},
+
+						get placeholder() {
+							return get$1($1);
+						}
+					});
+				}
+
+				var node_2 = sibling(node_1, 2);
+
+				{
+					let $0 = user_derived(() => [...$$props.path, "body"]);
+
+					NodeArrayProperty(node_2, {
+						get path() {
+							return get$1($0);
+						}
+					});
+				}
+				template_effect(() => set_class(aside, 1, `alert ${get$1(variant) ?? ''}`));
+				append($$anchor, aside);
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	var root$j = from_html(`<div class="vowel-code"><div class="vowel-code-bar" contenteditable="false"><button type="button"> </button></div> <!></div>`);
+
+	function CodeBlock($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+
+		function language(event) {
+			event.preventDefault();
+			window.dispatchEvent(new CustomEvent("vowel-edit-language", { detail: { path: $$props.path } }));
+		}
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				var div = root$j();
+				var div_1 = child(div);
+				var button = child(div_1);
+				var text = only_child(button, true);
+
+				var node_1 = sibling(div_1, 2);
+
+				{
+					let $0 = user_derived(() => get$1(node).language ? `language-${get$1(node).language}` : "");
+					let $1 = user_derived(() => [...$$props.path, "code"]);
+
+					TextProperty(node_1, {
+						tag: 'pre',
+						get class() {
+							return get$1($0);
+						},
+
+						get path() {
+							return get$1($1);
+						},
+						placeholder: 'Code'
+					});
+				}
+				template_effect(() => set_text(text, get$1(node).language || "Plain text"));
+				delegated('mousedown', button, language);
+				append($$anchor, div);
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate(['mousedown']);
+
+	var root$i = from_html(`<hr contenteditable="false"/>`);
+
+	function ThematicBreak($$anchor, $$props) {
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				var hr = root$i();
+
+				append($$anchor, hr);
+			},
+			$$slots: { default: true }
+		});
+	}
+
+	const rendered = new SvelteMap();
+	const ui = proxy({ dialog: null, toast: null });
+	function ask(dialog) {
+		return new Promise((resolve) => {
+			ui.dialog = {
+				...dialog,
+				resolve: (value) => {
+					ui.dialog = null;
+					resolve(value);
+				}
+			};
+		});
+	}
+	function toast(message, tone = "info", action = null) {
+		const id = Symbol();
+		ui.toast = { id, message, tone, action };
+		setTimeout(
+			() => {
+				if (ui.toast?.id === id) ui.toast = null;
+			},
+			tone === "error" || action ? 8000 : 3500
+		);
+	}
+
+	var root$h = from_html(`<figcaption> </figcaption>`);
+	var root_1$c = from_html(`<img/> <!>`, 1);
+	var root_2$9 = from_html(`<div class="vowel-image-empty">Add an image</div>`);
+	var root_3$8 = from_html(`<figure contenteditable="false" class="vowel-image" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit image</button></figure>`);
+
+	function Image($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const html$1 = user_derived(() => rendered.get(get$1(node).id));
+
+		function edit(event) {
+			event.preventDefault();
+			window.dispatchEvent(new CustomEvent("vowel-edit-image", { detail: { path: $$props.path } }));
+		}
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "url"]);
+
+					CustomProperty($$anchor, {
+						get path() {
+							return get$1($0);
+						},
+
+						children: ($$anchor, $$slotProps) => {
+							var figure = root_3$8();
+							var node_1 = child(figure);
+
+							{
+								var consequent = ($$anchor) => {
+									var fragment_2 = comment();
+									var node_2 = first_child(fragment_2);
+
+									html(node_2, () => get$1(html$1));
+									append($$anchor, fragment_2);
+								};
+
+								var consequent_2 = ($$anchor) => {
+									var fragment_3 = root_1$c();
+									var img = first_child(fragment_3);
+									var node_3 = sibling(img, 2);
+
+									{
+										var consequent_1 = ($$anchor) => {
+											var figcaption = root$h();
+											var text = only_child(figcaption, true);
+
+											template_effect(() => set_text(text, get$1(node).caption));
+											append($$anchor, figcaption);
+										};
+
+										if_block(node_3, ($$render) => {
+											if (get$1(node).caption) $$render(consequent_1);
+										});
+									}
+
+									template_effect(() => {
+										set_attribute(img, 'src', get$1(node).url);
+										set_attribute(img, 'alt', get$1(node).alt);
+									});
+
+									append($$anchor, fragment_3);
+								};
+
+								var alternate = ($$anchor) => {
+									var div = root_2$9();
+
+									append($$anchor, div);
+								};
+
+								if_block(node_1, ($$render) => {
+									if (get$1(html$1)) $$render(consequent); else if (get$1(node).url) $$render(consequent_2, 1); else $$render(alternate, -1);
+								});
+							}
+
+							var button = sibling(node_1, 2);
+							delegated('mousedown', button, edit);
+							append($$anchor, figure);
+						},
+						$$slots: { default: true }
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate(['mousedown']);
+
+	var root$g = from_html(`<div class="vowel-raw-rendered"></div>`);
+	var root_1$b = from_html(`<pre class="vowel-raw-source"> </pre>`);
+	var root_2$8 = from_html(`<div contenteditable="false" class="vowel-raw" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit markdown</button></div>`);
+
+	function Raw($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const html$1 = user_derived(() => rendered.get(get$1(node).id));
+
+		// Edited as markdown in a dialog: a textarea inside the editable
+		// canvas would have its keys taken by the editor.
+		function edit(event) {
+			event.preventDefault();
+			window.dispatchEvent(new CustomEvent("vowel-edit-raw", { detail: { path: $$props.path } }));
+		}
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "markdown"]);
+
+					CustomProperty($$anchor, {
+						get path() {
+							return get$1($0);
+						},
+
+						children: ($$anchor, $$slotProps) => {
+							var div = root_2$8();
+							var node_1 = child(div);
+
+							{
+								var consequent = ($$anchor) => {
+									var div_1 = root$g();
+
+									html(div_1, () => get$1(html$1), true);
+									append($$anchor, div_1);
+								};
+
+								var alternate = ($$anchor) => {
+									var pre = root_1$b();
+									var text = only_child(pre, true);
+
+									template_effect(() => set_text(text, get$1(node).markdown || "Empty markdown block"));
+									append($$anchor, pre);
+								};
+
+								if_block(node_1, ($$render) => {
+									if (get$1(html$1)) $$render(consequent); else $$render(alternate, -1);
+								});
+							}
+
+							var button = sibling(node_1, 2);
+							delegated('mousedown', button, edit);
+							append($$anchor, div);
+						},
+						$$slots: { default: true }
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate(['mousedown']);
+
+	var root$f = from_html(`<strong> </strong>`);
+
+	function Strong($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var strong = root$f();
+		var text = only_child(strong, true);
+
+		template_effect(() => {
+			set_attribute(strong, 'id', get$1(node).id);
+			set_attribute(strong, 'data-node-id', get$1(node).id);
+			set_text(text, $$props.content);
+		});
+
+		append($$anchor, strong);
+		pop();
+	}
+
+	var root$e = from_html(`<em> </em>`);
+
+	function Emphasis($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var em = root$e();
+		var text = only_child(em, true);
+
+		template_effect(() => {
+			set_attribute(em, 'id', get$1(node).id);
+			set_attribute(em, 'data-node-id', get$1(node).id);
+			set_text(text, $$props.content);
+		});
+
+		append($$anchor, em);
+		pop();
+	}
+
+	var root$d = from_html(`<code> </code>`);
+
+	function InlineCode($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var code = root$d();
+		var text = only_child(code, true);
+
+		template_effect(() => {
+			set_attribute(code, 'id', get$1(node).id);
+			set_attribute(code, 'data-node-id', get$1(node).id);
+			set_text(text, $$props.content);
+		});
+
+		append($$anchor, code);
+		pop();
+	}
+
+	var root$c = from_html(`<mark> </mark>`);
+
+	function Highlight($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var mark = root$c();
+		var text = only_child(mark, true);
+
+		template_effect(() => {
+			set_attribute(mark, 'id', get$1(node).id);
+			set_attribute(mark, 'data-node-id', get$1(node).id);
+			set_text(text, $$props.content);
+		});
+
+		append($$anchor, mark);
+		pop();
+	}
+
+	var root$b = from_html(`<del> </del>`);
+
+	function Strikethrough($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var del = root$b();
+		var text = only_child(del, true);
+
+		template_effect(() => {
+			set_attribute(del, 'id', get$1(node).id);
+			set_attribute(del, 'data-node-id', get$1(node).id);
+			set_text(text, $$props.content);
+		});
+
+		append($$anchor, del);
+		pop();
+	}
+
+	var root$a = from_html(`<span class="vowel-link"> </span>`);
+	var root_1$a = from_html(`<a> </a>`);
+
+	function Link($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		var fragment = comment();
+		var node_1 = first_child(fragment);
+
+		{
+			var consequent = ($$anchor) => {
+				var span = root$a();
+				var text = only_child(span, true);
+
+				template_effect(() => {
+					set_attribute(span, 'data-node-id', get$1(node).id);
+					set_attribute(span, 'data-href', get$1(node).href);
+					set_attribute(span, 'title', get$1(node).href);
+					set_text(text, $$props.content);
+				});
+
+				append($$anchor, span);
+			};
+
+			var alternate = ($$anchor) => {
+				var a = root_1$a();
+				var text_1 = only_child(a, true);
+
+				template_effect(() => {
+					set_attribute(a, 'id', get$1(node).id);
+					set_attribute(a, 'data-node-id', get$1(node).id);
+					set_attribute(a, 'href', get$1(node).href);
+					set_text(text_1, $$props.content);
+				});
+
+				append($$anchor, a);
+			};
+
+			if_block(node_1, ($$render) => {
+				if (svedit.editable) $$render(consequent); else $$render(alternate, -1);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	function caretIn(session) {
+	  const selection = session.selection;
+	  if (selection?.type !== "text") return null
+	  const ownerPath = selection.path.slice(0, -1);
+	  const node = session.get(ownerPath);
+	  return { selection, node, ownerPath, collapsed: selection.anchor_offset === selection.focus_offset }
+	}
+	class CodeNewLine extends Command {
+	  is_enabled() {
+	    const caret = caretIn(this.context.session);
+	    return Boolean(this.context.editable && caret?.node?.type === "code_block")
 	  }
-	  if ('spread' in parent && typeof parent.spread === 'boolean') {
-	    if (
-	      left.type === 'paragraph' &&
-	      (left.type === right.type ||
-	        right.type === 'definition' ||
-	        (right.type === 'heading' && formatHeadingAsSetext(right, state)))
-	    ) {
+	  execute() {
+	    this.context.session.apply(this.context.session.tr.insert_text("\n"));
+	  }
+	}
+	class ListEnter extends Command {
+	  is_enabled() {
+	    const caret = caretIn(this.context.session);
+	    return Boolean(this.context.editable && caret?.collapsed && caret.node?.type === "list_item")
+	  }
+	  execute() {
+	    const session = this.context.session;
+	    const { node, ownerPath, selection } = caretIn(session);
+	    const itemIndex = ownerPath.at(-1);
+	    const listPath = ownerPath.slice(0, -2);
+	    const list = session.get(listPath);
+	    if (!node.content.content) {
+	      if (node.indent > 0) {
+	        const tr = session.tr;
+	        tr.set([...ownerPath, "indent"], node.indent - 1);
+	        session.apply(tr);
+	        return
+	      }
+	      const arrayPath = listPath.slice(0, -1);
+	      const listIndex = listPath.at(-1);
+	      const before = list.items.nodes.slice(0, itemIndex);
+	      const after = list.items.nodes.slice(itemIndex + 1);
+	      const created = {};
+	      const paragraphId = generateId();
+	      created[paragraphId] = { id: paragraphId, type: "paragraph", content: emptyText() };
+	      const ids = [];
+	      if (before.length) {
+	        const id = generateId();
+	        created[id] = { ...list, id, items: { nodes: before, marks: [], annotations: [] } };
+	        ids.push(id);
+	      }
+	      ids.push(paragraphId);
+	      if (after.length) {
+	        const id = generateId();
+	        created[id] = { ...list, id, start: 1, items: { nodes: after, marks: [], annotations: [] } };
+	        ids.push(id);
+	      }
+	      const tr = session.tr;
+	      replaceBlock(tr, arrayPath, listIndex, created, ids);
+	      caretAt(tr, [...arrayPath, listIndex + (before.length ? 1 : 0), "content"], 0);
+	      session.apply(tr);
 	      return
 	    }
-	    return parent.spread ? 1 : 0
+	    const offset = selection.anchor_offset;
+	    const text = node.content.content;
+	    const keep = { ...node.content, content: text.slice(0, offset), marks: node.content.marks.filter(mark => mark.end_offset <= offset) };
+	    const moved = node.content.marks
+	      .filter(mark => mark.start_offset >= offset)
+	      .map(mark => ({ ...mark, start_offset: mark.start_offset - offset, end_offset: mark.end_offset - offset }));
+	    const id = generateId();
+	    const tr = session.tr;
+	    tr.set([...ownerPath, "content"], keep);
+	    insertBlocks(tr, [...listPath, "items"], itemIndex, { [id]: { id, type: "list_item", indent: node.indent, content: { ...emptyText(), content: text.slice(offset), marks: moved } } }, [id]);
+	    caretAt(tr, [...listPath, "items", itemIndex + 1, "content"], 0);
+	    session.apply(tr);
 	  }
 	}
-
-	const fullPhrasingSpans = [
-	  'autolink',
-	  'destinationLiteral',
-	  'destinationRaw',
-	  'reference',
-	  'titleQuote',
-	  'titleApostrophe'
-	];
-	const unsafe = [
-	  {character: '\t', after: '[\\r\\n]', inConstruct: 'phrasing'},
-	  {character: '\t', before: '[\\r\\n]', inConstruct: 'phrasing'},
-	  {
-	    character: '\t',
-	    inConstruct: ['codeFencedLangGraveAccent', 'codeFencedLangTilde']
-	  },
-	  {
-	    character: '\r',
-	    inConstruct: [
-	      'codeFencedLangGraveAccent',
-	      'codeFencedLangTilde',
-	      'codeFencedMetaGraveAccent',
-	      'codeFencedMetaTilde',
-	      'destinationLiteral',
-	      'headingAtx'
-	    ]
-	  },
-	  {
-	    character: '\n',
-	    inConstruct: [
-	      'codeFencedLangGraveAccent',
-	      'codeFencedLangTilde',
-	      'codeFencedMetaGraveAccent',
-	      'codeFencedMetaTilde',
-	      'destinationLiteral',
-	      'headingAtx'
-	    ]
-	  },
-	  {character: ' ', after: '[\\r\\n]', inConstruct: 'phrasing'},
-	  {character: ' ', before: '[\\r\\n]', inConstruct: 'phrasing'},
-	  {
-	    character: ' ',
-	    inConstruct: ['codeFencedLangGraveAccent', 'codeFencedLangTilde']
-	  },
-	  {
-	    character: '!',
-	    after: '\\[',
-	    inConstruct: 'phrasing',
-	    notInConstruct: fullPhrasingSpans
-	  },
-	  {character: '"', inConstruct: 'titleQuote'},
-	  {atBreak: true, character: '#'},
-	  {character: '#', inConstruct: 'headingAtx', after: '(?:[\r\n]|$)'},
-	  {character: '&', after: '[#A-Za-z]', inConstruct: 'phrasing'},
-	  {character: "'", inConstruct: 'titleApostrophe'},
-	  {character: '(', inConstruct: 'destinationRaw'},
-	  {
-	    before: '\\]',
-	    character: '(',
-	    inConstruct: 'phrasing',
-	    notInConstruct: fullPhrasingSpans
-	  },
-	  {atBreak: true, before: '\\d+', character: ')'},
-	  {character: ')', inConstruct: 'destinationRaw'},
-	  {atBreak: true, character: '*', after: '(?:[ \t\r\n*])'},
-	  {character: '*', inConstruct: 'phrasing', notInConstruct: fullPhrasingSpans},
-	  {atBreak: true, character: '+', after: '(?:[ \t\r\n])'},
-	  {atBreak: true, character: '-', after: '(?:[ \t\r\n-])'},
-	  {atBreak: true, before: '\\d+', character: '.', after: '(?:[ \t\r\n]|$)'},
-	  {atBreak: true, character: '<', after: '[!/?A-Za-z]'},
-	  {
-	    character: '<',
-	    after: '[!/?A-Za-z]',
-	    inConstruct: 'phrasing',
-	    notInConstruct: fullPhrasingSpans
-	  },
-	  {character: '<', inConstruct: 'destinationLiteral'},
-	  {atBreak: true, character: '='},
-	  {atBreak: true, character: '>'},
-	  {character: '>', inConstruct: 'destinationLiteral'},
-	  {atBreak: true, character: '['},
-	  {character: '[', inConstruct: 'phrasing', notInConstruct: fullPhrasingSpans},
-	  {character: '[', inConstruct: ['label', 'reference']},
-	  {character: '\\', after: '[\\r\\n]', inConstruct: 'phrasing'},
-	  {character: ']', inConstruct: ['label', 'reference']},
-	  {atBreak: true, character: '_'},
-	  {character: '_', inConstruct: 'phrasing', notInConstruct: fullPhrasingSpans},
-	  {atBreak: true, character: '`'},
-	  {
-	    character: '`',
-	    inConstruct: ['codeFencedLangGraveAccent', 'codeFencedMetaGraveAccent']
-	  },
-	  {character: '`', inConstruct: 'phrasing', notInConstruct: fullPhrasingSpans},
-	  {atBreak: true, character: '~'}
-	];
-
-	const element = document.createElement('i');
-	function decodeNamedCharacterReference(value) {
-	  const characterReference = '&' + value + ';';
-	  element.innerHTML = characterReference;
-	  const character = element.textContent;
-	  if (
-	    character.charCodeAt(character.length - 1) === 59  &&
-	    value !== 'semi'
-	  ) {
-	    return false
+	class Indent extends Command {
+	  constructor(direction, context) {
+	    super(context);
+	    this.direction = direction;
 	  }
-	  return character === characterReference ? false : character
-	}
-
-	function decodeNumericCharacterReference(value, base) {
-	  const code = Number.parseInt(value, base);
-	  if (
-	  code < 9 || code === 11 || code > 13 && code < 32 ||
-	  code > 126 && code < 160 ||
-	  code > 55_295 && code < 57_344 ||
-	  code > 64_975 && code < 65_008 ||
-	  (code & 65_535) === 65_535 || (code & 65_535) === 65_534 ||
-	  code > 1_114_111) {
-	    return "\uFFFD";
+	  is_enabled() {
+	    const caret = caretIn(this.context.session);
+	    return Boolean(this.context.editable && caret?.node?.type === "list_item")
 	  }
-	  return String.fromCodePoint(code);
-	}
-
-	const characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
-	function decodeString(value) {
-	  return value.replace(characterEscapeOrReference, decode);
-	}
-	function decode($0, $1, $2) {
-	  if ($1) {
-	    return $1;
+	  execute() {
+	    const session = this.context.session;
+	    const { node, ownerPath } = caretIn(session);
+	    const itemIndex = ownerPath.at(-1);
+	    const list = session.get(ownerPath.slice(0, -2));
+	    const previous = itemIndex > 0 ? session.get(list.items.nodes[itemIndex - 1]) : null;
+	    const most = previous ? previous.indent + 1 : 0;
+	    const indent = Math.max(0, Math.min(most, node.indent + this.direction));
+	    if (indent === node.indent) return
+	    const tr = session.tr;
+	    tr.set([...ownerPath, "indent"], indent);
+	    session.apply(tr);
 	  }
-	  const head = $2.charCodeAt(0);
-	  if (head === 35) {
-	    const head = $2.charCodeAt(1);
-	    const hex = head === 120 || head === 88;
-	    return decodeNumericCharacterReference($2.slice(hex ? 2 : 1), hex ? 16 : 10);
-	  }
-	  return decodeNamedCharacterReference($2) || $0;
 	}
-
-	function association(node) {
-	  if (node.label || !node.identifier) {
-	    return node.label || ''
+	class BackspaceAtStart extends Command {
+	  is_enabled() {
+	    const caret = caretIn(this.context.session);
+	    if (!this.context.editable || !caret?.collapsed || caret.selection.anchor_offset !== 0) return false
+	    return ["heading", "list_item"].includes(caret.node?.type)
 	  }
-	  return decodeString(node.identifier)
-	}
-
-	function compilePattern(pattern) {
-	  if (!pattern._compiled) {
-	    const before =
-	      (pattern.atBreak ? '[\\r\\n][\\t ]*' : '') +
-	      (pattern.before ? '(?:' + pattern.before + ')' : '');
-	    pattern._compiled = new RegExp(
-	      (before ? '(' + before + ')' : '') +
-	        (/[|\\{}()[\]^$+*?.-]/.test(pattern.character) ? '\\' : '') +
-	        pattern.character +
-	        (pattern.after ? '(?:' + pattern.after + ')' : ''),
-	      'g'
-	    );
-	  }
-	  return pattern._compiled
-	}
-
-	function containerPhrasing(parent, state, info) {
-	  const indexStack = state.indexStack;
-	  const children = parent.children || [];
-	  const results = [];
-	  let index = -1;
-	  let before = info.before;
-	  let encodeAfter;
-	  indexStack.push(-1);
-	  let tracker = state.createTracker(info);
-	  while (++index < children.length) {
-	    const child = children[index];
-	    let after;
-	    indexStack[indexStack.length - 1] = index;
-	    if (index + 1 < children.length) {
-	      let handle = state.handle.handlers[children[index + 1].type];
-	      if (handle && handle.peek) handle = handle.peek;
-	      after = handle
-	        ? handle(children[index + 1], parent, state, {
-	            before: '',
-	            after: '',
-	            ...tracker.current()
-	          }).charAt(0)
-	        : '';
-	    } else {
-	      after = info.after;
+	  execute() {
+	    const session = this.context.session;
+	    const { node, ownerPath } = caretIn(session);
+	    const tr = session.tr;
+	    if (node.type === "list_item" && node.indent > 0) {
+	      tr.set([...ownerPath, "indent"], node.indent - 1);
+	      session.apply(tr);
+	      return
 	    }
-	    if (
-	      results.length > 0 &&
-	      (before === '\r' || before === '\n') &&
-	      child.type === 'html'
-	    ) {
-	      results[results.length - 1] = results[results.length - 1].replace(
-	        /(\r?\n|\r)$/,
-	        ' '
-	      );
-	      before = ' ';
-	      tracker = state.createTracker(info);
-	      tracker.move(results.join(''));
+	    if (node.type === "heading") {
+	      const id = generateId();
+	      const arrayPath = ownerPath.slice(0, -1);
+	      const index = ownerPath.at(-1);
+	      replaceBlock(tr, arrayPath, index, { [id]: { id, type: "paragraph", content: node.content } }, [id]);
+	      caretAt(tr, [...arrayPath, index, "content"], 0);
+	      session.apply(tr);
+	      return
 	    }
-	    let value = state.handle(child, parent, state, {
-	      ...tracker.current(),
-	      after,
-	      before
-	    });
-	    if (encodeAfter && encodeAfter === value.slice(0, 1)) {
-	      value =
-	        encodeCharacterReference(encodeAfter.charCodeAt(0)) + value.slice(1);
+	    const itemIndex = ownerPath.at(-1);
+	    const listPath = ownerPath.slice(0, -2);
+	    const list = session.get(listPath);
+	    const arrayPath = listPath.slice(0, -1);
+	    const listIndex = listPath.at(-1);
+	    const before = list.items.nodes.slice(0, itemIndex);
+	    const after = list.items.nodes.slice(itemIndex + 1);
+	    const created = {};
+	    const ids = [];
+	    if (before.length) {
+	      const listId = generateId();
+	      created[listId] = { ...list, id: listId, items: { nodes: before, marks: [], annotations: [] } };
+	      ids.push(listId);
 	    }
-	    const encodingInfo = state.attentionEncodeSurroundingInfo;
-	    state.attentionEncodeSurroundingInfo = undefined;
-	    encodeAfter = undefined;
-	    if (encodingInfo) {
-	      if (
-	        results.length > 0 &&
-	        encodingInfo.before &&
-	        before === results[results.length - 1].slice(-1)
-	      ) {
-	        results[results.length - 1] =
-	          results[results.length - 1].slice(0, -1) +
-	          encodeCharacterReference(before.charCodeAt(0));
-	      }
-	      if (encodingInfo.after) encodeAfter = after;
+	    const paragraphId = generateId();
+	    created[paragraphId] = { id: paragraphId, type: "paragraph", content: node.content };
+	    ids.push(paragraphId);
+	    if (after.length) {
+	      const listId = generateId();
+	      created[listId] = { ...list, id: listId, start: 1, items: { nodes: after, marks: [], annotations: [] } };
+	      ids.push(listId);
 	    }
-	    tracker.move(value);
-	    results.push(value);
-	    before = value.slice(-1);
-	  }
-	  indexStack.pop();
-	  return results.join('')
-	}
-
-	function containerFlow(parent, state, info) {
-	  const indexStack = state.indexStack;
-	  const children = parent.children || [];
-	  const tracker = state.createTracker(info);
-	  const results = [];
-	  let index = -1;
-	  indexStack.push(-1);
-	  while (++index < children.length) {
-	    const child = children[index];
-	    indexStack[indexStack.length - 1] = index;
-	    results.push(
-	      tracker.move(
-	        state.handle(child, parent, state, {
-	          before: '\n',
-	          after: '\n',
-	          ...tracker.current()
-	        })
-	      )
-	    );
-	    if (child.type !== 'list') {
-	      state.bulletLastUsed = undefined;
-	    }
-	    if (index < children.length - 1) {
-	      results.push(
-	        tracker.move(between(child, children[index + 1], parent, state))
-	      );
-	    }
-	  }
-	  indexStack.pop();
-	  return results.join('')
-	}
-	function between(left, right, parent, state) {
-	  let index = state.join.length;
-	  while (index--) {
-	    const result = state.join[index](left, right, parent, state);
-	    if (result === true || result === 1) {
-	      break
-	    }
-	    if (typeof result === 'number') {
-	      return '\n'.repeat(1 + result)
-	    }
-	    if (result === false) {
-	      return '\n\n<!---->\n\n'
-	    }
-	  }
-	  return '\n\n'
-	}
-
-	const eol = /\r?\n|\r/g;
-	function indentLines(value, map) {
-	  const result = [];
-	  let start = 0;
-	  let line = 0;
-	  let match;
-	  while ((match = eol.exec(value))) {
-	    one(value.slice(start, match.index));
-	    result.push(match[0]);
-	    start = match.index + match[0].length;
-	    line++;
-	  }
-	  one(value.slice(start));
-	  return result.join('')
-	  function one(value) {
-	    result.push(map(value, line, !value));
+	    replaceBlock(tr, arrayPath, listIndex, created, ids);
+	    caretAt(tr, [...arrayPath, listIndex + (before.length ? 1 : 0), "content"], 0);
+	    session.apply(tr);
 	  }
 	}
-
-	function safe(state, input, config) {
-	  const value = (config.before || '') + (input || '') + (config.after || '');
-	  const positions = [];
-	  const result = [];
-	  const infos = {};
-	  let index = -1;
-	  while (++index < state.unsafe.length) {
-	    const pattern = state.unsafe[index];
-	    if (!patternInScope(state.stack, pattern)) {
-	      continue
-	    }
-	    const expression = state.compilePattern(pattern);
-	    let match;
-	    while ((match = expression.exec(value))) {
-	      const before = 'before' in pattern || Boolean(pattern.atBreak);
-	      const after = 'after' in pattern;
-	      const position = match.index + (before ? match[1].length : 0);
-	      if (positions.includes(position)) {
-	        if (infos[position].before && !before) {
-	          infos[position].before = false;
-	        }
-	        if (infos[position].after && !after) {
-	          infos[position].after = false;
-	        }
-	      } else {
-	        positions.push(position);
-	        infos[position] = {before, after};
+	class Move extends Command {
+	  constructor(direction, context) {
+	    super(context);
+	    this.direction = direction;
+	  }
+	  is_enabled() {
+	    return Boolean(this.context.editable && topIndex(this.context.session.selection) !== null)
+	  }
+	  execute() {
+	    const session = this.context.session;
+	    moveBlock(session, { arrayPath: [session.doc.document_id, "body"], index: topIndex(session.selection) }, this.direction);
+	  }
+	}
+	class EditLink extends Command {
+	  is_enabled() {
+	    const selection = this.context.session.selection;
+	    return Boolean(this.context.editable && selection?.type === "text")
+	  }
+	  execute() {
+	    window.dispatchEvent(new CustomEvent("vowel-edit-link"));
+	  }
+	}
+	function createSession(doc, hooks) {
+	  const config = {
+	    generate_id: () => generateId(),
+	    system_components: { overlays: Overlays },
+	    node_components: {
+	      page: Page,
+	      paragraph: Paragraph,
+	      heading: Heading,
+	      list: List,
+	      list_item: ListItem,
+	      blockquote: Blockquote,
+	      alert: Alert,
+	      code_block: CodeBlock,
+	      thematic_break: ThematicBreak,
+	      image: Image,
+	      raw: Raw,
+	      strong: Strong,
+	      emphasis: Emphasis,
+	      inline_code: InlineCode,
+	      highlight: Highlight,
+	      strikethrough: Strikethrough,
+	      link: Link
+	    },
+	    handle_media_paste: (_session, media) => {
+	      hooks.onMedia(media.map(item => item.blob));
+	      return null
+	    },
+	    create_commands_and_keymap: (context) => {
+	      const commands = {
+	        select_all: new SelectAllCommand(context),
+	        insert_default_node: new InsertDefaultNodeCommand(context),
+	        add_new_line: new AddNewLineCommand(context),
+	        break_text_node: new BreakTextNodeCommand(context),
+	        code_new_line: new CodeNewLine(context),
+	        list_enter: new ListEnter(context),
+	        indent: new Indent(1, context),
+	        outdent: new Indent(-1, context),
+	        backspace_at_start: new BackspaceAtStart(context),
+	        move_up: new Move(-1, context),
+	        move_down: new Move(1, context),
+	        undo: new UndoCommand(context),
+	        redo: new RedoCommand(context),
+	        select_parent: new SelectParentCommand(context),
+	        toggle_strong: new ToggleMarkCommand("strong", context),
+	        toggle_emphasis: new ToggleMarkCommand("emphasis", context),
+	        toggle_inline_code: new ToggleMarkCommand("inline_code", context),
+	        toggle_highlight: new ToggleMarkCommand("highlight", context),
+	        toggle_strikethrough: new ToggleMarkCommand("strikethrough", context),
+	        edit_link: new EditLink(context)
+	      };
+	      const keymap = define_keymap({
+	        "meta+a,ctrl+a": [commands.select_all],
+	        enter: [commands.code_new_line, commands.list_enter, commands.break_text_node, commands.insert_default_node],
+	        "shift+enter": [commands.add_new_line, commands.insert_default_node],
+	        tab: [commands.indent],
+	        "shift+tab": [commands.outdent],
+	        backspace: [commands.backspace_at_start],
+	        "alt+shift+arrowup": [commands.move_up],
+	        "alt+shift+arrowdown": [commands.move_down],
+	        "meta+z,ctrl+z": [commands.undo],
+	        "meta+shift+z,ctrl+shift+z,ctrl+y": [commands.redo],
+	        escape: [commands.select_parent],
+	        "meta+b,ctrl+b": [commands.toggle_strong],
+	        "meta+i,ctrl+i": [commands.toggle_emphasis],
+	        "meta+e,ctrl+e": [commands.toggle_inline_code],
+	        "meta+shift+h,ctrl+shift+h": [commands.toggle_highlight],
+	        "meta+shift+x,ctrl+shift+x": [commands.toggle_strikethrough],
+	        "meta+k,ctrl+k": [commands.edit_link]
+	      });
+	      return { commands, keymap }
+	    },
+	    inserters: {
+	      paragraph(tr, content = emptyText()) {
+	        const id = generateId();
+	        tr.create({ id, type: "paragraph", content });
+	        tr.insert_nodes([id]);
+	        tr.set_selection({ type: "text", path: [...tr.selection.path, tr.selection.focus_offset - 1, "content"], anchor_offset: 0, focus_offset: 0 });
+	      },
+	      list_item(tr, content = emptyText()) {
+	        const id = generateId();
+	        tr.create({ id, type: "list_item", content, indent: 0 });
+	        tr.insert_nodes([id]);
+	        tr.set_selection({ type: "text", path: [...tr.selection.path, tr.selection.focus_offset - 1, "content"], anchor_offset: 0, focus_offset: 0 });
 	      }
 	    }
-	  }
-	  positions.sort(numerical);
-	  let start = config.before ? config.before.length : 0;
-	  const end = value.length - (config.after ? config.after.length : 0);
-	  index = -1;
-	  while (++index < positions.length) {
-	    const position = positions[index];
-	    if (position < start || position >= end) {
-	      continue
-	    }
-	    if (
-	      (position + 1 < end &&
-	        positions[index + 1] === position + 1 &&
-	        infos[position].after &&
-	        !infos[position + 1].before &&
-	        !infos[position + 1].after) ||
-	      (positions[index - 1] === position - 1 &&
-	        infos[position].before &&
-	        !infos[position - 1].before &&
-	        !infos[position - 1].after)
-	    ) {
-	      continue
-	    }
-	    if (start !== position) {
-	      result.push(escapeBackslashes(value.slice(start, position), '\\'));
-	    }
-	    start = position;
-	    if (
-	      /[!-/:-@[-`{-~]/.test(value.charAt(position)) &&
-	      (!config.encode || !config.encode.includes(value.charAt(position)))
-	    ) {
-	      result.push('\\');
-	    } else {
-	      result.push(encodeCharacterReference(value.charCodeAt(position)));
-	      start++;
-	    }
-	  }
-	  result.push(escapeBackslashes(value.slice(start, end), config.after));
-	  return result.join('')
-	}
-	function numerical(a, b) {
-	  return a - b
-	}
-	function escapeBackslashes(value, after) {
-	  const expression = /\\(?=[!-/:-@[-`{-~])/g;
-	  const positions = [];
-	  const results = [];
-	  const whole = value + after;
-	  let index = -1;
-	  let start = 0;
-	  let match;
-	  while ((match = expression.exec(whole))) {
-	    positions.push(match.index);
-	  }
-	  while (++index < positions.length) {
-	    if (start !== positions[index]) {
-	      results.push(value.slice(start, positions[index]));
-	    }
-	    results.push('\\');
-	    start = positions[index];
-	  }
-	  results.push(value.slice(start));
-	  return results.join('')
-	}
-
-	function track(config) {
-	  const options = config || {};
-	  const now = options.now || {};
-	  let lineShift = options.lineShift || 0;
-	  let line = now.line || 1;
-	  let column = now.column || 1;
-	  return {move, current, shift}
-	  function current() {
-	    return {now: {line, column}, lineShift}
-	  }
-	  function shift(value) {
-	    lineShift += value;
-	  }
-	  function move(input) {
-	    const value = input || '';
-	    const chunks = value.split(/\r?\n|\r/g);
-	    const tail = chunks[chunks.length - 1];
-	    line += chunks.length - 1;
-	    column =
-	      chunks.length === 1 ? column + tail.length : 1 + tail.length + lineShift;
-	    return value
-	  }
-	}
-
-	function toMarkdown(tree, options) {
-	  const settings = options || {};
-	  const state = {
-	    associationId: association,
-	    containerPhrasing: containerPhrasingBound,
-	    containerFlow: containerFlowBound,
-	    createTracker: track,
-	    compilePattern,
-	    enter,
-	    handlers: {...handle},
-	    handle: undefined,
-	    indentLines,
-	    indexStack: [],
-	    join: [...join],
-	    options: {},
-	    safe: safeBound,
-	    stack: [],
-	    unsafe: [...unsafe]
 	  };
-	  configure(state, settings);
-	  if (state.options.tightDefinitions) {
-	    state.join.push(joinDefinition);
+	  return new Session(schema$3, doc, config)
+	}
+
+	const app = proxy({
+		path: null,
+		generated: false,
+		missing: false,
+		hash: null,
+		session: null,
+		version: 0,
+		title: { value: "", original: "", source: "filename" },
+		data: {},
+		yamlError: null,
+		edits: { set: {}, unset: [] },
+		natural: [],
+		notes: [],
+		status: "saved",
+		message: "",
+		connected: true,
+		paused: false,
+		savedAt: null
+	});
+	let savedDoc = state(null);
+	const base = new Map();
+	function fingerprintOf(id, nodes) {
+		const node = nodes[id];
+		return node?.type === "raw" ? `raw:${node.markdown}` : fingerprint(id, nodes);
+	}
+	const MDAST_TYPE = {
+		paragraph: "paragraph",
+		heading: "heading",
+		list: "list",
+		blockquote: "blockquote",
+		alert: "blockquote",
+		code_block: "code",
+		thematic_break: "thematicBreak",
+		image: "paragraph",
+		raw: "paragraph"
+	};
+	function pageFolder() {
+		const path = app.path ?? "";
+		return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+	}
+	function sideBlocks(opened) {
+		const natural = opened.blocks.filter((block) => block.role === "natural").map((block) => ({
+			key: block.key,
+			text: block.text,
+			natural: block.natural,
+			markdown: block.text,
+			deleted: false
+		}));
+		const notes = opened.blocks.filter((block) => block.role === "note").map((block) => ({
+			key: block.key,
+			text: block.text,
+			type: block.type,
+			markdown: block.text,
+			deleted: false
+		}));
+		return { natural, notes };
+	}
+	function applyOpened(opened, content) {
+		app.hash = opened.hash;
+		app.data = opened.frontmatter.data ?? {};
+		app.yamlError = opened.frontmatter.error;
+		app.edits = { set: {}, unset: [] };
+		const heading = document.querySelector("main > h1");
+		const titleValue = opened.title.value ?? heading?.textContent?.trim() ?? "";
+		app.title = {
+			value: titleValue,
+			original: titleValue,
+			source: opened.title.source
+		};
+		if (heading && heading.textContent !== titleValue) heading.textContent = titleValue;
+		Object.assign(app, sideBlocks(opened));
+		const body = opened.blocks.filter((block) => block.role === "body");
+		const elements = renderedBlocks(content);
+		const matched = align(body.map((block) => ({ plain: block.plain, type: block.type })), elements);
+		const hints = new Map(body.map((block, index) => [
+			block.key,
+			{
+				embed: block.type === "paragraph" && rendersAsEmbed(matched[index])
+			}
+		]));
+		const { doc, keys } = buildDocument(body, hints);
+		const page = doc.nodes[doc.document_id];
+		if (!page.body.nodes.length) {
+			const id = generateId();
+			doc.nodes[id] = { id, type: "paragraph", content: emptyText() };
+			page.body.nodes.push(id);
+		}
+		base.clear();
+		rendered.clear();
+		page.body.nodes.forEach((id) => {
+			const key = keys.get(id);
+			if (!key) return;
+			const index = body.findIndex((block) => block.key === key);
+			base.set(id, {
+				key,
+				text: body[index].text,
+				fp: fingerprintOf(id, doc.nodes)
+			});
+			const element = matched[index];
+			const type = doc.nodes[id].type;
+			if (element && (type === "raw" || type === "image" && element.querySelector("img, picture"))) rendered.set(id, element.outerHTML);
+		});
+		app.session = createSession(doc, { onMedia: (files) => uploadImages(files) });
+		set$1(savedDoc, app.session.doc);
+		app.version++;
+		app.status = "saved";
+		app.paused = false;
+	}
+	async function open() {
+		const source = getSource();
+		app.path = source.path;
+		if (!app.path) {
+			app.generated = true;
+			return false;
+		}
+		const opened = await command("editor-open", { path: app.path });
+		if (opened.missing) {
+			app.missing = true;
+			return false;
+		}
+		applyOpened(opened, document.getElementById("content"));
+		watch();
+		return true;
+	}
+	async function reload() {
+		const opened = await command("editor-open", { path: app.path });
+		if (opened.missing) {
+			app.missing = true;
+			return;
+		}
+		applyOpened(opened, document.getElementById("content"));
+	}
+	function dirtyState() {
+		const session = app.session;
+		if (!session) return false;
+		const edits = app.edits;
+		return session.doc !== get$1(savedDoc) || app.title.value !== app.title.original || Object.keys(edits.set).length > 0 || edits.unset.length > 0 || [...app.natural, ...app.notes].some((entry) => entry.deleted || entry.markdown !== entry.text);
+	}
+	const saving = { promise: null, again: false };
+	function save(options = {}) {
+		if (saving.promise) {
+			saving.again = true;
+			return saving.promise;
+		}
+		saving.promise = run(options).finally(() => {
+			saving.promise = null;
+			if (saving.again) {
+				saving.again = false;
+				if (dirtyState() && !app.paused) save();
+			}
+		});
+		return saving.promise;
+	}
+	async function run({ force = false } = {}) {
+		const session = app.session;
+		if (!session || !app.path) return;
+		const doc = session.doc;
+		const nodes = doc.nodes;
+		const top = nodes[doc.document_id].body.nodes;
+		const sent = top.filter((id) => base.has(id) || nodes[id].type !== "paragraph" || nodes[id].content.content.trim());
+		const fingerprints = sent.map((id) => fingerprintOf(id, nodes));
+		const blocks = sent.map((id, index) => {
+			const known = base.get(id);
+			if (known && fingerprints[index] === known.fp) return { key: known.key };
+			const node = nodes[id];
+			const content = node.type === "raw"
+				? { markdown: node.markdown }
+				: { mdast: toMdast(id, nodes) };
+			return known ? { key: known.key, ...content } : content;
+		});
+		const sentSide = [...app.natural, ...app.notes].map((entry) => ({ ...entry }));
+		const patches = sentSide.filter((entry) => entry.deleted || entry.markdown !== entry.text).map((entry) => ({
+			key: entry.key,
+			text: entry.text,
+			...entry.deleted ? { delete: true } : { markdown: entry.markdown }
+		}));
+		const title = app.title.value !== app.title.original ? app.title.value : undefined;
+		const edits = snapshot(app.edits);
+		const touchesProperties = Object.keys(edits.set).length || edits.unset.length;
+		const bodyChanged = blocks.some((block) => !block.key || block.mdast || typeof block.markdown === "string") || sent.length !== base.size;
+		if (!bodyChanged && !patches.length && title === undefined && !touchesProperties) {
+			set$1(savedDoc, doc);
+			app.status = "saved";
+			return;
+		}
+		app.status = "saving";
+		const payload = {
+			path: app.path,
+			hash: app.hash,
+			base: [...base.values()].map(({ key, text }) => ({ key, text })),
+			blocks,
+			patches,
+			title,
+			properties: touchesProperties ? edits : undefined,
+			force
+		};
+		let result;
+		try {
+			result = await command("editor-save", payload);
+		} catch(error) {
+			app.status = "error";
+			app.message = error.message;
+			return;
+		}
+		if (result.error === "conflict") return resolveConflict(result);
+		if (result.error) {
+			app.status = "error";
+			app.message = result.message;
+			app.paused = true;
+			toast(result.message, "error");
+			return;
+		}
+		const opened = result.opened;
+		const bodyBlocks = new Map(opened.blocks.filter((block) => block.role === "body").map((block) => [block.key, block]));
+		const lost = result.keys.some((key) => key === null || !bodyBlocks.has(key));
+		if (result.merged || lost) {
+			if (session.doc === doc) {
+				applyOpened(opened, document.getElementById("content"));
+				if (result.merged) toast("Saved, with the changes made to this file on disk.");
+				app.savedAt = Date.now();
+				return;
+			}
+		}
+		base.clear();
+		sent.forEach((id, index) => {
+			const key = result.keys[index];
+			const block = bodyBlocks.get(key);
+			if (block) base.set(id, { key, text: block.text, fp: fingerprints[index] });
+		});
+		app.hash = opened.hash;
+		set$1(savedDoc, doc);
+		app.data = opened.frontmatter.data ?? {};
+		app.yamlError = opened.frontmatter.error;
+		const setNow = Object.fromEntries(Object.entries(app.edits.set).filter(([key, value]) => JSON.stringify(edits.set[key]) !== JSON.stringify(value)));
+		app.edits = {
+			set: setNow,
+			unset: app.edits.unset.filter((key) => !edits.unset.includes(key))
+		};
+		if (title !== undefined) app.title.original = title;
+		const side = sideBlocks(opened);
+		const keep = (list, fresh) => fresh.map((entry) => {
+			const local = list.find((item) => item.key === entry.key || item.text === entry.text);
+			const before = local && sentSide.find((item) => item.key === local.key);
+			return local && before && local.markdown !== before.markdown ? { ...entry, markdown: local.markdown } : entry;
+		});
+		app.natural = keep(app.natural, side.natural);
+		app.notes = keep(app.notes, side.notes);
+		app.savedAt = Date.now();
+		app.status = dirtyState() ? "dirty" : "saved";
+	}
+	async function resolveConflict(result) {
+		app.status = "conflict";
+		app.paused = true;
+		const choice = await ask({
+			kind: "conflict",
+			message: result.message,
+			conflicts: result.conflicts
+		});
+		if (choice === "overwrite") {
+			app.paused = false;
+			await run({ force: true });
+			return;
+		}
+		if (choice === "reload") {
+			await reload();
+			toast("Reloaded from disk. Your unsaved changes were discarded.");
+		}
+	}
+	function watch() {
+		effect_root(() => {
+			user_effect(() => {
+				const dirty = dirtyState();
+				document.documentElement.dataset.vowelDirty = String(dirty);
+				if (!dirty) return;
+				if (app.status === "saved") app.status = "dirty";
+				if (app.paused || !app.connected) return;
+				const timer = setTimeout(() => save(), 900);
+				return () => clearTimeout(timer);
+			});
+		});
+		onConnection((connected) => {
+			app.connected = connected;
+			if (!connected) app.status = "offline";
+		});
+		window.addEventListener("beforeunload", (event) => {
+			if (!dirtyState()) return;
+			save();
+			event.preventDefault();
+		});
+		onPageTarget((next) => refreshRendered(next));
+	}
+	async function sha1(text) {
+		const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(text));
+		return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+	}
+	async function refreshRendered(next) {
+		const session = app.session;
+		if (!session) return;
+		const content = next.getElementById("content");
+		const nodes = session.doc.nodes;
+		const top = nodes[session.doc.document_id].body.nodes;
+		const matched = align(top.map((id) => ({ plain: plainOf(id, nodes), type: MDAST_TYPE[nodes[id].type] })), renderedBlocks(content));
+		top.forEach((id, index) => {
+			const element = matched[index];
+			const type = nodes[id].type;
+			if (!element) return;
+			if (type === "raw" || type === "image" && element.querySelector("picture, img")) rendered.set(id, element.outerHTML);
+		});
+		const live = document.querySelector("main");
+		const pushed = next.querySelector("main");
+		for (const selector of [
+			":scope > nav[aria-label=Contents]",
+			":scope > nav[aria-label=Breadcrumbs]",
+			":scope > section#backlinks",
+			":scope > section#interactions"
+		]) {
+			const fresh = pushed?.querySelector(selector);
+			const current = live?.querySelector(selector);
+			if (fresh && current) current.replaceWith(document.importNode(fresh, true));
+		}
+		const footnotes = content?.querySelector(":scope > section[aria-label=Footnotes]");
+		const liveFootnotes = document.querySelector("#content > section[aria-label=Footnotes]");
+		if (footnotes && liveFootnotes) liveFootnotes.replaceWith(document.importNode(footnotes, true)); else if (footnotes) document.getElementById("content")?.append(document.importNode(footnotes, true)); else liveFootnotes?.remove();
+		const markdown = getSource().markdown;
+		if (typeof markdown !== "string" || saving.promise) return;
+		const hash = await sha1(markdown);
+		if (hash === app.hash) return;
+		if (dirtyState()) {
+			toast("This file changed on disk. Your edits will be merged into it when they save.", "warning");
+			return;
+		}
+		const opened = await command("editor-open", { path: app.path });
+		if (opened.missing || opened.hash === app.hash) return;
+		applyOpened(opened, content);
+		toast("Updated with changes made on disk.");
+	}
+	async function uploadImages(files) {
+		const session = app.session;
+		if (!session) return;
+		const images = files.filter((file) => file.type.startsWith("image/"));
+		if (images.length < files.length) toast("Only images can be dropped into a page.", "warning");
+		for (const file of images) {
+			const name = file.name || `image.${file.type.split("/")[1] || "png"}`;
+			const data = await toBase64(file);
+			let result;
+			try {
+				result = await command("editor-upload", { folder: pageFolder(), name, data });
+			} catch(error) {
+				toast(`Couldn't upload ${name}: ${error.message}`, "error");
+				continue;
+			}
+			const id = generateId();
+			const arrayPath = [session.doc.document_id, "body"];
+			const index = topIndex(session.selection) ?? session.get(arrayPath).nodes.length - 1;
+			const tr = session.tr;
+			insertBlocks(
+				tr,
+				arrayPath,
+				index,
+				{
+					[id]: { id, type: "image", url: result.name, alt: "", caption: "" }
+				},
+				[id]
+			);
+			caretAt(tr, null, 0, [...arrayPath, index + 1]);
+			session.apply(tr);
+			rendered.set(id, `<img src="${URL.createObjectURL(file)}" alt="">`);
+		}
+	}
+	function toBase64(file) {
+		return new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+			reader.onerror = () => reject(reader.error);
+			reader.readAsDataURL(file);
+		});
+	}
+
+	async function chooseKind(session, place, kind) {
+	  if (kind === "image") {
+	    const image = await askImage({ url: "", alt: "", caption: "" });
+	    if (!image) return
+	    turnInto(session, place, "image", image);
+	    const node = session.get([...place.arrayPath, place.index]);
+	    if (image.preview && node) rendered.set(node.id, `<img src="${image.preview}" alt="">`);
+	    return
 	  }
-	  state.handle = zwitch('type', {
-	    invalid,
-	    unknown,
-	    handlers: state.handlers
-	  });
-	  let result = state.handle(tree, undefined, state, {
-	    before: '\n',
-	    after: '\n',
-	    now: {line: 1, column: 1},
-	    lineShift: 0
-	  });
-	  if (
-	    result &&
-	    result.charCodeAt(result.length - 1) !== 10 &&
-	    result.charCodeAt(result.length - 1) !== 13
-	  ) {
-	    result += '\n';
+	  if (kind === "listing") {
+	    const markdown = await ask({
+	      kind: "prompt",
+	      title: "List pages",
+	      label: "Which pages?",
+	      value: "./*",
+	      hint: "./* lists this page's folder, ./notes/* a folder in it, /blog/** a folder and everything below it. Add ?count=5 or ?view=table.",
+	      confirm: "Insert"
+	    });
+	    if (!markdown) return
+	    turnInto(session, place, "listing", { markdown });
+	    return
 	  }
-	  return result
-	  function enter(name) {
-	    state.stack.push(name);
-	    return exit
-	    function exit() {
-	      state.stack.pop();
+	  if (kind === "markdown") {
+	    turnInto(session, place, "markdown", { markdown: "" });
+	    const node = session.get([...place.arrayPath, place.index]);
+	    if (node) await editRaw(session, [...place.arrayPath, place.index]);
+	    return
+	  }
+	  turnInto(session, place, kind);
+	}
+	async function askImage(current) {
+	  const answer = await ask({ kind: "image", ...current });
+	  if (!answer) return null
+	  if (!answer.file) return answer
+	  try {
+	    const result = await command("editor-upload", { folder: pageFolder(), name: answer.file.name, data: await toBase64(answer.file) });
+	    return { url: result.name, alt: answer.alt, caption: answer.caption, preview: URL.createObjectURL(answer.file) }
+	  } catch (error) {
+	    toast(`Couldn't upload the image: ${error.message}`, "error");
+	    return null
+	  }
+	}
+	async function editRaw(session, path) {
+	  const node = session.get(path);
+	  if (!node) return
+	  const markdown = node.type === "raw"
+	    ? node.markdown
+	    : (await command("editor-markdown", { mdast: toMdast(node.id, session.doc.nodes) })).markdown;
+	  const value = await ask({ kind: "markdown", title: "Edit markdown", value: markdown });
+	  if (value === null || value === undefined || value === markdown) return
+	  const current = session.get(path);
+	  if (!current) return
+	  if (current.type === "raw") {
+	    const tr = session.tr;
+	    tr.set([...path, "markdown"], value);
+	    session.apply(tr);
+	    rendered.delete(current.id);
+	    return
+	  }
+	  turnInto(session, { arrayPath: path.slice(0, -1), index: path.at(-1) }, "markdown", { markdown: value });
+	}
+	async function editImage(session, path) {
+	  const node = session.get(path);
+	  if (!node) return
+	  const image = await askImage({ url: node.url, alt: node.alt, caption: node.caption });
+	  if (!image) return
+	  const tr = session.tr;
+	  tr.set([...path, "url"], image.url);
+	  tr.set([...path, "alt"], image.alt);
+	  tr.set([...path, "caption"], image.caption);
+	  session.apply(tr);
+	  if (image.preview) rendered.set(node.id, `<img src="${image.preview}" alt="">`);
+	  else if (image.url !== node.url) rendered.delete(node.id);
+	}
+	async function editLanguage(session, path) {
+	  const node = session.get(path);
+	  if (!node) return
+	  const value = await ask({ kind: "prompt", title: "Code language", label: "Language", value: node.language, hint: "js, css, html, md, python… Empty for plain text.", confirm: "Set" });
+	  if (value === null || value === undefined) return
+	  const tr = session.tr;
+	  tr.set([...path, "language"], value.trim().toLowerCase());
+	  session.apply(tr);
+	}
+	async function editLink(session) {
+	  const selection = session.selection;
+	  if (selection?.type !== "text") return
+	  const value = session.get(selection.path);
+	  const caret = Math.min(selection.anchor_offset, selection.focus_offset);
+	  const end = Math.max(selection.anchor_offset, selection.focus_offset);
+	  const existing = value.marks.find(mark => session.get(mark.node_id)?.type === "link" && mark.start_offset <= caret && mark.end_offset >= end);
+	  const href = existing ? session.get(existing.node_id).href : "";
+	  if (!existing && caret === end) {
+	    toast("Select some text to link it.");
+	    return
+	  }
+	  const answer = await ask({ kind: "link", value: href, remove: Boolean(existing) });
+	  if (answer === null || answer === undefined) return
+	  const tr = session.tr;
+	  if (existing) {
+	    if (answer === "") {
+	      tr.set_selection({ type: "text", path: selection.path, anchor_offset: existing.start_offset, focus_offset: existing.end_offset });
+	      tr.toggle_mark("link");
+	    } else {
+	      tr.set([existing.node_id, "href"], answer);
 	    }
+	  } else if (answer) {
+	    tr.set_selection(selection);
+	    tr.toggle_mark("link", { href: answer });
+	  }
+	  session.apply(tr);
+	}
+	function listen() {
+	  const session = () => app.session;
+	  window.addEventListener("vowel-edit-raw", event => editRaw(session(), event.detail.path));
+	  window.addEventListener("vowel-edit-image", event => editImage(session(), event.detail.path));
+	  window.addEventListener("vowel-edit-language", event => editLanguage(session(), event.detail.path));
+	  window.addEventListener("vowel-edit-link", () => editLink(session()));
+	}
+
+	const DELETED = "vowel-editor-deleted";
+	async function goWhenBuilt(url) {
+	  for (let attempt = 0; attempt < 40; attempt++) {
+	    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null);
+	    if (response?.ok) break
+	    await new Promise(resolve => setTimeout(resolve, 150));
+	  }
+	  if (dirtyState()) await save();
+	  location.href = url;
+	}
+	async function newPage(where = {}) {
+	  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }));
+	  const state = { titleValue: "", pageKind: "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null };
+	  for (;;) {
+	    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) });
+	    if (!answer) return
+	    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null });
+	    if (answer.restore) {
+	      await command("editor-restore", { path: answer.restore });
+	      toast("Restored the page.");
+	      return goWhenBuilt("/" + answer.restore.replace(/\.md$/, "").toLowerCase())
+	    }
+	    const payload = answer.where === "parent" && where.parentURL
+	      ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
+	      : { folder: answer.folder, title: answer.title, kind: answer.kind };
+	    const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }));
+	    if (!result.error) {
+	      toast(`Created ${result.path}.`);
+	      return goWhenBuilt(result.url)
+	    }
+	    state.error = result.message;
+	    state.restorable = result.deleted ? result.path : null;
 	  }
 	}
-	function invalid(value) {
-	  throw new Error('Cannot handle value `' + value + '`, expected node')
+	function currentFolder() {
+	  const path = app.path ?? "";
+	  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
 	}
-	function unknown(value) {
-	  const node =  (value);
-	  throw new Error('Cannot handle unknown node `' + node.type + '`')
+	async function deletePage() {
+	  if (!app.path) return
+	  const title = app.title.value || app.path;
+	  const confirmed = await ask({
+	    kind: "confirm",
+	    title: `Delete “${title}”?`,
+	    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
+	    confirm: "Delete",
+	    danger: true
+	  });
+	  if (!confirmed) return
+	  if (dirtyState()) await save();
+	  const first = await command("editor-delete", { path: app.path });
+	  const result = first.warning
+	    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
+	    : first;
+	  if (!result) return
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return
+	  }
+	  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }));
+	  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")];
+	  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/";
+	  location.href = parent;
 	}
-	function joinDefinition(left, right) {
-	  if (left.type === 'definition' && left.type === right.type) {
-	    return 0
+	function offerUndo() {
+	  const stored = sessionStorage.getItem(DELETED);
+	  if (!stored) return
+	  sessionStorage.removeItem(DELETED);
+	  const { path, title, url } = JSON.parse(stored);
+	  toast(`Deleted “${title}”.`, "info", {
+	    label: "Undo",
+	    run: async () => {
+	      await command("editor-restore", { path });
+	      goWhenBuilt(url);
+	    }
+	  });
+	}
+	async function editSource() {
+	  if (!app.path) return
+	  if (dirtyState()) await save();
+	  const opened = await command("editor-open", { path: app.path });
+	  if (opened.missing) return
+	  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true });
+	  if (text === null || text === undefined || text === opened.text) return
+	  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text });
+	  if (result.error === "conflict") {
+	    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true });
+	    if (!overwrite) return
+	    await command("editor-replace", { path: app.path, hash: null, text, force: true });
+	  }
+	  await reload();
+	  toast("Saved the page's source.");
+	}
+
+	function decorate(nav) {
+	  if (nav.dataset.vowelTools) return
+	  nav.dataset.vowelTools = "true";
+	  if (nav.id === "nav-global") {
+	    const tools = document.createElement("div");
+	    tools.className = "vowel-nav-tools";
+	    tools.dataset.vowelClient = "";
+	    const button = document.createElement("button");
+	    button.type = "button";
+	    button.textContent = "+ New page";
+	    button.addEventListener("click", () => newPage({ parentURL: "/", parentLabel: "the site" }));
+	    tools.append(button);
+	    const list = nav.querySelector(":scope > ul");
+	    list ? list.before(tools) : nav.append(tools);
+	  }
+	  for (const link of nav.querySelectorAll("li > a[href]")) {
+	    const item = link.parentElement;
+	    if (item.classList.contains("more") || item.querySelector(":scope > .vowel-nav-add")) continue
+	    const href = link.getAttribute("href");
+	    if (!href.startsWith("/")) continue
+	    const add = document.createElement("button");
+	    add.type = "button";
+	    add.className = "vowel-nav-add";
+	    add.title = `Add a page inside ${link.textContent.trim()}`;
+	    add.setAttribute("aria-label", add.title);
+	    add.textContent = "+";
+	    add.addEventListener("click", event => {
+	      event.preventDefault();
+	      event.stopPropagation();
+	      newPage({ parentURL: href, parentLabel: link.textContent.trim() });
+	    });
+	    link.after(add);
 	  }
 	}
-	function containerPhrasingBound(parent, info) {
-	  return containerPhrasing(parent, this, info)
+	function injectNavTools() {
+	  const run = () => document.querySelectorAll("nav#nav-global, nav#nav-local").forEach(decorate);
+	  run();
+	  new MutationObserver(run).observe(document.body, { childList: true, subtree: true });
 	}
-	function containerFlowBound(parent, info) {
-	  return containerFlow(parent, this, info)
+
+	var CHROME_CSS = `
+.vowel-menu {
+  color: #37352f;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px, rgb(15 15 15 / 0.2) 0 9px 24px;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+html[data-vowel-editing] main > :is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)),
+html[data-vowel-editing] main > figure:has(> [itemprop=image]) {
+  display: none;
+}
+
+html[data-vowel-editing] main > h1 {
+  outline: none;
+  cursor: text;
+}
+
+html[data-vowel-editing] main > h1:empty::before {
+  content: attr(data-placeholder);
+  opacity: 0.3;
+}
+
+.vowel-nav-tools {
+  padding: 4px 0 8px;
+}
+
+.vowel-nav-tools button {
+  inline-size: 100%;
+  padding: 4px 8px;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  text-align: start;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.vowel-nav-tools button:hover {
+  opacity: 1;
+  background: color-mix(in oklab, currentColor 8%, transparent);
+}
+
+:is(#nav-global, #nav-local) li:has(> .vowel-nav-add) {
+  position: relative;
+}
+
+.vowel-nav-add {
+  position: absolute;
+  inset-block-start: 0.15em;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 1.4em;
+  block-size: 1.4em;
+  padding: 0;
+  font: 16px/1 system-ui, sans-serif;
+  color: inherit;
+  background: color-mix(in oklab, Canvas 85%, transparent);
+  border: 0;
+  border-radius: 4px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+li:hover > .vowel-nav-add,
+.vowel-nav-add:focus-visible {
+  opacity: 0.6;
+}
+
+.vowel-nav-add:hover {
+  opacity: 1 !important;
+  background: color-mix(in oklab, currentColor 12%, Canvas);
+}
+`;
+
+	var root$9 = from_html(`<button type="button" role="option"><span class="icon svelte-2uh7je"> </span> <span class="text svelte-2uh7je"><span class="label svelte-2uh7je"> </span><span class="hint svelte-2uh7je"> </span></span></button>`);
+	var root_1$9 = from_html(`<div class="vowel-slash vowel-menu svelte-2uh7je" data-vowel-client="" role="listbox" tabindex="-1"><div class="heading svelte-2uh7je"> </div> <!></div>`);
+
+	const $$css$a = {
+		hash: 'svelte-2uh7je',
+		code: '.vowel-slash.svelte-2uh7je {position:fixed;z-index:1000;inline-size:290px;max-block-size:320px;overflow:auto;padding:6px;}.heading.svelte-2uh7je {padding:6px 8px 4px;font-size:11px;font-weight:600;color:rgb(55 53 47 / 0.5);}button.svelte-2uh7je {display:flex;gap:10px;align-items:center;inline-size:100%;padding:4px 8px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-2uh7je {background:rgb(55 53 47 / 0.08);}.icon.svelte-2uh7je {display:grid;place-items:center;flex:none;inline-size:40px;block-size:40px;font-size:15px;font-weight:600;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;}.text.svelte-2uh7je {display:grid;}.label.svelte-2uh7je {font-size:14px;}.hint.svelte-2uh7je {font-size:12px;color:rgb(55 53 47 / 0.55);}'
+	};
+
+	function SlashMenu($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$a);
+
+		// "/" in a paragraph opens a menu of blocks, filtered by what follows
+		// it; Enter or a click turns the paragraph into the block.
+		let active = state(0);
+
+		let dismissedAt = state(null);
+
+		const state$1 = user_derived(() => {
+			const selection = $$props.session?.selection;
+
+			if (selection?.type !== "text" || selection.anchor_offset !== selection.focus_offset) return null;
+
+			const owner = $$props.session.get(selection.path.slice(0, -1));
+
+			if (owner?.type !== "paragraph") return null;
+
+			const before = owner.content.content.slice(0, selection.anchor_offset);
+			const match = before.match(/(?:^|\s)\/([^\s/]*)$/);
+
+			if (!match) return null;
+
+			const slash = selection.anchor_offset - match[1].length - 1;
+			const key = `${owner.id}:${slash}`;
+
+			if (get$1(dismissedAt) === key) return null;
+
+			return {
+				owner,
+				path: selection.path,
+				query: match[1].toLowerCase(),
+				slash,
+				caret: selection.anchor_offset,
+				key
+			};
+		});
+
+		const items = user_derived(() => {
+			if (!get$1(state$1)) return [];
+
+			const query = get$1(state$1).query;
+
+			if (!query) return BLOCK_KINDS;
+
+			return BLOCK_KINDS.filter((kind) => kind.label.toLowerCase().includes(query) || kind.keywords.includes(query));
+		});
+
+		let position = state(proxy({ top: 0, left: 0 }));
+
+		user_effect(() => {
+			if (!get$1(state$1)) return;
+
+			set$1(active, 0);
+			get$1(state$1).caret;
+
+			requestAnimationFrame(() => {
+				const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
+				const rect = range?.getBoundingClientRect();
+
+				if (!rect || !rect.width && !rect.height && !rect.top) return;
+
+				const below = rect.bottom + 6;
+				const height = 320;
+				const top = below + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : below;
+
+				set$1(position, { top, left: Math.min(rect.left, window.innerWidth - 300) }, true);
+			});
+		});
+
+		async function choose(kind) {
+			const current = get$1(state$1);
+
+			if (!current) return;
+
+			// The "/query" goes; the paragraph becomes the block when that left
+			// it empty, else the block goes after it.
+			const text = current.owner.content.content;
+
+			const remaining = text.slice(0, current.slash) + text.slice(current.caret);
+			const tr = $$props.session.tr;
+
+			tr.set(current.path, {
+				...current.owner.content,
+				content: remaining,
+				marks: current.owner.content.marks.filter((mark) => mark.end_offset <= current.slash)
+			});
+
+			tr.set_selection({
+				type: "text",
+				path: current.path,
+				anchor_offset: current.slash,
+				focus_offset: current.slash
+			});
+
+			$$props.session.apply(tr);
+
+			const place = blockAt($$props.session.selection);
+
+			if (remaining.trim()) {
+				insertParagraphAfter($$props.session, place);
+				await chooseKind($$props.session, blockAt($$props.session.selection), kind.id);
+
+				return;
+			}
+
+			await chooseKind($$props.session, place, kind.id);
+		}
+
+		function onkeydown(event) {
+			if (!get$1(state$1) || !get$1(items).length) {
+				if (get$1(state$1) && event.key === "Escape") set$1(dismissedAt, get$1(state$1).key, true);
+
+				return;
+			}
+
+			const keys = {
+				ArrowDown: () => set$1(active, (get$1(active) + 1) % get$1(items).length),
+				ArrowUp: () => set$1(active, (get$1(active) - 1 + get$1(items).length) % get$1(items).length),
+				Enter: () => choose(get$1(items)[get$1(active)]),
+				Tab: () => choose(get$1(items)[get$1(active)]),
+				Escape: () => set$1(dismissedAt, get$1(state$1).key, true)
+			};
+
+			const action = keys[event.key];
+
+			if (!action) return;
+
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			action();
+		}
+
+		user_effect(() => {
+			document.querySelector(`.vowel-slash [data-index="${get$1(active)}"]`)?.scrollIntoView({ block: "nearest" });
+		});
+
+		var fragment = comment();
+
+		event('keydown', $window, onkeydown, true);
+
+		var node = first_child(fragment);
+
+		{
+			var consequent = ($$anchor) => {
+				var div = root_1$9();
+				var div_1 = child(div);
+				var text_1 = only_child(div_1, true);
+				var node_1 = sibling(div_1, 2);
+
+				each(node_1, 17, () => get$1(items), index, ($$anchor, kind, index) => {
+					var button = root$9();
+
+					set_attribute(button, 'data-index', index);
+
+					let classes;
+					var span = child(button);
+					var text_2 = only_child(span, true);
+					var span_1 = sibling(span, 2);
+					var span_2 = child(span_1);
+					var text_3 = only_child(span_2, true);
+					var span_3 = sibling(span_2);
+					var text_4 = only_child(span_3, true);
+
+					template_effect(() => {
+						set_attribute(button, 'aria-selected', index === get$1(active));
+						classes = set_class(button, 1, 'svelte-2uh7je', null, classes, { active: index === get$1(active) });
+						set_text(text_2, get$1(kind).icon);
+						set_text(text_3, get$1(kind).label);
+						set_text(text_4, get$1(kind).hint);
+					});
+
+					delegated('mousedown', button, (event) => {
+						event.preventDefault();
+						choose(get$1(kind));
+					});
+
+					event('mouseenter', button, () => set$1(active, index, true));
+					append($$anchor, button);
+				});
+
+				template_effect(() => {
+					set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`);
+					set_text(text_1, get$1(state$1).query ? "Blocks" : "Basic blocks");
+				});
+
+				append($$anchor, div);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(state$1) && get$1(items).length) $$render(consequent);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
 	}
-	function safeBound(value, config) {
-	  return safe(this, value, config)
+
+	delegate(['mousedown']);
+
+	var root$8 = from_html(`<button type="button" class="svelte-9fczuw"><span class="icon svelte-9fczuw"> </span> </button>`);
+	var root_1$8 = from_html(`<div class="vowel-menu dropdown svelte-9fczuw"></div>`);
+	var root_2$7 = from_html(`<div class="turn svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <span class="divider svelte-9fczuw"></span>`, 1);
+	var root_3$7 = from_html(`<button type="button"><span> </span></button>`);
+	var root_4$6 = from_html(`<span class="divider svelte-9fczuw"></span> <button type="button" title="Link (⌘K)">Link</button>`, 1);
+	var root_5$5 = from_html(`<div class="vowel-format vowel-menu svelte-9fczuw" data-vowel-client=""><!> <!> <!></div>`);
+
+	const $$css$9 = {
+		hash: 'svelte-9fczuw',
+		code: '.vowel-format.svelte-9fczuw {position:fixed;z-index:1000;display:flex;align-items:center;gap:1px;padding:3px;}button.svelte-9fczuw {display:inline-flex;align-items:center;gap:6px;min-inline-size:28px;block-size:28px;justify-content:center;padding:0 7px;font:500 14px/1 system-ui, sans-serif;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-9fczuw:hover {background:rgb(55 53 47 / 0.08);}.mark.on.svelte-9fczuw {color:#2383e2;}.divider.svelte-9fczuw {inline-size:1px;block-size:20px;margin-inline:3px;background:rgb(55 53 47 / 0.16);}.turn.svelte-9fczuw {position:relative;}.dropdown.svelte-9fczuw {position:absolute;inset-block-start:34px;inset-inline-start:0;display:grid;inline-size:200px;padding:4px;}.dropdown.svelte-9fczuw button:where(.svelte-9fczuw) {justify-content:flex-start;font-weight:400;}.icon.svelte-9fczuw {inline-size:22px;font-size:12px;font-weight:600;text-align:center;opacity:0.7;}'
+	};
+
+	function FormatBar($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$9);
+
+		// Over a text selection: turn the block into another kind, and the
+		// inline marks. Hidden while the pointer is still selecting.
+		let dragging = state(false);
+
+		let position = state(null);
+		const selection = user_derived(() => $$props.session?.selection);
+		const visible = user_derived(() => get$1(selection)?.type === "text" && get$1(selection).anchor_offset !== get$1(selection).focus_offset && !get$1(dragging));
+
+		const owner = user_derived(() => get$1(visible)
+			? $$props.session.get(get$1(selection).path.slice(0, -1))
+			: null);
+
+		const marks = user_derived(() => {
+			if (!get$1(visible)) return new Set();
+
+			return new Set($$props.session.selected_marks?.map((mark) => mark.node?.type ?? $$props.session.get(mark.node_id)?.type) ?? []);
+		});
+
+		const allowed = user_derived(() => get$1(visible)
+			? $$props.session.inspect(get$1(selection).path)?.mark_types ?? []
+			: []);
+
+		user_effect(() => {
+			if (!get$1(visible)) {
+				set$1(position, null);
+
+				return;
+			}
+
+			get$1(selection).focus_offset;
+
+			requestAnimationFrame(() => {
+				const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
+				const rect = range?.getBoundingClientRect();
+
+				if (!rect || !rect.width) return;
+
+				set$1(
+					position,
+					{
+						top: Math.max(8, rect.top - 46),
+						left: Math.max(8, Math.min(rect.left, window.innerWidth - 420))
+					},
+					true
+				);
+			});
+		});
+
+		function toggle(type) {
+			const tr = $$props.session.tr;
+
+			tr.toggle_mark(type);
+			$$props.session.apply(tr);
+		}
+
+		const kindLabel = user_derived(() => {
+			if (!get$1(owner)) return "Text";
+			if (get$1(owner).type === "heading") return `Heading ${Math.max(1, get$1(owner).level - 1)}`;
+			if (get$1(owner).type === "list_item") return "List";
+
+			return "Text";
+		});
+
+		let menuOpen = state(false);
+		const turnable = BLOCK_KINDS.filter((kind) => !["image", "listing", "divider"].includes(kind.id));
+
+		async function turn(kind) {
+			set$1(menuOpen, false);
+
+			const place = blockAt($$props.session.selection);
+
+			if (!place) return;
+
+			await chooseKind($$props.session, place, kind.id);
+		}
+
+		const MARKS = [
+			{
+				type: "strong",
+				label: "B",
+				title: "Bold (⌘B)",
+				style: "font-weight: 700"
+			},
+
+			{
+				type: "emphasis",
+				label: "i",
+				title: "Italic (⌘I)",
+				style: "font-style: italic; font-family: Georgia, serif"
+			},
+
+			{
+				type: "strikethrough",
+				label: "S",
+				title: "Strikethrough (⌘⇧X)",
+				style: "text-decoration: line-through"
+			},
+
+			{
+				type: "inline_code",
+				label: "</>",
+				title: "Code (⌘E)",
+				style: "font-family: ui-monospace, monospace; font-size: 12px"
+			},
+
+			{
+				type: "highlight",
+				label: "A",
+				title: "Highlight (⌘⇧H)",
+				style: "background: #fbf3a5; padding: 0 3px; border-radius: 2px"
+			}
+		];
+
+		var fragment = comment();
+
+		event('pointerdown', $window, (event) => {
+			if (!event.target.closest?.(".vowel-format")) set$1(dragging, true);
+		});
+
+		event('pointerup', $window, () => set$1(dragging, false));
+
+		var node = first_child(fragment);
+
+		{
+			var consequent_3 = ($$anchor) => {
+				var div = root_5$5();
+				var node_1 = child(div);
+
+				{
+					var consequent_1 = ($$anchor) => {
+						var fragment_1 = root_2$7();
+						var div_1 = first_child(fragment_1);
+						var button = child(div_1);
+						var text = only_child(button);
+						var node_2 = sibling(button, 2);
+
+						{
+							var consequent = ($$anchor) => {
+								var div_2 = root_1$8();
+
+								each(div_2, 21, () => turnable, index, ($$anchor, kind) => {
+									var button_1 = root$8();
+									var span = child(button_1);
+									var text_1 = only_child(span, true);
+									var text_2 = sibling(span, 1, true);
+
+									template_effect(() => {
+										set_text(text_1, get$1(kind).icon);
+										set_text(text_2, get$1(kind).label);
+									});
+
+									delegated('mousedown', button_1, (event) => {
+										event.preventDefault();
+										turn(get$1(kind));
+									});
+
+									append($$anchor, button_1);
+								});
+								append($$anchor, div_2);
+							};
+
+							if_block(node_2, ($$render) => {
+								if (get$1(menuOpen)) $$render(consequent);
+							});
+						}
+						template_effect(() => set_text(text, `${get$1(kindLabel) ?? ''} ▾`));
+
+						delegated('mousedown', button, (event) => {
+							event.preventDefault();
+							set$1(menuOpen, !get$1(menuOpen));
+						});
+
+						append($$anchor, fragment_1);
+					};
+
+					if_block(node_1, ($$render) => {
+						if (get$1(owner)?.type === "paragraph" || get$1(owner)?.type === "heading") $$render(consequent_1);
+					});
+				}
+
+				var node_3 = sibling(node_1, 2);
+
+				each(node_3, 17, () => MARKS.filter((mark) => get$1(allowed).includes(mark.type)), index, ($$anchor, mark) => {
+					var button_2 = root_3$7();
+					let classes;
+					var span_1 = child(button_2);
+					var text_3 = only_child(span_1, true);
+
+					template_effect(
+						($0) => {
+							classes = set_class(button_2, 1, 'mark svelte-9fczuw', null, classes, { on: $0 });
+							set_attribute(button_2, 'title', get$1(mark).title);
+							set_style(span_1, get$1(mark).style);
+							set_text(text_3, get$1(mark).label);
+						},
+						[() => get$1(marks).has(get$1(mark).type)]
+					);
+
+					delegated('mousedown', button_2, (event) => {
+						event.preventDefault();
+						toggle(get$1(mark).type);
+					});
+
+					append($$anchor, button_2);
+				});
+
+				var node_4 = sibling(node_3, 2);
+
+				{
+					var consequent_2 = ($$anchor) => {
+						var fragment_2 = root_4$6();
+						var button_3 = sibling(first_child(fragment_2), 2);
+						let classes_1;
+
+						template_effect(($0) => classes_1 = set_class(button_3, 1, 'mark link svelte-9fczuw', null, classes_1, { on: $0 }), [() => get$1(marks).has("link")]);
+
+						delegated('mousedown', button_3, (event) => {
+							event.preventDefault();
+							editLink($$props.session);
+						});
+
+						append($$anchor, fragment_2);
+					};
+
+					var d = user_derived(() => get$1(allowed).includes("link"));
+
+					if_block(node_4, ($$render) => {
+						if (get$1(d)) $$render(consequent_2);
+					});
+				}
+				template_effect(() => set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`));
+				append($$anchor, div);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(visible) && get$1(position)) $$render(consequent_3);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
 	}
+
+	delegate(['mousedown']);
+
+	var root$7 = from_html(`<div class="vowel-drop-line svelte-16s9cnx" data-vowel-client=""></div>`);
+	var root_1$7 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" class="svelte-16s9cnx">+</button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx">⋮⋮</button></div>`);
+	var root_2$6 = from_html(`<button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"> </span> </button>`);
+	var root_3$6 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
+	var root_4$5 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div> <div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client=""><button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx">›</span></button> <!> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">⧉</span>Duplicate</button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">M↓</span>Edit as markdown</button> <div class="separator svelte-16s9cnx"></div> <button type="button" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div>`, 1);
+	var root_5$4 = from_html(`<!> <!> <!>`, 1);
+
+	const $$css$8 = {
+		hash: 'svelte-16s9cnx',
+		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:24px;block-size:24px;padding:0;font:18px/1 system-ui, sans-serif;color:rgb(55 53 47 / 0.35);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {font-size:12px;letter-spacing:-3px;cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:rgb(55 53 47 / 0.7);background:rgb(55 53 47 / 0.08);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:999;}.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1000;display:grid;inline-size:240px;padding:5px;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:5px 8px;font:14px system-ui, sans-serif;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:rgb(55 53 47 / 0.08);}.icon.svelte-16s9cnx {inline-size:22px;font-size:12px;font-weight:600;text-align:center;opacity:0.6;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:11px system-ui, sans-serif;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid rgb(55 53 47 / 0.12);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:rgb(55 53 47 / 0.09);}.danger.svelte-16s9cnx:hover {color:#eb5757;}'
+	};
+
+	function BlockHandle($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$8);
+
+		// The handle beside the block under the pointer, as Notion's: "+"
+		// adds a block below it, "⋮⋮" opens the block's menu.
+		let hovered = state(null);
+
+		let menu = state(null);
+		let turnOpen = state(false);
+
+		function blocks() {
+			return $$props.host
+				? [
+					...$$props.host.querySelectorAll(".body-node-array > [data-type=node]")
+				]
+				: [];
+		}
+
+		function onpointermove(event) {
+			if (get$1(menu) || get$1(drag) || !$$props.host) return;
+
+			const editorRect = $$props.host.getBoundingClientRect();
+
+			if (event.clientX < editorRect.left - 90 || event.clientX > editorRect.right + 20) {
+				set$1(hovered, null);
+
+				return;
+			}
+
+			const elements = blocks();
+
+			const index = elements.findIndex((element) => {
+				const rect = element.getBoundingClientRect();
+
+				return event.clientY >= rect.top - 4 && event.clientY <= rect.bottom + 4;
+			});
+
+			if (index === -1) return;
+
+			const rect = elements[index].getBoundingClientRect();
+			const style = getComputedStyle(elements[index].firstElementChild ?? elements[index]);
+			const lineHeight = parseFloat(style.lineHeight) || 24;
+			const paddingTop = parseFloat(style.paddingTop) || 0;
+			const marginTop = parseFloat(style.marginTop) || 0;
+
+			set$1(
+				hovered,
+				{
+					index,
+					top: rect.top + Math.max(0, paddingTop) + Math.max(0, marginTop) + lineHeight / 2 - 12,
+					left: editorRect.left - 52
+				},
+				true
+			);
+		}
+
+		const place = user_derived(() => get$1(hovered) && $$props.session
+			? {
+				arrayPath: [$$props.session.doc.document_id, "body"],
+				index: get$1(hovered).index
+			}
+			: null);
+
+		function add(event) {
+			event.preventDefault();
+
+			if (!get$1(place)) return;
+
+			insertParagraphAfter($$props.session, get$1(place), "/");
+		}
+
+		function openMenu(event) {
+			event.preventDefault();
+
+			if (!get$1(place)) return;
+
+			const tr = $$props.session.tr;
+
+			tr.set_selection({
+				type: "node",
+				path: get$1(place).arrayPath,
+				anchor_offset: get$1(place).index,
+				focus_offset: get$1(place).index + 1
+			});
+
+			$$props.session.apply(tr);
+
+			set$1(
+				menu,
+				{
+					...get$1(place),
+					top: get$1(hovered).top,
+					left: get$1(hovered).left + 48
+				},
+				true
+			);
+
+			set$1(turnOpen, false);
+		}
+
+		function close() {
+			set$1(menu, null);
+			set$1(turnOpen, false);
+		}
+
+		async function act(action) {
+			const at = { arrayPath: get$1(menu).arrayPath, index: get$1(menu).index };
+
+			close();
+			await action(at);
+		}
+
+		// Dragging the grip moves the block; a press without a drag opens the
+		// menu. The line shows where it will land.
+		let drag = state(null);
+
+		function ongrip(event) {
+			event.preventDefault();
+
+			if (!get$1(place)) return;
+
+			const from = get$1(place).index;
+			const startY = event.clientY;
+
+			set$1(drag, { from, to: from, moved: false, line: null }, true);
+
+			const move = (moveEvent) => {
+				if (Math.abs(moveEvent.clientY - startY) < 4 && !get$1(drag).moved) return;
+
+				const elements = blocks();
+				const rects = elements.map((element) => element.getBoundingClientRect());
+				const before = rects.findIndex((rect) => moveEvent.clientY < rect.top + rect.height / 2);
+				const to = before === -1 ? elements.length : before;
+				const edge = to === elements.length ? rects.at(-1).bottom : rects[to].top;
+				const editor = $$props.host.getBoundingClientRect();
+
+				set$1(
+					drag,
+					{
+						from,
+						to,
+						moved: true,
+						line: { top: edge - 2, left: editor.left, width: editor.width }
+					},
+					true
+				);
+			};
+
+			const up = () => {
+				window.removeEventListener("pointermove", move);
+				window.removeEventListener("pointerup", up);
+
+				const finished = get$1(drag);
+
+				set$1(drag, null);
+
+				if (!finished.moved) {
+					openMenu(event);
+
+					return;
+				}
+
+				const target = finished.to > finished.from ? finished.to - 1 : finished.to;
+				const steps = target - finished.from;
+
+				for (let step = 0; step < Math.abs(steps); step++) {
+					moveBlock(
+						$$props.session,
+						{
+							arrayPath: [$$props.session.doc.document_id, "body"],
+							index: finished.from + Math.sign(steps) * step
+						},
+						Math.sign(steps)
+					);
+				}
+			};
+
+			window.addEventListener("pointermove", move);
+			window.addEventListener("pointerup", up);
+		}
+
+		const turnable = BLOCK_KINDS.filter((kind) => !["divider", "listing", "image"].includes(kind.id));
+		var fragment = root_5$4();
+
+		event('pointermove', $window, onpointermove);
+
+		event('keydown', $window, (event) => {
+			if (get$1(menu) && event.key === "Escape") close();
+		});
+
+		event('scroll', $window, () => set$1(hovered, null));
+
+		var node = first_child(fragment);
+
+		{
+			var consequent = ($$anchor) => {
+				var div = root$7();
+
+				template_effect(() => set_style(div, `top: ${get$1(drag).line.top ?? ''}px; left: ${get$1(drag).line.left ?? ''}px; width: ${get$1(drag).line.width ?? ''}px`));
+				append($$anchor, div);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(drag)?.line) $$render(consequent);
+			});
+		}
+
+		var node_1 = sibling(node, 2);
+
+		{
+			var consequent_1 = ($$anchor) => {
+				var div_1 = root_1$7();
+				var button = child(div_1);
+				var button_1 = sibling(button, 2);
+				template_effect(() => set_style(div_1, `top: ${get$1(hovered).top ?? ''}px; left: ${get$1(hovered).left ?? ''}px`));
+				delegated('mousedown', button, add);
+				delegated('pointerdown', button_1, ongrip);
+				append($$anchor, div_1);
+			};
+
+			if_block(node_1, ($$render) => {
+				if (get$1(hovered) && !get$1(menu)) $$render(consequent_1);
+			});
+		}
+
+		var node_2 = sibling(node_1, 2);
+
+		{
+			var consequent_3 = ($$anchor) => {
+				var fragment_1 = root_4$5();
+				var div_2 = first_child(fragment_1);
+				var div_3 = sibling(div_2, 2);
+				var button_2 = child(div_3);
+				var node_3 = sibling(button_2, 2);
+
+				{
+					var consequent_2 = ($$anchor) => {
+						var div_4 = root_3$6();
+
+						each(div_4, 21, () => turnable, index, ($$anchor, kind) => {
+							var button_3 = root_2$6();
+							var span = child(button_3);
+							var text = only_child(span, true);
+							var text_1 = sibling(span, 1, true);
+
+							template_effect(() => {
+								set_text(text, get$1(kind).icon);
+								set_text(text_1, get$1(kind).label);
+							});
+
+							delegated('mousedown', button_3, (event) => {
+								event.preventDefault();
+								act((at) => chooseKind($$props.session, at, get$1(kind).id));
+							});
+
+							append($$anchor, button_3);
+						});
+						append($$anchor, div_4);
+					};
+
+					if_block(node_3, ($$render) => {
+						if (get$1(turnOpen)) $$render(consequent_2);
+					});
+				}
+
+				var button_4 = sibling(node_3, 2);
+				var button_5 = sibling(button_4, 2);
+				var button_6 = sibling(button_5, 2);
+				var button_7 = sibling(button_6, 2);
+				var button_8 = sibling(button_7, 4);
+				template_effect(() => set_style(div_3, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`));
+				delegated('mousedown', div_2, close);
+
+				delegated('mousedown', button_2, (event) => {
+					event.preventDefault();
+					set$1(turnOpen, !get$1(turnOpen));
+				});
+
+				delegated('mousedown', button_4, (event) => {
+					event.preventDefault();
+					act((at) => duplicateBlock($$props.session, at));
+				});
+
+				delegated('mousedown', button_5, (event) => {
+					event.preventDefault();
+					act((at) => moveBlock($$props.session, at, -1));
+				});
+
+				delegated('mousedown', button_6, (event) => {
+					event.preventDefault();
+					act((at) => moveBlock($$props.session, at, 1));
+				});
+
+				delegated('mousedown', button_7, (event) => {
+					event.preventDefault();
+					act((at) => editRaw($$props.session, [...at.arrayPath, at.index]));
+				});
+
+				delegated('mousedown', button_8, (event) => {
+					event.preventDefault();
+					act((at) => deleteBlock($$props.session, at));
+				});
+
+				append($$anchor, fragment_1);
+			};
+
+			if_block(node_2, ($$render) => {
+				if (get$1(menu)) $$render(consequent_3);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['mousedown', 'pointerdown']);
+
+	var root$6 = from_html(`<div class="note svelte-4djlkz"><textarea spellcheck="true" aria-label="Footnote or link definition, as markdown" class="svelte-4djlkz"></textarea> <button type="button" title="Remove" class="svelte-4djlkz">×</button></div>`);
+	var root_1$6 = from_html(`<details class="vowel-notes svelte-4djlkz" data-vowel-client=""><summary class="svelte-4djlkz">Footnotes and link definitions <span class="svelte-4djlkz"> </span></summary> <!></details>`);
+
+	const $$css$7 = {
+		hash: 'svelte-4djlkz',
+		code: '.vowel-notes.svelte-4djlkz {margin-block-start:2rem;font:14px/1.5 system-ui, sans-serif;color:rgb(55 53 47 / 0.8);}summary.svelte-4djlkz {cursor:pointer;color:rgb(55 53 47 / 0.55);}summary.svelte-4djlkz span:where(.svelte-4djlkz) {padding:0 6px;font-size:12px;background:rgb(55 53 47 / 0.08);border-radius:8px;}.note.svelte-4djlkz {display:flex;gap:6px;margin-block-start:6px;}textarea.svelte-4djlkz {flex:1;min-block-size:2.2em;padding:6px 8px;font:13px/1.5 ui-monospace, monospace;color:inherit;background:rgb(55 53 47 / 0.04);border:1px solid transparent;border-radius:4px;resize:none;}textarea.svelte-4djlkz:focus {outline:none;border-color:rgb(35 131 226 / 0.5);background:#fff;}button.svelte-4djlkz {align-self:start;inline-size:26px;block-size:26px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0.5;}button.svelte-4djlkz:hover {opacity:1;background:rgb(55 53 47 / 0.08);}'
+	};
+
+	function Notes($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$7);
+
+		// Footnote and link definitions: the page shows footnotes below its
+		// content, and a link definition nowhere, so they are edited here, as
+		// markdown, in place in the file.
+		const visible = user_derived(() => app.notes.filter((note) => !note.deleted));
+
+		let open = state(false);
+
+		function grow(element) {
+			const fit = () => {
+				element.style.blockSize = "auto";
+				element.style.blockSize = `${element.scrollHeight + 2}px`;
+			};
+
+			fit();
+			element.addEventListener("input", fit);
+		}
+
+		var fragment = comment();
+		var node = first_child(fragment);
+
+		{
+			var consequent_1 = ($$anchor) => {
+				var details = root_1$6();
+				var summary = child(details);
+				var span = sibling(child(summary));
+				var text = only_child(span, true);
+
+				var node_1 = sibling(summary, 2);
+
+				each(node_1, 17, () => app.notes, (note) => note.key, ($$anchor, note, $$index) => {
+					var fragment_1 = comment();
+					var node_2 = first_child(fragment_1);
+
+					{
+						var consequent = ($$anchor) => {
+							var div = root$6();
+							var textarea = child(div);
+							action(textarea, ($$node) => grow?.($$node));
+							effect(() => bind_value(textarea, () => get$1(note).markdown, ($$value) => (get$1(note).markdown = $$value)));
+
+							var button = sibling(textarea, 2);
+							delegated('click', button, () => (get$1(note).deleted = true));
+							append($$anchor, div);
+						};
+
+						if_block(node_2, ($$render) => {
+							if (!get$1(note).deleted) $$render(consequent);
+						});
+					}
+
+					append($$anchor, fragment_1);
+				});
+				template_effect(() => set_text(text, get$1(visible).length));
+				bind_property('open', 'toggle', details, ($$value) => set$1(open, $$value), () => get$1(open));
+				append($$anchor, details);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(visible).length) $$render(consequent_1);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['click']);
+
+	var root$5 = from_html(`<div class="vowel-editor svelte-1t9rrf1" role="presentation"><!> <!></div> <!> <!> <!>`, 1);
+
+	const $$css$6 = {
+		hash: 'svelte-1t9rrf1',
+		code: '.vowel-editor.svelte-1t9rrf1 {anchor-name:--vowel-editor;padding-inline-start:0;}\n\n  /* The blocks look as the page does: every rule here is about editing\n     itself, never the page\'s typography. */.vowel-editor.svelte-1t9rrf1 .svedit,\n  .vowel-editor.svelte-1t9rrf1 [contenteditable] {outline:none;}.vowel-editor.svelte-1t9rrf1 [data-type="node_array"] {--node-caret-boundary-x: --vowel-editor;}\n\n  /* The theme spaces the content with gaps on flex columns (the\n     typography sheet): section#content\'s blocks 2lh apart, a quote\'s\n     and a callout\'s 1lh. Svedit\'s node arrays stand between them and\n     their blocks, so they take the same layout. */.vowel-editor.svelte-1t9rrf1 .body-node-array {display:flex;flex-direction:column;row-gap:2lh;}.vowel-editor.svelte-1t9rrf1 :is(blockquote, aside) > [data-type="node_array"] {display:flex;flex-direction:column;row-gap:1lh;}.vowel-editor.svelte-1t9rrf1 [data-placeholder]:empty::before,\n  .vowel-editor.svelte-1t9rrf1 .placeholder {color:color-mix(in oklab, currentColor 35%, transparent);}.vowel-editor.svelte-1t9rrf1 .vowel-list {padding-inline-start:1.5em;}.vowel-editor.svelte-1t9rrf1 li[data-type="node"] {display:list-item;}.vowel-editor.svelte-1t9rrf1 .vowel-link {color:var(--color-link, LinkText);text-decoration:underline;text-underline-offset:0.15em;cursor:text;}.vowel-editor.svelte-1t9rrf1 .vowel-raw,\n  .vowel-editor.svelte-1t9rrf1 .vowel-image {position:relative;margin:0;border-radius:4px;outline:1px solid transparent;transition:outline-color 120ms, background 120ms;}.vowel-editor.svelte-1t9rrf1 .vowel-raw:hover,\n  .vowel-editor.svelte-1t9rrf1 .vowel-image:hover {outline-color:color-mix(in oklab, currentColor 15%, transparent);background:color-mix(in oklab, currentColor 3%, transparent);}.vowel-editor.svelte-1t9rrf1 .vowel-raw-source {margin:0;padding:0.75em 1em;font-size:0.85em;white-space:pre-wrap;opacity:0.75;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.vowel-editor.svelte-1t9rrf1 .vowel-raw-edit {position:absolute;inset-block-start:6px;inset-inline-end:6px;padding:2px 8px;font:500 12px/1.6 system-ui, sans-serif;color:#37352f;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;box-shadow:0 1px 2px rgb(15 15 15 / 0.1);opacity:0;cursor:pointer;transition:opacity 120ms;}.vowel-editor.svelte-1t9rrf1 .vowel-raw:hover .vowel-raw-edit,\n  .vowel-editor.svelte-1t9rrf1 .vowel-image:hover .vowel-raw-edit {opacity:1;}.vowel-editor.svelte-1t9rrf1 .vowel-image img {max-inline-size:100%;block-size:auto;}.vowel-editor.svelte-1t9rrf1 .vowel-image-empty {padding:2em;text-align:center;font:14px system-ui, sans-serif;opacity:0.6;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.vowel-editor.svelte-1t9rrf1 .vowel-code-bar {display:flex;justify-content:flex-end;margin-block-end:-1.9em;padding:4px 6px;}.vowel-editor.svelte-1t9rrf1 .vowel-code-bar button {position:relative;z-index:1;padding:1px 6px;font:12px system-ui, sans-serif;color:inherit;background:transparent;border:0;border-radius:3px;opacity:0.55;cursor:pointer;}.vowel-editor.svelte-1t9rrf1 .vowel-code-bar button:hover {opacity:1;background:color-mix(in oklab, currentColor 10%, transparent);}.vowel-editor.svelte-1t9rrf1 pre[data-type="property"] {white-space:pre-wrap;}'
+	};
+
+	function Editor($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$6);
+
+		// Mounted into section#content by main.js, after the rendered body is
+		// taken out. Remounted whenever app.version changes (a rebuild of the
+		// document from the file), so a session never outlives its document.
+		const key_mapper = new KeyMapper();
+
+		setContext("key_mapper", key_mapper);
+
+		const session = user_derived(() => app.session);
+		let host = state(null);
+
+		// Markdown shortcuts at the start of a paragraph, as Notion takes them:
+		// "# " is a heading, "- " a list, "> " a quote, "```" code, "---" a
+		// divider. They only fire as the characters are typed, at the caret.
+		// Headings by their markdown level: the page's title is its only h1,
+		// so "# " is a level-2 heading too.
+		const SHORTCUTS = [
+			[/^#{1,2} $/, "heading2"],
+			[/^### $/, "heading3"],
+			[/^####+ $/, "heading4"],
+			[/^[-*+] $/, "bulleted"],
+			[/^1[.)] $/, "numbered"],
+			[/^> $/, "quote"],
+			[/^```$/, "code", true],
+			[/^---$/, "divider", true],
+			[/^\[!(note|tip|warning)\] $/i, null]
+		];
+
+		// Inline marks typed as markdown become marks when they close:
+		// **bold**, *italic* or _italic_, `code`, ~~struck~~, ==highlighted==.
+		const INLINE = [
+			[/(\*\*|__)([^*_\s](?:[^*_]*[^*_\s])?)\1$/, "strong"],
+			[
+				/(?<![*_\w])([*_])([^*_\s](?:[^*_]*[^*_\s])?)\1$/,
+				"emphasis"
+			],
+			[/(`)([^`]+)`$/, "inline_code"],
+			[/(~~)([^~\s](?:[^~]*[^~\s])?)~~$/, "strikethrough"],
+			[/(==)([^=\s](?:[^=]*[^=\s])?)==$/, "highlight"]
+		];
+
+		function inlineShortcut(selection) {
+			const value = get$1(session).get(selection.path);
+			const allowed = get$1(session).inspect(selection.path)?.mark_types ?? [];
+			const caret = selection.anchor_offset;
+			const before = value.content.slice(0, caret);
+
+			for (const [pattern, type] of INLINE) {
+				if (!allowed.includes(type)) continue;
+
+				const match = before.match(pattern);
+
+				if (!match) continue;
+
+				const delimiter = match[1].length;
+				const start = caret - match[0].length;
+				const innerEnd = start + match[2].length;
+
+				if (value.marks.some((mark) => mark.end_offset > start && mark.start_offset < caret)) continue;
+
+				const content = value.content.slice(0, start) + match[2] + value.content.slice(caret);
+				const shift = delimiter * 2;
+
+				const marks = value.marks.map((mark) => mark.start_offset >= caret
+					? {
+						...mark,
+						start_offset: mark.start_offset - shift,
+						end_offset: mark.end_offset - shift
+					}
+					: mark);
+
+				const id = get$1(session).generate_id();
+				const tr = get$1(session).tr;
+
+				tr.create({ id, type });
+
+				tr.set(selection.path, {
+					...value,
+					content,
+					marks: [
+						...marks,
+						{ start_offset: start, end_offset: innerEnd, node_id: id }
+					].sort((a, b) => a.start_offset - b.start_offset)
+				});
+
+				tr.set_selection({
+					type: "text",
+					path: selection.path,
+					anchor_offset: innerEnd,
+					focus_offset: innerEnd
+				});
+
+				get$1(session).apply(tr);
+
+				return true;
+			}
+
+			return false;
+		}
+
+		user_effect(() => {
+			const doc = get$1(session)?.doc;
+			const selection = get$1(session)?.selection;
+
+			if (!doc || selection?.type !== "text" || selection.anchor_offset !== selection.focus_offset) return;
+
+			untrack(() => {
+				if (get$1(session).inspect(selection.path)?.mark_types?.length && inlineShortcut(selection)) return;
+
+				const ownerPath = selection.path.slice(0, -1);
+				const owner = get$1(session).get(ownerPath);
+
+				if (owner?.type !== "paragraph") return;
+
+				const text = owner.content.content;
+				const prefix = text.slice(0, selection.anchor_offset);
+
+				for (const [pattern, kind, whole] of SHORTCUTS) {
+					const match = prefix.match(pattern);
+
+					if (!match || whole && text !== prefix) continue;
+
+					const shift = prefix.length;
+					const tr = get$1(session).tr;
+
+					tr.set([...ownerPath, "content"], {
+						...owner.content,
+						content: text.slice(shift),
+						marks: owner.content.marks.map((mark) => ({
+							...mark,
+							start_offset: mark.start_offset - shift,
+							end_offset: mark.end_offset - shift
+						})).filter((mark) => mark.start_offset >= 0)
+					});
+
+					tr.set_selection({
+						type: "text",
+						path: selection.path,
+						anchor_offset: 0,
+						focus_offset: 0
+					});
+
+					get$1(session).apply(tr);
+					turnInto(get$1(session), { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }, kind ?? match[1].toLowerCase());
+
+					return;
+				}
+			});
+		});
+
+		// A link is a span while editing; clicking it edits it, and with ⌘ or
+		// Ctrl it opens. A link inside a block shown as the page renders it
+		// (a listing, a card) only opens with ⌘ or Ctrl.
+		function onclick(event) {
+			const link = event.target.closest?.(".vowel-link, [data-vowel-raw] a[href]");
+
+			if (!link) return;
+
+			const href = link.dataset.href ?? link.getAttribute("href");
+
+			if (event.metaKey || event.ctrlKey) {
+				event.preventDefault();
+				window.open(href, "_blank");
+
+				return;
+			}
+
+			if (link.classList.contains("vowel-link")) {
+				window.dispatchEvent(new CustomEvent("vowel-edit-link"));
+
+				return;
+			}
+
+			event.preventDefault();
+		}
+
+		// Files dropped onto the page are uploaded beside it.
+		function ondrop(event) {
+			const files = [...event.dataTransfer?.files ?? []];
+
+			if (!files.length) return;
+
+			event.preventDefault();
+			event.stopPropagation();
+			uploadImages(files);
+		}
+
+		function ondragover(event) {
+			if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
+		}
+
+		var fragment = root$5();
+
+		event('keydown', $window, (event) => key_mapper.handle_keydown(event));
+
+		var div = first_child(fragment);
+		var node = child(div);
+
+		key(node, () => app.version, ($$anchor) => {
+			{
+				let $0 = user_derived(() => [get$1(session).doc.document_id]);
+
+				Svedit($$anchor, {
+					get session() {
+						return get$1(session);
+					},
+					editable: true,
+					get path() {
+						return get$1($0);
+					}
+				});
+			}
+		});
+
+		var node_1 = sibling(node, 2);
+
+		Notes(node_1, {});
+		bind_this(div, ($$value) => set$1(host, $$value), () => get$1(host));
+
+		var node_2 = sibling(div, 2);
+
+		SlashMenu(node_2, {
+			get session() {
+				return get$1(session);
+			}
+		});
+
+		var node_3 = sibling(node_2, 2);
+
+		FormatBar(node_3, {
+			get session() {
+				return get$1(session);
+			}
+		});
+
+		var node_4 = sibling(node_3, 2);
+
+		BlockHandle(node_4, {
+			get session() {
+				return get$1(session);
+			},
+
+			get host() {
+				return get$1(host);
+			}
+		});
+
+		delegated('click', div, onclick);
+		event('drop', div, ondrop, true);
+		event('dragover', div, ondragover);
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['click']);
 
 	const ALIAS = Symbol.for('yaml.alias');
 	const DOC = Symbol.for('yaml.document');
@@ -18631,1062 +20578,1543 @@ ${fallback_html}`;
 	    return new Document(value, _replacer, options).toString(options);
 	}
 
-	const constructsWithoutStrikethrough = [
-	  'autolink',
-	  'destinationLiteral',
-	  'destinationRaw',
-	  'reference',
-	  'titleQuote',
-	  'titleApostrophe'
-	];
-	handleDelete.peek = peekDelete;
-	function gfmStrikethroughToMarkdown() {
-	  return {
-	    unsafe: [
-	      {
-	        character: '~',
-	        inConstruct: 'phrasing',
-	        notInConstruct: constructsWithoutStrikethrough
-	      }
-	    ],
-	    handlers: {delete: handleDelete}
-	  }
-	}
-	function handleDelete(node, _, state, info) {
-	  const tracker = state.createTracker(info);
-	  const exit = state.enter('strikethrough');
-	  let value = tracker.move('~~');
-	  value += state.containerPhrasing(node, {
-	    ...tracker.current(),
-	    before: value,
-	    after: '~'
-	  });
-	  value += tracker.move('~~');
-	  exit();
-	  return value
-	}
-	function peekDelete() {
-	  return '~'
-	}
+	var root$4 = from_html(`<input type="checkbox" class="svelte-l04ti1"/>`);
+	var root_1$5 = from_html(`<input type="number" class="svelte-l04ti1"/>`);
+	var root_2$5 = from_html(`<input type="date" class="svelte-l04ti1"/>`);
+	var root_3$5 = from_html(`<option> </option>`);
+	var root_4$4 = from_html(`<select class="svelte-l04ti1"></select>`);
+	var root_5$3 = from_html(`<span class="tag svelte-l04ti1"> <button type="button" class="svelte-l04ti1">×</button></span>`);
+	var root_6$3 = from_html(`<div class="tags svelte-l04ti1"><!> <input class="tag-input svelte-l04ti1"/></div>`);
+	var root_7$2 = from_html(`<textarea class="code svelte-l04ti1"></textarea>`);
+	var root_8$1 = from_html(`<textarea rows="2" placeholder="Empty" class="svelte-l04ti1"></textarea>`);
+	var root_9$1 = from_html(`<input type="text" placeholder="Empty" class="svelte-l04ti1"/>`);
+	var root_10$1 = from_html(`<button type="button" class="remove svelte-l04ti1">×</button>`);
+	var root_11$1 = from_html(`<div class="row svelte-l04ti1"><div class="name svelte-l04ti1"><span class="icon svelte-l04ti1"> </span> </div> <div class="value svelte-l04ti1"><!></div> <!></div>`);
+	var root_12$1 = from_html(`<button type="button" class="svelte-l04ti1"> </button>`);
+	var root_13$1 = from_html(`<div class="chips svelte-l04ti1"></div>`);
+	var root_14$1 = from_html(`<div class="add-form svelte-l04ti1"><input type="text" placeholder="Property name" list="vowel-property-names" class="svelte-l04ti1"/> <datalist id="vowel-property-names"></datalist> <button type="button" class="svelte-l04ti1">Add</button> <button type="button" class="svelte-l04ti1">Cancel</button></div> <!>`, 1);
+	var root_15$1 = from_html(`<button type="button" class="add svelte-l04ti1">+ Add a property</button>`);
+	var root_16$1 = from_html(`<div class="vowel-properties-table svelte-l04ti1"><!> <!></div>`);
 
-	handleMark.peek = peekMark;
-	var constructsWithoutHighlightMark = [
-	  "autolink",
-	  "destinationLiteral",
-	  "destinationRaw",
-	  "reference",
-	  "titleQuote",
-	  "titleApostrophe"
-	];
-	var highlightMarkToMarkdown = {
-	  unsafe: [
-	    {
-	      character: "=",
-	      inConstruct: "phrasing",
-	      notInConstruct: constructsWithoutHighlightMark
-	    }
-	  ],
-	  handlers: { highlight: handleMark }
-	};
-	function handleMark(node, _, state, info) {
-	  const marker = "=";
-	  const tracker = state.createTracker(info);
-	  const exit = state.enter("highlight");
-	  let value = tracker.move(marker + marker);
-	  value += tracker.move(
-	    state.containerPhrasing(node, {
-	      before: value,
-	      after: marker,
-	      ...tracker.current()
-	    })
-	  );
-	  value += tracker.move(marker + marker);
-	  exit();
-	  return value;
-	}
-	function peekMark() {
-	  return "=";
-	}
-
-	const MARK_BUILDERS = {
-	  strong: (children) => ({ type: "strong", children }),
-	  emphasis: (children) => ({ type: "emphasis", children }),
-	  highlight: (children) => ({ type: "highlight", children }),
-	  strikethrough: (children) => ({ type: "delete", children }),
-	  link: (children, node) => ({ type: "link", url: node.href || "", children }),
-	  inline_code: (children) => ({ type: "inlineCode", value: plainText(children) })
-	};
-	function plainText(children) {
-	  return children.map(child => child.value ?? plainText(child.children || [])).join("")
-	}
-	function inlineFrom$1(value, nodes) {
-	  const content = value.content || "";
-	  const marks = [...(value.marks || [])].sort((left, right) => {
-	    return left.start_offset - right.start_offset
-	  });
-	  const { children, cursor } = marks.reduce((accumulated, mark) => {
-	    const markNode = nodes[mark.node_id];
-	    const builder = markNode && MARK_BUILDERS[markNode.type];
-	    if (!builder) return accumulated
-	    const before = content.slice(accumulated.cursor, mark.start_offset);
-	    const inner = content.slice(mark.start_offset, mark.end_offset);
-	    const leading = before ? [{ type: "text", value: before }] : [];
-	    return {
-	      cursor: mark.end_offset,
-	      children: [
-	        ...accumulated.children,
-	        ...leading,
-	        builder([{ type: "text", value: inner }], markNode)
-	      ]
-	    }
-	  }, { children: [], cursor: 0 });
-	  const trailing = content.slice(cursor);
-	  return trailing ? [...children, { type: "text", value: trailing }] : children
-	}
-	function blockFrom$1(id, nodes) {
-	  const node = nodes[id];
-	  if (!node) return null
-	  if (node.type === "paragraph") {
-	    return { type: "paragraph", children: inlineFrom$1(node.content, nodes) }
-	  }
-	  if (node.type === "heading") {
-	    return { type: "heading", depth: node.level || 2, children: inlineFrom$1(node.content, nodes) }
-	  }
-	  if (node.type === "list") {
-	    const children = node.items.nodes.map(itemId => ({
-	      type: "listItem",
-	      spread: false,
-	      children: [{ type: "paragraph", children: inlineFrom$1(nodes[itemId].content, nodes) }]
-	    }));
-	    return { type: "list", ordered: Boolean(node.ordered), spread: false, children }
-	  }
-	  if (node.type === "blockquote") {
-	    return { type: "blockquote", children: node.body.nodes.map(child => blockFrom$1(child, nodes)) }
-	  }
-	  if (node.type === "alert") {
-	    const title = node.title ? ` ${node.title}` : "";
-	    const marker = {
-	      type: "html",
-	      value: `[!${(node.variant || "note").toUpperCase()}]${title}`
-	    };
-	    const body = node.body.nodes.map(child => blockFrom$1(child, nodes));
-	    return { type: "blockquote", children: [marker, ...body] }
-	  }
-	  if (node.type === "code_block") {
-	    return { type: "code", lang: node.language || null, value: node.code || "" }
-	  }
-	  if (node.type === "thematic_break") {
-	    return { type: "thematicBreak" }
-	  }
-	  if (node.type === "image") {
-	    const image = { type: "image", url: node.source, alt: node.alt || "" };
-	    const caption = node.caption ? [{ type: "text", value: ` ${node.caption}` }] : [];
-	    return { type: "paragraph", children: [image, ...caption] }
-	  }
-	  if (node.type === "embed") {
-	    return { type: "html", value: node.directive }
-	  }
-	  return null
-	}
-	function serialize(doc, frontmatter = { title: null, properties: {} }) {
-	  const page = doc.nodes[doc.document_id];
-	  const children = page.body.nodes
-	    .map(id => blockFrom$1(id, doc.nodes))
-	    .filter(Boolean);
-	  const body = toMarkdown({ type: "root", children }, {
-	    extensions: [gfmStrikethroughToMarkdown(), highlightMarkToMarkdown],
-	    bullet: "-",
-	    emphasis: "_",
-	    strong: "*",
-	    fences: true,
-	    rule: "-"
-	  });
-	  const heading = frontmatter.title ? `# ${frontmatter.title}\n\n` : "";
-	  const natural = frontmatter.natural || "";
-	  const properties = frontmatter.properties || {};
-	  const yaml = Object.keys(properties).length
-	    ? `---\n${stringify(properties)}---\n\n`
-	    : "";
-	  return yaml + heading + natural + body
-	}
-
-	const divider = ($$anchor) => {
-		var span = root$e();
-
-		append($$anchor, span);
+	const $$css$5 = {
+		hash: 'svelte-l04ti1',
+		code: '.vowel-properties-table.svelte-l04ti1 {display:grid;gap:1px;font:14px/1.4 system-ui, sans-serif;color:#37352f;}.row.svelte-l04ti1 {display:grid;grid-template-columns:minmax(8rem, 11rem) 1fr 24px;align-items:start;gap:6px;border-radius:4px;}.row.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.03);}.name.svelte-l04ti1 {display:flex;gap:6px;align-items:center;padding:5px 6px;overflow:hidden;color:rgb(55 53 47 / 0.65);white-space:nowrap;text-overflow:ellipsis;}.icon.svelte-l04ti1 {inline-size:18px;font-size:11px;text-align:center;opacity:0.7;}.value.svelte-l04ti1 {min-inline-size:0;}input[type="text"].svelte-l04ti1,\n  input[type="number"].svelte-l04ti1,\n  input[type="date"].svelte-l04ti1,\n  select.svelte-l04ti1,\n  textarea.svelte-l04ti1,\n  .tag-input.svelte-l04ti1 {box-sizing:border-box;inline-size:100%;padding:5px 6px;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:4px;}input.svelte-l04ti1:hover,\n  select.svelte-l04ti1:hover,\n  textarea.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.05);}input.svelte-l04ti1:focus,\n  select.svelte-l04ti1:focus,\n  textarea.svelte-l04ti1:focus {outline:none;background:#fff;border-color:rgb(35 131 226 / 0.55);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}input[type="checkbox"].svelte-l04ti1 {margin:8px 6px;accent-color:#2383e2;}textarea.svelte-l04ti1 {resize:vertical;}.code.svelte-l04ti1 {font:12px/1.5 ui-monospace, monospace;}.tags.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 4px;}.tag.svelte-l04ti1 {display:inline-flex;gap:2px;align-items:center;padding:0 2px 0 7px;font-size:13px;background:rgb(35 131 226 / 0.12);border-radius:3px;}.tag.svelte-l04ti1 button:where(.svelte-l04ti1) {padding:0 4px;color:inherit;background:none;border:0;cursor:pointer;opacity:0.5;}.tag-input.svelte-l04ti1 {flex:1;min-inline-size:6rem;inline-size:auto;}.remove.svelte-l04ti1 {margin-block-start:4px;inline-size:24px;block-size:24px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0;}.row.svelte-l04ti1:hover .remove:where(.svelte-l04ti1) {opacity:0.45;}.remove.svelte-l04ti1:hover {opacity:1 !important;background:rgb(55 53 47 / 0.08);}.add.svelte-l04ti1 {justify-self:start;padding:5px 6px;font:inherit;color:rgb(55 53 47 / 0.5);background:none;border:0;border-radius:4px;cursor:pointer;}.add.svelte-l04ti1:hover {background:rgb(55 53 47 / 0.06);}.add-form.svelte-l04ti1 {display:flex;gap:6px;padding:4px 0;}.add-form.svelte-l04ti1 input:where(.svelte-l04ti1) {max-inline-size:16rem;border-color:rgb(55 53 47 / 0.16);}.add-form.svelte-l04ti1 button:where(.svelte-l04ti1),\n  .chips.svelte-l04ti1 button:where(.svelte-l04ti1) {padding:4px 10px;font:inherit;font-size:13px;color:inherit;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}.chips.svelte-l04ti1 {display:flex;flex-wrap:wrap;gap:4px;padding-block-end:6px;}.chips.svelte-l04ti1 button:where(.svelte-l04ti1) {font-size:12px;color:rgb(55 53 47 / 0.75);}'
 	};
 
-	var root$e = from_html(`<span class="divider svelte-zh32e5" aria-hidden="true"></span>`);
-	var root_1$2 = from_html(`<span class="select-parent-group svelte-zh32e5"><button title="Select parent (Esc)" class="svelte-zh32e5">&#8598;</button> <!></span>`);
-	var root_2$1 = from_html(`<button title="Bold">B</button>`);
-	var root_3$1 = from_html(`<button title="Italic">I</button>`);
-	var root_4$1 = from_html(`<button title="Code">&lt;&gt;</button>`);
-	var root_5$1 = from_html(`<button title="Highlight">H</button>`);
-	var root_6$1 = from_html(`<button title="Strikethrough">S</button>`);
-	var root_7$1 = from_html(`<!> <!> <!> <!> <!>`, 1);
-	var root_8 = from_html(`<button title="Insert (↵)" class="svelte-zh32e5"><svg class="toolbar-icon svelte-zh32e5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M7.5 3V12M3 7.5H12" stroke="currentColor" stroke-linecap="square"></path></svg></button>`);
-	var root_9 = from_html(`<button title="Delete backwards (⌫)" class="svelte-zh32e5">&#9003;</button>`);
-	var root_10 = from_html(`<button title="Undo" class="svelte-zh32e5">&#8630;</button> <button title="Redo" class="svelte-zh32e5">&#8631;</button>`, 1);
-	var root_11 = from_html(`<!> <!>`, 1);
-	var root_12 = from_html(`<div><div class="toolbar-scroller svelte-zh32e5"><!></div></div>`);
-	var root_13 = from_html(`<!> <!> <!>`, 1);
-	var root_14 = from_html(`<div class="contextual-tools svelte-zh32e5"><!> <!></div>`);
-	var root_15 = from_html(`<div class="contextual-tools svelte-zh32e5"><!></div> <!> <!>`, 1);
-	var root_16 = from_html(`<!> <div class="editor-toolbar bottom-toolbar svelte-zh32e5"><div class="toolbar-scroller svelte-zh32e5"><!> <div><!> <button class="toggle-editable svelte-zh32e5"> </button></div></div></div>`, 1);
-
-	const $$css$3 = {
-		hash: 'svelte-zh32e5',
-		code: '\n	/* Both toolbars share one unified pill container: a single surface,\n	   border and shadow instead of per-button bubbles. The pill itself does\n	   not scroll — scrolling lives in the unpadded inner scroller below, so\n	   pinned (sticky) tools sit at the exact scrollport edge and scrolled\n	   content can never leak into the pill\'s padding or rounded corners. */.editor-toolbar.svelte-zh32e5 {display:flex;align-items:center;width:fit-content;padding:4px;color:var(--foreground, #111);background:var(--background, #fff);border:1px solid oklch(from var(--foreground, #111) l c h / 0.12);border-radius:9999px;box-shadow:0 1px 2px oklch(0% 0 0 / 0.12),\n			0 4px 16px oklch(0% 0 0 / 0.08);z-index:50;pointer-events:auto;max-width:calc(100vw - 2 * var(--s-4, 16px));}.toolbar-scroller.svelte-zh32e5 {display:flex;flex-direction:row;align-items:center;\n		/* No gap between buttons: adjacent hitboxes tile the toolbar without\n		   dead zones, the visual spacing comes from the icon padding inside\n		   each 36px button. */gap:0;min-width:0;overflow-x:auto;scrollbar-width:none;border-radius:9999px;}.bottom-toolbar.svelte-zh32e5 {position:fixed;bottom:max(var(--s-4, 16px), env(safe-area-inset-bottom, 0px));right:var(--s-4, 16px);}\n\n	@position-try --stay-in-viewport {position-area:none;position-anchor:none;top:calc(var(--top-toolbar-safe-area, 0px) + var(--s-2, 8px));right:auto;bottom:auto;left:auto;\n	}\n\n	/* Multi-node selection: when above the first node overflows, sit below\n	   the last selected node instead (--last-selected-node-anchor). */\n	@position-try --below-last-node {position-anchor:var(--last-selected-node-anchor);bottom:auto;top:anchor(bottom);margin-bottom:0;margin-top:var(--s-2, 8px);\n	}.floating-toolbar.svelte-zh32e5 {position:fixed;bottom:anchor(top);justify-self:anchor-center;margin-bottom:var(--s-2, 8px);position-visibility:always;position-try-fallbacks:--stay-in-viewport, flip-block;z-index:60;}.floating-toolbar.has-last-node-anchor.svelte-zh32e5 {position-try-fallbacks:--below-last-node, --stay-in-viewport, flip-block;}\n\n	/* The floating toolbar targets precise mouse interactions. On touch\n	   devices all tools live in the single bottom toolbar instead, so the\n	   virtual keyboard handling only has one element to care about. */\n	@media (hover: none), (pointer: coarse) {.floating-toolbar.svelte-zh32e5 {display:none;}.bottom-toolbar.svelte-zh32e5 {right:auto;left:50%;transform:translateX(-50%) translateY(calc(-1 * var(--keyboard-inset, 0px)));}\n	}.contextual-tools.svelte-zh32e5 {display:contents;}\n\n	@media (hover: hover) and (pointer: fine) {.bottom-toolbar.svelte-zh32e5 .contextual-tools:where(.svelte-zh32e5) {display:none;}\n	}.editor-toolbar.svelte-zh32e5 .save-group:where(.svelte-zh32e5) {position:sticky;right:0;z-index:1;display:flex;align-items:center;flex:none;background:var(--background, #fff);}.editor-toolbar.svelte-zh32e5 .save-group.has-leading-tools:where(.svelte-zh32e5) {margin-inline-start:4px;}.editor-toolbar.svelte-zh32e5 .save-group:where(.svelte-zh32e5) .divider:where(.svelte-zh32e5) {margin-inline-start:0;}.editor-toolbar.svelte-zh32e5 .divider:where(.svelte-zh32e5) {flex:none;width:1px;height:20px;margin-inline:4px;background:oklch(from var(--foreground, #111) l c h / 0.15);}.editor-toolbar.svelte-zh32e5 button:where(.svelte-zh32e5):not(.toggle-editable) {display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:36px;height:36px;min-width:36px;min-height:36px;aspect-ratio:1 / 1;padding:0;flex:0 0 36px;border:none;border-radius:50%;background:transparent;color:var(--foreground, #111);font-size:15px;font-weight:600;text-wrap:nowrap;cursor:pointer;pointer-events:auto;transition:background 150ms,\n			transform 150ms;outline:1px solid transparent;position:relative;}\n\n	@media (hover: hover) {.editor-toolbar.svelte-zh32e5 button:where(.svelte-zh32e5):not(.toggle-editable):hover:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.editor-toolbar.svelte-zh32e5 button:where(.svelte-zh32e5):not(.toggle-editable):active:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.09);transform:translateY(1px) scale(0.95);}.editor-toolbar.svelte-zh32e5 button:where(.svelte-zh32e5):not(.toggle-editable):focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}.editor-toolbar.svelte-zh32e5 button:where(.svelte-zh32e5):not(.toggle-editable):disabled {background:transparent;cursor:not-allowed;color:oklch(from var(--foreground, #111) l c h / 0.3);}.editor-toolbar.svelte-zh32e5 button:not(.toggle-editable).active:where(.svelte-zh32e5) {color:var(--editing, #2563eb);background:var(--editing-muted, oklch(0.6 0.15 250 / 0.12));}\n\n	/* Select-parent pinned to the left edge of the scroller, mirroring the\n	   keyboard tools on the right. */.editor-toolbar.svelte-zh32e5 .select-parent-group:where(.svelte-zh32e5) {position:sticky;left:0;z-index:1;display:flex;align-items:center;flex:none;background:var(--background, #fff);margin-inline-end:4px;}.editor-toolbar.svelte-zh32e5 .select-parent-group:where(.svelte-zh32e5) .divider:where(.svelte-zh32e5) {margin-inline-end:0;}.toggle-editable.svelte-zh32e5 {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;flex:none;padding:0 1rem;border:none;border-radius:9999px;background:transparent;color:var(--editing, #2563eb);font-size:0.875rem;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;pointer-events:auto;transition:background 150ms,\n			transform 150ms;outline:1px solid transparent;}\n\n	@media (hover: hover) {.toggle-editable.svelte-zh32e5:hover {background:oklch(from var(--editing, #2563eb) l c h / 0.08);}\n	}.toggle-editable.svelte-zh32e5:active {background:oklch(from var(--editing, #2563eb) l c h / 0.12);transform:translateY(1px) scale(0.97);}.toggle-editable.svelte-zh32e5:focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}.editor-toolbar.svelte-zh32e5 .toolbar-icon:where(.svelte-zh32e5) {width:var(--icon-size, 18px);height:var(--icon-size, 18px);color:currentColor;}'
-	};
-
-	function Toolbar($$anchor, $$props) {
+	function PropertyTable($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$3);
+		append_styles$1($$anchor, $$css$5);
 
-		const // Trimmed down from Svedit's demo Toolbar: no Icon/NodeNavigator components
-		// (this project doesn't have them), and only the commands this project's
-		// create-session.js actually registers (bold, highlight, undo/redo,
-		// select-parent, delete). Buttons use plain-text glyphs instead of icons.
-		// Check if we have a collapsed node selection (node caret)
-		// Get default node_type for current node_array
-		// Get the parent node
-		// Get the property name
-		// While a pointer drags a selection the floating toolbar stays hidden,
-		// otherwise it flickers along the growing selection. It appears
-		// instantly on pointer up.
-		// Presses on the toolbars themselves must not hide them
-		// Anchor for the floating toolbar. Every selectable element exposes
-		// anchor-name: --{serialized_path}, so the toolbar attaches to the element
-		// owning the current selection with pure CSS anchor positioning.
-		// last_node_anchor (multi-node only) is the last selected node's path,
-		// exposed as --last-selected-node-anchor for a position-try fallback.
-		// No toolbar at a collapsed text caret: it would hover over the
-		// line above while the user is typing.
-		// Node caret: nothing to offer here yet (this project has no
-		// gap-insert tool configured), the bottom toolbar's insert
-		// button covers it instead.
-		// Distance the visual viewport bottom sits above the layout viewport
-		// bottom. Chromium and Firefox resize the layout viewport when the
-		// virtual keyboard opens (interactive-widget=resizes-content), so this
-		// stays 0 there. iOS Safari only shrinks and pans the visual viewport,
-		// so the bottom toolbar must be translated up by this inset to stay
-		// visible above the keyboard, also while scrolling.
-		// Exponential follower: large distances (keyboard opening) are covered
-		// within a few frames while the small stale-position corrections that
-		// Safari reports during touch pans get smoothed instead of rendering
-		// as jitter. Speed adapts to the remaining distance by construction.
-		select_parent_button = ($$anchor) => {
-			var fragment = comment();
-			var node = first_child(fragment);
+		// Frontmatter as Notion's property rows. `data` is the file's
+		// frontmatter; `edits` collects what changed ({set, unset}), which a
+		// save merges into the YAML key by key (plugins/editor/source.js), so
+		// comments and key order survive. `hidden` keys have their own UI.
+		let edits = prop($$props, 'edits', 15),
+			hidden = prop($$props, 'hidden', 19, () => []),
+			suggestions = prop($$props, 'suggestions', 19, () => []),
+			readonly = prop($$props, 'readonly', 3, false);
 
-			{
-				var consequent = ($$anchor) => {
-					var span_1 = root_1$2();
-					var button = child(span_1);
-					var node_1 = sibling(button, 2);
+		const value = (key) => key in edits().set ? edits().set[key] : $$props.data[key];
 
-					divider(node_1);
-					delegated('mousedown', button, select_parent);
-					append($$anchor, span_1);
-				};
+		const keys = user_derived(() => [
+			...Object.keys($$props.data).filter((key) => !edits().unset.includes(key)),
+			...Object.keys(edits().set).filter((key) => !(key in $$props.data))
+		].filter((key) => !hidden().includes(key)));
 
-				if_block(node, ($$render) => {
-					if (session().commands.select_parent && !session().commands.select_parent.disabled) $$render(consequent);
-				});
-			}
-
-			append($$anchor, fragment);
-		};
-
-		const mark_buttons = ($$anchor) => {
-			var fragment_1 = root_7$1();
-			var node_2 = first_child(fragment_1);
-
-			{
-				var consequent_1 = ($$anchor) => {
-					var button_1 = root_2$1();
-					let classes;
-
-					template_effect(() => {
-						classes = set_class(button_1, 1, 'bold svelte-zh32e5', null, classes, { active: session().commands.toggle_strong.active });
-						button_1.disabled = session().commands.toggle_strong.disabled;
-					});
-
-					delegated('mousedown', button_1, (event) => {
-						event.preventDefault();
-						session().commands.toggle_strong.execute();
-					});
-
-					append($$anchor, button_1);
-				};
-
-				if_block(node_2, ($$render) => {
-					if (session().commands.toggle_strong) $$render(consequent_1);
-				});
-			}
-
-			var node_3 = sibling(node_2, 2);
-
-			{
-				var consequent_2 = ($$anchor) => {
-					var button_2 = root_3$1();
-					let classes_1;
-
-					template_effect(() => {
-						classes_1 = set_class(button_2, 1, 'italic svelte-zh32e5', null, classes_1, { active: session().commands.toggle_emphasis.active });
-						button_2.disabled = session().commands.toggle_emphasis.disabled;
-					});
-
-					delegated('mousedown', button_2, (event) => {
-						event.preventDefault();
-						session().commands.toggle_emphasis.execute();
-					});
-
-					append($$anchor, button_2);
-				};
-
-				if_block(node_3, ($$render) => {
-					if (session().commands.toggle_emphasis) $$render(consequent_2);
-				});
-			}
-
-			var node_4 = sibling(node_3, 2);
-
-			{
-				var consequent_3 = ($$anchor) => {
-					var button_3 = root_4$1();
-					let classes_2;
-
-					template_effect(() => {
-						classes_2 = set_class(button_3, 1, 'code svelte-zh32e5', null, classes_2, { active: session().commands.toggle_inline_code.active });
-						button_3.disabled = session().commands.toggle_inline_code.disabled;
-					});
-
-					delegated('mousedown', button_3, (event) => {
-						event.preventDefault();
-						session().commands.toggle_inline_code.execute();
-					});
-
-					append($$anchor, button_3);
-				};
-
-				if_block(node_4, ($$render) => {
-					if (session().commands.toggle_inline_code) $$render(consequent_3);
-				});
-			}
-
-			var node_5 = sibling(node_4, 2);
-
-			{
-				var consequent_4 = ($$anchor) => {
-					var button_4 = root_5$1();
-					let classes_3;
-
-					template_effect(() => {
-						classes_3 = set_class(button_4, 1, 'highlight svelte-zh32e5', null, classes_3, { active: session().commands.toggle_highlight.active });
-						button_4.disabled = session().commands.toggle_highlight.disabled;
-					});
-
-					delegated('mousedown', button_4, (event) => {
-						event.preventDefault();
-						session().commands.toggle_highlight.execute();
-					});
-
-					append($$anchor, button_4);
-				};
-
-				if_block(node_5, ($$render) => {
-					if (session().commands.toggle_highlight) $$render(consequent_4);
-				});
-			}
-
-			var node_6 = sibling(node_5, 2);
-
-			{
-				var consequent_5 = ($$anchor) => {
-					var button_5 = root_6$1();
-					let classes_4;
-
-					template_effect(() => {
-						classes_4 = set_class(button_5, 1, 'strikethrough svelte-zh32e5', null, classes_4, { active: session().commands.toggle_strikethrough.active });
-						button_5.disabled = session().commands.toggle_strikethrough.disabled;
-					});
-
-					delegated('mousedown', button_5, (event) => {
-						event.preventDefault();
-						session().commands.toggle_strikethrough.execute();
-					});
-
-					append($$anchor, button_5);
-				};
-
-				if_block(node_6, ($$render) => {
-					if (session().commands.toggle_strikethrough) $$render(consequent_5);
-				});
-			}
-
-			append($$anchor, fragment_1);
-		};
-
-		const insert_button = ($$anchor) => {
-			var button_6 = root_8();
-
-			template_effect(() => button_6.disabled = !get$1(can_insert_default));
-			delegated('mousedown', button_6, insert_default_node);
-			append($$anchor, button_6);
-		};
-
-		const delete_button = ($$anchor) => {
-			var button_7 = root_9();
-
-			template_effect(() => button_7.disabled = !get$1(can_delete));
-			delegated('mousedown', button_7, delete_node_selection);
-			append($$anchor, button_7);
-		};
-
-		const history_buttons = ($$anchor) => {
-			var fragment_2 = root_10();
-			var button_8 = first_child(fragment_2);
-			var button_9 = sibling(button_8, 2);
-
-			template_effect(() => {
-				button_8.disabled = session().commands.undo?.disabled ?? true;
-				button_9.disabled = session().commands.redo?.disabled ?? true;
+		function set(key, next) {
+			edits({
+				set: { ...edits().set, [key]: next },
+				unset: edits().unset.filter((item) => item !== key)
 			});
-
-			delegated('mousedown', button_8, (event) => {
-				event.preventDefault();
-				session().commands.undo?.execute();
-			});
-
-			delegated('mousedown', button_9, (event) => {
-				event.preventDefault();
-				session().commands.redo?.execute();
-			});
-
-			append($$anchor, fragment_2);
-		};
-
-		let session = prop($$props, 'session', 7),
-			editable = prop($$props, 'editable', 15, false);
-
-		function toggle_editable() {
-			if (editable()) {
-				$$props.save();
-				session().selection = null;
-			}
-
-			editable(!editable());
 		}
 
-		let selection_type = user_derived(() => session().selection?.type ?? null);
+		function unset(key) {
+			const { [key]: _, ...rest } = edits().set;
 
-		// Check if we have a collapsed node selection (node caret)
-		let is_node_caret = user_derived(() => session().selection?.type === 'node' && session().selection.anchor_offset === session().selection.focus_offset);
+			edits({
+				set: rest,
+				unset: key in $$props.data ? [...edits().unset, key] : edits().unset
+			});
+		}
 
-		// Get default node_type for current node_array
-		let default_node_type = user_derived(() => {
-			if (!get$1(is_node_caret)) return null;
+		/** What a value looks like, and so how it is edited. */
+		function kindOf(key, current) {
+			const suggestion = suggestions().find((item) => item.key === key);
 
-			const node_array_path = session().selection.path;
-			const node_array_node = session().get(node_array_path.slice(0, -1)); // Get the parent node
-			const node_array_property = node_array_path.at(-1); // Get the property name
-			const node_schema = session().schema[node_array_node?.type];
+			if (suggestion?.kind) return suggestion.kind;
+			if (typeof current === "boolean") return "boolean";
+			if (typeof current === "number") return "number";
+			if (Array.isArray(current) && current.every((item) => item === null || typeof item !== "object")) return "tags";
+			if (current && typeof current === "object") return "yaml";
+			if ((/date$|^date|_at$/).test(key) || typeof current === "string" && (/^\d{4}-\d{2}-\d{2}$/).test(current)) return "date";
+			if (typeof current === "string" && (current.length > 60 || current.includes("\n"))) return "long";
 
-			if (!node_schema) return null;
+			return "text";
+		}
 
-			const property_definition = node_schema.properties[node_array_property];
+		const ICONS = {
+			boolean: "☑",
+			number: "#",
+			tags: "≡",
+			yaml: "{}",
+			date: "◷",
+			long: "¶",
+			text: "Aa",
+			select: "◉"
+		};
 
-			if (property_definition?.type !== 'node_array') return null;
+		function addTag(key, event) {
+			if (event.key !== "Enter" && event.key !== ",") return;
 
-			return property_definition.default_node_type || (property_definition.node_types?.length === 1 ? property_definition.node_types[0] : null);
-		});
-
-		let can_insert_default = user_derived(() => Boolean(get$1(is_node_caret) && get$1(default_node_type) && session().config.inserters?.[get$1(default_node_type)]));
-		let can_delete = user_derived(() => get$1(selection_type) === 'node' || get$1(selection_type) === 'property');
-
-		function insert_default_node(event) {
 			event.preventDefault();
 
-			const inserter = get$1(default_node_type)
-				? session().config.inserters?.[get$1(default_node_type)]
-				: null;
+			const text = event.currentTarget.value.trim();
 
-			if (!get$1(is_node_caret) || !inserter) return;
+			if (!text) return;
 
-			const tr = session().tr;
-
-			inserter(tr);
-			session().apply(tr);
+			set(key, [...value(key) ?? [], text]);
+			event.currentTarget.value = "";
 		}
 
-		function delete_node_selection(event) {
-			event.preventDefault();
-
-			if (!get$1(can_delete)) return;
-
-			session().apply(session().tr.delete_selection('backward'));
+		function yamlText(current) {
+			return stringify(current).trimEnd();
 		}
 
-		function select_parent(event) {
-			event.preventDefault();
-
-			if (session().commands.select_parent?.disabled) return;
-
-			session().commands.select_parent?.execute();
-		}
-
-		// While a pointer drags a selection the floating toolbar stays hidden,
-		// otherwise it flickers along the growing selection. It appears
-		// instantly on pointer up.
-		let is_dragging = state(false);
-
-		function handle_window_pointerdown(event) {
-			// Presses on the toolbars themselves must not hide them
-			if (event.target instanceof Element && event.target.closest('.editor-toolbar')) return;
-
-			set$1(is_dragging, true);
-		}
-
-		function handle_window_pointerup() {
-			set$1(is_dragging, false);
-		}
-
-		// Anchor for the floating toolbar. Every selectable element exposes
-		// anchor-name: --{serialized_path}, so the toolbar attaches to the element
-		// owning the current selection with pure CSS anchor positioning.
-		// last_node_anchor (multi-node only) is the last selected node's path,
-		// exposed as --last-selected-node-anchor for a position-try fallback.
-		let floating_anchor = user_derived(() => {
-			if (!editable()) return null;
-
-			const sel = session().selection;
-
-			if (!sel) return null;
-
-			if (sel.type === 'text') {
-				// No toolbar at a collapsed text caret: it would hover over the
-				// line above while the user is typing.
-				if (sel.anchor_offset === sel.focus_offset) return null;
-
-				return { name: serialize_path(sel.path) };
+		function setYAML(key, text, element) {
+			try {
+				set(key, parse(text));
+				element.setCustomValidity("");
+			} catch(error) {
+				element.setCustomValidity(error.message);
+				element.reportValidity();
 			}
-
-			if (sel.type === 'property') {
-				return { name: serialize_path(sel.path) };
-			}
-
-			if (sel.type === 'node') {
-				const start = Math.min(sel.anchor_offset, sel.focus_offset);
-				const end = Math.max(sel.anchor_offset, sel.focus_offset);
-
-				if (start !== end) {
-					return {
-						name: serialize_path([...sel.path, start]),
-						...end - start > 1
-							? { last_node_anchor: serialize_path([...sel.path, end - 1]) }
-							: {}
-					};
-				}
-
-				// Node caret: nothing to offer here yet (this project has no
-				// gap-insert tool configured), the bottom toolbar's insert
-				// button covers it instead.
-				return null;
-			}
-
-			return null;
-		});
-
-		// Distance the visual viewport bottom sits above the layout viewport
-		// bottom. Chromium and Firefox resize the layout viewport when the
-		// virtual keyboard opens (interactive-widget=resizes-content), so this
-		// stays 0 there. iOS Safari only shrinks and pans the visual viewport,
-		// so the bottom toolbar must be translated up by this inset to stay
-		// visible above the keyboard, also while scrolling.
-		let keyboard_inset = state(0);
-
-		user_effect(() => {
-			const visual_viewport = window.visualViewport;
-
-			if (!visual_viewport) return;
-
-			let current = untrack(() => get$1(keyboard_inset));
-			let target = current;
-			let raf = 0;
-
-			function measure() {
-				target = Math.max(0, Math.round(window.innerHeight - visual_viewport.height - visual_viewport.offsetTop));
-
-				if (!raf) raf = requestAnimationFrame(follow);
-			}
-
-			// Exponential follower: large distances (keyboard opening) are covered
-			// within a few frames while the small stale-position corrections that
-			// Safari reports during touch pans get smoothed instead of rendering
-			// as jitter. Speed adapts to the remaining distance by construction.
-			function follow() {
-				raf = 0;
-
-				const delta = target - current;
-
-				if (Math.abs(delta) <= 1) {
-					current = target;
-				} else {
-					current += delta * 0.35;
-					raf = requestAnimationFrame(follow);
-				}
-
-				set$1(keyboard_inset, current, true);
-			}
-
-			measure();
-			visual_viewport.addEventListener('resize', measure);
-			visual_viewport.addEventListener('scroll', measure);
-
-			return () => {
-				cancelAnimationFrame(raf);
-				visual_viewport.removeEventListener('resize', measure);
-				visual_viewport.removeEventListener('scroll', measure);
-			};
-		});
-
-		var fragment_3 = root_16();
-
-		event('pointerdown', $window, handle_window_pointerdown);
-		event('pointerup', $window, handle_window_pointerup);
-		event('pointercancel', $window, handle_window_pointerup);
-
-		var node_7 = first_child(fragment_3);
-
-		{
-			var consequent_8 = ($$anchor) => {
-				var fragment_4 = comment();
-				var node_8 = first_child(fragment_4);
-
-				key(node_8, () => get$1(floating_anchor).name, ($$anchor) => {
-					var div = root_12();
-					let classes_5;
-					var div_1 = child(div);
-					var node_9 = child(div_1);
-
-					{
-						var consequent_6 = ($$anchor) => {
-							var fragment_5 = root_11();
-							var node_10 = first_child(fragment_5);
-
-							select_parent_button(node_10);
-
-							var node_11 = sibling(node_10, 2);
-
-							mark_buttons(node_11);
-							append($$anchor, fragment_5);
-						};
-
-						var consequent_7 = ($$anchor) => {
-							var fragment_6 = root_11();
-							var node_12 = first_child(fragment_6);
-
-							select_parent_button(node_12);
-
-							var node_13 = sibling(node_12, 2);
-
-							delete_button(node_13);
-							append($$anchor, fragment_6);
-						};
-
-						if_block(node_9, ($$render) => {
-							if (get$1(selection_type) === 'text') $$render(consequent_6); else if (get$1(selection_type) === 'node' || get$1(selection_type) === 'property') $$render(consequent_7, 1);
-						});
-					}
-
-					template_effect(
-						($0) => {
-							classes_5 = set_class(div, 1, 'editor-toolbar floating-toolbar svelte-zh32e5', null, classes_5, { 'has-last-node-anchor': $0 });
-
-							set_style(div, `position-anchor: --${get$1(floating_anchor).name ?? ''};${get$1(floating_anchor).last_node_anchor
-							? ` --last-selected-node-anchor: --${get$1(floating_anchor).last_node_anchor};`
-							: ''}`);
-						},
-						[() => Boolean(get$1(floating_anchor).last_node_anchor)]
-					);
-
-					append($$anchor, div);
-				});
-
-				append($$anchor, fragment_4);
-			};
-
-			if_block(node_7, ($$render) => {
-				if (get$1(floating_anchor) && !get$1(is_dragging)) $$render(consequent_8);
-			});
 		}
 
-		var div_2 = sibling(node_7, 2);
-		let styles;
-		var div_3 = child(div_2);
-		var node_14 = child(div_3);
+		// Adding a property: a name, and its kind for the empty value.
+		let adding = state(false);
 
-		{
-			var consequent_14 = ($$anchor) => {
-				var fragment_7 = root_15();
-				var div_4 = first_child(fragment_7);
-				var node_15 = child(div_4);
+		let newKey = state("");
+		const available = user_derived(() => suggestions().filter((item) => !get$1(keys).includes(item.key) && !hidden().includes(item.key)));
 
-				{
-					var consequent_9 = ($$anchor) => {
-						var fragment_8 = root_13();
-						var node_16 = first_child(fragment_8);
+		const EMPTY = {
+			text: "",
+			long: "",
+			date: new Date().toISOString().slice(0, 10),
+			boolean: true,
+			number: 0,
+			tags: [],
+			yaml: {},
+			select: ""
+		};
 
-						select_parent_button(node_16);
+		function add(key, kind = "text") {
+			const name = key.trim().replace(/\s+/g, "_").toLowerCase();
 
-						var node_17 = sibling(node_16, 2);
+			if (!name) return;
 
-						mark_buttons(node_17);
-
-						var node_18 = sibling(node_17, 2);
-
-						divider(node_18);
-						append($$anchor, fragment_8);
-					};
-
-					var consequent_11 = ($$anchor) => {
-						var fragment_9 = comment();
-						var node_19 = first_child(fragment_9);
-
-						{
-							var consequent_10 = ($$anchor) => {
-								var fragment_10 = root_11();
-								var node_20 = first_child(fragment_10);
-
-								insert_button(node_20);
-
-								var node_21 = sibling(node_20, 2);
-
-								divider(node_21);
-								append($$anchor, fragment_10);
-							};
-
-							if_block(node_19, ($$render) => {
-								if (get$1(can_insert_default)) $$render(consequent_10);
-							});
-						}
-
-						append($$anchor, fragment_9);
-					};
-
-					var consequent_12 = ($$anchor) => {
-						var fragment_11 = root_11();
-						var node_22 = first_child(fragment_11);
-
-						select_parent_button(node_22);
-
-						var node_23 = sibling(node_22, 2);
-
-						divider(node_23);
-						append($$anchor, fragment_11);
-					};
-
-					if_block(node_15, ($$render) => {
-						if (get$1(selection_type) === 'text') $$render(consequent_9); else if (get$1(is_node_caret)) $$render(consequent_11, 1); else if (get$1(selection_type) === 'node' || get$1(selection_type) === 'property') $$render(consequent_12, 2);
-					});
-				}
-
-				var node_24 = sibling(div_4, 2);
-
-				history_buttons(node_24);
-
-				var node_25 = sibling(node_24, 2);
-
-				{
-					var consequent_13 = ($$anchor) => {
-						var div_5 = root_14();
-						var node_26 = child(div_5);
-
-						divider(node_26);
-
-						var node_27 = sibling(node_26, 2);
-
-						delete_button(node_27);
-						append($$anchor, div_5);
-					};
-
-					if_block(node_25, ($$render) => {
-						if (get$1(can_delete)) $$render(consequent_13);
-					});
-				}
-
-				append($$anchor, fragment_7);
-			};
-
-			if_block(node_14, ($$render) => {
-				if (editable()) $$render(consequent_14);
-			});
-		}
-
-		var div_6 = sibling(node_14, 2);
-		let classes_6;
-		var node_28 = child(div_6);
-
-		{
-			var consequent_15 = ($$anchor) => {
-				divider($$anchor);
-			};
-
-			if_block(node_28, ($$render) => {
-				if (editable()) $$render(consequent_15);
-			});
-		}
-
-		var button_10 = sibling(node_28, 2);
-		var text = only_child(button_10, true);
-
-		template_effect(() => {
-			styles = set_style(div_2, '', styles, { '--keyboard-inset': `${get$1(keyboard_inset) ?? ''}px` });
-			classes_6 = set_class(div_6, 1, 'save-group svelte-zh32e5', null, classes_6, { 'has-leading-tools': editable() });
-			set_text(text, editable() ? 'Save' : 'Edit');
-		});
-
-		delegated('click', button_10, toggle_editable);
-		append($$anchor, fragment_3);
-		pop();
-	}
-
-	delegate(['mousedown', 'click']);
-
-	const empty = { path: null, markdown: null, settings: { path: "settings.md", markdown: null }, editor: false };
-	let current = null;
-	function seed() {
-	  if (current) return current
-	  const element = document.getElementById("vowel-source");
-	  try {
-	    current = element ? { ...empty, ...JSON.parse(element.textContent) } : { ...empty };
-	  } catch {
-	    current = { ...empty };
-	  }
-	  return current
-	}
-	function getSource() {
-	  return seed()
-	}
-	function updateFromTarget(target) {
-	  const source = seed();
-	  if (typeof target.source === "string") source.path = target.source;
-	  if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown;
-	}
-	function updateSettings(markdown) {
-	  seed().settings.markdown = markdown;
-	}
-
-	const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n)?/;
-	function splitFrontmatter(text) {
-	  const match = text.match(FRONTMATTER);
-	  if (!match) return { data: {}, body: text, had: false }
-	  const data = parse(match[1]) || {};
-	  return { data, body: text.slice(match[0].length), had: true }
-	}
-	function joinFrontmatter(data, body) {
-	  return `---\n${stringify(data)}---\n${body.replace(/^\r?\n/, "")}`
-	}
-	function themeObject(theme) {
-	  if (theme && typeof theme === "object" && !Array.isArray(theme)) return { ...theme }
-	  if (typeof theme === "string") return { name: theme }
-	  return {}
-	}
-	async function readSettings() {
-	  const { settings } = getSource();
-	  return splitFrontmatter(settings.markdown ?? "")
-	}
-	async function writeSettings(filePath, data) {
-	  const response = await fetch("/", {
-	    method: "POST",
-	    headers: { "Content-Type": "application/json" },
-	    body: JSON.stringify({ type: "file", filePath, data })
-	  });
-	  if (!response.ok) {
-	    const detail = await response.json().catch(() => ({}));
-	    throw new Error(detail.error || `write failed (${response.status})`)
-	  }
-	  updateSettings(data);
-	  return response.json()
-	}
-
-	var root$d = from_html(`<!> <!>`, 1);
-
-	function Editor($$anchor, $$props) {
-		push($$props, true);
-
-		// Both props are read off the rendered page before this mounts, by
-		// main.js's startEditing: the session from section#content, the title
-		// and frontmatter from the <main> around it. Ingesting has to happen
-		// while the server output is still there, and section#content has to be
-		// emptied before this component is mounted into it - which is why
-		// neither belongs here.
-		//
-		// The frontmatter round trips unchanged for now; carrying it is what
-		// lets a save reproduce the whole file rather than just the body.
-		// The button that mounted this said Edit, so editing is already on and
-		// the toolbar's own toggle reads Save.
-		let editable = state(true);
-
-		const key_mapper = new KeyMapper();
-
-		setContext("key_mapper", key_mapper);
-
-		// Frontmatter from the source, body from the editor. The source comes
-		// with the page (see source.js) and is refreshed by every rebuild the
-		// socket pushes, so it is read at save time rather than when the
-		// editor opened. Taking the frontmatter from the source rather than
-		// the rendered page is what lets a key that never renders survive a
-		// save. A title declared in the frontmatter (`h1.fm_title`) stays a
-		// `title:` key; one from a `#` heading is written back as one. The
-		// natural metadata - a date line, an image, a description and its
-		// rule, lifted out of the content when the page was built - goes back
-		// between the heading and the body.
-		async function save() {
-			const { path, markdown: text } = getSource();
-
-			if (!path || typeof text !== "string") {
-				console.error("[vowel] not saved: this page has no source to save to");
+			if (get$1(keys).includes(name)) {
+				set$1(adding, false);
 
 				return;
 			}
 
-			const { title: sourceTitle, ...rest } = splitFrontmatter(text).data;
-			const properties = $$props.frontmatter.titleDeclared ? { title: sourceTitle, ...rest } : rest;
-			const title = $$props.frontmatter.titleDeclared ? null : $$props.frontmatter.title;
-			const markdown = serialize($$props.session.doc, { title, natural: $$props.frontmatter.natural, properties });
+			const suggestion = suggestions().find((item) => item.key === name);
 
-			await writeSettings(path, markdown);
-			console.info("[vowel] saved %s", path);
+			set(name, suggestion?.default ?? EMPTY[suggestion?.kind ?? kind]);
+			set$1(adding, false);
+			set$1(newKey, "");
 		}
 
-		var fragment = root$d();
-		var event_handler = user_derived(() => key_mapper.handle_keydown.bind(key_mapper));
+		var div = root_16$1();
+		var node = child(div);
 
-		event('keydown', $window, function (...$$args) {
-			get$1(event_handler)?.apply(this, $$args);
+		each(node, 16, () => get$1(keys), (key) => key, ($$anchor, key) => {
+			const current = user_derived(() => value(key));
+			const kind = user_derived(() => kindOf(key, get$1(current)));
+			const suggestion = user_derived(() => suggestions().find((item) => item.key === key));
+			var div_1 = root_11$1();
+			var div_2 = child(div_1);
+			var span = child(div_2);
+			var text_1 = only_child(span, true);
+			var text_2 = sibling(span, 1, true);
+
+			var div_3 = sibling(div_2, 2);
+			var node_1 = child(div_3);
+
+			{
+				var consequent = ($$anchor) => {
+					var input = root$4();
+
+					template_effect(
+						($0) => {
+							set_checked(input, $0);
+							input.disabled = readonly();
+						},
+						[() => Boolean(get$1(current))]
+					);
+
+					delegated('change', input, (event) => set(key, event.currentTarget.checked));
+					append($$anchor, input);
+				};
+
+				var consequent_1 = ($$anchor) => {
+					var input_1 = root_1$5();
+
+					template_effect(() => {
+						set_value(input_1, get$1(current) ?? "");
+						input_1.disabled = readonly();
+					});
+
+					delegated('change', input_1, (event) => set(key, event.currentTarget.value === "" ? null : Number(event.currentTarget.value)));
+					append($$anchor, input_1);
+				};
+
+				var consequent_2 = ($$anchor) => {
+					var input_2 = root_2$5();
+
+					template_effect(
+						($0) => {
+							set_value(input_2, $0);
+							input_2.disabled = readonly();
+						},
+						[
+							() => typeof get$1(current) === "string" ? get$1(current).slice(0, 10) : ""
+						]
+					);
+
+					delegated('change', input_2, (event) => set(key, event.currentTarget.value || null));
+					append($$anchor, input_2);
+				};
+
+				var consequent_3 = ($$anchor) => {
+					var select = root_4$4();
+
+					each(
+						select,
+						21,
+						() => [
+							...new Set([
+								...get$1(suggestion).options ?? [],
+								...get$1(current) ? [get$1(current)] : []
+							])
+						],
+						index,
+						($$anchor, option) => {
+							var option_1 = root_3$5();
+							var text_3 = only_child(option_1, true);
+							var option_1_value = {};
+
+							template_effect(() => {
+								set_text(text_3, get$1(option));
+
+								if (option_1_value !== (option_1_value = get$1(option))) {
+									option_1.value = (option_1.__value = option_1_value) ?? '';
+								}
+							});
+
+							append($$anchor, option_1);
+						}
+					);
+
+					var select_value;
+
+					init_select(select);
+
+					template_effect(() => {
+						select.disabled = readonly();
+
+						if (select_value !== (select_value = get$1(current) ?? "")) {
+							(
+								select.value = (select.__value = select_value) ?? '',
+								select_option(select, select_value)
+							);
+						}
+					});
+
+					delegated('change', select, (event) => set(key, event.currentTarget.value));
+					append($$anchor, select);
+				};
+
+				var consequent_4 = ($$anchor) => {
+					var div_4 = root_6$3();
+					var node_2 = child(div_4);
+
+					each(node_2, 17, () => get$1(current) ?? [], index, ($$anchor, tag, index) => {
+						var span_1 = root_5$3();
+						var text_4 = child(span_1);
+						var button = sibling(text_4);
+
+						template_effect(() => {
+							set_text(text_4, get$1(tag));
+							set_attribute(button, 'aria-label', `Remove ${get$1(tag) ?? ''}`);
+						});
+
+						delegated('click', button, () => set(key, get$1(current).filter((_, position) => position !== index)));
+						append($$anchor, span_1);
+					});
+
+					var input_3 = sibling(node_2, 2);
+
+					template_effect(() => {
+						set_attribute(input_3, 'placeholder', get$1(current)?.length ? "" : "Empty");
+						input_3.disabled = readonly();
+					});
+
+					delegated('keydown', input_3, (event) => addTag(key, event));
+
+					event('blur', input_3, (event) => {
+						if (event.currentTarget.value.trim()) {
+							set(key, [...get$1(current) ?? [], event.currentTarget.value.trim()]);
+							event.currentTarget.value = "";
+						}
+					});
+
+					append($$anchor, div_4);
+				};
+
+				var consequent_5 = ($$anchor) => {
+					var textarea = root_7$2();
+
+					template_effect(
+						($0, $1) => {
+							set_attribute(textarea, 'rows', $0);
+							textarea.disabled = readonly();
+							set_value(textarea, $1);
+						},
+						[
+							() => Math.min(8, yamlText(get$1(current)).split("\n").length),
+							() => yamlText(get$1(current))
+						]
+					);
+
+					delegated('change', textarea, (event) => setYAML(key, event.currentTarget.value, event.currentTarget));
+					append($$anchor, textarea);
+				};
+
+				var consequent_6 = ($$anchor) => {
+					var textarea_1 = root_8$1();
+
+					template_effect(() => {
+						set_value(textarea_1, get$1(current) ?? "");
+						textarea_1.disabled = readonly();
+					});
+
+					delegated('input', textarea_1, (event) => set(key, event.currentTarget.value));
+					append($$anchor, textarea_1);
+				};
+
+				var alternate = ($$anchor) => {
+					var input_4 = root_9$1();
+
+					template_effect(() => {
+						set_value(input_4, get$1(current) ?? "");
+						input_4.disabled = readonly();
+					});
+
+					delegated('input', input_4, (event) => set(key, event.currentTarget.value));
+					append($$anchor, input_4);
+				};
+
+				if_block(node_1, ($$render) => {
+					if (get$1(kind) === "boolean") $$render(consequent); else if (get$1(kind) === "number") $$render(consequent_1, 1); else if (get$1(kind) === "date") $$render(consequent_2, 2); else if (get$1(kind) === "select") $$render(consequent_3, 3); else if (get$1(kind) === "tags") $$render(consequent_4, 4); else if (get$1(kind) === "yaml") $$render(consequent_5, 5); else if (get$1(kind) === "long") $$render(consequent_6, 6); else $$render(alternate, -1);
+				});
+			}
+
+			var node_3 = sibling(div_3, 2);
+
+			{
+				var consequent_7 = ($$anchor) => {
+					var button_1 = root_10$1();
+
+					template_effect(() => set_attribute(button_1, 'title', `Remove ${key ?? ''}`));
+					delegated('click', button_1, () => unset(key));
+					append($$anchor, button_1);
+				};
+
+				if_block(node_3, ($$render) => {
+					if (!readonly()) $$render(consequent_7);
+				});
+			}
+
+			template_effect(() => {
+				set_attribute(div_2, 'title', get$1(suggestion)?.hint ?? key);
+				set_text(text_1, ICONS[get$1(kind)]);
+				set_text(text_2, get$1(suggestion)?.label ?? key);
+			});
+
+			append($$anchor, div_1);
 		});
 
-		var node = first_child(fragment);
+		var node_4 = sibling(node, 2);
 
 		{
-			let $0 = user_derived(() => [$$props.session.doc.document_id]);
+			var consequent_10 = ($$anchor) => {
+				var fragment = comment();
+				var node_5 = first_child(fragment);
 
-			Svedit(node, {
-				get session() {
-					return $$props.session;
-				},
+				{
+					var consequent_9 = ($$anchor) => {
+						var fragment_1 = root_14$1();
+						var div_5 = first_child(fragment_1);
+						var input_5 = child(div_5);
+						attach(input_5, () => (element) => element.focus());
 
-				get path() {
-					return get$1($0);
-				},
+						var datalist = sibling(input_5, 2);
 
-				get editable() {
-					return get$1(editable);
-				},
+						each(datalist, 21, () => get$1(available), index, ($$anchor, item) => {
+							var option_2 = root_3$5();
+							var text_5 = only_child(option_2, true);
+							var option_2_value = {};
 
-				set editable($$value) {
-					set$1(editable, $$value, true);
+							template_effect(() => {
+								set_text(text_5, get$1(item).label);
+
+								if (option_2_value !== (option_2_value = get$1(item).key)) {
+									option_2.value = (option_2.__value = option_2_value) ?? '';
+								}
+							});
+
+							append($$anchor, option_2);
+						});
+
+						var button_2 = sibling(datalist, 2);
+						var button_3 = sibling(button_2, 2);
+
+						var node_6 = sibling(div_5, 2);
+
+						{
+							var consequent_8 = ($$anchor) => {
+								var div_6 = root_13$1();
+
+								each(div_6, 21, () => get$1(available).slice(0, 12), index, ($$anchor, item) => {
+									var button_4 = root_12$1();
+									var text_6 = only_child(button_4, true);
+
+									template_effect(() => {
+										set_attribute(button_4, 'title', get$1(item).hint);
+										set_text(text_6, get$1(item).label);
+									});
+
+									delegated('click', button_4, () => add(get$1(item).key));
+									append($$anchor, button_4);
+								});
+								append($$anchor, div_6);
+							};
+
+							if_block(node_6, ($$render) => {
+								if (get$1(available).length) $$render(consequent_8);
+							});
+						}
+
+						delegated('keydown', input_5, (event) => {
+							if (event.key === "Enter") add(get$1(newKey));
+							if (event.key === "Escape") set$1(adding, false);
+						});
+
+						bind_value(input_5, () => get$1(newKey), ($$value) => set$1(newKey, $$value));
+						delegated('click', button_2, () => add(get$1(newKey)));
+						delegated('click', button_3, () => set$1(adding, false));
+						append($$anchor, fragment_1);
+					};
+
+					var alternate_1 = ($$anchor) => {
+						var button_5 = root_15$1();
+
+						delegated('click', button_5, () => set$1(adding, true));
+						append($$anchor, button_5);
+					};
+
+					if_block(node_5, ($$render) => {
+						if (get$1(adding)) $$render(consequent_9); else $$render(alternate_1, -1);
+					});
 				}
+
+				append($$anchor, fragment);
+			};
+
+			if_block(node_4, ($$render) => {
+				if (!readonly()) $$render(consequent_10);
+			});
+		}
+		append($$anchor, div);
+		pop();
+	}
+
+	delegate(['change', 'click', 'keydown', 'input']);
+
+	const PAGE_PROPERTIES = [
+	  { key: "description", label: "Description", kind: "long", hint: "A summary for cards, feeds and link previews" },
+	  { key: "date", label: "Date", kind: "date", hint: "When the page was published" },
+	  { key: "tags", label: "Tags", kind: "tags", hint: "Each tag gets a page listing what has it" },
+	  { key: "status", label: "Status", kind: "select", options: ["published", "draft", "hidden"], default: "draft", hint: "A draft isn't built; a hidden page is built but listed nowhere" },
+	  { key: "slogan", label: "Slogan", kind: "text", hint: "A line under the title" },
+	  { key: "image", label: "Image", kind: "text", hint: "A path to the page's image, for cards and link previews" },
+	  { key: "icon", label: "Icon", kind: "text", hint: "An emoji, or a path to an image, shown beneath the title" },
+	  { key: "breadcrumb", label: "Label", kind: "text", hint: "The page's name in menus and breadcrumbs" },
+	  { key: "aliases", label: "Aliases", kind: "tags", hint: "Other names a [[wikilink]] can find it by" },
+	  { key: "styles", label: "Stylesheets", kind: "tags", hint: "Stylesheets for this page alone" },
+	  { key: "position", label: "Position", kind: "number", hint: "Its place among its siblings" },
+	  { key: "html_file", label: "Publish page", kind: "boolean", default: false, hint: "Off: listed, but with no page of its own" },
+	  { key: "local_nav_item", label: "In the header menu", kind: "boolean", default: false },
+	  { key: "global_nav_item", label: "In the site menu", kind: "boolean", default: false },
+	  { key: "markdown_mirror", label: "Markdown copy", kind: "boolean", hint: "Also publish the page as markdown" },
+	  { key: "shoutout", label: "Made with Vowel", kind: "boolean", default: false }
+	];
+	const SETTINGS_PROPERTIES = [
+	  { key: "name", label: "Site name", kind: "text", hint: "Shown in the header of every page (root only)" },
+	  { key: "domain", label: "Domain", kind: "text", hint: "Needed for the sitemap and the feed" },
+	  { key: "author", label: "Author", kind: "text" },
+	  { key: "layout", label: "Layout", kind: "select", options: ["blog", "docs", "wiki"], default: "wiki", hint: "Where the menus go" },
+	  { key: "theme", label: "Theme", kind: "yaml", default: { name: "default" }, hint: "default, reset or typography, or {name, colors}" },
+	  { key: "logo", label: "Logo", kind: "text", hint: "A path to an image" },
+	  { key: "wordmark", label: "Wordmark", kind: "text", hint: "A path to an image" },
+	  { key: "icon", label: "Favicon", kind: "text", hint: "An emoji, or a path to an image" },
+	  { key: "fallback_image", label: "Fallback image", kind: "text", hint: "For pages without one" },
+	  { key: "social_links", label: "Social links", kind: "yaml", default: [{ label: "Bluesky", url: "https://bsky.app/profile/" }] },
+	  { key: "styles", label: "Stylesheets", kind: "tags", hint: "Linked on every page in this folder" },
+	  { key: "markdown_mirror", label: "Markdown copies", kind: "boolean" },
+	  { key: "preview_images", label: "Preview images", kind: "boolean" },
+	  { key: "feed_limit", label: "Feed length", kind: "number", default: 20 },
+	  { key: "shoutout", label: "Made with Vowel", kind: "boolean", default: false },
+	  { key: "robots", label: "Robots", kind: "yaml", default: { ai: false } },
+	  { key: "atproto_did", label: "AT Protocol DID", kind: "text" },
+	  { key: "cloudflare_project", label: "Cloudflare project", kind: "text" }
+	];
+
+	var root$3 = from_html(`<p class="warning svelte-14q1s61"> </p>`);
+	var root_1$4 = from_html(`<button type="button" class="toggle svelte-14q1s61"> </button>`);
+	var root_2$4 = from_html(`<textarea rows="2" class="svelte-14q1s61"></textarea>`);
+	var root_3$4 = from_html(`<input type="text" class="svelte-14q1s61"/>`);
+	var root_4$3 = from_html(`<div class="natural svelte-14q1s61"><div class="name svelte-14q1s61" title="Written in the page's text, above the content"><span class="icon svelte-14q1s61">✎</span> <small class="svelte-14q1s61">in text</small></div> <!> <button type="button" class="remove svelte-14q1s61" title="Remove">×</button></div>`);
+	var root_5$2 = from_html(`<!> <!>`, 1);
+	var root_6$2 = from_html(`<div role="group" data-vowel-client="" aria-label="Page properties"><!> <!> <!></div>`);
+
+	const $$css$4 = {
+		hash: 'svelte-14q1s61',
+		code: '.vowel-properties.svelte-14q1s61 {text-align:start;margin-block:0;padding-block-end:0.75rem;border-block-end:1px solid rgb(55 53 47 / 0.09);font:14px/1.4 system-ui, sans-serif;color:#37352f;}.vowel-properties.empty.svelte-14q1s61 {padding:0;border:0;}.toggle.svelte-14q1s61 {display:block;margin:0 0 4px;padding:2px 6px;font:500 12px system-ui, sans-serif;color:rgb(55 53 47 / 0.5);background:none;border:0;border-radius:4px;cursor:pointer;}.toggle.svelte-14q1s61:hover {background:rgb(55 53 47 / 0.06);}.warning.svelte-14q1s61 {padding:8px 10px;color:#9f6b00;background:#fbf3db;border-radius:4px;}.natural.svelte-14q1s61 {display:grid;grid-template-columns:minmax(8rem, 11rem) 1fr 24px;gap:6px;align-items:start;}.name.svelte-14q1s61 {display:flex;gap:6px;align-items:center;padding:5px 6px;color:rgb(55 53 47 / 0.65);}.name.svelte-14q1s61 small:where(.svelte-14q1s61) {font-size:11px;opacity:0.6;}.icon.svelte-14q1s61 {inline-size:18px;font-size:11px;text-align:center;opacity:0.7;}input.svelte-14q1s61,\n  textarea.svelte-14q1s61 {box-sizing:border-box;inline-size:100%;padding:5px 6px;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:4px;resize:vertical;}input.svelte-14q1s61:hover,\n  textarea.svelte-14q1s61:hover {background:rgb(55 53 47 / 0.05);}input.svelte-14q1s61:focus,\n  textarea.svelte-14q1s61:focus {outline:none;background:#fff;border-color:rgb(35 131 226 / 0.55);}.remove.svelte-14q1s61 {margin-block-start:4px;inline-size:24px;block-size:24px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;opacity:0;}.natural.svelte-14q1s61:hover .remove:where(.svelte-14q1s61) {opacity:0.45;}'
+	};
+
+	function Properties($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$4);
+
+		// Under the page's title: its frontmatter, and the metadata written in
+		// its text (a date line, an image, a description ended by a rule),
+		// which the page shows above the content and the editor here.
+		const LABELS = { date: "Date", image: "Image", description: "Description" };
+
+		const natural = user_derived(() => app.natural.filter((entry) => entry.natural !== "end" && !entry.deleted));
+		let open = state(true);
+		const empty = user_derived(() => !get$1(natural).length && !Object.keys(app.data).filter((key) => key !== "title").length && !Object.keys(app.edits.set).length);
+
+		function remove(entry) {
+			entry.deleted = true;
+
+			if (entry.natural !== "description") return;
+
+			const index = app.natural.indexOf(entry);
+			const end = app.natural.slice(index + 1).find((item) => item.natural === "end");
+
+			if (end) end.deleted = true;
+		}
+
+		var div = root_6$2();
+		let classes;
+		var node = child(div);
+
+		{
+			var consequent = ($$anchor) => {
+				var p = root$3();
+				var text = only_child(p);
+
+				template_effect(() => set_text(text, `This page's frontmatter isn't valid YAML, so its properties can't be edited here: ${app.yamlError ?? ''}. Fix it in the page source (••• → Edit page source).`));
+				append($$anchor, p);
+			};
+
+			if_block(node, ($$render) => {
+				if (app.yamlError) $$render(consequent);
 			});
 		}
 
 		var node_1 = sibling(node, 2);
 
-		Toolbar(node_1, {
-			get session() {
-				return $$props.session;
-			},
-			save,
-			get editable() {
-				return get$1(editable);
-			},
+		{
+			var consequent_1 = ($$anchor) => {
+				var button = root_1$4();
+				var text_1 = only_child(button);
 
-			set editable($$value) {
-				set$1(editable, $$value, true);
+				template_effect(() => {
+					set_attribute(button, 'aria-expanded', get$1(open));
+					set_text(text_1, `${get$1(open) ? "▾" : "▸"} Properties`);
+				});
+
+				delegated('click', button, () => set$1(open, !get$1(open)));
+				append($$anchor, button);
+			};
+
+			if_block(node_1, ($$render) => {
+				if (!get$1(empty)) $$render(consequent_1);
+			});
+		}
+
+		var node_2 = sibling(node_1, 2);
+
+		{
+			var consequent_3 = ($$anchor) => {
+				var fragment = root_5$2();
+				var node_3 = first_child(fragment);
+
+				each(node_3, 17, () => get$1(natural), (entry) => entry.key, ($$anchor, entry, $$index) => {
+					var div_1 = root_4$3();
+					var div_2 = child(div_1);
+					var text_2 = sibling(child(div_2));
+
+					var node_4 = sibling(div_2, 2);
+
+					{
+						var consequent_2 = ($$anchor) => {
+							var textarea = root_2$4();
+							bind_value(textarea, () => get$1(entry).markdown, ($$value) => (get$1(entry).markdown = $$value));
+							append($$anchor, textarea);
+						};
+
+						var alternate = ($$anchor) => {
+							var input = root_3$4();
+							bind_value(input, () => get$1(entry).markdown, ($$value) => (get$1(entry).markdown = $$value));
+							append($$anchor, input);
+						};
+
+						if_block(node_4, ($$render) => {
+							if (get$1(entry).natural === "description") $$render(consequent_2); else $$render(alternate, -1);
+						});
+					}
+
+					var button_1 = sibling(node_4, 2);
+					template_effect(() => set_text(text_2, `${LABELS[get$1(entry).natural] ?? get$1(entry).natural ?? ''} `));
+					delegated('click', button_1, () => remove(get$1(entry)));
+					append($$anchor, div_1);
+				});
+
+				var node_5 = sibling(node_3, 2);
+
+				{
+					let $0 = user_derived(() => Boolean(app.yamlError));
+
+					PropertyTable(node_5, {
+						get data() {
+							return app.data;
+						},
+						hidden: ["title"],
+						get suggestions() {
+							return PAGE_PROPERTIES;
+						},
+
+						get readonly() {
+							return get$1($0);
+						},
+
+						get edits() {
+							return app.edits;
+						},
+
+						set edits($$value) {
+							app.edits = $$value;
+						}
+					});
+				}
+
+				append($$anchor, fragment);
+			};
+
+			if_block(node_2, ($$render) => {
+				if (get$1(open) || get$1(empty)) $$render(consequent_3);
+			});
+		}
+		template_effect(() => classes = set_class(div, 1, 'vowel-properties svelte-14q1s61', null, classes, { empty: get$1(empty) }));
+		append($$anchor, div);
+		pop();
+	}
+
+	delegate(['click']);
+
+	var root$2 = from_html(`<span class="path svelte-1tbakpk" title="The page's file"> </span>`);
+	var root_1$3 = from_html(`<button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">M↓</span>Edit page source</button> <button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">⧉</span>Copy link</button> <div class="separator svelte-1tbakpk"></div> <button type="button" class="danger svelte-1tbakpk"><span class="icon svelte-1tbakpk">⌫</span>Delete page</button>`, 1);
+	var root_2$3 = from_html(`<div class="vowel-backdrop svelte-1tbakpk" role="presentation"></div> <div class="vowel-menu dropdown svelte-1tbakpk"><button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">＋</span>New subpage</button> <button type="button" class="svelte-1tbakpk"><span class="icon svelte-1tbakpk">＋</span>New page…</button> <!> <div class="separator svelte-1tbakpk"></div> <p class="keys svelte-1tbakpk">Type / for blocks · ⌘S saves now · ⌥⇧↑↓ moves a block · Tab nests a list item</p></div>`, 1);
+	var root_3$3 = from_html(`<div class="vowel-topbar svelte-1tbakpk" data-vowel-client=""><!> <button type="button"><span class="dot svelte-1tbakpk"></span> </button> <button type="button" class="plain svelte-1tbakpk" title="Site and folder settings">Settings</button> <button type="button" class="plain more svelte-1tbakpk" aria-label="Page menu">•••</button> <!></div>`);
+
+	const $$css$3 = {
+		hash: 'svelte-1tbakpk',
+		code: '.vowel-topbar.svelte-1tbakpk {position:fixed;inset-block-start:8px;inset-inline-end:10px;z-index:1500;display:flex;gap:2px;align-items:center;padding:3px;font:14px/1 system-ui, sans-serif;color:#37352f;background:rgb(255 255 255 / 0.92);border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.08) 0 2px 8px;backdrop-filter:blur(8px);}button.svelte-1tbakpk {display:inline-flex;gap:6px;align-items:center;block-size:28px;padding:0 8px;font:inherit;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}button.svelte-1tbakpk:hover {background:rgb(55 53 47 / 0.08);}.path.svelte-1tbakpk {max-inline-size:16rem;padding:0 8px;overflow:hidden;font-size:12px;color:rgb(55 53 47 / 0.45);white-space:nowrap;text-overflow:ellipsis;}.status.svelte-1tbakpk {font-size:13px;color:rgb(55 53 47 / 0.65);}.dot.svelte-1tbakpk {inline-size:7px;block-size:7px;border-radius:50%;background:#9b9a97;}.good.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#4dab9a;}.busy.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#dfab01;}.bad.svelte-1tbakpk {color:#c4554d;}.bad.svelte-1tbakpk .dot:where(.svelte-1tbakpk) {background:#eb5757;}.more.svelte-1tbakpk {letter-spacing:1px;}.vowel-backdrop.svelte-1tbakpk {position:fixed;inset:0;}.dropdown.svelte-1tbakpk {position:absolute;inset-block-start:40px;inset-inline-end:0;display:grid;inline-size:250px;padding:5px;}.dropdown.svelte-1tbakpk button:where(.svelte-1tbakpk) {justify-content:flex-start;}.icon.svelte-1tbakpk {inline-size:20px;font-size:12px;font-weight:600;text-align:center;opacity:0.6;}.separator.svelte-1tbakpk {block-size:1px;margin:4px 0;background:rgb(55 53 47 / 0.09);}.danger.svelte-1tbakpk:hover {color:#eb5757;}.keys.svelte-1tbakpk {margin:0;padding:4px 8px 6px;font-size:11px;line-height:1.5;color:rgb(55 53 47 / 0.5);}'
+	};
+
+	function TopBar($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$3);
+
+		// Top right, as Notion's: whether the page is saved, the settings,
+		// and the page's menu.
+		let menu = state(false);
+
+		const STATUS = {
+			saved: "Saved",
+			dirty: "Edited",
+			saving: "Saving…",
+			error: "Not saved",
+			conflict: "Conflict",
+			offline: "Offline: not saved"
+		};
+
+		const status = user_derived(() => app.generated
+			? "Generated page"
+			: app.missing ? "File not found" : STATUS[app.status] ?? app.status);
+
+		const tone = user_derived(() => app.status === "error" || app.status === "conflict" || app.status === "offline" ? "bad" : app.status === "saved" ? "good" : "busy");
+
+		const title = user_derived(() => app.generated
+			? "Vowel makes this page itself (a folder's index, a tag page): it has no file to edit."
+			: app.missing
+				? "This page's file isn't where the build found it."
+				: app.status === "error" || app.status === "offline"
+					? app.message || "The preview server isn't reachable."
+					: app.savedAt
+						? `Last saved ${new Date(app.savedAt).toLocaleTimeString()}`
+						: app.path ?? "");
+
+		function onkeydown(event) {
+			if ((event.metaKey || event.ctrlKey) && event.key === "s") {
+				event.preventDefault();
+				app.paused = false;
+				save();
 			}
+		}
+
+		function run(action) {
+			set$1(menu, false);
+			action();
+		}
+
+		var div = root_3$3();
+
+		event('keydown', $window, onkeydown);
+
+		var node = child(div);
+
+		{
+			var consequent = ($$anchor) => {
+				var span = root$2();
+				var text = only_child(span, true);
+
+				template_effect(() => set_text(text, app.path));
+				append($$anchor, span);
+			};
+
+			if_block(node, ($$render) => {
+				if (app.path) $$render(consequent);
+			});
+		}
+
+		var button = sibling(node, 2);
+		var text_1 = sibling(child(button), 1, true);
+
+		var button_1 = sibling(button, 2);
+		var button_2 = sibling(button_1, 2);
+		var node_1 = sibling(button_2, 2);
+
+		{
+			var consequent_2 = ($$anchor) => {
+				var fragment = root_2$3();
+				var div_1 = first_child(fragment);
+				var div_2 = sibling(div_1, 2);
+				var button_3 = child(div_2);
+				var button_4 = sibling(button_3, 2);
+				var node_2 = sibling(button_4, 2);
+
+				{
+					var consequent_1 = ($$anchor) => {
+						var fragment_1 = root_1$3();
+						var button_5 = first_child(fragment_1);
+						var button_6 = sibling(button_5, 2);
+						var button_7 = sibling(button_6, 4);
+
+						delegated('click', button_5, () => run(editSource));
+						delegated('click', button_6, () => run(() => navigator.clipboard?.writeText(location.href)));
+						delegated('click', button_7, () => run(deletePage));
+						append($$anchor, fragment_1);
+					};
+
+					if_block(node_2, ($$render) => {
+						if (app.path) $$render(consequent_1);
+					});
+				}
+				delegated('mousedown', div_1, () => set$1(menu, false));
+
+				delegated('click', button_3, () => run(() => newPage({
+					parentURL: location.pathname,
+					parentLabel: app.title.value || "this page"
+				})));
+
+				delegated('click', button_4, () => run(() => newPage()));
+				append($$anchor, fragment);
+			};
+
+			if_block(node_1, ($$render) => {
+				if (get$1(menu)) $$render(consequent_2);
+			});
+		}
+
+		template_effect(() => {
+			set_class(button, 1, `status ${get$1(tone) ?? ''}`, 'svelte-1tbakpk');
+			set_attribute(button, 'title', get$1(title));
+			set_text(text_1, get$1(status));
+			set_attribute(button_2, 'aria-expanded', get$1(menu));
 		});
+
+		delegated('click', button, () => {
+			app.paused = false;
+			save();
+		});
+
+		delegated('click', button_1, function (...$$args) {
+			$$props.onsettings?.apply(this, $$args);
+		});
+
+		delegated('click', button_2, () => set$1(menu, !get$1(menu)));
+		append($$anchor, div);
+		pop();
+	}
+
+	delegate(['click', 'mousedown']);
+
+	var root$1 = from_html(`<li><code class="svelte-hnm5fr"> </code></li>`);
+	var root_1$2 = from_html(`<h2 class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
+	var root_2$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit"> </button></div>`, 1);
+	var root_3$2 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
+	var root_4$2 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_5$1 = from_html(`<button type="button" class="danger-text svelte-hnm5fr">Remove link</button>`);
+	var root_6$1 = from_html(`<h2 class="svelte-hnm5fr">Link</h2> <label class="svelte-hnm5fr">Link to<input type="text" placeholder="https://…, /a-page, ./file.pdf, #a-heading" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A page on this site is its url, as a browser asks for it: /about, or blog/post from this page's folder.</p> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_7$1 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_8 = from_html(`<h2 class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_9 = from_html(`<option> </option>`);
+	var root_10 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
+	var root_11 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
+	var root_12 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
+	var root_13 = from_html(`<h2 class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><button type="button" role="radio">Page</button> <button type="button" role="radio">Folder</button></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
+	var root_14 = from_html(`<div class="vowel-modal svelte-hnm5fr" data-vowel-client="" role="presentation"><form><!></form></div>`);
+	var root_15 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
+	var root_16 = from_html(`<div data-vowel-client="" role="status"><span> </span> <!></div>`);
+	var root_17 = from_html(`<!> <!>`, 1);
+
+	const $$css$2 = {
+		hash: 'svelte-hnm5fr',
+		code: '.vowel-modal.svelte-hnm5fr {position:fixed;inset:0;z-index:2000;display:grid;place-items:start center;padding-block-start:12vh;background:rgb(15 15 15 / 0.45);font:14px/1.5 system-ui, sans-serif;color:#37352f;}.panel.svelte-hnm5fr {display:grid;gap:12px;inline-size:min(440px, 92vw);max-block-size:76vh;overflow:auto;padding:20px;background:#fff;border-radius:8px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;}.panel.wide.svelte-hnm5fr {inline-size:min(820px, 94vw);}h2.svelte-hnm5fr {margin:0;font:600 16px/1.3 system-ui, sans-serif;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {font-size:12px;color:rgb(55 53 47 / 0.6);}.error.svelte-hnm5fr {padding:8px 10px;color:#c4554d;background:#fdebec;border-radius:4px;}label.svelte-hnm5fr {display:grid;gap:4px;font-size:12px;color:rgb(55 53 47 / 0.65);}input[type="text"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:6px 8px;font:14px system-ui, sans-serif;color:#37352f;background:rgb(242 241 238 / 0.6);border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;}input.svelte-hnm5fr:focus,\n  select.svelte-hnm5fr:focus,\n  textarea.svelte-hnm5fr:focus {outline:none;border-color:rgb(35 131 226 / 0.6);box-shadow:0 0 0 3px rgb(35 131 226 / 0.15);}.code.svelte-hnm5fr {min-block-size:50vh;font:13px/1.55 ui-monospace, monospace;resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:18px;text-align:center;font-size:14px;color:rgb(55 53 47 / 0.7);border:1px dashed rgb(55 53 47 / 0.25);border-radius:6px;cursor:pointer;}.upload.svelte-hnm5fr:hover {background:rgb(55 53 47 / 0.03);}.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {display:none;}.conflicts.svelte-hnm5fr {display:grid;gap:4px;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:6px 8px;font:12px/1.4 ui-monospace, monospace;white-space:pre-wrap;background:rgb(55 53 47 / 0.05);border-radius:4px;}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-block-start:4px;}button.svelte-hnm5fr {padding:6px 12px;font:500 14px system-ui, sans-serif;color:#37352f;background:#fff;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}button.svelte-hnm5fr:hover {background:rgb(55 53 47 / 0.05);}.primary.svelte-hnm5fr {color:#fff;background:#2383e2;border-color:#2383e2;}.primary.svelte-hnm5fr:hover {background:#0077d4;}.primary.danger.svelte-hnm5fr {background:#eb5757;border-color:#eb5757;}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:#eb5757;}.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:2px;background:rgb(55 53 47 / 0.06);border-radius:6px;}.segmented.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:3px 14px;background:none;border:0;border-radius:4px;}.segmented.svelte-hnm5fr button.on:where(.svelte-hnm5fr) {background:#fff;box-shadow:0 1px 2px rgb(15 15 15 / 0.15);}.vowel-toast.svelte-hnm5fr {position:fixed;inset-block-end:20px;inset-inline-start:50%;z-index:2100;display:flex;gap:12px;align-items:center;max-inline-size:min(560px, 90vw);padding:10px 14px;font:14px/1.4 system-ui, sans-serif;color:#fff;background:#2f3437;border-radius:6px;box-shadow:0 6px 20px rgb(15 15 15 / 0.25);transform:translateX(-50%);}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:2px 8px;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}'
+	};
+
+	function Dialogs($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$2);
+
+		// Every modal the editor asks with (store.svelte.js, ask), and the
+		// toast. One dialog at a time; Escape or the backdrop cancels.
+		const dialog = user_derived(() => ui.dialog);
+
+		let form = state(proxy({}));
+
+		user_effect(() => {
+			if (!get$1(dialog)) return;
+
+			set$1(
+				form,
+				{
+					value: get$1(dialog).value ?? "",
+					title: get$1(dialog).kind === "newPage"
+						? get$1(dialog).titleValue ?? ""
+						: get$1(dialog).title ?? "",
+					url: get$1(dialog).url ?? "",
+					alt: get$1(dialog).alt ?? "",
+					caption: get$1(dialog).caption ?? "",
+					file: null,
+					pageKind: get$1(dialog).pageKind ?? "page",
+					where: get$1(dialog).where ?? "folder",
+					folder: get$1(dialog).folder ?? ""
+				},
+				true
+			);
+		});
+
+		function close(value = null) {
+			get$1(dialog)?.resolve(value);
+		}
+
+		function onkeydown(event) {
+			if (!get$1(dialog)) return;
+
+			if (event.key === "Escape") {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				close(null);
+			}
+
+			if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				submit();
+			}
+		}
+
+		function submit() {
+			if (!get$1(dialog)) return;
+
+			const kind = get$1(dialog).kind;
+
+			if (kind === "confirm") return close(true);
+			if (kind === "prompt" || kind === "markdown" || kind === "link") return close(get$1(form).value);
+
+			if (kind === "image") {
+				if (!get$1(form).file && !get$1(form).url.trim()) return;
+
+				return close({
+					url: get$1(form).url.trim(),
+					alt: get$1(form).alt,
+					caption: get$1(form).caption,
+					file: get$1(form).file
+				});
+			}
+
+			if (kind === "newPage") {
+				if (!get$1(form).title.trim()) return;
+
+				return close({
+					title: get$1(form).title.trim(),
+					kind: get$1(form).pageKind,
+					where: get$1(form).where,
+					folder: get$1(form).folder
+				});
+			}
+		}
+
+		function focus(element) {
+			requestAnimationFrame(() => {
+				element.focus();
+
+				if (element.select && element.tagName === "INPUT") element.select();
+			});
+		}
+
+		function pick(event) {
+			const file = event.currentTarget.files?.[0];
+
+			if (!file) return;
+
+			get$1(form).file = file;
+			get$1(form).url = file.name;
+
+			if (!get$1(form).alt) get$1(form).alt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+		}
+
+		var fragment = root_17();
+
+		event('keydown', $window, onkeydown, true);
+
+		var node = first_child(fragment);
+
+		{
+			var consequent_13 = ($$anchor) => {
+				var div = root_14();
+				var form_1 = child(div);
+				let classes;
+				var node_1 = child(form_1);
+
+				{
+					var consequent = ($$anchor) => {
+						var fragment_1 = root_1$2();
+						var p = sibling(first_child(fragment_1), 2);
+						var text_1 = only_child(p);
+						var ul = sibling(p, 2);
+
+						each(ul, 21, () => get$1(dialog).conflicts, index, ($$anchor, text) => {
+							var li = root$1();
+							var code = child(li);
+							var text_2 = only_child(code);
+							template_effect(($0) => set_text(text_2, `${$0 ?? ''}${get$1(text).length > 140 ? "…" : ""}`), [() => get$1(text).slice(0, 140)]);
+							append($$anchor, li);
+						});
+
+						var div_1 = sibling(ul, 4);
+						var button = child(div_1);
+						var button_1 = sibling(button, 2);
+						var button_2 = sibling(button_1, 2);
+						template_effect(() => set_text(text_1, `${get$1(dialog).message ?? ''} Someone, or another program, edited the same blocks you did:`));
+						delegated('click', button, () => close("cancel"));
+						delegated('click', button_1, () => close("reload"));
+						delegated('click', button_2, () => close("overwrite"));
+						append($$anchor, fragment_1);
+					};
+
+					var consequent_1 = ($$anchor) => {
+						var fragment_2 = root_2$2();
+						var h2 = first_child(fragment_2);
+						var text_3 = only_child(h2, true);
+						var p_1 = sibling(h2, 2);
+						var text_4 = only_child(p_1, true);
+						var div_2 = sibling(p_1, 2);
+						var button_3 = child(div_2);
+						var button_4 = sibling(button_3, 2);
+						let classes_1;
+						var text_5 = only_child(button_4, true);
+
+						action(button_4, ($$node) => focus?.($$node));
+
+						template_effect(() => {
+							set_text(text_3, get$1(dialog).title);
+							set_text(text_4, get$1(dialog).message);
+							classes_1 = set_class(button_4, 1, 'primary svelte-hnm5fr', null, classes_1, { danger: get$1(dialog).danger });
+							set_text(text_5, get$1(dialog).confirm ?? "OK");
+						});
+
+						delegated('click', button_3, () => close(false));
+						append($$anchor, fragment_2);
+					};
+
+					var consequent_3 = ($$anchor) => {
+						var fragment_3 = root_4$2();
+						var h2_1 = first_child(fragment_3);
+						var text_6 = only_child(h2_1, true);
+						var label = sibling(h2_1, 2);
+						var text_7 = child(label);
+						var input = sibling(text_7);
+						effect(() => bind_value(input, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(input, ($$node) => focus?.($$node));
+
+						var node_2 = sibling(label, 2);
+
+						{
+							var consequent_2 = ($$anchor) => {
+								var p_2 = root_3$2();
+								var text_8 = only_child(p_2, true);
+
+								template_effect(() => set_text(text_8, get$1(dialog).hint));
+								append($$anchor, p_2);
+							};
+
+							if_block(node_2, ($$render) => {
+								if (get$1(dialog).hint) $$render(consequent_2);
+							});
+						}
+
+						var div_3 = sibling(node_2, 2);
+						var button_5 = child(div_3);
+						var button_6 = sibling(button_5, 2);
+						var text_9 = only_child(button_6, true);
+
+						template_effect(() => {
+							set_text(text_6, get$1(dialog).title);
+							set_text(text_7, get$1(dialog).label);
+							set_text(text_9, get$1(dialog).confirm ?? "OK");
+						});
+
+						delegated('click', button_5, () => close(null));
+						append($$anchor, fragment_3);
+					};
+
+					var consequent_5 = ($$anchor) => {
+						var fragment_4 = root_6$1();
+						var label_1 = sibling(first_child(fragment_4), 2);
+						var input_1 = sibling(child(label_1));
+						effect(() => bind_value(input_1, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(input_1, ($$node) => focus?.($$node));
+
+						var div_4 = sibling(label_1, 4);
+						var node_3 = child(div_4);
+
+						{
+							var consequent_4 = ($$anchor) => {
+								var button_7 = root_5$1();
+
+								delegated('click', button_7, () => close(""));
+								append($$anchor, button_7);
+							};
+
+							if_block(node_3, ($$render) => {
+								if (get$1(dialog).remove) $$render(consequent_4);
+							});
+						}
+
+						var button_8 = sibling(node_3, 2);
+						delegated('click', button_8, () => close(null));
+						append($$anchor, fragment_4);
+					};
+
+					var consequent_6 = ($$anchor) => {
+						var fragment_5 = root_7$1();
+						var h2_2 = first_child(fragment_5);
+						var text_10 = only_child(h2_2, true);
+						var textarea = sibling(h2_2, 2);
+						effect(() => bind_value(textarea, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(textarea, ($$node) => focus?.($$node));
+
+						var div_5 = sibling(textarea, 4);
+						var button_9 = child(div_5);
+						template_effect(() => set_text(text_10, get$1(dialog).title));
+						delegated('click', button_9, () => close(null));
+						append($$anchor, fragment_5);
+					};
+
+					var consequent_7 = ($$anchor) => {
+						var fragment_6 = root_8();
+						var label_2 = sibling(first_child(fragment_6), 2);
+						var span = child(label_2);
+						var text_11 = only_child(span, true);
+						var input_2 = sibling(span, 2);
+
+						var label_3 = sibling(label_2, 2);
+						var input_3 = sibling(child(label_3));
+						effect(() => bind_value(input_3, () => get$1(form).url, ($$value) => get$1(form).url = $$value));
+						action(input_3, ($$node) => focus?.($$node));
+
+						var label_4 = sibling(label_3, 2);
+						var input_4 = sibling(child(label_4));
+
+						var label_5 = sibling(label_4, 2);
+						var input_5 = sibling(child(label_5));
+
+						var div_6 = sibling(label_5, 2);
+						var button_10 = child(div_6);
+						var button_11 = sibling(button_10, 2);
+						var text_12 = only_child(button_11, true);
+
+						template_effect(() => {
+							set_text(text_11, get$1(form).file
+								? `Upload ${get$1(form).file.name}`
+								: "Choose a file to upload");
+
+							set_text(text_12, get$1(form).file ? "Upload" : "Save");
+						});
+
+						delegated('change', input_2, pick);
+						delegated('input', input_3, () => get$1(form).file = null);
+						bind_value(input_4, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
+						bind_value(input_5, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
+						delegated('click', button_10, () => close(null));
+						append($$anchor, fragment_6);
+					};
+
+					var consequent_12 = ($$anchor) => {
+						var fragment_7 = root_13();
+						var h2_3 = first_child(fragment_7);
+						var text_13 = only_child(h2_3);
+						var div_7 = sibling(h2_3, 2);
+						var button_12 = child(div_7);
+						let classes_2;
+						var button_13 = sibling(button_12, 2);
+						let classes_3;
+
+						var label_6 = sibling(div_7, 2);
+						var input_6 = sibling(child(label_6));
+						effect(() => bind_value(input_6, () => get$1(form).title, ($$value) => get$1(form).title = $$value));
+						action(input_6, ($$node) => focus?.($$node));
+
+						var label_7 = sibling(label_6, 2);
+						var select = sibling(child(label_7));
+						var node_4 = child(select);
+
+						{
+							var consequent_8 = ($$anchor) => {
+								var option = root_9();
+								var text_14 = only_child(option);
+
+								option.value = option.__value = 'parent';
+								template_effect(() => set_text(text_14, `Inside ${get$1(dialog).parentLabel ?? ''}`));
+								append($$anchor, option);
+							};
+
+							if_block(node_4, ($$render) => {
+								if (get$1(dialog).parentLabel) $$render(consequent_8);
+							});
+						}
+
+						var option_1 = sibling(node_4);
+
+						option_1.value = option_1.__value = 'folder';
+						init_select(select);
+
+						var node_5 = sibling(label_7, 2);
+
+						{
+							var consequent_9 = ($$anchor) => {
+								var label_8 = root_10();
+								var select_1 = sibling(child(label_8));
+
+								each(select_1, 21, () => get$1(dialog).folders, index, ($$anchor, folder) => {
+									var option_2 = root_9();
+									var text_15 = only_child(option_2, true);
+									var option_2_value = {};
+
+									template_effect(() => {
+										set_text(text_15, get$1(folder) ? `${get$1(folder)}/` : "The site's root");
+
+										if (option_2_value !== (option_2_value = get$1(folder))) {
+											option_2.value = (option_2.__value = option_2_value) ?? '';
+										}
+									});
+
+									append($$anchor, option_2);
+								});
+								init_select(select_1);
+								bind_select_value(select_1, () => get$1(form).folder, ($$value) => get$1(form).folder = $$value);
+								append($$anchor, label_8);
+							};
+
+							if_block(node_5, ($$render) => {
+								if (get$1(form).where === "folder") $$render(consequent_9);
+							});
+						}
+
+						var p_3 = sibling(node_5, 2);
+						var text_16 = only_child(p_3, true);
+						var node_6 = sibling(p_3, 2);
+
+						{
+							var consequent_10 = ($$anchor) => {
+								var p_4 = root_11();
+								var text_17 = only_child(p_4, true);
+
+								template_effect(() => set_text(text_17, get$1(dialog).error));
+								append($$anchor, p_4);
+							};
+
+							if_block(node_6, ($$render) => {
+								if (get$1(dialog).error) $$render(consequent_10);
+							});
+						}
+
+						var div_8 = sibling(node_6, 2);
+						var node_7 = child(div_8);
+
+						{
+							var consequent_11 = ($$anchor) => {
+								var button_14 = root_12();
+
+								delegated('click', button_14, () => close({ restore: get$1(dialog).restorable }));
+								append($$anchor, button_14);
+							};
+
+							if_block(node_7, ($$render) => {
+								if (get$1(dialog).restorable) $$render(consequent_11);
+							});
+						}
+
+						var button_15 = sibling(node_7, 2);
+
+						template_effect(() => {
+							set_text(text_13, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
+							set_attribute(button_12, 'aria-checked', get$1(form).pageKind === "page");
+							classes_2 = set_class(button_12, 1, 'svelte-hnm5fr', null, classes_2, { on: get$1(form).pageKind === "page" });
+							set_attribute(button_13, 'aria-checked', get$1(form).pageKind === "folder");
+							classes_3 = set_class(button_13, 1, 'svelte-hnm5fr', null, classes_3, { on: get$1(form).pageKind === "folder" });
+
+							set_text(text_16, get$1(form).pageKind === "folder"
+								? "A folder is a page with a folder of its own beside it: its subpages go in the folder, and the page lists them."
+								: "A markdown file, named after the title.");
+						});
+
+						delegated('click', button_12, () => get$1(form).pageKind = "page");
+						delegated('click', button_13, () => get$1(form).pageKind = "folder");
+						bind_select_value(select, () => get$1(form).where, ($$value) => get$1(form).where = $$value);
+						delegated('click', button_15, () => close(null));
+						append($$anchor, fragment_7);
+					};
+
+					if_block(node_1, ($$render) => {
+						if (get$1(dialog).kind === "conflict") $$render(consequent); else if (get$1(dialog).kind === "confirm") $$render(consequent_1, 1); else if (get$1(dialog).kind === "prompt") $$render(consequent_3, 2); else if (get$1(dialog).kind === "link") $$render(consequent_5, 3); else if (get$1(dialog).kind === "markdown") $$render(consequent_6, 4); else if (get$1(dialog).kind === "image") $$render(consequent_7, 5); else if (get$1(dialog).kind === "newPage") $$render(consequent_12, 6);
+					});
+				}
+
+				template_effect(() => classes = set_class(form_1, 1, 'panel svelte-hnm5fr', null, classes, {
+					wide: get$1(dialog).wide || get$1(dialog).kind === "markdown"
+				}));
+
+				delegated('mousedown', div, (event) => {
+					if (event.target === event.currentTarget) close(null);
+				});
+
+				event('submit', form_1, (event) => {
+					event.preventDefault();
+					submit();
+				});
+
+				append($$anchor, div);
+			};
+
+			if_block(node, ($$render) => {
+				if (get$1(dialog)) $$render(consequent_13);
+			});
+		}
+
+		var node_8 = sibling(node, 2);
+
+		{
+			var consequent_15 = ($$anchor) => {
+				var div_9 = root_16();
+				var span_1 = child(div_9);
+				var text_18 = only_child(span_1, true);
+				var node_9 = sibling(span_1, 2);
+
+				{
+					var consequent_14 = ($$anchor) => {
+						var button_16 = root_15();
+						var text_19 = only_child(button_16, true);
+
+						template_effect(() => set_text(text_19, ui.toast.action.label));
+
+						delegated('click', button_16, () => {
+							const action = ui.toast.action;
+
+							ui.toast = null;
+							action.run();
+						});
+
+						append($$anchor, button_16);
+					};
+
+					if_block(node_9, ($$render) => {
+						if (ui.toast.action) $$render(consequent_14);
+					});
+				}
+
+				template_effect(() => {
+					set_class(div_9, 1, `vowel-toast ${ui.toast.tone ?? ''}`, 'svelte-hnm5fr');
+					set_text(text_18, ui.toast.message);
+				});
+
+				append($$anchor, div_9);
+			};
+
+			if_block(node_8, ($$render) => {
+				if (ui.toast) $$render(consequent_15);
+			});
+		}
 
 		append($$anchor, fragment);
 		pop();
 	}
 
-	var root$c = from_html(`<div class="edit-launcher svelte-1g2xck" data-vowel-client=""><button class="edit settings svelte-1g2xck" title="Typography and theme settings">Settings</button> <span class="divider svelte-1g2xck" aria-hidden="true"></span> <button class="edit svelte-1g2xck"> </button></div>`);
+	delegate(['mousedown', 'click', 'change', 'input']);
 
-	const $$css$2 = {
-		hash: 'svelte-1g2xck',
-		code: '\n	/* Same surface as .editor-toolbar in Toolbar.svelte. Duplicated rather\n	   than shared: scoped styles don\'t cross components, and a global\n	   stylesheet injected into someone else\'s page is a collision waiting\n	   to happen. */.edit-launcher.svelte-1g2xck {position:fixed;bottom:max(var(--s-4, 16px), env(safe-area-inset-bottom, 0px));right:var(--s-4, 16px);z-index:50;display:flex;align-items:center;width:fit-content;padding:4px;color:var(--foreground, #111);background:var(--background, #fff);border:1px solid oklch(from var(--foreground, #111) l c h / 0.12);border-radius:9999px;box-shadow:0 1px 2px oklch(0% 0 0 / 0.12),\n			0 4px 16px oklch(0% 0 0 / 0.08);pointer-events:auto;}\n\n	/* Matches .toggle-editable, down to leaving font-family alone: the\n	   toolbar\'s Save button inherits the UA button font too, and the two\n	   sit in the same corner one after the other. */.edit.svelte-1g2xck {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:36px;min-height:36px;flex:none;padding:0 1rem;border:none;border-radius:9999px;background:transparent;color:var(--editing, #2563eb);font-size:0.875rem;font-weight:600;line-height:1;cursor:pointer;pointer-events:auto;transition:background 150ms,\n			transform 150ms;outline:1px solid transparent;}\n\n	@media (hover: hover) {.edit.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.08);}\n	}.edit.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--editing, #2563eb) l c h / 0.12);transform:translateY(1px) scale(0.97);}.edit.svelte-1g2xck:focus-visible {outline:none;box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}\n\n	/* Separates the two actions inside the one pill, the same hairline\n	   Toolbar.svelte uses between tool groups. */.divider.svelte-1g2xck {flex:none;width:1px;height:20px;margin-inline:2px;background:oklch(from var(--foreground, #111) l c h / 0.15);}\n\n	/* Secondary next to Edit: the same pill, in the text color rather\n	   than the accent, so Edit stays the one obvious action. */.settings.svelte-1g2xck {color:var(--foreground, #111);font-weight:500;}\n\n	@media (hover: hover) {.settings.svelte-1g2xck:hover:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.settings.svelte-1g2xck:active:not(:disabled) {background:oklch(from var(--foreground, #111) l c h / 0.09);}.edit.svelte-1g2xck:disabled {color:oklch(from var(--foreground, #111) l c h / 0.4);cursor:not-allowed;}'
+	var root = from_html(`<button type="button"> </button>`);
+	var root_1$1 = from_html(`<p class="hint svelte-fbsbj0"> </p>`);
+	var root_2$1 = from_html(`<p class="warning svelte-fbsbj0"> </p>`);
+	var root_3$1 = from_html(`<!> <!> <!>`, 1);
+	var root_4$1 = from_html(`<div class="vowel-drawer svelte-fbsbj0" role="dialog" data-vowel-client="" aria-label="Settings"><div class="head svelte-fbsbj0"><h2 class="svelte-fbsbj0">Settings</h2> <button type="button" class="close svelte-fbsbj0" aria-label="Close settings">×</button></div> <div class="tabs svelte-fbsbj0" role="tablist"></div> <p class="hint svelte-fbsbj0"> </p> <!> <div class="actions svelte-fbsbj0"><button type="button" class="link svelte-fbsbj0">Typography and colors…</button> <button type="button" class="primary svelte-fbsbj0"> </button></div></div>`);
+
+	const $$css$1 = {
+		hash: 'svelte-fbsbj0',
+		code: '.vowel-drawer.svelte-fbsbj0 {position:fixed;inset-block:0;inset-inline-end:0;z-index:1600;display:flex;flex-direction:column;gap:10px;inline-size:min(480px, 100vw);padding:16px 18px;overflow:auto;font:14px/1.45 system-ui, sans-serif;color:#37352f;background:#fff;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) -4px 0 16px;}.head.svelte-fbsbj0 {display:flex;justify-content:space-between;align-items:center;}h2.svelte-fbsbj0 {margin:0;font:600 16px system-ui, sans-serif;}.close.svelte-fbsbj0 {inline-size:28px;block-size:28px;font-size:18px;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.tabs.svelte-fbsbj0 {display:flex;gap:4px;border-block-end:1px solid rgb(55 53 47 / 0.09);}.tabs.svelte-fbsbj0 button:where(.svelte-fbsbj0) {padding:6px 8px;font:inherit;color:rgb(55 53 47 / 0.6);background:none;border:0;border-block-end:2px solid transparent;cursor:pointer;}.tabs.svelte-fbsbj0 button.on:where(.svelte-fbsbj0) {color:#37352f;border-block-end-color:#37352f;}.hint.svelte-fbsbj0 {margin:0;font-size:12px;color:rgb(55 53 47 / 0.6);}.warning.svelte-fbsbj0 {margin:0;padding:8px 10px;color:#9f6b00;background:#fbf3db;border-radius:4px;}.actions.svelte-fbsbj0 {display:flex;justify-content:space-between;margin-block-start:auto;padding-block-start:12px;}.actions.svelte-fbsbj0 button:where(.svelte-fbsbj0) {padding:6px 12px;font:500 14px system-ui, sans-serif;color:inherit;background:none;border:1px solid rgb(55 53 47 / 0.16);border-radius:4px;cursor:pointer;}.link.svelte-fbsbj0 {border-color:transparent !important;color:#2383e2 !important;}.primary.svelte-fbsbj0 {color:#fff !important;background:#2383e2 !important;border-color:#2383e2 !important;}.primary.svelte-fbsbj0:disabled {opacity:0.45;cursor:default;}'
 	};
 
-	function EditButton($$anchor, $$props) {
+	function SettingsDrawer($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$2);
+		append_styles$1($$anchor, $$css$1);
 
-		// The editor's entry point, and the only thing a previewed page carries
-		// until it is pressed: everything Svedit needs is reached through
-		// onedit (see main.js's startEditing), not from here.
-		//
-		// Styled as the same pill as Toolbar.svelte's bottom bar, which takes
-		// this corner over once editing starts - so pressing Edit reads as the
-		// button becoming the toolbar rather than as one widget replacing
-		// another.
-		let editing = state(false);
+		// The site's settings.md and the page's folder's, as property rows,
+		// saved key by key through the same merge as a page (comments and
+		// key order kept), and the typography and colors panel.
+		const folder = pageFolder();
 
-		// Non-empty once a press found elements ingest could not read. The page
-		// can't be edited at all in that case (ingest fails whole-document),
-		// so the button stays put and says so instead of disappearing.
-		let unrecognized = state(proxy([]));
+		const tabs = [
+			{ id: "site", label: "Site", path: "settings.md" },
+			...folder
+				? [
+					{
+						id: "folder",
+						label: `Folder: ${folder}/`,
+						path: `${folder}/settings.md`
+					}
+				]
+				: []
+		];
 
-		function start() {
-			const failed = $$props.onedit();
+		let tab = state(proxy(tabs[0]));
+		let file = state(null);
+		let edits = state(proxy({ set: {}, unset: [] }));
+		let busy = state(false);
+		const dirty = user_derived(() => Object.keys(get$1(edits).set).length > 0 || get$1(edits).unset.length > 0);
 
-			if (failed.length) {
-				set$1(unrecognized, failed, true);
+		async function load(path) {
+			set$1(file, null);
+			set$1(edits, { set: {}, unset: [] }, true);
+
+			const opened = await command("editor-open", { path });
+
+			set$1(
+				file,
+				opened.missing
+					? { missing: true, hash: null, data: {}, error: null }
+					: {
+						hash: opened.hash,
+						data: opened.frontmatter.data,
+						error: opened.frontmatter.error
+					},
+				true
+			);
+		}
+
+		user_effect(() => {
+			load(get$1(tab).path).catch((error) => toast(error.message, "error"));
+		});
+
+		async function save() {
+			set$1(busy, true);
+
+			const result = await command("editor-save", {
+				path: get$1(tab).path,
+				hash: get$1(file).hash,
+				base: [],
+				blocks: [],
+				properties: snapshot(get$1(edits))
+			}).catch((error) => ({ error: "failed", message: error.message }));
+
+			set$1(busy, false);
+
+			if (result.error) {
+				toast(result.message, "error");
 
 				return;
 			}
 
-			set$1(editing, true);
+			toast(get$1(file).missing
+				? `Created ${get$1(tab).path}. The site is rebuilding.`
+				: `Saved ${get$1(tab).path}. The site is rebuilding.`);
+
+			await load(get$1(tab).path);
 		}
 
-		var fragment = comment();
-		var node = first_child(fragment);
+		var div = root_4$1();
+		var div_1 = child(div);
+		var button = sibling(child(div_1), 2);
+
+		var div_2 = sibling(div_1, 2);
+
+		each(div_2, 21, () => tabs, index, ($$anchor, item) => {
+			var button_1 = root();
+			let classes;
+			var text = only_child(button_1, true);
+
+			template_effect(() => {
+				classes = set_class(button_1, 1, 'svelte-fbsbj0', null, classes, { on: get$1(tab).id === get$1(item).id });
+				set_text(text, get$1(item).label);
+			});
+
+			delegated('click', button_1, () => set$1(tab, get$1(item), true));
+			append($$anchor, button_1);
+		});
+
+		var p = sibling(div_2, 2);
+		var text_1 = only_child(p, true);
+		var node = sibling(p, 2);
 
 		{
 			var consequent = ($$anchor) => {
-				var div = root$c();
-				var button = child(div);
-				var button_1 = sibling(button, 4);
-				var text = only_child(button_1, true);
+				var p_1 = root_1$1();
+				var text_2 = only_child(p_1);
 
-				template_effect(
-					($0) => {
-						button_1.disabled = get$1(unrecognized).length > 0;
-						set_attribute(button_1, 'title', $0);
-						set_text(text, get$1(unrecognized).length ? "Can't edit" : 'Edit');
-					},
-					[
-						() => get$1(unrecognized).length
-							? `This page can't be edited yet: ${get$1(unrecognized).join(', ')}`
-							: 'Edit this page'
-					]
-				);
+				template_effect(() => set_text(text_2, `Reading ${get$1(tab).path ?? ''}…`));
+				append($$anchor, p_1);
+			};
 
-				delegated('click', button, function (...$$args) {
-					$$props.onsettings?.apply(this, $$args);
-				});
+			var alternate = ($$anchor) => {
+				var fragment = root_3$1();
+				var node_1 = first_child(fragment);
 
-				delegated('click', button_1, start);
-				append($$anchor, div);
+				{
+					var consequent_1 = ($$anchor) => {
+						var p_2 = root_1$1();
+						var text_3 = only_child(p_2);
+
+						template_effect(() => set_text(text_3, `There is no ${get$1(tab).path ?? ''} yet. Saving creates it.`));
+						append($$anchor, p_2);
+					};
+
+					if_block(node_1, ($$render) => {
+						if (get$1(file).missing) $$render(consequent_1);
+					});
+				}
+
+				var node_2 = sibling(node_1, 2);
+
+				{
+					var consequent_2 = ($$anchor) => {
+						var p_3 = root_2$1();
+						var text_4 = only_child(p_3);
+
+						template_effect(() => set_text(text_4, `${get$1(tab).path ?? ''} isn't valid YAML, so it can't be edited here: ${get$1(file).error ?? ''}`));
+						append($$anchor, p_3);
+					};
+
+					if_block(node_2, ($$render) => {
+						if (get$1(file).error) $$render(consequent_2);
+					});
+				}
+
+				var node_3 = sibling(node_2, 2);
+
+				{
+					let $0 = user_derived(() => Boolean(get$1(file).error));
+
+					PropertyTable(node_3, {
+						get data() {
+							return get$1(file).data;
+						},
+
+						get suggestions() {
+							return SETTINGS_PROPERTIES;
+						},
+
+						get readonly() {
+							return get$1($0);
+						},
+
+						get edits() {
+							return get$1(edits);
+						},
+
+						set edits($$value) {
+							set$1(edits, $$value, true);
+						}
+					});
+				}
+
+				append($$anchor, fragment);
 			};
 
 			if_block(node, ($$render) => {
-				if (!get$1(editing)) $$render(consequent);
+				if (!get$1(file)) $$render(consequent); else $$render(alternate, -1);
 			});
 		}
 
-		append($$anchor, fragment);
+		var div_3 = sibling(node, 2);
+		var button_2 = child(div_3);
+		var button_3 = sibling(button_2, 2);
+		var text_5 = only_child(button_3, true);
+
+		template_effect(() => {
+			set_text(text_1, get$1(tab).id === "site"
+				? "settings.md at the site's root. Most settings apply to every page; a folder's own settings.md overrides them for its pages."
+				: `${get$1(tab).path}: settings for every page in ${folder}/ and below it.`);
+
+			button_3.disabled = !get$1(dirty) || get$1(busy);
+			set_text(text_5, get$1(busy) ? "Saving…" : "Save");
+		});
+
+		delegated('click', button, function (...$$args) {
+			$$props.onclose?.apply(this, $$args);
+		});
+
+		delegated('click', button_2, function (...$$args) {
+			$$props.ontheme?.apply(this, $$args);
+		});
+
+		delegated('click', button_3, save);
+		append($$anchor, div);
 		pop();
 	}
 
@@ -19724,7 +22152,24 @@ ${fallback_html}`;
 
 	const fallbackColors = ["#5119ff", "#00edc6"];
 
-	var root_1$1 = from_html(`<p class="note svelte-14cc0vj">Reading settings.md…</p>`);
+	const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n)?/;
+	function splitFrontmatter(text) {
+	  const match = text.match(FRONTMATTER);
+	  if (!match) return { data: {}, body: text, had: false }
+	  const data = parse(match[1]) || {};
+	  return { data, body: text.slice(match[0].length), had: true }
+	}
+	function themeObject(theme) {
+	  if (theme && typeof theme === "object" && !Array.isArray(theme)) return { ...theme }
+	  if (typeof theme === "string") return { name: theme }
+	  return {}
+	}
+	async function readSettings() {
+	  const { settings } = getSource();
+	  return splitFrontmatter(settings.markdown ?? "")
+	}
+
+	var root_1 = from_html(`<p class="note svelte-14cc0vj">Reading settings.md…</p>`);
 	var root_2 = from_html(`<label class="field svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="text" class="svelte-14cc0vj"/></label>`);
 	var root_3 = from_html(`<label class="field color svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="color" class="svelte-14cc0vj"/> <input type="text" class="hex svelte-14cc0vj" spellcheck="false"/></label>`);
 	var root_4 = from_html(`<label class="slider svelte-14cc0vj"><span class="svelte-14cc0vj"> </span> <input type="range" class="svelte-14cc0vj"/> <output class="svelte-14cc0vj"> </output></label>`);
@@ -19732,14 +22177,14 @@ ${fallback_html}`;
 	var root_6 = from_html(`<p class="error svelte-14cc0vj"> </p>`);
 	var root_7 = from_html(`<aside class="settings-drawer svelte-14cc0vj" aria-label="Site settings" data-vowel-client=""><header class="svelte-14cc0vj"><h2 class="svelte-14cc0vj">Settings</h2> <button class="close svelte-14cc0vj" title="Close settings">&#10005;</button></header> <!> <!> <footer class="svelte-14cc0vj"><button class="save svelte-14cc0vj"> </button></footer></aside>`);
 
-	const $$css$1 = {
+	const $$css = {
 		hash: 'svelte-14cc0vj',
 		code: '\n	/* Full height down the left edge. No backdrop and nothing fixed over\n	   the page: the site stays usable while you edit, which is what makes\n	   the live preview worth having. The page is not pushed aside either -\n	   that would mean writing to the host document\'s own layout. */.settings-drawer.svelte-14cc0vj {\n		/* Physical, not logical: the drawer is injected into someone\n		   else\'s document and would flip to the right edge on an RTL\n		   page, which is not what "left" means here. */position:fixed;top:0;bottom:0;left:0;z-index:70;box-sizing:border-box;display:flex;flex-direction:column;width:min(340px, 100vw);padding:16px;overflow-y:auto;overscroll-behavior:contain;color:var(--foreground, #111);background:var(--background, #fff);border-right:1px solid oklch(from var(--foreground, #111) l c h / 0.12);box-shadow:0 0 24px oklch(0% 0 0 / 0.12);font-size:0.8125rem;line-height:1.4;}header.svelte-14cc0vj {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;}h2.svelte-14cc0vj {margin:0;font-size:1rem;font-weight:600;letter-spacing:0;}h3.svelte-14cc0vj {margin:0 0 8px;font-size:0.6875rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:oklch(from var(--foreground, #111) l c h / 0.55);}section.svelte-14cc0vj {padding-block:14px;border-top:1px solid oklch(from var(--foreground, #111) l c h / 0.1);}.close.svelte-14cc0vj {flex:none;width:28px;height:28px;padding:0;border:none;border-radius:50%;background:transparent;color:inherit;font-size:0.75rem;cursor:pointer;}\n\n	@media (hover: hover) {.close.svelte-14cc0vj:hover {background:oklch(from var(--foreground, #111) l c h / 0.06);}\n	}.note.svelte-14cc0vj {margin:0 0 10px;color:oklch(from var(--foreground, #111) l c h / 0.6);}.error.svelte-14cc0vj {margin:10px 0 0;color:oklch(0.55 0.2 25);}.field.svelte-14cc0vj {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}.field.svelte-14cc0vj > span:where(.svelte-14cc0vj) {flex:none;width:5.5rem;color:oklch(from var(--foreground, #111) l c h / 0.6);}input[type=\'text\'].svelte-14cc0vj {flex:1;min-width:0;box-sizing:border-box;height:30px;padding:0 6px;color:inherit;background:transparent;border:1px solid oklch(from var(--foreground, #111) l c h / 0.2);border-radius:8px;font:inherit;}input[type=\'text\'].svelte-14cc0vj:focus-visible {outline:none;border-color:var(--editing, #2563eb);box-shadow:inset 0 0 0 1px var(--editing, #2563eb);}\n\n	/* The swatch and its hex edit the same value; the swatch is for\n	   choosing, the field is for pasting one you already have. */.field.color.svelte-14cc0vj input[type=\'color\']:where(.svelte-14cc0vj) {flex:none;width:34px;height:30px;padding:2px;background:transparent;border:1px solid oklch(from var(--foreground, #111) l c h / 0.2);border-radius:8px;cursor:pointer;}.hex.svelte-14cc0vj {font-family:ui-monospace, SFMono-Regular, Menlo, monospace;text-transform:lowercase;}.slider.svelte-14cc0vj {display:grid;grid-template-columns:2.25rem 1fr 3.25rem;align-items:center;gap:6px;}.slider.svelte-14cc0vj span:where(.svelte-14cc0vj) {color:oklch(from var(--foreground, #111) l c h / 0.6);}.slider.svelte-14cc0vj input:where(.svelte-14cc0vj) {width:100%;min-width:0;}output.svelte-14cc0vj {font-variant-numeric:tabular-nums;text-align:right;color:oklch(from var(--foreground, #111) l c h / 0.6);}\n\n	/* Sticks to the bottom of the drawer, above the scrolling content. */footer.svelte-14cc0vj {position:sticky;bottom:0;display:flex;justify-content:flex-end;margin-top:auto;padding-top:12px;padding-bottom:4px;background:var(--background, #fff);}.save.svelte-14cc0vj {height:32px;padding:0 1rem;border:none;border-radius:9999px;background:var(--editing, #2563eb);color:var(--background, #fff);font-size:0.8125rem;font-weight:600;cursor:pointer;}.save.svelte-14cc0vj:disabled {opacity:0.5;cursor:not-allowed;}'
 	};
 
 	function SettingsPanel($$anchor, $$props) {
 		push($$props, true);
-		append_styles$1($$anchor, $$css$1);
+		append_styles$1($$anchor, $$css);
 
 		// The settings drawer.
 		//
@@ -19825,8 +22270,15 @@ ${fallback_html}`;
 			// by colorhorse on the server.
 		});
 
+		// What settings.md held when the panel opened, so a save sends only
+		// the keys that changed and the rest of the file keeps its comments.
+		let original = {};
+
 		user_effect(() => {
-			readSettings().then((result) => set$1(file, result, true)).catch((e) => set$1(error, e.message, true)).finally(() => set$1(loading, false));
+			readSettings().then((result) => {
+				set$1(file, result, true);
+				original = structuredClone(snapshot(result.data));
+			}).catch((e) => set$1(error, e.message, true)).finally(() => set$1(loading, false));
 		});
 
 		function setField(key, value) {
@@ -19859,7 +22311,18 @@ ${fallback_html}`;
 				: get$1(file).data;
 
 			try {
-				await writeSettings('settings.md', joinFrontmatter(data, get$1(file).body));
+				const changed = Object.fromEntries(Object.entries(snapshot(data)).filter(([key, value]) => JSON.stringify(original[key]) !== JSON.stringify(value)));
+				const removed = Object.keys(original).filter((key) => !(key in data));
+
+				const result = await command('editor-save', {
+					path: 'settings.md',
+					hash: null,
+					base: [],
+					blocks: [],
+					properties: { set: changed, unset: removed }
+				});
+
+				if (result.error) throw new Error(result.message);
 
 				// No reload: the write lands in sourceFolder, the watcher
 				// rebuilds and votive's live-reload client patches the page - the
@@ -19880,7 +22343,7 @@ ${fallback_html}`;
 
 		{
 			var consequent = ($$anchor) => {
-				var p = root_1$1();
+				var p = root_1();
 
 				append($$anchor, p);
 			};
@@ -19999,1196 +22462,97 @@ ${fallback_html}`;
 
 	delegate(['click', 'input']);
 
-	function Overlays($$anchor) {
-		// Overlays component for custom UI only (link previews, image editors, etc.)
-		// Node selection rendering is now handled by the library's NodeSelectionMarkers.
-	}
-
-	function folderFromClasses(classList) {
-	  const deepest = classList
-	    .filter(name => name.startsWith("folder_"))
-	    .reduce((longest, name) => name.length > longest.length ? name : longest, "");
-	  return deepest ? deepest.slice("folder_".length).split("_").join("/") : ""
-	}
-	function globParams(classList) {
-	  if (!classList.includes("listing")) return null
-	  const valueOf = (prefix) => classList.find(name => name.startsWith(prefix))?.slice(prefix.length) ?? null;
-	  const properties = classList
-	    .filter(name => name.startsWith("property_"))
-	    .map(name => name.slice("property_".length));
-	  return {
-	    folder: folderFromClasses(classList),
-	    recursive: classList.includes("recursive"),
-	    count: valueOf("count_"),
-	    tag: valueOf("tag_"),
-	    view: valueOf("view_"),
-	    properties,
-	    content: classList.includes("content_true"),
-	    ordering: valueOf("ordering_"),
-	    reverse: classList.includes("reverse_true")
-	  }
-	}
-	function globDirective({ folder, recursive, count, tag, view = null, properties = [], content = false, ordering = null, reverse = false }) {
-	  const url = new URL("/" + [folder, recursive ? "**" : "*"].filter(Boolean).join("/"), "thismessage://");
-	  if (count) url.searchParams.set("count", count);
-	  if (tag) url.searchParams.set("tag", tag);
-	  if (view) url.searchParams.set("view", view);
-	  if (properties.length) url.searchParams.set("properties", properties.join(","));
-	  if (content) url.searchParams.set("content", "true");
-	  if (ordering) url.searchParams.set("ordering", ordering);
-	  if (reverse) url.searchParams.set("reverse", "true");
-	  return decodeURIComponent(url.pathname + url.search)
-	}
-	function alertLabel(type) {
-	  const spaced = type.replace(/[-_]+/g, " ");
-	  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
-	}
-
-	const TEXT_NODE = 3;
-	const ELEMENT_NODE = 1;
-	const MARK_TYPES = {
-	  STRONG: "strong",
-	  B: "strong",
-	  EM: "emphasis",
-	  I: "emphasis",
-	  CODE: "inline_code",
-	  MARK: "highlight",
-	  DEL: "strikethrough",
-	  S: "strikethrough",
-	  A: "link"
-	};
-	const HEADING_LEVELS = {
-	  H1: 1,
-	  H2: 2,
-	  H3: 3,
-	  H4: 4,
-	  H5: 5,
-	  H6: 6
-	};
-	function classList(element) {
-	  return [...element.classList]
-	}
-	function expansionDirective(element) {
-	  const classes = classList(element);
-	  if (element.tagName === "FIGURE" && element.children.length === 1 && element.firstElementChild.tagName === "TABLE") {
-	    return expansionDirective(element.firstElementChild)
-	  }
-	  if ((element.tagName === "UL" || element.tagName === "TABLE") && classes.includes("listing")) {
-	    const params = globParams(classes);
-	    return params && globDirective(params)
-	  }
-	  if (element.tagName === "ARTICLE" && classes.includes("reference")) {
-	    const link = element.querySelector(":scope > h1 > a[href]");
-	    return link && link.getAttribute("href")
-	  }
-	  const external = element.tagName === "ARTICLE" && element.querySelector(":scope > h1 > a[rel~=external][href]");
-	  if (external) return external.getAttribute("href")
-	  return null
-	}
-	function inlineFrom(domNode, context, insideMark) {
-	  if (domNode.nodeType === TEXT_NODE) {
-	    return { content: domNode.nodeValue, marks: [] }
-	  }
-	  if (domNode.nodeType !== ELEMENT_NODE) {
-	    return { content: "", marks: [] }
-	  }
-	  if (domNode.tagName === "BR") {
-	    return { content: "\n", marks: [] }
-	  }
-	  const markType = insideMark ? null : MARK_TYPES[domNode.tagName];
-	  const children = [...domNode.childNodes].map(child => {
-	    return inlineFrom(child, context, insideMark || Boolean(markType))
-	  });
-	  const combined = children.reduce((accumulated, result) => {
-	    const shifted = result.marks.map(mark => ({
-	      ...mark,
-	      start_offset: mark.start_offset + accumulated.content.length,
-	      end_offset: mark.end_offset + accumulated.content.length
-	    }));
-	    return {
-	      content: accumulated.content + result.content,
-	      marks: [...accumulated.marks, ...shifted]
-	    }
-	  }, { content: "", marks: [] });
-	  if (!markType) return combined
-	  const markId = context.createMark(markType, domNode);
-	  return {
-	    content: combined.content,
-	    marks: [{ start_offset: 0, end_offset: combined.content.length, node_id: markId }]
-	  }
-	}
-	function trimValue({ content, marks }) {
-	  const leading = content.length - content.trimStart().length;
-	  const trimmed = content.trim();
-	  const clamped = marks
-	    .map(mark => ({
-	      ...mark,
-	      start_offset: Math.max(0, Math.min(mark.start_offset - leading, trimmed.length)),
-	      end_offset: Math.max(0, Math.min(mark.end_offset - leading, trimmed.length))
-	    }))
-	    .filter(mark => mark.end_offset > mark.start_offset);
-	  return { content: trimmed, marks: clamped, annotations: [] }
-	}
-	function textValue(element, context) {
-	  return trimValue(inlineFrom(element, context, false))
-	}
-	function pictureIn(element) {
-	  if (element.tagName === "PICTURE") return element
-	  return element.querySelector("picture")
-	}
-	function blockFrom(element, context) {
-	  const directive = expansionDirective(element);
-	  if (directive) {
-	    return context.create({
-	      type: "embed",
-	      directive,
-	      html: element.outerHTML
-	    })
-	  }
-	  const tag = element.tagName;
-	  if (tag === "P") {
-	    const picture = pictureIn(element);
-	    if (picture && !element.textContent.trim()) return imageFrom(context)
-	    return context.create({
-	      type: "paragraph",
-	      content: textValue(element, context)
-	    })
-	  }
-	  if (HEADING_LEVELS[tag]) {
-	    return context.create({
-	      type: "heading",
-	      level: HEADING_LEVELS[tag],
-	      content: textValue(element, context)
-	    })
-	  }
-	  if (tag === "UL" || tag === "OL") {
-	    const items = [...element.children].map(child => {
-	      if (child.tagName !== "LI") return null
-	      return context.create({
-	        type: "list_item",
-	        content: textValue(child, context)
-	      })
-	    });
-	    if (items.some(id => !id)) return null
-	    return context.create({
-	      type: "list",
-	      ordered: tag === "OL",
-	      items: { nodes: items, marks: [], annotations: [] }
-	    })
-	  }
-	  if (tag === "ASIDE" && classList(element).includes("alert")) {
-	    const variant = classList(element).find(name => name !== "alert") || "note";
-	    const heading = [...element.children].find(child => child.tagName === "H2");
-	    const text = heading?.textContent.trim() ?? "";
-	    const title = text === alertLabel(variant) ? "" : text;
-	    const body = [...element.children]
-	      .filter(child => child !== heading)
-	      .map(child => blockFrom(child, context));
-	    if (body.some(id => !id)) return null
-	    return context.create({
-	      type: "alert",
-	      variant,
-	      title,
-	      body: { nodes: body, marks: [], annotations: [] }
-	    })
-	  }
-	  if (tag === "BLOCKQUOTE") {
-	    const body = [...element.children].map(child => blockFrom(child, context));
-	    if (body.some(id => !id)) return null
-	    return context.create({
-	      type: "blockquote",
-	      body: { nodes: body, marks: [], annotations: [] }
-	    })
-	  }
-	  if (tag === "PRE") {
-	    const code = element.querySelector("code");
-	    const language = code
-	      ? (classList(code).find(name => name.startsWith("language-")) || "").slice("language-".length)
-	      : "";
-	    return context.create({
-	      type: "code_block",
-	      language,
-	      code: (code || element).textContent.replace(/\n+$/, "")
-	    })
-	  }
-	  if (tag === "HR") {
-	    return context.create({ type: "thematic_break" })
-	  }
-	  if (tag === "FIGURE") {
-	    const picture = pictureIn(element);
-	    if (picture) return imageFrom(context)
-	  }
-	  if (tag === "PICTURE") {
-	    return imageFrom(context)
-	  }
-	  context.unrecognized.push(tag.toLowerCase() + (element.className ? `.${element.className}` : ""));
-	  return null
-	}
-	function imageFrom(context) {
-	  context.unrecognized.push("picture");
-	  return null
-	}
-	function ingest(contentElement, generateId) {
-	  const nodes = {};
-	  const unrecognized = [];
-	  const context = {
-	    unrecognized,
-	    create(node) {
-	      const id = generateId();
-	      nodes[id] = { ...node, id };
-	      return id
-	    },
-	    createMark(type, element) {
-	      const properties = type === "link"
-	        ? { href: element.getAttribute("href") || "" }
-	        : {};
-	      return context.create({ type, ...properties })
-	    }
-	  };
-	  const body = [...contentElement.children].map(child => blockFrom(child, context));
-	  if (unrecognized.length) return { doc: null, unrecognized }
-	  const pageId = generateId();
-	  nodes[pageId] = {
-	    id: pageId,
-	    type: "page",
-	    body: { nodes: body.filter(Boolean), marks: [], annotations: [] }
-	  };
-	  return { doc: { document_id: pageId, nodes }, unrecognized: [] }
-	}
-
-	var root$b = from_html(`<div class="page"><!></div>`);
-
-	const $$css = {
-		hash: 'svelte-xibch9',
-		code: '.body-node-array {display:grid;grid-template-columns:1fr;--row: 0;}'
-	};
-
-	function Page($$anchor, $$props) {
-		append_styles$1($$anchor, $$css);
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				var div = root$b();
-				var node = child(div);
-
-				{
-					let $0 = user_derived(() => [...$$props.path, 'body']);
-
-					NodeArrayProperty(node, {
-						class: 'body-node-array',
-						get path() {
-							return get$1($0);
-						}
-					});
-				}
-				append($$anchor, div);
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	function Paragraph($$anchor, $$props) {
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "content"]);
-
-					TextProperty($$anchor, {
-						tag: 'p',
-						get path() {
-							return get$1($0);
-						},
-						placeholder: 'Paragraph'
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	function Heading($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const tag = user_derived(() => `h${get$1(node).level || 2}`);
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "content"]);
-
-					TextProperty($$anchor, {
-						get tag() {
-							return get$1(tag);
-						},
-
-						get path() {
-							return get$1($0);
-						},
-						placeholder: 'Heading'
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	function List($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const tag = user_derived(() => get$1(node).ordered ? "ol" : "ul");
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "items"]);
-
-					NodeArrayProperty($$anchor, {
-						get tag() {
-							return get$1(tag);
-						},
-
-						get path() {
-							return get$1($0);
-						}
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	function ListItem($$anchor, $$props) {
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "content"]);
-
-					TextProperty($$anchor, {
-						tag: 'li',
-						get path() {
-							return get$1($0);
-						},
-						placeholder: 'List item'
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	function Blockquote($$anchor, $$props) {
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "body"]);
-
-					NodeArrayProperty($$anchor, {
-						tag: 'blockquote',
-						get path() {
-							return get$1($0);
-						}
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	var root$a = from_html(`<aside><h2 contenteditable="false"> </h2> <!></aside>`);
-
-	function Alert($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const variant = user_derived(() => get$1(node).variant || "note");
-		const label = user_derived(() => get$1(variant).charAt(0).toUpperCase() + get$1(variant).slice(1));
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				var aside = root$a();
-				var h2 = child(aside);
-				var text = only_child(h2, true);
-				var node_1 = sibling(h2, 2);
-
-				{
-					let $0 = user_derived(() => [...$$props.path, "body"]);
-
-					NodeArrayProperty(node_1, {
-						get path() {
-							return get$1($0);
-						}
-					});
-				}
-
-				template_effect(() => {
-					set_class(aside, 1, `alert ${get$1(variant) ?? ''}`);
-					set_text(text, get$1(label));
-				});
-
-				append($$anchor, aside);
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	var root$9 = from_html(`<code contenteditable="false"> </code>`);
-
-	function CodeBlock($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "code"]);
-
-					CustomProperty($$anchor, {
-						tag: 'pre',
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var code = root$9();
-							var text = only_child(code, true);
-
-							template_effect(() => {
-								set_class(code, 1, clsx(get$1(node).language ? `language-${get$1(node).language}` : ""));
-								set_text(text, get$1(node).code);
-							});
-
-							append($$anchor, code);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	var root$8 = from_html(`<hr contenteditable="false"/>`);
-
-	function ThematicBreak($$anchor, $$props) {
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				var hr = root$8();
-
-				append($$anchor, hr);
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	var root$7 = from_html(`<div contenteditable="false"></div>`);
-
-	function Image($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "source"]);
-
-					CustomProperty($$anchor, {
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var div = root$7();
-
-							html$1(div, () => get$1(node).html, true);
-							append($$anchor, div);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	var root$6 = from_html(`<div contenteditable="false" class="embed"></div>`);
-
-	function Embed($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "directive"]);
-
-					CustomProperty($$anchor, {
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var div = root$6();
-
-							html$1(div, () => get$1(node).html, true);
-							template_effect(() => set_attribute(div, 'title', get$1(node).directive));
-							append($$anchor, div);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	var root$5 = from_html(`<strong> </strong>`);
-
-	function Strong($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var strong = root$5();
-		var text = only_child(strong, true);
-
-		template_effect(() => {
-			set_attribute(strong, 'id', get$1(node).id);
-			set_attribute(strong, 'data-node-id', get$1(node).id);
-			set_text(text, $$props.content);
-		});
-
-		append($$anchor, strong);
-		pop();
-	}
-
-	var root$4 = from_html(`<em> </em>`);
-
-	function Emphasis($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var em = root$4();
-		var text = only_child(em, true);
-
-		template_effect(() => {
-			set_attribute(em, 'id', get$1(node).id);
-			set_attribute(em, 'data-node-id', get$1(node).id);
-			set_text(text, $$props.content);
-		});
-
-		append($$anchor, em);
-		pop();
-	}
-
-	var root$3 = from_html(`<code> </code>`);
-
-	function InlineCode($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var code = root$3();
-		var text = only_child(code, true);
-
-		template_effect(() => {
-			set_attribute(code, 'id', get$1(node).id);
-			set_attribute(code, 'data-node-id', get$1(node).id);
-			set_text(text, $$props.content);
-		});
-
-		append($$anchor, code);
-		pop();
-	}
-
-	var root$2 = from_html(`<mark> </mark>`);
-
-	function Highlight($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var mark = root$2();
-		var text = only_child(mark, true);
-
-		template_effect(() => {
-			set_attribute(mark, 'id', get$1(node).id);
-			set_attribute(mark, 'data-node-id', get$1(node).id);
-			set_text(text, $$props.content);
-		});
-
-		append($$anchor, mark);
-		pop();
-	}
-
-	var root$1 = from_html(`<del> </del>`);
-
-	function Strikethrough($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var del = root$1();
-		var text = only_child(del, true);
-
-		template_effect(() => {
-			set_attribute(del, 'id', get$1(node).id);
-			set_attribute(del, 'data-node-id', get$1(node).id);
-			set_text(text, $$props.content);
-		});
-
-		append($$anchor, del);
-		pop();
-	}
-
-	var root = from_html(`<div class="link"> </div>`);
-	var root_1 = from_html(`<a> </a>`);
-
-	function Link($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		var fragment = comment();
-		var node_1 = first_child(fragment);
-
-		{
-			var consequent = ($$anchor) => {
-				var div = root();
-				var text = only_child(div, true);
-
-				template_effect(() => {
-					set_attribute(div, 'data-node-id', get$1(node).id);
-					set_attribute(div, 'data-href', get$1(node).href);
-					set_text(text, $$props.content);
-				});
-
-				append($$anchor, div);
-			};
-
-			var alternate = ($$anchor) => {
-				var a = root_1();
-				var text_1 = only_child(a, true);
-
-				template_effect(() => {
-					set_attribute(a, 'id', get$1(node).id);
-					set_attribute(a, 'data-node-id', get$1(node).id);
-					set_attribute(a, 'href', get$1(node).href);
-					set_text(text_1, $$props.content);
-				});
-
-				append($$anchor, a);
-			};
-
-			if_block(node_1, ($$render) => {
-				if (svedit.editable) $$render(consequent); else $$render(alternate, -1);
-			});
-		}
-
-		append($$anchor, fragment);
-		pop();
-	}
-
-	const INLINE_MARKS = ["strong", "emphasis", "inline_code", "highlight", "strikethrough", "link"];
-	const BLOCK_TYPES = [
-	  "paragraph",
-	  "heading",
-	  "list",
-	  "blockquote",
-	  "alert",
-	  "code_block",
-	  "thematic_break",
-	  "image",
-	  "embed"
-	];
-	const document_schema = define_document_schema({
-	  page: {
-	    kind: "document",
-	    properties: {
-	      body: {
-	        type: "node_array",
-	        node_types: BLOCK_TYPES,
-	        default_node_type: "paragraph"
-	      }
-	    }
-	  },
-	  paragraph: {
-	    kind: "text",
-	    properties: {
-	      content: { type: "text", mark_types: INLINE_MARKS, allow_newlines: true }
-	    }
-	  },
-	  heading: {
-	    kind: "text",
-	    properties: {
-	      content: { type: "text", mark_types: INLINE_MARKS, allow_newlines: false },
-	      level: { type: "integer", min: 1, max: 6, default: 2 }
-	    }
-	  },
-	  list: {
-	    kind: "block",
-	    properties: {
-	      items: { type: "node_array", node_types: ["list_item"], default_node_type: "list_item" },
-	      ordered: { type: "boolean", default: false }
-	    }
-	  },
-	  list_item: {
-	    kind: "text",
-	    properties: {
-	      content: { type: "text", mark_types: INLINE_MARKS, allow_newlines: false }
-	    }
-	  },
-	  blockquote: {
-	    kind: "block",
-	    properties: {
-	      body: { type: "node_array", node_types: BLOCK_TYPES, default_node_type: "paragraph" }
-	    }
-	  },
-	  alert: {
-	    kind: "block",
-	    properties: {
-	      variant: { type: "string", default: "note" },
-	      title: { type: "string", default: "" },
-	      body: { type: "node_array", node_types: BLOCK_TYPES, default_node_type: "paragraph" }
-	    }
-	  },
-	  code_block: {
-	    kind: "block",
-	    properties: {
-	      code: { type: "string", default: "" },
-	      language: { type: "string", default: "" }
-	    }
-	  },
-	  thematic_break: {
-	    kind: "block",
-	    properties: {}
-	  },
-	  image: {
-	    kind: "block",
-	    properties: {
-	      source: { type: "string", default: "" },
-	      alt: { type: "string", default: "" },
-	      caption: { type: "string", default: "" },
-	      html: { type: "string", default: "" }
-	    }
-	  },
-	  embed: {
-	    kind: "block",
-	    properties: {
-	      directive: { type: "string", default: "" },
-	      html: { type: "string", default: "" }
-	    }
-	  },
-	  strong: { kind: "mark", properties: {} },
-	  emphasis: { kind: "mark", properties: {} },
-	  inline_code: { kind: "mark", properties: {} },
-	  highlight: { kind: "mark", properties: {} },
-	  strikethrough: { kind: "mark", properties: {} },
-	  link: { kind: "mark", properties: { href: { type: "string", default: "" } } }
-	});
-	function generate_id(length = 16) {
-	  const id_alphabet = "abcdefghijklmnopqrstuvwxyz";
-	  const random_values = crypto.getRandomValues(new Uint8Array(length));
-	  return [...random_values].map(value => id_alphabet[value % id_alphabet.length]).join("")
-	}
-	const session_config = {
-	  generate_id,
-	  system_components: {
-	    overlays: Overlays
-	  },
-	  node_components: {
-	    page: Page,
-	    paragraph: Paragraph,
-	    heading: Heading,
-	    list: List,
-	    list_item: ListItem,
-	    blockquote: Blockquote,
-	    alert: Alert,
-	    code_block: CodeBlock,
-	    thematic_break: ThematicBreak,
-	    image: Image,
-	    embed: Embed,
-	    strong: Strong,
-	    emphasis: Emphasis,
-	    inline_code: InlineCode,
-	    highlight: Highlight,
-	    strikethrough: Strikethrough,
-	    link: Link
-	  },
-	  create_commands_and_keymap: (context) => {
-	    const commands = {
-	      select_all: new SelectAllCommand(context),
-	      insert_default_node: new InsertDefaultNodeCommand(context),
-	      add_new_line: new AddNewLineCommand(context),
-	      break_text_node: new BreakTextNodeCommand(context),
-	      undo: new UndoCommand(context),
-	      redo: new RedoCommand(context),
-	      select_parent: new SelectParentCommand(context),
-	      toggle_strong: new ToggleMarkCommand("strong", context),
-	      toggle_emphasis: new ToggleMarkCommand("emphasis", context),
-	      toggle_inline_code: new ToggleMarkCommand("inline_code", context),
-	      toggle_highlight: new ToggleMarkCommand("highlight", context),
-	      toggle_strikethrough: new ToggleMarkCommand("strikethrough", context)
-	    };
-	    const keymap = define_keymap({
-	      "meta+a,ctrl+a": [commands.select_all],
-	      enter: [commands.break_text_node, commands.insert_default_node],
-	      "shift+enter": [commands.add_new_line, commands.insert_default_node],
-	      "meta+z,ctrl+z": [commands.undo],
-	      "meta+shift+z,ctrl+shift+z": [commands.redo],
-	      escape: [commands.select_parent],
-	      "meta+b,ctrl+b": [commands.toggle_strong],
-	      "meta+i,ctrl+i": [commands.toggle_emphasis]
-	    });
-	    return { commands, keymap }
-	  },
-	  inserters: {
-	    paragraph: function (tr, content = { content: "", marks: [], annotations: [] }) {
-	      const new_paragraph = {
-	        id: session_config.generate_id(),
-	        type: "paragraph",
-	        content
-	      };
-	      tr.create(new_paragraph);
-	      tr.insert_nodes([new_paragraph.id]);
-	      tr.set_selection({
-	        type: "text",
-	        path: [...tr.selection.path, tr.selection.focus_offset - 1, "content"],
-	        anchor_offset: 0,
-	        focus_offset: 0
-	      });
-	    }
-	  }
-	};
-	function create_session(element) {
-	  const { doc, unrecognized } = ingest(element, generate_id);
-	  if (!doc) return { session: null, unrecognized }
-	  const filled = fill_document_defaults(doc, document_schema);
-	  return { session: new Session(document_schema, filled, session_config), unrecognized: [] }
-	}
-
-	function scalarFrom(element) {
-	  const text = element.textContent.trim();
-	  if (text === "true") return true
-	  if (text === "false") return false
-	  if (text === "null") return null
-	  if (text && !Number.isNaN(Number(text))) return Number(text)
-	  return text
-	}
-	function dateFrom(element) {
-	  const datetime = element.getAttribute("datetime");
-	  if (!datetime) return element.textContent.trim()
-	  if (datetime.endsWith("T00:00:00.000Z")) return datetime.slice(0, "0000-00-00".length)
-	  return datetime
-	}
-	function valueFrom(element) {
-	  const list = element.querySelector(":scope > ul");
-	  if (list) return [...list.children].map(item => valueFrom(item))
-	  const nested = element.querySelector(":scope > dl");
-	  if (nested) return objectFrom(nested)
-	  const time = element.querySelector(":scope > time");
-	  if (time) return dateFrom(time)
-	  const link = element.querySelector(":scope > a[href]");
-	  if (link) return link.getAttribute("href")
-	  return scalarFrom(element)
-	}
-	function objectFrom(list) {
-	  const terms = [...list.children];
-	  return terms.reduce((accumulated, node, index) => {
-	    if (node.tagName !== "DT") return accumulated
-	    const value = terms[index + 1];
-	    if (!value || value.tagName !== "DD") return accumulated
-	    return { ...accumulated, [node.textContent.trim()]: valueFrom(value) }
-	  }, {})
-	}
-	function naturalLine(element) {
-	  if (element.tagName === "FIGURE") return figureLine(element)
-	  const property = element.getAttribute("itemprop");
-	  if (property === "date") return element.textContent.trim()
-	  if (property === "description") return `${element.textContent.trim()}\n\n---`
-	  if (property !== "image") return null
-	  if (element.tagName !== "IMG") return null
-	  const source = element.getAttribute("src");
-	  return source ? `![${element.getAttribute("alt") ?? ""}](${source})` : null
-	}
-	function figureLine(figure) {
-	  const image = figure.querySelector(":scope > [itemprop=image]");
-	  const line = image ? naturalLine(image) : null;
-	  if (!line) return null
-	  const caption = figure.querySelector(":scope > figcaption")?.textContent.trim();
-	  return caption ? `${line} ${caption}` : line
-	}
-	function isNatural(child) {
-	  if ([...child.classList].some(name => name.startsWith("fm_"))) return false
-	  if (child.hasAttribute("itemprop")) return true
-	  return child.tagName === "FIGURE" && Boolean(child.querySelector(":scope > [itemprop=image]"))
-	}
-	function readFrontmatter(main) {
-	  const children = [...main.children];
-	  const declared = (key) => (child) => child.classList.contains(`fm_${key}`);
-	  const heading = children.find(child => child.tagName === "H1");
-	  const date = children.find(declared("date"));
-	  const description = children.find(declared("description"));
-	  const naturalChildren = children.filter(isNatural);
-	  const natural = naturalChildren
-	    .map(naturalLine)
-	    .filter(Boolean);
-	  const unrecognized = naturalChildren
-	    .filter(child => child.tagName === "PICTURE" || child.querySelector("picture"))
-	    .map(() => "picture");
-	  const known = {
-	    ...(date ? { date: dateFrom(date) } : {}),
-	    ...(description ? { description: description.textContent.trim() } : {})
-	  };
-	  const generic = children
-	    .filter(child => child.tagName === "DL")
-	    .reduce((accumulated, list) => ({ ...accumulated, ...objectFrom(list) }), {});
-	  return {
-	    title: heading ? heading.textContent.trim() : null,
-	    titleDeclared: Boolean(heading?.classList.contains("fm_title")),
-	    properties: { ...known, ...generic },
-	    natural: natural.length ? `${natural.join("\n\n")}\n\n` : "",
-	    unrecognized
-	  }
-	}
-
-	function openSocket() {
-	  console.info("Socket opened");
-	  const socket = new WebSocket(`ws://${window.location.host}`);
-	  socket.addEventListener('open', () => {
-	    socket.send('opened');
-	  });
-	  socket.addEventListener("close", () => {
-	    console.info("Socket closed");
-	    socket.close();
-	    setTimeout(() => {
-	      console.info("socket closed refresh");
-	      location.reload();
-	    }, 1000);
-	  });
-	  function isOpen() {
-	    return socket.readyState === 1
-	  }
-	  socket.addEventListener('message', e => {
-	    if (!isOpen()) return
-	    const target = JSON.parse(e.data);
-	    if (target.extension !== ".html") {
-	      retryImages("/" + target.path);
-	      return
-	    }
-	    const regex = new RegExp(window.location.pathname + "(index)?(\\.html)");
-	    if (!("/" + target.path).match(regex)) return
-	    updateFromTarget(target);
-	    if (!target.data) {
-	      location.reload();
-	      return
-	    }
-	    const next = new DOMParser().parseFromString(target.data, "text/html");
-	    patchHead(document.head, next.head);
-	    patchBody(document.body, next.body);
-	  });
-	}
-	function patchHead(head, nextHead) {
-	  const nextTitle = nextHead.querySelector("title");
-	  if (nextTitle && document.title !== nextTitle.textContent) document.title = nextTitle.textContent;
-	  const isTitle = element => element.tagName === "TITLE";
-	  const remaining = new Map();
-	  for (const element of head.children) {
-	    if (isTitle(element)) continue
-	    const key = element.outerHTML;
-	    if (!remaining.has(key)) remaining.set(key, []);
-	    remaining.get(key).push(element);
-	  }
-	  const keep = new Set();
-	  const pending = [];
-	  const place = (clone, before) => {
-	    before ? head.insertBefore(clone, before) : head.appendChild(clone);
-	    keep.add(clone);
-	  };
-	  for (const element of nextHead.children) {
-	    if (isTitle(element)) continue
-	    const matches = remaining.get(element.outerHTML);
-	    const existing = matches && matches.shift();
-	    if (existing) {
-	      pending.forEach(clone => place(clone, existing));
-	      pending.length = 0;
-	      keep.add(existing);
-	      continue
-	    }
-	    pending.push(document.importNode(element, true));
-	  }
-	  pending.forEach(clone => place(clone, null));
-	  for (const element of [...head.children]) {
-	    if (isTitle(element) || keep.has(element)) continue
-	    element.remove();
-	  }
-	}
-	function patchBody(body, nextBody) {
-	  const editing = document.documentElement.dataset.vowelEditing === "true";
-	  const keyOf = element => element.id ? `${element.tagName}#${element.id}` : element.tagName;
-	  const incoming = [...nextBody.children].filter(wasProduced);
-	  const produced = new Set(incoming.map(keyOf));
-	  const current = new Map();
-	  for (const element of body.children) {
-	    if (!wasProduced(element)) continue
-	    const key = keyOf(element);
-	    if (produced.has(key) && !current.has(key)) current.set(key, element);
-	  }
-	  const placed = new Set();
-	  let cursor = null;
-	  for (const element of incoming) {
-	    const key = keyOf(element);
-	    const existing = current.get(key);
-	    if (existing && editing && existing.tagName === "MAIN") {
-	      placed.add(existing);
-	      cursor = existing;
-	      continue
-	    }
-	    const fresh = document.importNode(element, true);
-	    if (existing) {
-	      existing.replaceWith(fresh);
-	    } else if (cursor) {
-	      cursor.after(fresh);
-	    } else {
-	      body.prepend(fresh);
-	    }
-	    placed.add(fresh);
-	    cursor = fresh;
-	  }
-	  for (const [, element] of current) {
-	    if (!placed.has(element) && element.isConnected) element.remove();
-	  }
-	  for (const element of [...body.children]) {
-	    if (!produced.has(keyOf(element)) && wasProduced(element)) element.remove();
-	  }
-	}
-	function retryImages(url) {
-	  const failed = [...document.images].filter(img => img.complete && img.naturalWidth === 0);
-	  const elements = failed.map(img => img.parentElement?.tagName === "PICTURE" ? img.parentElement : img);
-	  const naming = elements.filter(element => urlsOf(element).includes(url));
-	  for (const element of naming) element.replaceWith(element.cloneNode(true));
-	}
-	function urlsOf(element) {
-	  const nodes = [element, ...element.querySelectorAll("source, img")];
-	  return nodes.flatMap(node => {
-	    const candidates = (node.getAttribute("srcset") ?? "").split(",").map(candidate => candidate.trim().split(/\s+/)[0]);
-	    return [node.getAttribute("src"), ...candidates].filter(Boolean)
-	  })
-	}
-	function wasProduced(element) {
-	  if (element.tagName === "SCRIPT") return false
-	  if (element.hasAttribute("data-vowel-client")) return false
-	  return ["HEADER", "MAIN", "ASIDE", "FOOTER", "NAV"].includes(element.tagName) || Boolean(element.id)
-	}
-
 	openSocket();
 	const content = document.getElementById("content");
-	const noFrontmatter = { title: null, properties: {}, unrecognized: [] };
-	function startEditing() {
-	  const { session, unrecognized } = create_session(content);
-	  if (!session) {
-	    console.warn(
-	      "[vowel] editor stayed read-only: #content holds elements the ingest allowlist " +
-	      "does not recognize:", unrecognized
-	    );
-	    return unrecognized
-	  }
-	  const main = content.closest("main");
-	  const frontmatter = main ? readFrontmatter(main) : noFrontmatter;
-	  if (frontmatter.unrecognized.length) {
-	    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognized);
-	    return frontmatter.unrecognized
-	  }
-	  content.replaceChildren();
-	  mount(Editor, { target: content, props: { session, frontmatter } });
-	  document.documentElement.dataset.vowelEditing = "true";
-	  return []
+	function mountHost(Component, props = {}, target = document.body) {
+	  const host = document.createElement("div");
+	  host.dataset.vowelClient = "";
+	  target.append(host);
+	  return { host, component: mount(Component, { target: host, props }) }
 	}
-	const settings = { panel: null };
-	function closeSettings() {
-	  if (!settings.panel) return
-	  unmount(settings.panel);
-	  settings.panel = null;
+	const panels = { drawer: null, theme: null };
+	function closeDrawer() {
+	  if (!panels.drawer) return
+	  unmount(panels.drawer.component);
+	  panels.drawer.host.remove();
+	  panels.drawer = null;
+	}
+	function closeTheme() {
+	  if (!panels.theme) return
+	  unmount(panels.theme.component);
+	  panels.theme.host.remove();
+	  panels.theme = null;
 	}
 	function toggleSettings() {
-	  if (settings.panel) return closeSettings()
-	  settings.panel = mount(SettingsPanel, {
-	    target: document.body,
-	    props: { onclose: closeSettings }
+	  if (panels.drawer) return closeDrawer()
+	  panels.drawer = mountHost(SettingsDrawer, {
+	    onclose: closeDrawer,
+	    ontheme: () => {
+	      closeDrawer();
+	      if (!panels.theme) panels.theme = mountHost(SettingsPanel, { onclose: closeTheme });
+	    }
 	  });
 	}
-	if (content && getSource().editor) {
-	  mount(EditButton, {
-	    target: document.body,
-	    props: { onedit: startEditing, onsettings: toggleSettings }
+	function focusFirstBlock() {
+	  const session = app.session;
+	  if (!session) return
+	  const pageId = session.doc.document_id;
+	  const blockPath = [pageId, "body", 0];
+	  const path = textPathIn(blockPath, session.get(blockPath), id => session.get(id));
+	  document.querySelector(".vowel-editor .svedit-canvas")?.focus();
+	  const tr = session.tr;
+	  caretAt(tr, path, 0, blockPath);
+	  session.apply(tr);
+	}
+	function editTitle(heading) {
+	  heading.contentEditable = "plaintext-only";
+	  heading.spellcheck = true;
+	  heading.dataset.placeholder = "Untitled";
+	  heading.addEventListener("input", () => {
+	    app.title.value = heading.textContent.replace(/\s+/g, " ").trim();
+	  });
+	  heading.addEventListener("keydown", event => {
+	    if (event.key !== "Enter") return
+	    event.preventDefault();
+	    focusFirstBlock();
 	  });
 	}
+	async function start() {
+	  const style = document.createElement("style");
+	  style.dataset.vowelClient = "";
+	  style.textContent = CHROME_CSS;
+	  document.head.append(style);
+	  listen();
+	  mountHost(Dialogs);
+	  mountHost(TopBar, { onsettings: toggleSettings });
+	  injectNavTools();
+	  offerUndo();
+	  const opened = await open().catch(error => {
+	    console.error("[vowel] the editor couldn't open this page:", error);
+	    app.status = "error";
+	    app.message = error.message;
+	    return false
+	  });
+	  if (!opened) return
+	  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]");
+	  content.replaceChildren();
+	  const editorHost = document.createElement("div");
+	  editorHost.dataset.vowelClient = "";
+	  content.append(editorHost);
+	  if (footnotes) content.append(footnotes);
+	  mount(Editor, { target: editorHost });
+	  const heading = document.querySelector("main > h1");
+	  if (heading) editTitle(heading);
+	  const properties = document.createElement("div");
+	  properties.dataset.vowelClient = "";
+	  properties.className = "vowel-properties-host";
+	  content.before(properties);
+	  mount(Properties, { target: properties });
+	  const blocks = content.querySelectorAll(".body-node-array > [data-type=node]");
+	  if (blocks.length === 1 && !blocks[0].textContent.trim()) requestAnimationFrame(focusFirstBlock);
+	  window.vowelEditor = app;
+	  document.documentElement.dataset.vowelEditing = "true";
+	}
+	if (content && getSource().editor) start();
 
 })();

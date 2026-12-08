@@ -1,98 +1,154 @@
-import { mount, unmount } from "svelte"
-import Editor from "./Editor.svelte"
-import EditButton from "./EditButton.svelte"
-import SettingsPanel from "./SettingsPanel.svelte"
-import createSession from "./create-session.js"
-import readFrontmatter from "./frontmatter.js"
+import { mount } from "svelte"
 import openSocket from "./socket.js"
 import { getSource } from "./source.js"
+import { app, open } from "./app.svelte.js"
+import { listen } from "./actions.js"
+import { offerUndo } from "./pages.js"
+import injectNavTools from "./nav.js"
+import { caretAt, textPathIn } from "./transforms.js"
+import CHROME_CSS from "./chrome.js"
+import Editor from "./Editor.svelte"
+import Properties from "./Properties.svelte"
+import TopBar from "./TopBar.svelte"
+import Dialogs from "./Dialogs.svelte"
+import SettingsDrawer from "./SettingsDrawer.svelte"
+import SettingsPanel from "./SettingsPanel.svelte"
+import { unmount } from "svelte"
+
+// The in-page editor, under `vowel --editor` (experimental; see
+// tasks/2-in-progress/editor.md). Without the flag a page gets only the
+// live-reload client (live-reload.js).
+//
+// The page is editable as soon as it loads. The order matters: the
+// page's markdown is opened (app.svelte.js) while section#content still
+// holds the build's rendering, which shows embeds as the page does;
+// then the content is cleared and the editor mounted into it. Mounting
+// first would put Svelte's anchor inside the content and the clear
+// would detach it, leaving the section empty with no error.
 
 openSocket()
 
-// section#content holds the rendered markdown body and nothing else - the
-// header, nav, aside and footer around it are generated, so the editable
-// region is exactly this element. The editor ingests its HTML as the
-// document's source of truth (see ingest.js).
 const content = document.getElementById("content")
 
-const noFrontmatter = { title: null, properties: {}, unrecognized: [] }
-
-/**
- * Swaps the server-rendered body for the editor. A previewed page runs
- * none of this until the button is pressed, so what a reader loads is the
- * page plus one button.
- *
- * The order here is the contract. Ingest reads the rendered DOM, so it
- * runs before anything clears it; the clear runs before mount(), because
- * mount() appends its render anchor *into* the target. Clearing a mount
- * target after mounting detaches that anchor, and every later render then
- * lands in a detached fragment - which leaves section#content empty with
- * no error anywhere.
- *
- * @returns {string[]} the elements ingest did not recognize - empty when
- *   the editor started. A page holding one stays read-only rather than
- *   being guessed at, because a wrong guess round trips to markdown that
- *   silently replaces the author's content on save.
- */
-function startEditing() {
-  const { session, unrecognized } = createSession(content)
-
-  if (!session) {
-    console.warn(
-      "[vowel] editor stayed read-only: #content holds elements the ingest allowlist " +
-      "does not recognize:", unrecognized
-    )
-    return unrecognized
-  }
-
-  // The title and frontmatter live in <main>, alongside section#content
-  // rather than inside it. They round trip unchanged for now - reading
-  // them is what lets a save reproduce the whole file.
-  const main = content.closest("main")
-  const frontmatter = main ? readFrontmatter(main) : noFrontmatter
-  if (frontmatter.unrecognized.length) {
-    console.warn("[vowel] editor stayed read-only: <main> holds natural metadata it can't write back:", frontmatter.unrecognized)
-    return frontmatter.unrecognized
-  }
-
-  // Svedit renders the document itself rather than hydrating over the
-  // server output, so the original children go before it mounts.
-  content.replaceChildren()
-  mount(Editor, { target: content, props: { session, frontmatter } })
-
-  // Tells the live-reload patch (socket.js) to leave <main> alone: the
-  // editor's own content is the newer of the two, and a rebuild it
-  // triggered by saving must not replace it under the cursor.
-  document.documentElement.dataset.vowelEditing = "true"
-
-  return []
+/** A Svelte component in a host element of its own, kept out of the live-reload morph. */
+function mountHost(Component, props = {}, target = document.body) {
+  const host = document.createElement("div")
+  host.dataset.vowelClient = ""
+  target.append(host)
+  return { host, component: mount(Component, { target: host, props }) }
 }
 
-// The panel is mounted and unmounted rather than hidden: it reads
-// settings.md when it appears, so reopening it picks up an edit made
-// elsewhere in the meantime and there is nothing to invalidate.
-const settings = { panel: null }
+const panels = { drawer: null, theme: null }
 
-function closeSettings() {
-  if (!settings.panel) return
-  unmount(settings.panel)
-  settings.panel = null
+function closeDrawer() {
+  if (!panels.drawer) return
+  unmount(panels.drawer.component)
+  panels.drawer.host.remove()
+  panels.drawer = null
+}
+
+function closeTheme() {
+  if (!panels.theme) return
+  unmount(panels.theme.component)
+  panels.theme.host.remove()
+  panels.theme = null
 }
 
 function toggleSettings() {
-  if (settings.panel) return closeSettings()
-  settings.panel = mount(SettingsPanel, {
-    target: document.body,
-    props: { onclose: closeSettings }
+  if (panels.drawer) return closeDrawer()
+  panels.drawer = mountHost(SettingsDrawer, {
+    onclose: closeDrawer,
+    ontheme: () => {
+      closeDrawer()
+      if (!panels.theme) panels.theme = mountHost(SettingsPanel, { onclose: closeTheme })
+    }
   })
 }
 
-// Gated: the editor is not part of 1.0, and mounts only when the dev
-// server was started with `vowel --editor`. The socket above is the
-// live-reload client and runs regardless.
-if (content && getSource().editor) {
-  mount(EditButton, {
-    target: document.body,
-    props: { onedit: startEditing, onsettings: toggleSettings }
+/**
+ * Puts the caret at the start of the page's first block. Through the
+ * session: Svedit draws the DOM selection from its own, and replaces a
+ * range set on the DOM directly.
+ */
+function focusFirstBlock() {
+  const session = app.session
+  if (!session) return
+  const pageId = session.doc.document_id
+  const blockPath = [pageId, "body", 0]
+  const path = textPathIn(blockPath, session.get(blockPath), id => session.get(id))
+  document.querySelector(".vowel-editor .svedit-canvas")?.focus()
+  const tr = session.tr
+  caretAt(tr, path, 0, blockPath)
+  session.apply(tr)
+}
+
+/**
+ * The title is the page's own <h1>, edited in place: plain text, and
+ * Enter goes down into the page.
+ * @param {HTMLElement} heading
+ */
+function editTitle(heading) {
+  heading.contentEditable = "plaintext-only"
+  heading.spellcheck = true
+  heading.dataset.placeholder = "Untitled"
+  heading.addEventListener("input", () => {
+    app.title.value = heading.textContent.replace(/\s+/g, " ").trim()
+  })
+  heading.addEventListener("keydown", event => {
+    if (event.key !== "Enter") return
+    event.preventDefault()
+    focusFirstBlock()
   })
 }
+
+async function start() {
+  const style = document.createElement("style")
+  style.dataset.vowelClient = ""
+  style.textContent = CHROME_CSS
+  document.head.append(style)
+
+  listen()
+  mountHost(Dialogs)
+  mountHost(TopBar, { onsettings: toggleSettings })
+  injectNavTools()
+  offerUndo()
+
+  const opened = await open().catch(error => {
+    console.error("[vowel] the editor couldn't open this page:", error)
+    app.status = "error"
+    app.message = error.message
+    return false
+  })
+  if (!opened) return
+
+  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
+  content.replaceChildren()
+  const editorHost = document.createElement("div")
+  editorHost.dataset.vowelClient = ""
+  content.append(editorHost)
+  if (footnotes) content.append(footnotes)
+  mount(Editor, { target: editorHost })
+
+  // The properties go where the page shows its metadata: after the
+  // title and its navs, before the content.
+  const heading = document.querySelector("main > h1")
+  if (heading) editTitle(heading)
+  const properties = document.createElement("div")
+  properties.dataset.vowelClient = ""
+  properties.className = "vowel-properties-host"
+  content.before(properties)
+  mount(Properties, { target: properties })
+
+  // A page with nothing in it yet, as a new page is, is ready to type in.
+  const blocks = content.querySelectorAll(".body-node-array > [data-type=node]")
+  if (blocks.length === 1 && !blocks[0].textContent.trim()) requestAnimationFrame(focusFirstBlock)
+
+  // For poking at the editor from the console.
+  window.vowelEditor = app
+
+  // socket.js leaves <main> alone while this is set: the editor's own
+  // content is newer than any rebuild.
+  document.documentElement.dataset.vowelEditing = "true"
+}
+
+if (content && getSource().editor) start()

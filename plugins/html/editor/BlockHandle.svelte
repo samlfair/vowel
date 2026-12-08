@@ -1,0 +1,247 @@
+<script>
+  import { BLOCK_KINDS, duplicateBlock, moveBlock, deleteBlock, insertParagraphAfter } from "./transforms.js"
+  import { chooseKind, editRaw } from "./actions.js"
+
+  // The handle beside the block under the pointer, as Notion's: "+"
+  // adds a block below it, "⋮⋮" opens the block's menu.
+  let { session, host } = $props()
+
+  let hovered = $state(null)
+  let menu = $state(null)
+  let turnOpen = $state(false)
+
+  function blocks() {
+    return host ? [...host.querySelectorAll(".body-node-array > [data-type=node]")] : []
+  }
+
+  function onpointermove(event) {
+    if (menu || drag || !host) return
+    const editorRect = host.getBoundingClientRect()
+    if (event.clientX < editorRect.left - 90 || event.clientX > editorRect.right + 20) {
+      hovered = null
+      return
+    }
+    const elements = blocks()
+    const index = elements.findIndex(element => {
+      const rect = element.getBoundingClientRect()
+      return event.clientY >= rect.top - 4 && event.clientY <= rect.bottom + 4
+    })
+    if (index === -1) return
+    const rect = elements[index].getBoundingClientRect()
+    const style = getComputedStyle(elements[index].firstElementChild ?? elements[index])
+    const lineHeight = parseFloat(style.lineHeight) || 24
+    const paddingTop = parseFloat(style.paddingTop) || 0
+    const marginTop = parseFloat(style.marginTop) || 0
+    hovered = { index, top: rect.top + Math.max(0, paddingTop) + Math.max(0, marginTop) + lineHeight / 2 - 12, left: editorRect.left - 52 }
+  }
+
+  const place = $derived(hovered && session ? { arrayPath: [session.doc.document_id, "body"], index: hovered.index } : null)
+
+  function add(event) {
+    event.preventDefault()
+    if (!place) return
+    insertParagraphAfter(session, place, "/")
+  }
+
+  function openMenu(event) {
+    event.preventDefault()
+    if (!place) return
+    const tr = session.tr
+    tr.set_selection({ type: "node", path: place.arrayPath, anchor_offset: place.index, focus_offset: place.index + 1 })
+    session.apply(tr)
+    menu = { ...place, top: hovered.top, left: hovered.left + 48 }
+    turnOpen = false
+  }
+
+  function close() {
+    menu = null
+    turnOpen = false
+  }
+
+  async function act(action) {
+    const at = { arrayPath: menu.arrayPath, index: menu.index }
+    close()
+    await action(at)
+  }
+
+  // Dragging the grip moves the block; a press without a drag opens the
+  // menu. The line shows where it will land.
+  let drag = $state(null)
+
+  function ongrip(event) {
+    event.preventDefault()
+    if (!place) return
+    const from = place.index
+    const startY = event.clientY
+    drag = { from, to: from, moved: false, line: null }
+    const move = (moveEvent) => {
+      if (Math.abs(moveEvent.clientY - startY) < 4 && !drag.moved) return
+      const elements = blocks()
+      const rects = elements.map(element => element.getBoundingClientRect())
+      const before = rects.findIndex(rect => moveEvent.clientY < rect.top + rect.height / 2)
+      const to = before === -1 ? elements.length : before
+      const edge = to === elements.length ? rects.at(-1).bottom : rects[to].top
+      const editor = host.getBoundingClientRect()
+      drag = { from, to, moved: true, line: { top: edge - 2, left: editor.left, width: editor.width } }
+    }
+    const up = () => {
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+      const finished = drag
+      drag = null
+      if (!finished.moved) {
+        openMenu(event)
+        return
+      }
+      const target = finished.to > finished.from ? finished.to - 1 : finished.to
+      const steps = target - finished.from
+      for (let step = 0; step < Math.abs(steps); step++) {
+        moveBlock(session, { arrayPath: [session.doc.document_id, "body"], index: finished.from + Math.sign(steps) * step }, Math.sign(steps))
+      }
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+  }
+
+  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image"].includes(kind.id))
+</script>
+
+<svelte:window {onpointermove} onkeydown={(event) => { if (menu && event.key === "Escape") close() }} onscroll={() => (hovered = null)} />
+
+{#if drag?.line}
+  <div class="vowel-drop-line" data-vowel-client style="top: {drag.line.top}px; left: {drag.line.left}px; width: {drag.line.width}px"></div>
+{/if}
+
+{#if hovered && !menu}
+  <div class="vowel-handle" data-vowel-client style="top: {hovered.top}px; left: {hovered.left}px">
+    <button type="button" title="Add a block below" onmousedown={add}>+</button>
+    <button type="button" title="Drag to move, click for the menu" class="grip" onpointerdown={ongrip}>⋮⋮</button>
+  </div>
+{/if}
+
+{#if menu}
+  <div class="vowel-backdrop" data-vowel-client role="presentation" onmousedown={close}></div>
+  <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px">
+    <button type="button" onmousedown={(event) => { event.preventDefault(); turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">›</span></button>
+    {#if turnOpen}
+      <div class="submenu">
+        {#each turnable as kind}
+          <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{kind.icon}</span>{kind.label}</button>
+        {/each}
+      </div>
+    {/if}
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">⧉</span>Duplicate</button>
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
+    <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">M↓</span>Edit as markdown</button>
+    <div class="separator"></div>
+    <button type="button" class="danger" onmousedown={(event) => { event.preventDefault(); act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
+  </div>
+{/if}
+
+<style>
+  .vowel-handle {
+    position: fixed;
+    z-index: 900;
+    display: flex;
+    gap: 1px;
+  }
+
+  .vowel-handle button {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    font: 18px/1 system-ui, sans-serif;
+    color: rgb(55 53 47 / 0.35);
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .vowel-handle .grip {
+    font-size: 12px;
+    letter-spacing: -3px;
+    cursor: grab;
+  }
+
+  .vowel-handle button:hover {
+    color: rgb(55 53 47 / 0.7);
+    background: rgb(55 53 47 / 0.08);
+  }
+
+  .vowel-drop-line {
+    position: fixed;
+    z-index: 950;
+    block-size: 4px;
+    background: rgb(35 131 226 / 0.5);
+    border-radius: 2px;
+    pointer-events: none;
+  }
+
+  .vowel-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+  }
+
+  .vowel-block-menu {
+    position: fixed;
+    z-index: 1000;
+    display: grid;
+    inline-size: 240px;
+    padding: 5px;
+  }
+
+  .vowel-block-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    font: 14px system-ui, sans-serif;
+    text-align: start;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .vowel-block-menu button:hover {
+    background: rgb(55 53 47 / 0.08);
+  }
+
+  .icon {
+    inline-size: 22px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    opacity: 0.6;
+  }
+
+  .more,
+  kbd {
+    margin-inline-start: auto;
+    font: 11px system-ui, sans-serif;
+    opacity: 0.45;
+  }
+
+  .submenu {
+    display: grid;
+    margin: 2px 0 4px 20px;
+    padding-inline-start: 6px;
+    border-inline-start: 1px solid rgb(55 53 47 / 0.12);
+  }
+
+  .separator {
+    block-size: 1px;
+    margin: 4px 0;
+    background: rgb(55 53 47 / 0.09);
+  }
+
+  .danger:hover {
+    color: #eb5757;
+  }
+</style>

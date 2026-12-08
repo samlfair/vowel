@@ -20,6 +20,7 @@ import vowelURLsPlugin from "./plugins/urls/index.js"
 import vowelSecretPagesPlugin from "./plugins/secret-pages/index.js"
 import vowelExportPlugin from "./plugins/export/index.js"
 import vowelCheckPlugin from "./plugins/check/index.js"
+import vowelEditorPlugin from "./plugins/editor/index.js"
 
 /** @import {VotiveConfig} from "votive" */
 
@@ -110,7 +111,9 @@ function createConfig(sourceFolder = ".", overrides = {}) {
     targetFolder: path.join(systemDirectory, "output"),
     databasePath: path.join(systemDirectory, ".votive.db"),
     cacheDirectory: path.join(systemDirectory, ".cache"),
-    plugins: [...defaultPlugins, ...(extraPlugins ?? [])],
+    // The in-page editor's commands, only under `vowel --editor`: they
+    // write to the project, and are not part of 1.0.
+    plugins: [...defaultPlugins, ...(rest.editor === true ? [vowelEditorPlugin] : []), ...(extraPlugins ?? [])],
     // Vowel's part of the cache key (votive's cacheKey.js): a warm start
     // reuses the build cache only if this same version of vowel made it,
     // so an upgrade that changes a bundled stylesheet or how pages

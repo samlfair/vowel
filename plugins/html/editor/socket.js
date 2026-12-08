@@ -1,4 +1,40 @@
 import { updateFromTarget } from "./source.js"
+
+// The socket is also how the editor runs the dev server's commands
+// (votive's handleCommand): a frame with an `id` is a command's answer,
+// never a target. One socket per page, so this is module state.
+const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set() }
+
+/**
+ * Runs a command on the dev server and resolves with its result, or
+ * rejects with its error.
+ * @param {string} name
+ * @param {unknown} payload
+ * @returns {Promise<any>}
+ */
+export async function command(name, payload) {
+  const socket = channel.socket
+  if (socket?.readyState === 0) await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }))
+  if (!socket || socket.readyState !== 1) throw new Error("Not connected to the preview server.")
+  const id = channel.next++
+  return new Promise((resolve, reject) => {
+    channel.pending.set(id, { resolve, reject })
+    socket.send(JSON.stringify({ action: "command", id, command: name, payload }))
+  })
+}
+
+/** Called with true or false as the socket connects and drops. */
+export function onConnection(listener) {
+  channel.listeners.add(listener)
+  listener(channel.socket?.readyState === 1)
+  return () => channel.listeners.delete(listener)
+}
+
+/** Called with every rebuilt target of this page, after the patch. */
+export function onPageTarget(listener) {
+  channel.targets.add(listener)
+  return () => channel.targets.delete(listener)
+}
 /**
  * Live reload without the reload. Every "a target changed" message is
  * the target itself (see TargetOutput in votive/lib/createDatabase.js),
@@ -27,16 +63,24 @@ import { updateFromTarget } from "./source.js"
 export default function openSocket() {
   console.info("Socket opened")
   const socket = new WebSocket(`ws://${window.location.host}`);
+  channel.socket = socket
   socket.addEventListener('open', () => {
     socket.send('opened')
+    channel.listeners.forEach(listener => listener(true))
   });
 
 
   socket.addEventListener("close", () => {
     console.info("Socket closed")
+    channel.listeners.forEach(listener => listener(false))
+    channel.pending.forEach(({ reject }) => reject(new Error("The preview server went away.")))
+    channel.pending.clear()
     socket.close()
     setTimeout(() => {
       console.info("socket closed refresh")
+      // A reload would lose edits the editor hasn't saved; it says the
+      // server is gone instead (main.js).
+      if (document.documentElement.dataset.vowelDirty === "true") return
       location.reload()
 
     }, 1000)
@@ -50,6 +94,15 @@ export default function openSocket() {
     if (!isOpen()) return
 
     const target = JSON.parse(e.data)
+
+    if (target && target.id !== undefined && target.status) {
+      const waiting = channel.pending.get(target.id)
+      if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+      channel.pending.delete(target.id)
+      if (target.status === "ok") waiting.resolve(target.data)
+      else waiting.reject(new Error(target.message))
+      return
+    }
 
     // A file that isn't a page can only matter to this page as something
     // it loads: an image the page named before its file existed.
@@ -67,6 +120,7 @@ export default function openSocket() {
     // No data at all (too large for the socket, or already gone) is the
     // one case a reload is still the honest answer.
     if (!target.data) {
+      if (document.documentElement.dataset.vowelEditing === "true") return
       location.reload()
       return
     }
@@ -74,6 +128,7 @@ export default function openSocket() {
     const next = new DOMParser().parseFromString(target.data, "text/html")
     patchHead(document.head, next.head)
     patchBody(document.body, next.body)
+    channel.targets.forEach(listener => listener(next))
   });
 }
 
@@ -94,7 +149,7 @@ function patchHead(head, nextHead) {
   const isTitle = element => element.tagName === "TITLE"
   const remaining = new Map()
   for (const element of head.children) {
-    if (isTitle(element)) continue
+    if (isTitle(element) || isClients(element)) continue
     const key = element.outerHTML
     if (!remaining.has(key)) remaining.set(key, [])
     remaining.get(key).push(element)
@@ -123,9 +178,18 @@ function patchHead(head, nextHead) {
   pending.forEach(clone => place(clone, null))
 
   for (const element of [...head.children]) {
-    if (isTitle(element) || keep.has(element)) continue
+    if (isTitle(element) || keep.has(element) || isClients(element)) continue
     element.remove()
   }
+}
+
+/**
+ * What the client put in <head> itself, which no build has: the
+ * editor's styles, and the styles Svelte injects for its components.
+ * @param {Element} element
+ */
+function isClients(element) {
+  return element.hasAttribute("data-vowel-client") || (element.tagName === "STYLE" && element.id.startsWith("svelte-"))
 }
 
 /**

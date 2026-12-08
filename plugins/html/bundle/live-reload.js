@@ -19,17 +19,24 @@
     if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown;
   }
 
+  const channel = { socket: null, pending: new Map(), listeners: new Set(), targets: new Set() };
   function openSocket() {
     console.info("Socket opened");
     const socket = new WebSocket(`ws://${window.location.host}`);
+    channel.socket = socket;
     socket.addEventListener('open', () => {
       socket.send('opened');
+      channel.listeners.forEach(listener => listener(true));
     });
     socket.addEventListener("close", () => {
       console.info("Socket closed");
+      channel.listeners.forEach(listener => listener(false));
+      channel.pending.forEach(({ reject }) => reject(new Error("The preview server went away.")));
+      channel.pending.clear();
       socket.close();
       setTimeout(() => {
         console.info("socket closed refresh");
+        if (document.documentElement.dataset.vowelDirty === "true") return
         location.reload();
       }, 1000);
     });
@@ -39,6 +46,14 @@
     socket.addEventListener('message', e => {
       if (!isOpen()) return
       const target = JSON.parse(e.data);
+      if (target && target.id !== undefined && target.status) {
+        const waiting = channel.pending.get(target.id);
+        if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+        channel.pending.delete(target.id);
+        if (target.status === "ok") waiting.resolve(target.data);
+        else waiting.reject(new Error(target.message));
+        return
+      }
       if (target.extension !== ".html") {
         retryImages("/" + target.path);
         return
@@ -47,12 +62,14 @@
       if (!("/" + target.path).match(regex)) return
       updateFromTarget(target);
       if (!target.data) {
+        if (document.documentElement.dataset.vowelEditing === "true") return
         location.reload();
         return
       }
       const next = new DOMParser().parseFromString(target.data, "text/html");
       patchHead(document.head, next.head);
       patchBody(document.body, next.body);
+      channel.targets.forEach(listener => listener(next));
     });
   }
   function patchHead(head, nextHead) {
@@ -61,7 +78,7 @@
     const isTitle = element => element.tagName === "TITLE";
     const remaining = new Map();
     for (const element of head.children) {
-      if (isTitle(element)) continue
+      if (isTitle(element) || isClients(element)) continue
       const key = element.outerHTML;
       if (!remaining.has(key)) remaining.set(key, []);
       remaining.get(key).push(element);
@@ -86,9 +103,12 @@
     }
     pending.forEach(clone => place(clone, null));
     for (const element of [...head.children]) {
-      if (isTitle(element) || keep.has(element)) continue
+      if (isTitle(element) || keep.has(element) || isClients(element)) continue
       element.remove();
     }
+  }
+  function isClients(element) {
+    return element.hasAttribute("data-vowel-client") || (element.tagName === "STYLE" && element.id.startsWith("svelte-"))
   }
   function patchBody(body, nextBody) {
     const editing = document.documentElement.dataset.vowelEditing === "true";

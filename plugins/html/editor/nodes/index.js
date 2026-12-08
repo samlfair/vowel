@@ -8,7 +8,7 @@ export { default as Alert } from "./Alert.svelte"
 export { default as CodeBlock } from "./CodeBlock.svelte"
 export { default as ThematicBreak } from "./ThematicBreak.svelte"
 export { default as Image } from "./Image.svelte"
-export { default as Embed } from "./Embed.svelte"
+export { default as Raw } from "./Raw.svelte"
 
 export { default as Strong } from "./Strong.svelte"
 export { default as Emphasis } from "./Emphasis.svelte"

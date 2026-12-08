@@ -1,19 +1,22 @@
 <script>
   import { getContext } from "svelte"
-  import { Node, CustomProperty } from "svedit"
+  import { Node, TextProperty } from "svedit"
 
   const svedit = getContext("svedit")
-
   let { path } = $props()
-
   const node = $derived(svedit.session.get(path))
+
+  function language(event) {
+    event.preventDefault()
+    window.dispatchEvent(new CustomEvent("vowel-edit-language", { detail: { path } }))
+  }
 </script>
 
-<!-- Read-only for now: the code is a string property, not a text
-     property, so it has no inline editing surface yet. -->
 <Node {path}>
-  <CustomProperty tag="pre" path={[...path, "code"]}>
-    <code contenteditable="false" class={node.language ? `language-${node.language}` : ""}
-      >{node.code}</code>
-  </CustomProperty>
+  <div class="vowel-code">
+    <div class="vowel-code-bar" contenteditable="false">
+      <button type="button" onmousedown={language}>{node.language || "Plain text"}</button>
+    </div>
+    <TextProperty tag="pre" class={node.language ? `language-${node.language}` : ""} path={[...path, "code"]} placeholder="Code" />
+  </div>
 </Node>

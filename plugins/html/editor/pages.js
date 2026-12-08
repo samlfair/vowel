@@ -1,0 +1,121 @@
+// Page-level actions: a new page or folder, deleting a page (marking it
+// deleted, with an undo), and editing the page's whole source.
+
+import { command } from "./socket.js"
+import { ask, toast } from "./store.svelte.js"
+import { app, save, dirtyState, reload } from "./app.svelte.js"
+
+const DELETED = "vowel-editor-deleted"
+
+/**
+ * Waits for a url to be served - a new page is built a moment after its
+ * file is written - then goes to it.
+ * @param {string} url
+ */
+async function goWhenBuilt(url) {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null)
+    if (response?.ok) break
+    await new Promise(resolve => setTimeout(resolve, 150))
+  }
+  if (dirtyState()) await save()
+  location.href = url
+}
+
+/**
+ * Asks for a new page's title, kind and folder, and creates it. A name
+ * that is taken is said so in the dialog, which stays open; a deleted
+ * page by that name can be restored from it.
+ * @param {{parentURL?: string, parentLabel?: string}} [where]
+ */
+export async function newPage(where = {}) {
+  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }))
+  const state = { titleValue: "", pageKind: "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null }
+  for (;;) {
+    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) })
+    if (!answer) return
+    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null })
+    if (answer.restore) {
+      await command("editor-restore", { path: answer.restore })
+      toast("Restored the page.")
+      return goWhenBuilt("/" + answer.restore.replace(/\.md$/, "").toLowerCase())
+    }
+    const payload = answer.where === "parent" && where.parentURL
+      ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
+      : { folder: answer.folder, title: answer.title, kind: answer.kind }
+    const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }))
+    if (!result.error) {
+      toast(`Created ${result.path}.`)
+      return goWhenBuilt(result.url)
+    }
+    state.error = result.message
+    state.restorable = result.deleted ? result.path : null
+  }
+}
+
+/** The page's folder, for a new page beside it. */
+function currentFolder() {
+  const path = app.path ?? ""
+  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
+}
+
+/** Deletes the page: `status: deleted` in its frontmatter, then away to its parent. */
+export async function deletePage() {
+  if (!app.path) return
+  const title = app.title.value || app.path
+  const confirmed = await ask({
+    kind: "confirm",
+    title: `Delete “${title}”?`,
+    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
+    confirm: "Delete",
+    danger: true
+  })
+  if (!confirmed) return
+  if (dirtyState()) await save()
+  const first = await command("editor-delete", { path: app.path })
+  const result = first.warning
+    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
+    : first
+  if (!result) return
+  if (result.error) {
+    toast(result.message, "error")
+    return
+  }
+  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }))
+  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")]
+  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/"
+  location.href = parent
+}
+
+/** After a delete, the page it went to offers to undo it. */
+export function offerUndo() {
+  const stored = sessionStorage.getItem(DELETED)
+  if (!stored) return
+  sessionStorage.removeItem(DELETED)
+  const { path, title, url } = JSON.parse(stored)
+  toast(`Deleted “${title}”.`, "info", {
+    label: "Undo",
+    run: async () => {
+      await command("editor-restore", { path })
+      goWhenBuilt(url)
+    }
+  })
+}
+
+/** The page's whole file, as markdown, for what the blocks can't reach. */
+export async function editSource() {
+  if (!app.path) return
+  if (dirtyState()) await save()
+  const opened = await command("editor-open", { path: app.path })
+  if (opened.missing) return
+  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true })
+  if (text === null || text === undefined || text === opened.text) return
+  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text })
+  if (result.error === "conflict") {
+    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true })
+    if (!overwrite) return
+    await command("editor-replace", { path: app.path, hash: null, text, force: true })
+  }
+  await reload()
+  toast("Saved the page's source.")
+}

@@ -1,21 +1,19 @@
 <script>
   import { getContext } from "svelte"
-  import { Node, NodeArrayProperty } from "svedit"
+  import { Node, NodeArrayProperty, TextProperty } from "svedit"
+  import { alertLabel } from "../directives.js"
 
   const svedit = getContext("svedit")
-
   let { path } = $props()
-
   const node = $derived(svedit.session.get(path))
   const variant = $derived(node.variant || "note")
-  const label = $derived(variant.charAt(0).toUpperCase() + variant.slice(1))
 </script>
 
-<!-- Mirrors the html plugin's alert markup, including the heading it
-     injects in place of the consumed [!NOTE] marker. -->
+<!-- The html plugin's alert: the title is its heading, the type's name
+     when it has none. -->
 <Node {path}>
   <aside class="alert {variant}">
-    <h2 contenteditable="false">{label}</h2>
+    <TextProperty tag="h2" path={[...path, "title"]} placeholder={alertLabel(variant)} />
     <NodeArrayProperty path={[...path, "body"]} />
   </aside>
 </Node>
