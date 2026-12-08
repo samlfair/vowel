@@ -355,6 +355,9 @@ function makeValue(value, page, plain = false) {
 
   if (value instanceof Date) return makeTime(value)
 
+  // A yes or no is a checkbox, as a task list item is: shown, not set.
+  if (typeof value === "boolean") return h("input", { type: "checkbox", checked: value, disabled: true })
+
   if (value && typeof value === "object") {
     const rows = Object.entries(value).flatMap(([key, nested]) => {
       return [h("dt", key), h("dd", makeValue(nested, page, plain))]
