@@ -1,7 +1,7 @@
 import { readFile, writeFile, mkdir, readdir, stat, rename } from "node:fs/promises"
 import path from "node:path"
 import { stringify } from "yaml"
-import { openFile, mergeEdit, hashOf, serializeBlock } from "./source.js"
+import { openFile, mergeEdit, hashOf, serializeBlock, parseBlocks } from "./source.js"
 import { EXPECTED, STATUSES } from "../markdown/frontmatter.js"
 import { secretRouter, displayPath } from "../../secretPaths.js"
 
@@ -500,6 +500,15 @@ async function markdown({ mdast }) {
   return { markdown: serializeBlock(mdast) }
 }
 
+/**
+ * `editor-parse {markdown}`: a line of markdown typed in the editor, as
+ * blocks, so a paragraph typed as any block becomes that block.
+ * @param {{markdown: string}} payload
+ */
+async function parseTyped({ markdown }) {
+  return { blocks: parseBlocks(String(markdown ?? "")) }
+}
+
 /** @type {Votive.VotivePlugin} */
 export default {
   name: "editor",
@@ -513,6 +522,7 @@ export default {
     "editor-upload": upload,
     "editor-folders": folders,
     "editor-markdown": markdown,
+    "editor-parse": parseTyped,
     "editor-regroup": regroup,
     "editor-pages": pages,
     "editor-secrets": secrets,

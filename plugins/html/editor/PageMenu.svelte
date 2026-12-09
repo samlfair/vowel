@@ -44,6 +44,7 @@
     ["⌘E", "Code"],
     ["⌘⇧H", "Highlight"],
     ["⌘K", "Link"],
+    ["⌘/", "Block menu"],
     ["⌥⇧↑", "Move block up"],
     ["⌥⇧↓", "Move block down"],
     ["Tab", "Indent list item"],

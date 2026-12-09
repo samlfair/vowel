@@ -9,6 +9,7 @@
   import Notes from "./Notes.svelte"
   import LinkMenu from "./LinkMenu.svelte"
   import { openInternal } from "./pages.js"
+  import { typedAtCaret, typeBlock } from "./typed.js"
 
   // Mounted by main.js where section#content was, and with no element of
   // its own: the page's blocks are section#content's children again
@@ -20,21 +21,45 @@
   const session = $derived(app.session)
 
   // Markdown shortcuts at the start of a paragraph, as Notion takes them:
-  // "# " is a heading, "- " a list, "> " a quote, "```" code, "---" a
-  // divider. They only fire as the characters are typed, at the caret.
-  // Headings by their markdown level: the page's title is its only h1,
-  // so "# " is a level-2 heading too.
+  // "# " is a heading, "- " a list, "[ ] " a to-do, "> " a quote,
+  // "[!type] " an alert of any type, "```" code, "---" a divider. They
+  // only fire as the characters are typed, at the caret. Headings by
+  // their markdown level: the page's title is its only h1, so "# " is a
+  // level-2 heading too. Any other block is made by Enter (typed.js).
   const SHORTCUTS = [
     [/^#{1,2} $/, "heading2"],
     [/^### $/, "heading3"],
-    [/^####+ $/, "heading4"],
+    [/^#### $/, "heading4"],
+    [/^(#{5,6}) $/, "heading"],
+    [/^\[([ xX]?)\] $/, "todo"],
     [/^[-*+] $/, "bulleted"],
-    [/^1[.)] $/, "numbered"],
+    [/^(\d+)[.)] $/, "numbered"],
     [/^> $/, "quote"],
-    [/^```$/, "code", true],
-    [/^---$/, "divider", true],
-    [/^\[!(note|tip|warning)\] $/i, null]
+    [/^(```|~~~)$/, "code", true],
+    [/^(---|\*\*\*|___)$/, "divider", true],
+    [/^\[!([A-Za-z][\w-]*)\] $/, "alert"]
   ]
+
+  /**
+   * What a shortcut's match sets besides its kind: a heading's level, a
+   * to-do's check, a list's first number, an alert's type.
+   */
+  function refine(place, kind, match) {
+    const blockPath = [...place.arrayPath, place.index]
+    const sets = {
+      heading: () => [[["level"], match[1].length]],
+      todo: () => (match[1].trim() ? [[["items", 0, "checked"], true]] : []),
+      numbered: () => (Number(match[1]) !== 1 ? [[["start"], Number(match[1])]] : []),
+      alert: () => [[["variant"], match[1].toLowerCase()]]
+    }[kind]?.() ?? []
+    if (!sets.length) return
+    const tr = session.tr
+    for (const [key, value] of sets) tr.set([...blockPath, ...key], value)
+    session.apply(tr)
+  }
+
+  /** The kind turnInto makes for a shortcut's kind. */
+  const BUILDS = { heading: "heading4", alert: "note" }
 
   // Inline marks typed as markdown become marks when they close:
   // **bold**, *italic* or _italic_, `code`, ~~struck~~, ==highlighted==.
@@ -131,6 +156,7 @@
       if (session.inspect(selection.path)?.mark_types?.length && inlineShortcut(selection)) return
       const ownerPath = selection.path.slice(0, -1)
       const owner = session.get(ownerPath)
+      if (owner?.type === "list_item") return taskShortcut(ownerPath, owner, selection)
       if (owner?.type !== "paragraph") return
       const text = owner.content.content
       const prefix = text.slice(0, selection.anchor_offset)
@@ -148,11 +174,48 @@
         })
         tr.set_selection({ type: "text", path: selection.path, anchor_offset: 0, focus_offset: 0 })
         session.apply(tr)
-        turnInto(session, { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }, kind ?? match[1].toLowerCase())
+        // "[!type] " in a quote's first paragraph turns the quote: "> [!note] ".
+        const own = { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }
+        const quotePath = own.arrayPath.slice(0, -1)
+        const inQuote = kind === "alert" && own.index === 0 && session.get(quotePath)?.type === "blockquote"
+        const place = inQuote ? { arrayPath: quotePath.slice(0, -1), index: quotePath.at(-1) } : own
+        turnInto(session, place, BUILDS[kind] ?? kind)
+        refine(place, kind, match)
         return
       }
     })
   })
+
+  /** "[ ] " or "[x] " at the start of a list item makes it a to-do. */
+  function taskShortcut(ownerPath, owner, selection) {
+    const prefix = owner.content.content.slice(0, selection.anchor_offset)
+    const match = !owner.task && prefix.match(/^\[([ xX]?)\] $/)
+    if (!match) return
+    const shift = prefix.length
+    const tr = session.tr
+    tr.set([...ownerPath, "content"], {
+      ...owner.content,
+      content: owner.content.content.slice(shift),
+      marks: owner.content.marks
+        .map(mark => ({ ...mark, start_offset: mark.start_offset - shift, end_offset: mark.end_offset - shift }))
+        .filter(mark => mark.start_offset >= 0)
+    })
+    tr.set([...ownerPath, "task"], true)
+    tr.set([...ownerPath, "checked"], Boolean(match[1].trim()))
+    tr.set_selection({ type: "text", path: selection.path, anchor_offset: 0, focus_offset: 0 })
+    session.apply(tr)
+  }
+
+  /** Enter at the end of a paragraph typed as a block makes the block. */
+  function onEnter(event) {
+    if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return
+    if (!event.target.closest?.(".svedit")) return
+    const typed = typedAtCaret(session)
+    if (!typed) return
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    typeBlock(session, typed)
+  }
 
   // A click on a link follows it, as on the page, after saving: a
   // wikilink or hashtag to its page (or to making it), a link to this
@@ -216,7 +279,7 @@
   })
 </script>
 
-<svelte:window onkeydown={(event) => key_mapper.handle_keydown(event)} />
+<svelte:window onkeydowncapture={onEnter} onkeydown={(event) => key_mapper.handle_keydown(event)} />
 
 {#key app.version}
   <Svedit {session} editable={true} path={[session.doc.document_id]} />

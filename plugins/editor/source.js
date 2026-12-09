@@ -154,6 +154,20 @@ export function classify(text, filePath) {
 }
 
 /**
+ * Markdown typed in the editor, read as blocks of a page's body: no
+ * title and no natural metadata, which only the top of a file has.
+ * @param {string} markdown
+ */
+export function parseBlocks(markdown) {
+  const tree = parse(markdown)
+  return tree.children.map(node => ({
+    type: node.type,
+    text: markdown.slice(node.position.start.offset, node.position.end.offset),
+    mdast: bare(node, markdown)
+  }))
+}
+
+/**
  * What the editor opens with.
  * @param {string} text
  * @param {string} filePath

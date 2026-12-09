@@ -5,5 +5,5 @@
 
 <!-- The block is the <p>, as the page's is; its text is a span. -->
 <Node {path} tag="p">
-  <TextProperty tag="span" path={[...path, "content"]} placeholder="Write something" />
+  <TextProperty tag="span" path={[...path, "content"]} placeholder="Write, or press ⌘/ for blocks" />
 </Node>

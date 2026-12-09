@@ -289,3 +289,17 @@ export function clearMarks(session) {
   tr._cascade_delete_unreferenced_nodes(marks.map(({ node_id }) => node_id))
   session.apply(tr)
 }
+
+/**
+ * A table's first row, typed: `| Name | Date |` is a table with those
+ * headings and an empty row below them.
+ * @param {string} line
+ */
+export function tableFromRow(line) {
+  const match = line.trim().match(/^\|(.+)\|$/)
+  if (!match) return null
+  const headings = match[1].split("|").map(cell => cell.trim())
+  const id = generateId()
+  const node = { id, type: "table", columns: headings.length, cells: [...headings, ...headings.map(() => "")], align: headings.map(() => "") }
+  return { nodes: { [id]: node }, ids: [id] }
+}

@@ -477,6 +477,17 @@ export function buildDocument(blocks, hints = new Map()) {
 }
 
 /**
+ * Blocks the server parsed from typed markdown (`editor-parse`), as
+ * nodes for the page: the new nodes, and the blocks' ids in order.
+ * @param {{type: string, text: string, mdast: any}[]} blocks
+ */
+export function blocksFromParsed(blocks) {
+  const { doc } = buildDocument(blocks.map((block, index) => ({ ...block, key: `t${index}` })))
+  const { [doc.document_id]: page, ...nodes } = doc.nodes
+  return { nodes, ids: page.body.nodes }
+}
+
+/**
  * A block as the server will serialize it, to tell whether it changed:
  * the same string at open and at save means the file's text is kept.
  * @param {string} id

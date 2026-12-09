@@ -1,7 +1,7 @@
 <script>
   import { ICONS } from "./icons.js"
   import { alertLabel } from "./directives.js"
-  import { BLOCK_KINDS, duplicateBlock, moveBlock, deleteBlock, insertParagraphAfter } from "./transforms.js"
+  import { BLOCK_KINDS, duplicateBlock, moveBlock, deleteBlock, insertParagraphAfter, topIndex } from "./transforms.js"
   import { chooseKind, editRaw } from "./actions.js"
 
   // The handle beside the block under the pointer, as Notion's: "+"
@@ -52,16 +52,113 @@
     turnOpen = false
   }
 
+  // "+" adds the kind below the block; ⌘/ on an empty paragraph turns
+  // the paragraph itself.
   async function addKind(kind, variant = null) {
     const at = { arrayPath: menu.arrayPath, index: menu.index }
+    const replacing = menu.replacing
     close()
-    insertParagraphAfter(session, at)
-    if (kind === "paragraph") return
-    await chooseKind(session, { arrayPath: at.arrayPath, index: at.index + 1 }, kind)
-    if (!variant) return
+    if (!replacing) insertParagraphAfter(session, at)
+    const target = replacing ? at : { arrayPath: at.arrayPath, index: at.index + 1 }
+    if (kind !== "paragraph") await chooseKind(session, target, kind)
+    if (variant) {
+      const tr = session.tr
+      tr.set([...target.arrayPath, target.index, "variant"], variant)
+      session.apply(tr)
+    }
+    refocus()
+  }
+
+  /**
+   * ⌘/ (Ctrl+/): the menu of the block with the caret, from the
+   * keyboard, below the block. On an empty paragraph it is the kinds,
+   * which the paragraph becomes; on any other block, its own menu.
+   */
+  function openByKey() {
+    if (menu) {
+      close()
+      refocus()
+      return true
+    }
+    const index = topIndex(session?.selection)
+    const element = index === null ? null : blocks()[index]
+    if (!element) return false
+    const arrayPath = [session.doc.document_id, "body"]
+    const node = session.get([...arrayPath, index])
+    const empty = node?.type === "paragraph" && !node.content.content
+    const rect = element.getBoundingClientRect()
+    const host = document.getElementById("content").getBoundingClientRect()
+    hovered = null
+    turnOpen = false
+    alertOpen = false
+    menu = { arrayPath, index, top: rect.bottom + 4, above: rect.top, left: host.left, adding: empty, replacing: empty, keyboard: true }
+    return true
+  }
+
+  /**
+   * Gives the page's text its focus back, with its caret, after a menu
+   * opened from the keyboard took it.
+   */
+  function refocus() {
+    const canvas = document.querySelector("main .svedit-canvas")
+    if (!canvas || canvas.contains(document.activeElement)) return
+    canvas.focus()
+    if (!session.selection) return
     const tr = session.tr
-    tr.set([...at.arrayPath, at.index + 1, "variant"], variant)
+    tr.set_selection(session.selection)
     session.apply(tr)
+  }
+
+  /** A menu opened from the keyboard starts on its first item. */
+  function focusFirst(element) {
+    if (!menu?.keyboard) return
+    requestAnimationFrame(() => element.querySelector("button")?.focus())
+  }
+
+  /**
+   * The menu's keys: the arrows, Home and End move through it, a
+   * letter to the next item it begins, → opens a submenu, and Escape
+   * closes it. They stay in the menu, away from the page's text.
+   */
+  function onmenukey(event) {
+    event.stopPropagation()
+    if (event.key === "Escape") {
+      event.preventDefault()
+      close()
+      refocus()
+      return
+    }
+    if (event.target.matches("input")) return
+    const items = [...event.currentTarget.querySelectorAll("button")]
+    const at = items.indexOf(document.activeElement)
+    const steps = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1 }
+    if (event.key in steps) {
+      event.preventDefault()
+      items.at(steps[event.key] % items.length)?.focus()
+      return
+    }
+    if (event.key === "ArrowRight" && document.activeElement?.getAttribute("aria-expanded") === "false") {
+      event.preventDefault()
+      document.activeElement.click()
+      return
+    }
+    if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return
+    const letter = event.key.toLowerCase()
+    const ordered = [...items.slice(at + 1), ...items.slice(0, at + 1)]
+    ordered.find(item => item.textContent.trim().toLowerCase().startsWith(letter))?.focus()
+  }
+
+  function onwindowkey(event) {
+    if ((event.metaKey || event.ctrlKey) && event.key === "/" && !event.altKey) {
+      if (!openByKey()) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      return
+    }
+    if (menu && event.key === "Escape") {
+      close()
+      refocus()
+    }
   }
 
   function openMenu(event) {
@@ -92,7 +189,10 @@
       const room = bottom - 8
       element.style.maxBlockSize = `${room}px`
       const height = Math.min(element.scrollHeight, room)
-      const top = Math.max(8, Math.min(menu?.top ?? 8, bottom - height))
+      // Opened from the keyboard below a block, it goes above the block
+      // where there is no room below, rather than over it.
+      const flipped = menu?.above !== undefined && (menu.top + height > bottom) ? menu.above - 4 - height : null
+      const top = Math.max(8, flipped !== null && flipped >= 8 ? flipped : Math.min(menu?.top ?? 8, bottom - height))
       element.style.top = `${top}px`
       const left = Math.max(8, Math.min(menu?.left ?? 8, window.innerWidth - element.offsetWidth - 8))
       element.style.left = `${left}px`
@@ -107,6 +207,7 @@
     const at = { arrayPath: menu.arrayPath, index: menu.index }
     close()
     await action(at)
+    refocus()
   }
 
   // Dragging the grip moves the block; a press without a drag opens the
@@ -173,7 +274,7 @@
   }
 </script>
 
-<svelte:window {onpointermove} onkeydown={(event) => { if (menu && event.key === "Escape") close() }} onscroll={() => (hovered = null)} />
+<svelte:window {onpointermove} onkeydowncapture={onwindowkey} onscroll={() => (hovered = null)} />
 
 {#if drag?.line}
   <div class="vowel-drop-line" data-vowel-client style="top: {drag.line.top}px; left: {drag.line.left}px; width: {drag.line.width}px"></div>
@@ -203,7 +304,7 @@
 {/if}
 
 {#if menu?.adding}
-  <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Add a block" {@attach fit}>
+  <div class="vowel-block-menu vowel-add-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label={menu.replacing ? "Turn into" : "Add a block"} tabindex="-1" {@attach fit} {@attach focusFirst} onkeydown={onmenukey}>
     <div class="scroll">
       {#each BLOCK_KINDS as kind}
         {#if kind.id === "note"}
@@ -216,7 +317,7 @@
     </div>
   </div>
 {:else if menu}
-  <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Block" {@attach fit}>
+  <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Block" tabindex="-1" {@attach fit} {@attach focusFirst} onkeydown={onmenukey}>
     <div class="scroll">
       <button type="button" role="menuitem" aria-expanded={turnOpen} onmousedown={(event) => event.preventDefault()} onclick={() => { turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">{turnOpen ? "⌄" : "›"}</span></button>
       {#if turnOpen}

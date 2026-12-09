@@ -88,7 +88,7 @@
 <div class="vowel-format" data-vowel-client role="group" aria-label="Formatting" {@attach dock}>
   <div class="turn vowel-group">
     <button type="button" id="vowel-kind" class="kind" aria-haspopup="menu" aria-expanded={kindsOpen} aria-disabled={kindsDisabled} commandfor={kindsDisabled ? null : "vowel-kinds"} command="toggle-popover" onmousedown={keep}>{kindLabel} <span aria-hidden="true">▾</span></button>
-    <div id="vowel-kinds" class="vowel-menu dropdown" popover="auto" role="menu" aria-labelledby="vowel-kind" bind:this={kinds} {ontoggle} onkeydown={onkindskey}>
+    <div id="vowel-kinds" class="vowel-menu dropdown" popover="auto" role="menu" tabindex="-1" aria-labelledby="vowel-kind" bind:this={kinds} {ontoggle} onkeydown={onkindskey}>
       {#each turnable as kind}
         <button type="button" role="menuitem" onmousedown={keep} onclick={() => turn(kind)}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
       {/each}

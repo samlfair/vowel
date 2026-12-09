@@ -48,6 +48,10 @@ Per the modern-web-guidance review (Dec 9).
 - **Hover is for pointers**: hover styles are in `@media (hover:
   hover)`, and a control shown on hover is always shown on a touch
   screen, and to the keyboard on focus.
+- **Every block can be typed as its markdown** (`typed.js`): the
+  common ones as they are typed, the rest when Enter ends the line.
+  **⌘/ opens the block menu from the keyboard**, and an empty
+  paragraph says so.
 - **Enter that does something checks `isComposing`**, so it never
   takes the Enter that confirms an input method's word.
 

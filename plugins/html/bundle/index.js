@@ -11375,6 +11375,11 @@ ${fallback_html}`;
 	  nodes[pageId] = { id: pageId, type: "page", body: { nodes: body, marks: [], annotations: [] } };
 	  return { doc: fill_document_defaults({ document_id: pageId, nodes }, schema), keys }
 	}
+	function blocksFromParsed(blocks) {
+	  const { doc } = buildDocument(blocks.map((block, index) => ({ ...block, key: `t${index}` })));
+	  const { [doc.document_id]: page, ...nodes } = doc.nodes;
+	  return { nodes, ids: page.body.nodes }
+	}
 	function fingerprint(id, nodes) {
 	  return JSON.stringify(toMdast(id, nodes))
 	}
@@ -11661,6 +11666,14 @@ ${fallback_html}`;
 	  tr._cascade_delete_unreferenced_nodes(marks.map(({ node_id }) => node_id));
 	  session.apply(tr);
 	}
+	function tableFromRow(line) {
+	  const match = line.trim().match(/^\|(.+)\|$/);
+	  if (!match) return null
+	  const headings = match[1].split("|").map(cell => cell.trim());
+	  const id = generateId();
+	  const node = { id, type: "table", columns: headings.length, cells: [...headings, ...headings.map(() => "")], align: headings.map(() => "") };
+	  return { nodes: { [id]: node }, ids: [id] }
+	}
 
 	function Overlays($$anchor) {
 		// Overlays component for custom UI only (link previews, image editors, etc.)
@@ -11706,7 +11719,7 @@ ${fallback_html}`;
 						get path() {
 							return get$1($0);
 						},
-						placeholder: 'Write something'
+						placeholder: 'Write, or press ⌘/ for blocks'
 					});
 				}
 			},
@@ -15924,7 +15937,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root$c = from_html(`<button type="button" role="menuitem" class="svelte-9fczuw"><span class="icon svelte-9fczuw"></span> </button>`);
 	var root_1$b = from_html(`<span aria-hidden="true"> </span>`);
 	var root_2$a = from_html(`<button type="button" class="mark svelte-9fczuw"><!></button>`);
-	var root_3$9 = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn vowel-group"><button type="button" id="vowel-kind" class="kind svelte-9fczuw" aria-haspopup="menu" command="toggle-popover"> <span aria-hidden="true">▾</span></button> <div id="vowel-kinds" class="vowel-menu dropdown svelte-9fczuw" popover="auto" role="menu" aria-labelledby="vowel-kind"></div></div> <div class="vowel-group"></div> <div class="vowel-group"><button type="button" class="mark svelte-9fczuw" title="Link (⌘K)" aria-label="Link" aria-keyshortcuts="Meta+K"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div></div>`);
+	var root_3$9 = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn vowel-group"><button type="button" id="vowel-kind" class="kind svelte-9fczuw" aria-haspopup="menu" command="toggle-popover"> <span aria-hidden="true">▾</span></button> <div id="vowel-kinds" class="vowel-menu dropdown svelte-9fczuw" popover="auto" role="menu" tabindex="-1" aria-labelledby="vowel-kind"></div></div> <div class="vowel-group"></div> <div class="vowel-group"><button type="button" class="mark svelte-9fczuw" title="Link (⌘K)" aria-label="Link" aria-keyshortcuts="Meta+K"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div></div>`);
 
 	const $$css$a = {
 		hash: 'svelte-9fczuw',
@@ -16216,11 +16229,11 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_4$6 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div>`);
 	var root_5$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span><span class="more svelte-16s9cnx"> </span></button> <!>`, 1);
 	var root_6$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
-	var root_7$5 = from_html(`<div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" aria-label="Add a block"><div class="scroll svelte-16s9cnx"></div></div>`);
+	var root_7$5 = from_html(`<div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" tabindex="-1"><div class="scroll svelte-16s9cnx"></div></div>`);
 	var root_8$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span> </button>`);
 	var root_9$4 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
 	var root_10$4 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Alert type <span class="more svelte-16s9cnx"> </span></button> <!>`, 1);
-	var root_11$3 = from_html(`<div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" aria-label="Block"><div class="scroll svelte-16s9cnx"><button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx"> </span></button> <!> <!> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Duplicate</button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Edit as markdown</button> <div class="separator svelte-16s9cnx" role="separator"></div> <button type="button" role="menuitem" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div></div>`);
+	var root_11$3 = from_html(`<div class="vowel-block-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" aria-label="Block" tabindex="-1"><div class="scroll svelte-16s9cnx"><button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↻</span>Turn into <span class="more svelte-16s9cnx"> </span></button> <!> <!> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Duplicate</button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↑</span>Move up<kbd class="svelte-16s9cnx">⌥⇧↑</kbd></button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx">↓</span>Move down<kbd class="svelte-16s9cnx">⌥⇧↓</kbd></button> <button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span>Edit as markdown</button> <div class="separator svelte-16s9cnx" role="separator"></div> <button type="button" role="menuitem" class="danger svelte-16s9cnx"><span class="icon svelte-16s9cnx">⌫</span>Delete</button></div></div>`);
 	var root_12$3 = from_html(`<!> <!> <!> <!>`, 1);
 
 	const $$css$9 = {
@@ -16236,11 +16249,30 @@ html[data-vowel-editing] main>h1:empty::before {
 		// adds a block below it, of a kind chosen from a menu, and "⋮⋮" opens
 		// the block's menu. The blocks are section#content's children.
 		// "+" opens the kinds; the chosen one is added below the block.
+		// "+" adds the kind below the block; ⌘/ on an empty paragraph turns
+		// the paragraph itself.
+		/**
+		 * ⌘/ (Ctrl+/): the menu of the block with the caret, from the
+		 * keyboard, below the block. On an empty paragraph it is the kinds,
+		 * which the paragraph becomes; on any other block, its own menu.
+		 */
+		/**
+		 * Gives the page's text its focus back, with its caret, after a menu
+		 * opened from the keyboard took it.
+		 */
+		/** A menu opened from the keyboard starts on its first item. */
+		/**
+		 * The menu's keys: the arrows, Home and End move through it, a
+		 * letter to the next item it begins, → opens a submenu, and Escape
+		 * closes it. They stay in the menu, away from the page's text.
+		 */
 		/**
 		 * Keeps a menu on the screen and above the menubar, however tall it
 		 * grows (a submenu opening): moved up, and scrolling if it must, and
 		 * moved in from the window's edge.
 		 */
+		// Opened from the keyboard below a block, it goes above the block
+		// where there is no room below, rather than over it.
 		// Dragging the grip moves the block; a press without a drag opens the
 		// menu. The line shows where it will land.
 		// An alert's type: GFM's five, and the two more Vowel colors, or any
@@ -16248,23 +16280,23 @@ html[data-vowel-editing] main>h1:empty::before {
 		/** An alert type typed under "Other": one word. */
 		alertTypes = ($$anchor, current = noop, choose = noop) => {
 			var div = root_1$a();
-			var node = child(div);
+			var node_1 = child(div);
 
-			each(node, 17, () => ALERT_TYPES, index, ($$anchor, type) => {
+			each(node_1, 17, () => ALERT_TYPES, index, ($$anchor, type) => {
 				var button = root$b();
 				var span = child(button);
-				var node_1 = child(span);
+				var node_2 = child(span);
 
 				{
 					var consequent = ($$anchor) => {
 						var fragment = comment();
-						var node_2 = first_child(fragment);
+						var node_3 = first_child(fragment);
 
-						html(node_2, () => ICONS.check);
+						html(node_3, () => ICONS.check);
 						append($$anchor, fragment);
 					};
 
-					if_block(node_1, ($$render) => {
+					if_block(node_2, ($$render) => {
 						if (current() === get$1(type)) $$render(consequent);
 					});
 				}
@@ -16280,22 +16312,22 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, button);
 			});
 
-			var form = sibling(node, 2);
+			var form = sibling(node_1, 2);
 			var span_1 = child(form);
-			var node_3 = child(span_1);
+			var node_4 = child(span_1);
 
 			{
 				var consequent_1 = ($$anchor) => {
 					var fragment_1 = comment();
-					var node_4 = first_child(fragment_1);
+					var node_5 = first_child(fragment_1);
 
-					html(node_4, () => ICONS.check);
+					html(node_5, () => ICONS.check);
 					append($$anchor, fragment_1);
 				};
 
 				var d = user_derived(() => current() && !ALERT_TYPES.includes(current()));
 
-				if_block(node_3, ($$render) => {
+				if_block(node_4, ($$render) => {
 					if (get$1(d)) $$render(consequent_1);
 				});
 			}
@@ -16401,22 +16433,166 @@ html[data-vowel-editing] main>h1:empty::before {
 			set(turnOpen, false);
 		}
 
+		// "+" adds the kind below the block; ⌘/ on an empty paragraph turns
+		// the paragraph itself.
 		async function addKind(kind, variant = null) {
 			const at = { arrayPath: get$1(menu).arrayPath, index: get$1(menu).index };
+			const replacing = get$1(menu).replacing;
 
 			close();
-			insertParagraphAfter($$props.session, at);
 
-			if (kind === "paragraph") return;
+			if (!replacing) insertParagraphAfter($$props.session, at);
 
-			await chooseKind($$props.session, { arrayPath: at.arrayPath, index: at.index + 1 }, kind);
+			const target = replacing ? at : { arrayPath: at.arrayPath, index: at.index + 1 };
 
-			if (!variant) return;
+			if (kind !== "paragraph") await chooseKind($$props.session, target, kind);
+
+			if (variant) {
+				const tr = $$props.session.tr;
+
+				tr.set([...target.arrayPath, target.index, "variant"], variant);
+				$$props.session.apply(tr);
+			}
+
+			refocus();
+		}
+
+		/**
+		 * ⌘/ (Ctrl+/): the menu of the block with the caret, from the
+		 * keyboard, below the block. On an empty paragraph it is the kinds,
+		 * which the paragraph becomes; on any other block, its own menu.
+		 */
+		function openByKey() {
+			if (get$1(menu)) {
+				close();
+				refocus();
+
+				return true;
+			}
+
+			const index = topIndex($$props.session?.selection);
+			const element = index === null ? null : blocks()[index];
+
+			if (!element) return false;
+
+			const arrayPath = [$$props.session.doc.document_id, "body"];
+			const node = $$props.session.get([...arrayPath, index]);
+			const empty = node?.type === "paragraph" && !node.content.content;
+			const rect = element.getBoundingClientRect();
+			const host = document.getElementById("content").getBoundingClientRect();
+
+			set(hovered, null);
+			set(turnOpen, false);
+			set(alertOpen, false);
+
+			set(
+				menu,
+				{
+					arrayPath,
+					index,
+					top: rect.bottom + 4,
+					above: rect.top,
+					left: host.left,
+					adding: empty,
+					replacing: empty,
+					keyboard: true
+				},
+				true
+			);
+
+			return true;
+		}
+
+		/**
+		 * Gives the page's text its focus back, with its caret, after a menu
+		 * opened from the keyboard took it.
+		 */
+		function refocus() {
+			const canvas = document.querySelector("main .svedit-canvas");
+
+			if (!canvas || canvas.contains(document.activeElement)) return;
+
+			canvas.focus();
+
+			if (!$$props.session.selection) return;
 
 			const tr = $$props.session.tr;
 
-			tr.set([...at.arrayPath, at.index + 1, "variant"], variant);
+			tr.set_selection($$props.session.selection);
 			$$props.session.apply(tr);
+		}
+
+		/** A menu opened from the keyboard starts on its first item. */
+		function focusFirst(element) {
+			if (!get$1(menu)?.keyboard) return;
+
+			requestAnimationFrame(() => element.querySelector("button")?.focus());
+		}
+
+		/**
+		 * The menu's keys: the arrows, Home and End move through it, a
+		 * letter to the next item it begins, → opens a submenu, and Escape
+		 * closes it. They stay in the menu, away from the page's text.
+		 */
+		function onmenukey(event) {
+			event.stopPropagation();
+
+			if (event.key === "Escape") {
+				event.preventDefault();
+				close();
+				refocus();
+
+				return;
+			}
+
+			if (event.target.matches("input")) return;
+
+			const items = [...event.currentTarget.querySelectorAll("button")];
+			const at = items.indexOf(document.activeElement);
+
+			const steps = {
+				ArrowDown: at + 1,
+				ArrowUp: at - 1,
+				Home: 0,
+				End: items.length - 1
+			};
+
+			if (event.key in steps) {
+				event.preventDefault();
+				items.at(steps[event.key] % items.length)?.focus();
+
+				return;
+			}
+
+			if (event.key === "ArrowRight" && document.activeElement?.getAttribute("aria-expanded") === "false") {
+				event.preventDefault();
+				document.activeElement.click();
+
+				return;
+			}
+
+			if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return;
+
+			const letter = event.key.toLowerCase();
+			const ordered = [...items.slice(at + 1), ...items.slice(0, at + 1)];
+
+			ordered.find((item) => item.textContent.trim().toLowerCase().startsWith(letter))?.focus();
+		}
+
+		function onwindowkey(event) {
+			if ((event.metaKey || event.ctrlKey) && event.key === "/" && !event.altKey) {
+				if (!openByKey()) return;
+
+				event.preventDefault();
+				event.stopImmediatePropagation();
+
+				return;
+			}
+
+			if (get$1(menu) && event.key === "Escape") {
+				close();
+				refocus();
+			}
 		}
 
 		function openMenu(event) {
@@ -16468,7 +16644,14 @@ html[data-vowel-editing] main>h1:empty::before {
 				element.style.maxBlockSize = `${room}px`;
 
 				const height = Math.min(element.scrollHeight, room);
-				const top = Math.max(8, Math.min(get$1(menu)?.top ?? 8, bottom - height));
+
+				// Opened from the keyboard below a block, it goes above the block
+				// where there is no room below, rather than over it.
+				const flipped = get$1(menu)?.above !== undefined && get$1(menu).top + height > bottom ? get$1(menu).above - 4 - height : null;
+
+				const top = Math.max(8, flipped !== null && flipped >= 8
+					? flipped
+					: Math.min(get$1(menu)?.top ?? 8, bottom - height));
 
 				element.style.top = `${top}px`;
 
@@ -16491,6 +16674,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 			close();
 			await action(at);
+			refocus();
 		}
 
 		// Dragging the grip moves the block; a press without a drag opens the
@@ -16607,14 +16791,10 @@ html[data-vowel-editing] main>h1:empty::before {
 		var fragment_2 = root_12$3();
 
 		event('pointermove', $window, onpointermove);
-
-		event('keydown', $window, (event) => {
-			if (get$1(menu) && event.key === "Escape") close();
-		});
-
+		event('keydown', $window, onwindowkey, true);
 		event('scroll', $window, () => set(hovered, null));
 
-		var node_5 = first_child(fragment_2);
+		var node_6 = first_child(fragment_2);
 
 		{
 			var consequent_2 = ($$anchor) => {
@@ -16624,12 +16804,12 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_1);
 			};
 
-			if_block(node_5, ($$render) => {
+			if_block(node_6, ($$render) => {
 				if (get$1(drag)?.line) $$render(consequent_2);
 			});
 		}
 
-		var node_6 = sibling(node_5, 2);
+		var node_7 = sibling(node_6, 2);
 
 		{
 			var consequent_3 = ($$anchor) => {
@@ -16648,12 +16828,12 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_2);
 			};
 
-			if_block(node_6, ($$render) => {
+			if_block(node_7, ($$render) => {
 				if (get$1(hovered) && !get$1(menu)) $$render(consequent_3);
 			});
 		}
 
-		var node_7 = sibling(node_6, 2);
+		var node_8 = sibling(node_7, 2);
 
 		{
 			var consequent_4 = ($$anchor) => {
@@ -16663,12 +16843,12 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_3);
 			};
 
-			if_block(node_7, ($$render) => {
+			if_block(node_8, ($$render) => {
 				if (get$1(menu)) $$render(consequent_4);
 			});
 		}
 
-		var node_8 = sibling(node_7, 2);
+		var node_9 = sibling(node_8, 2);
 
 		{
 			var consequent_7 = ($$anchor) => {
@@ -16677,7 +16857,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 				each(div_5, 21, () => BLOCK_KINDS, index, ($$anchor, kind) => {
 					var fragment_3 = comment();
-					var node_9 = first_child(fragment_3);
+					var node_10 = first_child(fragment_3);
 
 					{
 						var consequent_6 = ($$anchor) => {
@@ -16692,14 +16872,14 @@ html[data-vowel-editing] main>h1:empty::before {
 							var span_4 = sibling(span_3);
 							var text_3 = only_child(span_4, true);
 
-							var node_10 = sibling(button_3, 2);
+							var node_11 = sibling(button_3, 2);
 
 							{
 								var consequent_5 = ($$anchor) => {
 									alertTypes($$anchor, () => null, () => (type) => addKind("note", type));
 								};
 
-								if_block(node_10, ($$render) => {
+								if_block(node_11, ($$render) => {
 									if (get$1(alertOpen)) $$render(consequent_5);
 								});
 							}
@@ -16737,7 +16917,7 @@ html[data-vowel-editing] main>h1:empty::before {
 							append($$anchor, button_4);
 						};
 
-						if_block(node_9, ($$render) => {
+						if_block(node_10, ($$render) => {
 							if (get$1(kind).id === "note") $$render(consequent_6); else $$render(alternate, -1);
 						});
 					}
@@ -16745,7 +16925,14 @@ html[data-vowel-editing] main>h1:empty::before {
 					append($$anchor, fragment_3);
 				});
 				attach(div_4, () => fit);
-				template_effect(() => set_style(div_4, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`));
+				attach(div_4, () => focusFirst);
+
+				template_effect(() => {
+					set_style(div_4, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`);
+					set_attribute(div_4, 'aria-label', get$1(menu).replacing ? "Turn into" : "Add a block");
+				});
+
+				delegated('keydown', div_4, onmenukey);
 				append($$anchor, div_4);
 			};
 
@@ -16756,7 +16943,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				var span_7 = sibling(child(button_5), 2);
 				var text_5 = only_child(span_7, true);
 
-				var node_11 = sibling(button_5, 2);
+				var node_12 = sibling(button_5, 2);
 
 				{
 					var consequent_8 = ($$anchor) => {
@@ -16781,12 +16968,12 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, div_8);
 					};
 
-					if_block(node_11, ($$render) => {
+					if_block(node_12, ($$render) => {
 						if (get$1(turnOpen)) $$render(consequent_8);
 					});
 				}
 
-				var node_12 = sibling(node_11, 2);
+				var node_13 = sibling(node_12, 2);
 
 				{
 					var consequent_10 = ($$anchor) => {
@@ -16799,14 +16986,14 @@ html[data-vowel-editing] main>h1:empty::before {
 						var span_10 = sibling(span_9, 2);
 						var text_7 = only_child(span_10);
 
-						var node_13 = sibling(button_7, 2);
+						var node_14 = sibling(button_7, 2);
 
 						{
 							var consequent_9 = ($$anchor) => {
 								alertTypes($$anchor, () => get$1(menuNode).variant || "note", () => setAlertType);
 							};
 
-							if_block(node_13, ($$render) => {
+							if_block(node_14, ($$render) => {
 								if (get$1(alertOpen)) $$render(consequent_9);
 							});
 						}
@@ -16828,12 +17015,12 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, fragment_6);
 					};
 
-					if_block(node_12, ($$render) => {
+					if_block(node_13, ($$render) => {
 						if (get$1(menuNode)?.type === "alert") $$render(consequent_10);
 					});
 				}
 
-				var button_8 = sibling(node_12, 2);
+				var button_8 = sibling(node_13, 2);
 				var span_11 = child(button_8);
 
 				html(span_11, () => ICONS.copy, true);
@@ -16847,6 +17034,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 				var button_12 = sibling(button_11, 4);
 				attach(div_6, () => fit);
+				attach(div_6, () => focusFirst);
 
 				template_effect(() => {
 					set_style(div_6, `top: ${get$1(menu).top ?? ''}px; left: ${get$1(menu).left ?? ''}px`);
@@ -16854,6 +17042,7 @@ html[data-vowel-editing] main>h1:empty::before {
 					set_text(text_5, get$1(turnOpen) ? "⌄" : "›");
 				});
 
+				delegated('keydown', div_6, onmenukey);
 				delegated('mousedown', button_5, (event) => event.preventDefault());
 
 				delegated('click', button_5, () => {
@@ -16893,7 +17082,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_6);
 			};
 
-			if_block(node_8, ($$render) => {
+			if_block(node_9, ($$render) => {
 				if (get$1(menu)?.adding) $$render(consequent_7); else if (get$1(menu)) $$render(consequent_11, 1);
 			});
 		}
@@ -16902,7 +17091,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		pop();
 	}
 
-	delegate(['mousedown', 'click', 'input', 'pointerdown']);
+	delegate(['mousedown', 'click', 'input', 'pointerdown', 'keydown']);
 
 	var root$a = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <label class="vowel-row-name"> </label> <div class="vowel-row-value"><textarea class="vowel-field svelte-4djlkz" rows="1" spellcheck="true"></textarea></div> <button type="button" class="vowel-button icon-only vowel-row-remove" title="Remove"></button></div>`);
 	var root_1$9 = from_html(`<section class="vowel-notes svelte-4djlkz" data-vowel-client=""><h2 class="vowel-grey svelte-4djlkz"> </h2> <div class="vowel-rows"></div></section>`);
@@ -17267,6 +17456,71 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	delegate(['mousedown', 'click']);
 
+	const LOOKS_LIKE = /^(>|\[!|[-*+] |\d+[.)] |#{1,6} |\*\*\*|___|~~~|!\[|<[A-Za-z!]|\/\S*$|\.\.?\/\S+$|~\/\S+$|\|.*\|$|https?:\/\/\S+$)/;
+	function typedAtCaret(session) {
+	  const selection = session?.selection;
+	  if (selection?.type !== "text" || selection.anchor_offset !== selection.focus_offset) return null
+	  const ownerPath = selection.path.slice(0, -1);
+	  const owner = session.get(ownerPath);
+	  if (owner?.type !== "paragraph" || owner.content.marks.length) return null
+	  const text = owner.content.content;
+	  if (selection.anchor_offset !== text.length || !LOOKS_LIKE.test(text)) return null
+	  const own = { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) };
+	  const parentPath = own.arrayPath.slice(0, -1);
+	  const parent = session.get(parentPath);
+	  const quoted = parent?.type === "blockquote" && parent.body.nodes.length === 1;
+	  return {
+	    own,
+	    place: quoted ? { arrayPath: parentPath.slice(0, -1), index: parentPath.at(-1) } : own,
+	    markdown: quoted ? `> ${text}` : text
+	  }
+	}
+	async function typeBlock(session, typed) {
+	  const doc = session.doc;
+	  const built = tableFromRow(typed.markdown) ?? await parsed(typed.markdown);
+	  if (session.doc !== doc) return
+	  const { arrayPath, index } = typed.place;
+	  const allowed = session.inspect(arrayPath)?.node_types ?? [];
+	  const first = built?.nodes[built.ids[0]];
+	  const changed = built && !(built.ids.length === 1 && first.type === "paragraph");
+	  if (!changed || !built.ids.every(id => allowed.includes(built.nodes[id].type))) {
+	    insertParagraphAfter(session, typed.own);
+	    return
+	  }
+	  const tr = session.tr;
+	  replaceBlock(tr, arrayPath, index, built.nodes, built.ids);
+	  const last = built.ids.length - 1;
+	  const lastNode = built.nodes[built.ids[last]];
+	  const lookup = id => built.nodes[id] ?? session.doc.nodes[id];
+	  if (lastNode.type === "list" || lastNode.type === "alert") {
+	    const blockPath = [...arrayPath, index + last];
+	    const textPath = lastNode.type === "list"
+	      ? [...blockPath, "items", lastNode.items.nodes.length - 1, "content"]
+	      : textPathIn(blockPath, lastNode, lookup);
+	    const end = textPath ? textOf(textPath, blockPath, lastNode, lookup) : 0;
+	    caretAt(tr, textPath, end, blockPath);
+	  } else {
+	    const id = generateId();
+	    insertBlocks(tr, arrayPath, index + last, { [id]: { id, type: "paragraph", content: emptyText() } }, [id]);
+	    caretAt(tr, [...arrayPath, index + last + 1, "content"], 0);
+	  }
+	  session.apply(tr);
+	}
+	function textOf(textPath, blockPath, node, lookup) {
+	  const rest = textPath.slice(blockPath.length);
+	  const value = rest.reduce((current, key) => {
+	    if (current === undefined) return undefined
+	    if (typeof key === "number") return lookup(current.nodes[key])
+	    return current[key]
+	  }, node);
+	  return value?.content?.length ?? 0
+	}
+	async function parsed(markdown) {
+	  const result = await command("editor-parse", { markdown }).catch(() => ({ blocks: [] }));
+	  const blocks = result.blocks.filter(block => block.type !== "footnoteDefinition" && block.type !== "definition");
+	  return blocks.length ? blocksFromParsed(blocks) : null
+	}
+
 	var root$8 = from_html(`<!> <!> <!> <!> <!>`, 1);
 
 	const $$css$6 = {
@@ -17289,21 +17543,50 @@ html[data-vowel-editing] main>h1:empty::before {
 		const session = user_derived(() => app.session);
 
 		// Markdown shortcuts at the start of a paragraph, as Notion takes them:
-		// "# " is a heading, "- " a list, "> " a quote, "```" code, "---" a
-		// divider. They only fire as the characters are typed, at the caret.
-		// Headings by their markdown level: the page's title is its only h1,
-		// so "# " is a level-2 heading too.
+		// "# " is a heading, "- " a list, "[ ] " a to-do, "> " a quote,
+		// "[!type] " an alert of any type, "```" code, "---" a divider. They
+		// only fire as the characters are typed, at the caret. Headings by
+		// their markdown level: the page's title is its only h1, so "# " is a
+		// level-2 heading too. Any other block is made by Enter (typed.js).
 		const SHORTCUTS = [
 			[/^#{1,2} $/, "heading2"],
 			[/^### $/, "heading3"],
-			[/^####+ $/, "heading4"],
+			[/^#### $/, "heading4"],
+			[/^(#{5,6}) $/, "heading"],
+			[/^\[([ xX]?)\] $/, "todo"],
 			[/^[-*+] $/, "bulleted"],
-			[/^1[.)] $/, "numbered"],
+			[/^(\d+)[.)] $/, "numbered"],
 			[/^> $/, "quote"],
-			[/^```$/, "code", true],
-			[/^---$/, "divider", true],
-			[/^\[!(note|tip|warning)\] $/i, null]
+			[/^(```|~~~)$/, "code", true],
+			[/^(---|\*\*\*|___)$/, "divider", true],
+			[/^\[!([A-Za-z][\w-]*)\] $/, "alert"]
 		];
+
+		/**
+		 * What a shortcut's match sets besides its kind: a heading's level, a
+		 * to-do's check, a list's first number, an alert's type.
+		 */
+		function refine(place, kind, match) {
+			const blockPath = [...place.arrayPath, place.index];
+
+			const sets = ({
+				heading: () => [[["level"], match[1].length]],
+				todo: () => match[1].trim() ? [[["items", 0, "checked"], true]] : [],
+				numbered: () => Number(match[1]) !== 1 ? [[["start"], Number(match[1])]] : [],
+				alert: () => [[["variant"], match[1].toLowerCase()]]
+			})[kind]?.() ?? [];
+
+			if (!sets.length) return;
+
+			const tr = get$1(session).tr;
+
+			for (const [key, value] of sets) tr.set([...blockPath, ...key], value);
+
+			get$1(session).apply(tr);
+		}
+
+		/** The kind turnInto makes for a shortcut's kind. */
+		const BUILDS = { heading: "heading4", alert: "note" };
 
 		// Inline marks typed as markdown become marks when they close:
 		// **bold**, *italic* or _italic_, `code`, ~~struck~~, ==highlighted==.
@@ -17491,6 +17774,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				const ownerPath = selection.path.slice(0, -1);
 				const owner = get$1(session).get(ownerPath);
 
+				if (owner?.type === "list_item") return taskShortcut(ownerPath, owner, selection);
 				if (owner?.type !== "paragraph") return;
 
 				const text = owner.content.content;
@@ -17522,12 +17806,71 @@ html[data-vowel-editing] main>h1:empty::before {
 					});
 
 					get$1(session).apply(tr);
-					turnInto(get$1(session), { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }, kind ?? match[1].toLowerCase());
+
+					// "[!type] " in a quote's first paragraph turns the quote: "> [!note] ".
+					const own = { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) };
+
+					const quotePath = own.arrayPath.slice(0, -1);
+					const inQuote = kind === "alert" && own.index === 0 && get$1(session).get(quotePath)?.type === "blockquote";
+
+					const place = inQuote
+						? { arrayPath: quotePath.slice(0, -1), index: quotePath.at(-1) }
+						: own;
+
+					turnInto(get$1(session), place, BUILDS[kind] ?? kind);
+					refine(place, kind, match);
 
 					return;
 				}
 			});
 		});
+
+		/** "[ ] " or "[x] " at the start of a list item makes it a to-do. */
+		function taskShortcut(ownerPath, owner, selection) {
+			const prefix = owner.content.content.slice(0, selection.anchor_offset);
+			const match = !owner.task && prefix.match(/^\[([ xX]?)\] $/);
+
+			if (!match) return;
+
+			const shift = prefix.length;
+			const tr = get$1(session).tr;
+
+			tr.set([...ownerPath, "content"], {
+				...owner.content,
+				content: owner.content.content.slice(shift),
+				marks: owner.content.marks.map((mark) => ({
+					...mark,
+					start_offset: mark.start_offset - shift,
+					end_offset: mark.end_offset - shift
+				})).filter((mark) => mark.start_offset >= 0)
+			});
+
+			tr.set([...ownerPath, "task"], true);
+			tr.set([...ownerPath, "checked"], Boolean(match[1].trim()));
+
+			tr.set_selection({
+				type: "text",
+				path: selection.path,
+				anchor_offset: 0,
+				focus_offset: 0
+			});
+
+			get$1(session).apply(tr);
+		}
+
+		/** Enter at the end of a paragraph typed as a block makes the block. */
+		function onEnter(event) {
+			if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return;
+			if (!event.target.closest?.(".svedit")) return;
+
+			const typed = typedAtCaret(get$1(session));
+
+			if (!typed) return;
+
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			typeBlock(get$1(session), typed);
+		}
 
 		// A click on a link follows it, as on the page, after saving: a
 		// wikilink or hashtag to its page (or to making it), a link to this
@@ -17619,6 +17962,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		var fragment = root$8();
 
+		event('keydown', $window, onEnter, true);
 		event('keydown', $window, (event) => key_mapper.handle_keydown(event));
 
 		var node = first_child(fragment);
@@ -18692,6 +19036,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			["⌘E", "Code"],
 			["⌘⇧H", "Highlight"],
 			["⌘K", "Link"],
+			["⌘/", "Block menu"],
 			["⌥⇧↑", "Move block up"],
 			["⌥⇧↓", "Move block down"],
 			["Tab", "Indent list item"],
