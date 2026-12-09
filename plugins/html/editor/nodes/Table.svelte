@@ -89,7 +89,7 @@
       }
       return focusCell(index + 1, false)
     }
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.isComposing) {
       event.preventDefault()
       const below = index + node.columns
       if (below > last) {
@@ -142,18 +142,18 @@
       {#if editing !== null}
         <div class="vowel-table-tools vowel-menu" role="toolbar" aria-label="Table">
           <span class="group">Row
-            <button type="button" title="Insert a row above" onmousedown={(event) => { event.preventDefault(); addRow(row - 1) }}>↑＋</button>
-            <button type="button" title="Insert a row below" onmousedown={(event) => { event.preventDefault(); addRow(row) }}>↓＋</button>
-            <button type="button" title="Delete this row" disabled={rows <= 1} onmousedown={(event) => { event.preventDefault(); removeRow(row); editing = null }}>✕</button>
+            <button type="button" title="Insert a row above" onmousedown={(event) => event.preventDefault()} onclick={() => { addRow(row - 1) }}>↑＋</button>
+            <button type="button" title="Insert a row below" onmousedown={(event) => event.preventDefault()} onclick={() => { addRow(row) }}>↓＋</button>
+            <button type="button" title="Delete this row" disabled={rows <= 1} onmousedown={(event) => event.preventDefault()} onclick={() => { removeRow(row); editing = null }}>✕</button>
           </span>
           <span class="group">Column
-            <button type="button" title="Insert a column to the left" onmousedown={(event) => { event.preventDefault(); addColumn(column - 1) }}>←＋</button>
-            <button type="button" title="Insert a column to the right" onmousedown={(event) => { event.preventDefault(); addColumn(column) }}>→＋</button>
-            <button type="button" title="Delete this column" disabled={node.columns <= 1} onmousedown={(event) => { event.preventDefault(); removeColumn(column); editing = null }}>✕</button>
+            <button type="button" title="Insert a column to the left" onmousedown={(event) => event.preventDefault()} onclick={() => { addColumn(column - 1) }}>←＋</button>
+            <button type="button" title="Insert a column to the right" onmousedown={(event) => event.preventDefault()} onclick={() => { addColumn(column) }}>→＋</button>
+            <button type="button" title="Delete this column" disabled={node.columns <= 1} onmousedown={(event) => event.preventDefault()} onclick={() => { removeColumn(column); editing = null }}>✕</button>
           </span>
           <span class="group">
             {#each [["", "Default"], ["left", "Left"], ["center", "Center"], ["right", "Right"]] as [value, label]}
-              <button type="button" class:on={(node.align[column] ?? "") === value} title="Align {label.toLowerCase()}" onmousedown={(event) => { event.preventDefault(); alignColumn(column, value) }}>{label}</button>
+              <button type="button" class:on={(node.align[column] ?? "") === value} title="Align {label.toLowerCase()}" onmousedown={(event) => event.preventDefault()} onclick={() => { alignColumn(column, value) }}>{label}</button>
             {/each}
           </span>
         </div>
@@ -177,15 +177,15 @@
                     onblur={() => { if (editing === index) editing = null }}
                   ></div>
                 {:else}
-                  <div class="cell" role="button" tabindex="-1" data-placeholder={rowIndex === 0 ? "Heading" : ""} onmousedown={(event) => { event.preventDefault(); focusCell(index) }}>{@html inlineHTML(node.cells[index])}</div>
+                  <div class="cell" role="button" tabindex="-1" data-placeholder={rowIndex === 0 ? "Heading" : ""} onmousedown={(event) => event.preventDefault()} onclick={() => { focusCell(index) }}>{@html inlineHTML(node.cells[index])}</div>
                 {/if}
               </svelte:element>
             {/each}
           </tr>
         {/each}
       </table>
-      <button type="button" class="add-row" title="Add a row" onmousedown={(event) => { event.preventDefault(); const first = node.cells.length; addRow(rows - 1); focusCell(first, false) }}>＋ Row</button>
-      <button type="button" class="add-column" title="Add a column" onmousedown={(event) => { event.preventDefault(); addColumn(node.columns - 1) }}>＋</button>
+      <button type="button" class="add-row" title="Add a row" onmousedown={(event) => event.preventDefault()} onclick={() => { const first = node.cells.length; addRow(rows - 1); focusCell(first, false) }}>＋ Row</button>
+      <button type="button" class="add-column" title="Add a column" onmousedown={(event) => event.preventDefault()} onclick={() => { addColumn(node.columns - 1) }}>＋</button>
     </figure>
   </CustomProperty>
 </Node>

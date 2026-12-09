@@ -181,7 +181,7 @@
 
 {#if hovered && !menu}
   <div class="vowel-handle" data-vowel-client style="top: {hovered.top}px; left: {hovered.left}px">
-    <button type="button" title="Add a block below" aria-label="Add a block" onmousedown={add}>{@html ICONS.plus}</button>
+    <button type="button" title="Add a block below" aria-label="Add a block" onmousedown={(event) => event.preventDefault()} onclick={add}>{@html ICONS.plus}</button>
     <button type="button" title="Drag to move, click for the menu" class="grip" aria-label="Block menu" onpointerdown={ongrip}>{@html ICONS.grip}</button>
   </div>
 {/if}
@@ -189,7 +189,7 @@
 {#snippet alertTypes(current, choose)}
   <div class="submenu">
     {#each ALERT_TYPES as type}
-      <button type="button" onmousedown={(event) => { event.preventDefault(); choose(type) }}><span class="icon">{#if current === type}{@html ICONS.check}{/if}</span>{alertLabel(type)}</button>
+      <button type="button" onmousedown={(event) => event.preventDefault()} onclick={() => { choose(type) }}><span class="icon">{#if current === type}{@html ICONS.check}{/if}</span>{alertLabel(type)}</button>
     {/each}
     <form class="other" onsubmit={(event) => { event.preventDefault(); const word = alertWord(otherType); if (word) choose(word) }}>
       <span class="icon">{#if current && !ALERT_TYPES.includes(current)}{@html ICONS.check}{/if}</span>
@@ -207,10 +207,10 @@
     <div class="scroll">
       {#each BLOCK_KINDS as kind}
         {#if kind.id === "note"}
-          <button type="button" role="menuitem" aria-expanded={alertOpen} onmousedown={(event) => { event.preventDefault(); alertOpen = !alertOpen }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span><span class="more">{alertOpen ? "⌄" : "›"}</span></button>
+          <button type="button" role="menuitem" aria-expanded={alertOpen} onmousedown={(event) => event.preventDefault()} onclick={() => { alertOpen = !alertOpen }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span><span class="more">{alertOpen ? "⌄" : "›"}</span></button>
           {#if alertOpen}{@render alertTypes(null, (type) => addKind("note", type))}{/if}
         {:else}
-          <button type="button" role="menuitem" onmousedown={(event) => { event.preventDefault(); addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span></button>
+          <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { addKind(kind.id) }}><span class="icon">{@html ICONS[kind.icon]}</span><span class="label">{kind.label}</span></button>
         {/if}
       {/each}
     </div>
@@ -218,24 +218,24 @@
 {:else if menu}
   <div class="vowel-block-menu vowel-menu" data-vowel-client style="top: {menu.top}px; left: {menu.left}px" role="menu" aria-label="Block" {@attach fit}>
     <div class="scroll">
-      <button type="button" aria-expanded={turnOpen} onmousedown={(event) => { event.preventDefault(); turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">{turnOpen ? "⌄" : "›"}</span></button>
+      <button type="button" role="menuitem" aria-expanded={turnOpen} onmousedown={(event) => event.preventDefault()} onclick={() => { turnOpen = !turnOpen }}><span class="icon">↻</span>Turn into <span class="more">{turnOpen ? "⌄" : "›"}</span></button>
       {#if turnOpen}
         <div class="submenu">
           {#each turnable as kind}
-            <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
+            <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => chooseKind(session, at, kind.id)) }}><span class="icon">{@html ICONS[kind.icon]}</span>{kind.label}</button>
           {/each}
         </div>
       {/if}
       {#if menuNode?.type === "alert"}
-        <button type="button" aria-expanded={alertOpen} onmousedown={(event) => { event.preventDefault(); alertOpen = !alertOpen }}><span class="icon">{@html ICONS.alert}</span>Alert type <span class="more">{alertLabel(menuNode.variant || "note")} {alertOpen ? "⌄" : "›"}</span></button>
+        <button type="button" role="menuitem" aria-expanded={alertOpen} onmousedown={(event) => event.preventDefault()} onclick={() => { alertOpen = !alertOpen }}><span class="icon">{@html ICONS.alert}</span>Alert type <span class="more">{alertLabel(menuNode.variant || "note")} {alertOpen ? "⌄" : "›"}</span></button>
         {#if alertOpen}{@render alertTypes(menuNode.variant || "note", setAlertType)}{/if}
       {/if}
-      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
-      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
-      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
-      <button type="button" onmousedown={(event) => { event.preventDefault(); act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">{@html ICONS.edit}</span>Edit as markdown</button>
-      <div class="separator"></div>
-      <button type="button" class="danger" onmousedown={(event) => { event.preventDefault(); act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
+      <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
+      <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
+      <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => moveBlock(session, at, 1)) }}><span class="icon">↓</span>Move down<kbd>⌥⇧↓</kbd></button>
+      <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => editRaw(session, [...at.arrayPath, at.index])) }}><span class="icon">{@html ICONS.edit}</span>Edit as markdown</button>
+      <div class="separator" role="separator"></div>
+      <button type="button" role="menuitem" class="danger" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => deleteBlock(session, at)) }}><span class="icon">⌫</span>Delete</button>
     </div>
   </div>
 {/if}

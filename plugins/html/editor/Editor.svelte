@@ -334,9 +334,26 @@
     transition: opacity 120ms;
   }
 
+  /* Shown on hover where there is a pointer, and to the keyboard;
+     always on a touch screen. */
   :global(.svedit .vowel-raw:hover .vowel-raw-edit),
-  :global(.svedit .vowel-image:hover .vowel-raw-edit) {
+  :global(.svedit .vowel-image:hover .vowel-raw-edit),
+  :global(.svedit .vowel-raw-edit:focus-visible) {
     opacity: 1;
+  }
+
+  @media (hover: none) {
+    :global(.svedit .vowel-raw-edit) {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.svedit .vowel-raw),
+    :global(.svedit .vowel-image),
+    :global(.svedit .vowel-raw-edit) {
+      transition: none;
+    }
   }
 
   :global(.svedit .vowel-image img) {

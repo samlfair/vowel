@@ -81,8 +81,11 @@ export default `
   border-radius: var(--borderradius-tight, 0.25em);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    background: color-mix(in oklab, currentColor 8%, transparent);
+  /* A pointer's hover only: a touch would leave it on. */
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled=true]) {
+      background: color-mix(in oklab, currentColor 8%, transparent);
+    }
   }
 
   &:focus-visible {
@@ -90,7 +93,9 @@ export default `
     outline-offset: -2px;
   }
 
-  &:disabled {
+  /* A toolbar's button is disabled with aria-disabled, so the arrow
+     keys still reach it. */
+  &:is(:disabled, [aria-disabled=true]) {
     color: color-mix(in oklab, currentColor 35%, transparent);
     cursor: default;
   }
@@ -104,7 +109,7 @@ export default `
     }
   }
 
-  &.danger:hover:not(:disabled) {
+  &.danger:hover:not(:disabled, [aria-disabled=true]) {
     color: var(--color-icon-alert-danger, #c4554d);
   }
 
@@ -216,18 +221,22 @@ export default `
   margin: 0;
 }
 
-/* The gutter's button, shown on its row's hover, or its box's. */
+/* The gutter's button, shown on its row's hover, or its box's, where
+   there is a pointer to hover with; on a touch screen, always. */
 .vowel-row-remove {
   grid-column: 4;
   justify-self: center;
-  opacity: 0;
 
-  .vowel-row:hover>&,
-  .vowel-row:hover>.vowel-row-value>&,
-  .vowel-box:hover+&,
-  &:hover,
-  &:focus-visible {
-    opacity: 1;
+  @media (hover: hover) {
+    opacity: 0;
+
+    .vowel-row:hover>&,
+    .vowel-row:hover>.vowel-row-value>&,
+    .vowel-box:hover+&,
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 
   .vowel-row-value>& {

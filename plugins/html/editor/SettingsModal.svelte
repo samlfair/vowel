@@ -125,25 +125,39 @@
     for (const { variable } of rampSettings) document.documentElement.style.removeProperty(variable)
   })
 
+  /**
+   * The tabs' keys: the arrows, Home and End choose the next tab and
+   * move to it, and Tab goes on to the tab's panel.
+   */
+  function ontabkey(event) {
+    const at = tabs.findIndex(item => item.id === tab.id)
+    const back = getComputedStyle(event.currentTarget).direction === "rtl" ? "ArrowRight" : "ArrowLeft"
+    const steps = { [back]: at - 1, [back === "ArrowLeft" ? "ArrowRight" : "ArrowLeft"]: at + 1, Home: 0, End: tabs.length - 1 }
+    if (!(event.key in steps)) return
+    event.preventDefault()
+    tab = tabs[(steps[event.key] + tabs.length) % tabs.length]
+    event.currentTarget.querySelector(`#vowel-tab-${tab.id}`)?.focus()
+  }
+
   function showModal(element) {
     element.showModal()
     return () => element.close()
   }
 </script>
 
-<dialog class="vowel-settings vowel-surface" data-vowel-client aria-label="Settings" autofocus {@attach showModal} oncancel={(event) => { event.preventDefault(); close() }} onmousedown={(event) => { if (event.target === event.currentTarget) close() }}>
+<dialog class="vowel-settings vowel-surface" data-vowel-client aria-labelledby="vowel-settings-title" autofocus {@attach showModal} oncancel={(event) => { event.preventDefault(); close() }} onmousedown={(event) => { if (event.target === event.currentTarget) close() }}>
   <div class="panel">
     <div class="head">
-      <h2>Settings</h2>
+      <h2 id="vowel-settings-title">Settings</h2>
       <button type="button" class="vowel-button icon-only" aria-label="Close settings" onclick={close}>{@html ICONS.close}</button>
     </div>
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" aria-label="Settings for" tabindex="-1" onkeydown={ontabkey}>
       {#each tabs as item}
-        <button type="button" role="tab" class="vowel-button" class:on={tab.id === item.id} aria-selected={tab.id === item.id} onclick={() => (tab = item)}>{item.label}</button>
+        <button type="button" role="tab" id="vowel-tab-{item.id}" class="vowel-button" aria-selected={tab.id === item.id} aria-controls="vowel-tab-panel" tabindex={tab.id === item.id ? 0 : -1} onclick={() => (tab = item)}>{item.label}</button>
       {/each}
     </div>
 
-    <div class="body" role="tabpanel">
+    <div class="body" id="vowel-tab-panel" role="tabpanel" aria-labelledby="vowel-tab-{tab.id}">
       {#if tab.id === "page"}
         <h3>Frontmatter</h3>
         {#if app.yamlError}<p class="warning">This page's frontmatter isn't valid YAML: {app.yamlError}</p>{/if}
@@ -221,8 +235,11 @@
     max-block-size: none;
     margin: auto;
     padding: 0;
+    overscroll-behavior: contain;
 
     &::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
       background: color-mix(in oklab, CanvasText 8%, transparent);
     }
   }
@@ -268,7 +285,7 @@
     border-block-end: 2px solid transparent;
     color: color-mix(in oklab, currentColor 55%, transparent);
 
-    &.on {
+    &[aria-selected=true] {
       color: inherit;
       border-block-end-color: currentColor;
     }

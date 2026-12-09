@@ -9,6 +9,7 @@
   let { onsettings } = $props()
 
   let help = $state(false)
+  const keep = (event) => event.preventDefault()
 
   const STATUS = {
     saved: "Saved",
@@ -33,7 +34,6 @@
       app.paused = false
       save()
     }
-    if (event.key === "Escape") help = false
   }
 
   const SHORTCUTS = [
@@ -57,18 +57,11 @@
   <div class="vowel-group">
     <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
     <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
-    <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
-    <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
+    <button type="button" class="vowel-button icon-only" title={app.path ? "Edit code" : "Edit code: this page has no file"} aria-label="Edit code" aria-disabled={!app.path} onclick={() => app.path && editSource()}>{@html ICONS.code}</button>
+    <button type="button" class="vowel-button icon-only danger" title={app.path ? "Delete page" : "Delete page: this page has no file"} aria-label="Delete page" aria-disabled={!app.path} onclick={() => app.path && deletePage()}>{@html ICONS.trash}</button>
     <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
-    <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} onclick={() => (help = !help)}>{@html ICONS.help}</button>
-  </div>
-  <span class="info">
-    {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
-    <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
-  </span>
-  {#if help}
-    <div class="backdrop" role="presentation" onmousedown={() => (help = false)}></div>
-    <div class="help vowel-surface" role="dialog" aria-label="Keyboard shortcuts">
+    <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} commandfor="vowel-shortcuts" command="toggle-popover" onmousedown={keep}>{@html ICONS.help}</button>
+    <div id="vowel-shortcuts" class="help vowel-surface" popover="auto" role="dialog" aria-label="Keyboard shortcuts" ontoggle={(event) => (help = event.newState === "open")}>
       <dl>
         {#each SHORTCUTS as [keys, action]}
           <dt><kbd>{keys}</kbd></dt>
@@ -76,7 +69,11 @@
         {/each}
       </dl>
     </div>
-  {/if}
+  </div>
+  <span class="info">
+    {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
+    <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
+  </span>
 </div>
 
 <style>
@@ -126,15 +123,16 @@
     background: currentColor;
   }
 
-  .backdrop {
-    position: fixed;
-    inset: 0;
+  /* Above its button, at the bar's end. */
+  [aria-label="Keyboard shortcuts"][aria-expanded] {
+    anchor-name: --vowel-shortcuts;
   }
 
   .help {
-    position: absolute;
-    inset-block-end: calc(100% + 0.5em);
-    inset-inline-end: 0;
+    position-anchor: --vowel-shortcuts;
+    position-area: block-start span-inline-start;
+    inset: auto;
+    margin: 0 0 0.5em;
     padding: 0.75em 1em;
     white-space: nowrap;
   }

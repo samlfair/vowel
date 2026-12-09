@@ -22,13 +22,21 @@ export function ask(dialog) {
   })
 }
 
-/** A short message at the bottom of the screen. */
+/**
+ * A short message at the bottom of the screen (Dialogs.svelte), read
+ * out by a screen reader. It goes after a while, but not while focus is
+ * in it, on its action or its Dismiss.
+ */
 export function toast(message, tone = "info", action = null) {
   const id = Symbol()
   ui.toast = { id, message, tone, action }
-  setTimeout(() => {
-    if (ui.toast?.id === id) ui.toast = null
-  }, tone === "error" || action ? 8000 : 3500)
+  document.ariaNotify?.(action ? `${message} Actions available.` : message)
+  const later = () => {
+    if (ui.toast?.id !== id) return
+    if (document.activeElement?.closest(".vowel-toast")) return setTimeout(later, 2000)
+    ui.toast = null
+  }
+  setTimeout(later, tone === "error" || action ? 8000 : 3500)
 }
 
 // Where the page's wikilinks and hashtags go, as the build resolved

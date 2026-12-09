@@ -81,10 +81,51 @@ function editTitle(heading) {
     app.title.value = heading.textContent.replace(/\s+/g, " ").trim()
   })
   heading.addEventListener("keydown", event => {
-    if (event.key !== "Enter") return
+    // Enter also confirms a word an input method is composing.
+    if (event.key !== "Enter" || event.isComposing) return
     event.preventDefault()
     focusFirstBlock()
   })
+}
+
+/**
+ * The menubar is a toolbar: one stop for Tab, and the arrow keys, Home
+ * and End between its buttons, wrapping at the ends, as `focusgroup`
+ * does where the browser has it. A button that does nothing yet is
+ * aria-disabled, not disabled, so it keeps its place. Its menus and
+ * panels (popovers) have keys of their own.
+ * @param {HTMLElement} bar
+ */
+function roveToolbar(bar) {
+  bar.setAttribute("focusgroup", "toolbar wrap")
+  if ("focusGroup" in HTMLElement.prototype) return
+  const items = () => [...bar.querySelectorAll("button")].filter(button => !button.closest("[popover]"))
+  let current = null
+  const settle = () => {
+    const all = items()
+    const active = current?.isConnected ? current : all[0]
+    for (const item of all) item.tabIndex = item === active ? 0 : -1
+  }
+  bar.addEventListener("focusin", event => {
+    if (!items().includes(event.target)) return
+    current = event.target
+    settle()
+  })
+  bar.addEventListener("keydown", event => {
+    if (event.target.closest("[popover]") || event.altKey || event.metaKey || event.ctrlKey) return
+    const all = items()
+    const at = all.indexOf(event.target)
+    if (at === -1) return
+    const back = getComputedStyle(bar).direction === "rtl" ? "ArrowRight" : "ArrowLeft"
+    const next = { [back]: at - 1, [back === "ArrowLeft" ? "ArrowRight" : "ArrowLeft"]: at + 1, Home: 0, End: all.length - 1 }
+    if (!(event.key in next)) return
+    event.preventDefault()
+    all[(next[event.key] + all.length) % all.length].focus()
+  })
+  // The formatting arrives once the editor mounts, and a menu's buttons
+  // come and go: each new button starts out of the order.
+  new MutationObserver(settle).observe(bar, { childList: true, subtree: true })
+  settle()
 }
 
 async function start() {
@@ -104,6 +145,7 @@ async function start() {
   dock.dataset.vowelClient = ""
   document.body.append(dock)
   mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } })
+  roveToolbar(dock)
   window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab))
   injectNavTools()
   offerUndo()

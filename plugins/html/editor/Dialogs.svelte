@@ -38,9 +38,12 @@
     dialog?.resolve(value)
   }
 
+  const isBar = $derived(dialog?.kind === "link" || dialog?.kind === "footnote")
+
   function onkeydown(event) {
     if (!dialog) return
-    if (event.key === "Escape") {
+    // A modal is a <dialog>: Escape is its own close request.
+    if (event.key === "Escape" && isBar) {
       event.preventDefault()
       event.stopImmediatePropagation()
       close(null)
@@ -81,10 +84,50 @@
     element.style.insetBlockEnd = `${bar ? window.innerHeight - bar.top + 8 : 64}px`
   }
 
+  /**
+   * Opens a modal as the page's own <dialog>: the page behind is inert,
+   * focus stays in it and goes back where it was, and Escape (or a
+   * click outside, where closedby is supported) cancels it.
+   */
+  function modal(element) {
+    // The dialog is removed rather than closed, so the browser doesn't
+    // give focus back: this does, unless it was in the page's text,
+    // which the editor puts its own caret back into.
+    const opener = document.activeElement
+    const cancel = (event) => {
+      event.preventDefault()
+      close(null)
+    }
+    // A close the cancel couldn't stop, as a second Escape.
+    const closed = () => close(null)
+    element.addEventListener("cancel", cancel)
+    element.addEventListener("close", closed)
+    element.showModal()
+    return () => {
+      element.removeEventListener("cancel", cancel)
+      element.removeEventListener("close", closed)
+      if (element.open) element.close()
+      if (opener?.isConnected && !opener.closest(".svedit-canvas")) opener.focus()
+    }
+  }
+
   function focus(element) {
     requestAnimationFrame(() => {
       element.focus()
       if (element.select && element.tagName === "INPUT") element.select()
+    })
+  }
+
+  /** Shows the toast while there is one, above the menubar, and on top. */
+  function showToast(element) {
+    $effect(() => {
+      if (!ui.toast) {
+        if (element.matches(":popover-open")) element.hidePopover()
+        return
+      }
+      if (element.matches(":popover-open")) element.hidePopover()
+      element.showPopover()
+      aboveMenubar(element)
     })
   }
 
@@ -99,7 +142,7 @@
 
 <svelte:window onkeydowncapture={onkeydown} />
 
-{#if dialog?.kind === "link" || dialog?.kind === "footnote"}
+{#if isBar}
   <!-- A link's or a footnote's fields, on a bar above the menubar. -->
   <form class="vowel-input-bar vowel-surface" data-vowel-client aria-label={dialog.kind === "link" ? "Link" : "Footnote"} {@attach aboveMenubar} onsubmit={(event) => { event.preventDefault(); submit() }}>
     {#if dialog.kind === "link"}
@@ -120,10 +163,10 @@
     <button type="submit" class="vowel-button icon-only primary" aria-label="Apply" title="Apply">{@html ICONS.check}</button>
   </form>
 {:else if dialog}
-  <div class="vowel-modal" data-vowel-client role="presentation" onmousedown={(event) => { if (event.target === event.currentTarget) close(null) }}>
-    <form class="panel" class:wide={dialog.wide || dialog.kind === "markdown"} onsubmit={(event) => { event.preventDefault(); submit() }}>
+  <dialog class="vowel-modal" class:wide={dialog.wide || dialog.kind === "markdown"} data-vowel-client closedby="any" aria-labelledby="vowel-dialog-title" {@attach modal}>
+    <form class="panel" onsubmit={(event) => { event.preventDefault(); submit() }}>
       {#if dialog.kind === "conflict"}
-        <h2>This page changed on disk</h2>
+        <h2 id="vowel-dialog-title">This page changed on disk</h2>
         <p>{dialog.message} Someone, or another program, edited the same blocks you did:</p>
         <ul class="conflicts">
           {#each dialog.conflicts as text}<li><code>{text.slice(0, 140)}{text.length > 140 ? "…" : ""}</code></li>{/each}
@@ -135,14 +178,20 @@
           <button type="button" class="primary" onclick={() => close("overwrite")}>Keep yours</button>
         </div>
       {:else if dialog.kind === "confirm"}
-        <h2>{dialog.title}</h2>
+        <h2 id="vowel-dialog-title">{dialog.title}</h2>
         <p>{dialog.message}</p>
         <div class="actions">
-          <button type="button" onclick={() => close(false)}>Cancel</button>
-          <button type="submit" class="primary" class:danger={dialog.danger} use:focus>{dialog.confirm ?? "OK"}</button>
+          <!-- A destructive one starts on Cancel, so Enter is safe. -->
+          {#if dialog.danger}
+            <button type="button" onclick={() => close(false)} use:focus>Cancel</button>
+            <button type="submit" class="primary danger">{dialog.confirm ?? "OK"}</button>
+          {:else}
+            <button type="button" onclick={() => close(false)}>Cancel</button>
+            <button type="submit" class="primary" use:focus>{dialog.confirm ?? "OK"}</button>
+          {/if}
         </div>
       {:else if dialog.kind === "prompt"}
-        <h2>{dialog.title}</h2>
+        <h2 id="vowel-dialog-title">{dialog.title}</h2>
         <label>{dialog.label}<input type="text" bind:value={form.value} use:focus /></label>
         {#if dialog.hint}<p class="hint">{dialog.hint}</p>{/if}
         <div class="actions">
@@ -150,26 +199,26 @@
           <button type="submit" class="primary">{dialog.confirm ?? "OK"}</button>
         </div>
       {:else if dialog.kind === "pagePreview"}
-        <h2>Page preview</h2>
+        <h2 id="vowel-dialog-title">Page preview</h2>
         <label>Page<input type="text" bind:value={form.value} placeholder="A page's title" use:focus /></label>
-        <div class="choices" role="listbox" aria-label="Pages">
+        <div class="choices" role="group" aria-label="Pages">
           {#each matches as page (page.path)}
-            <button type="button" role="option" aria-selected="false" onclick={() => close({ url: page.url })}><span>{page.name}</span><span class="hint">{page.url}</span></button>
+            <button type="button" onclick={() => close({ url: page.url })}><span>{page.name}</span><span class="hint">{page.url}</span></button>
           {/each}
           {#if (form.value ?? "").trim()}
-            <button type="button" role="option" aria-selected="false" class="create" onclick={() => close({ create: form.value.trim() })}>{@html ICONS.filePlus}<span>New page “{form.value.trim()}” inside this one</span></button>
+            <button type="button" class="create" onclick={() => close({ create: form.value.trim() })}><span class="vowel-icon" aria-hidden="true">{@html ICONS.filePlus}</span><span>New page “{form.value.trim()}” inside this one</span></button>
           {/if}
         </div>
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
         </div>
       {:else if dialog.kind === "listing" && form.listing}
-        <h2>Page list</h2>
+        <h2 id="vowel-dialog-title">Page list</h2>
         <label>Pages<input type="text" bind:value={form.listing.pages} placeholder="./*" use:focus /></label>
         <p class="hint">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p>
         <div class="segmented" role="radiogroup" aria-label="View">
           {#each VIEWS as view}
-            <button type="button" role="radio" aria-checked={form.listing.view === view.id} class:on={form.listing.view === view.id} onclick={() => (form.listing.view = view.id)}>{view.label}</button>
+            <label><input type="radio" name="vowel-view" value={view.id} bind:group={form.listing.view} />{view.label}</label>
           {/each}
         </div>
         {#if form.listing.view === "kanban"}
@@ -190,7 +239,7 @@
           <button type="submit" class="primary">Apply</button>
         </div>
       {:else if dialog.kind === "markdown"}
-        <h2>{dialog.title}</h2>
+        <h2 id="vowel-dialog-title">{dialog.title}</h2>
         <textarea class="code" bind:value={form.value} spellcheck="false" use:focus></textarea>
         <p class="hint">Markdown as Vowel reads it. ⌘↩ to apply.</p>
         <div class="actions">
@@ -198,7 +247,7 @@
           <button type="submit" class="primary">Apply</button>
         </div>
       {:else if dialog.kind === "image"}
-        <h2>Image</h2>
+        <h2 id="vowel-dialog-title">Image</h2>
         <label class="upload">
           <span>{form.file ? `Upload ${form.file.name}` : "Choose a file to upload"}</span>
           <input type="file" accept="image/*" onchange={pick} />
@@ -211,10 +260,10 @@
           <button type="submit" class="primary">{form.file ? "Upload" : "Save"}</button>
         </div>
       {:else if dialog.kind === "newPage"}
-        <h2>New {form.pageKind === "folder" ? "folder" : "page"}</h2>
+        <h2 id="vowel-dialog-title">New {form.pageKind === "folder" ? "folder" : "page"}</h2>
         <div class="segmented" role="radiogroup" aria-label="Kind">
-          <button type="button" role="radio" aria-checked={form.pageKind === "page"} class:on={form.pageKind === "page"} onclick={() => (form.pageKind = "page")}>Page</button>
-          <button type="button" role="radio" aria-checked={form.pageKind === "folder"} class:on={form.pageKind === "folder"} onclick={() => (form.pageKind = "folder")}>Folder</button>
+          <label><input type="radio" name="vowel-page-kind" value="page" bind:group={form.pageKind} />Page</label>
+          <label><input type="radio" name="vowel-page-kind" value="folder" bind:group={form.pageKind} />Folder</label>
         </div>
         <label>Title<input type="text" bind:value={form.title} placeholder="Untitled" use:focus /></label>
         <label>Where
@@ -245,17 +294,20 @@
         </div>
       {/if}
     </form>
-  </div>
+  </dialog>
 {/if}
 
-{#if ui.toast}
-  <div class="vowel-toast {ui.toast.tone}" data-vowel-client role="status" {@attach aboveMenubar}>
+<!-- The toast: a manual popover, so it shows above a modal too, and
+     stays until it times out or is dismissed (store.svelte.js). -->
+<div class="vowel-toast {ui.toast?.tone ?? ""}" data-vowel-client popover="manual" role="region" aria-label="Notifications" {@attach showToast}>
+  {#if ui.toast}
     <span>{ui.toast.message}</span>
     {#if ui.toast.action}
       <button type="button" onclick={() => { const action = ui.toast.action; ui.toast = null; action.run() }}>{ui.toast.action.label}</button>
     {/if}
-  </div>
-{/if}
+    <button type="button" class="dismiss" aria-label="Dismiss" title="Dismiss" onclick={() => (ui.toast = null)}>{@html ICONS.close}</button>
+  {/if}
+</div>
 
 <style>
   .choices {
@@ -289,16 +341,32 @@
     }
   }
 
+  /* A modal is the page's <dialog>, in the top layer, a little above
+     the middle. Scrolling in it or over its backdrop doesn't scroll the
+     page behind. */
   .vowel-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 2000;
-    display: grid;
-    place-items: start center;
-    padding-block-start: 12vh;
-    background: rgb(15 15 15 / 0.45);
+    inline-size: min(28em, 92vw);
+    max-block-size: 76vh;
+    /* All four: a theme's reset may set a dialog's margin to 0. */
+    margin: 12vh auto auto;
+    padding: 0;
     font: inherit;
     color: var(--color-text-body, CanvasText);
+    background: var(--color-background-menu, Canvas);
+    border: 0;
+    border-radius: var(--borderradius-loose, 0.5em);
+    box-shadow: 0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);
+    overscroll-behavior: contain;
+
+    &.wide {
+      inline-size: min(52em, 94vw);
+    }
+
+    &::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: rgb(15 15 15 / 0.45);
+    }
   }
 
   .vowel-input-bar {
@@ -321,18 +389,8 @@
 
   .panel {
     display: grid;
-    gap: 12px;
-    inline-size: min(440px, 92vw);
-    max-block-size: 76vh;
-    overflow: auto;
-    padding: 20px;
-    background: var(--color-background-menu, Canvas);
-    border-radius: 8px;
-    box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 5px 10px, rgb(15 15 15 / 0.2) 0 15px 40px;
-  }
-
-  .panel.wide {
-    inline-size: min(820px, 94vw);
+    gap: 0.75em;
+    padding: 1.25em;
   }
 
   h2 {
@@ -350,15 +408,15 @@
   }
 
   .error {
-    padding: 8px 10px;
+    padding: 0.5em 0.6em;
     color: var(--color-icon-alert-danger, #c4554d);
     background: color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);
-    border-radius: 4px;
+    border-radius: var(--borderradius-tight, 0.25em);
   }
 
   label {
     display: grid;
-    gap: 4px;
+    gap: 0.25em;
     color: color-mix(in oklab, currentColor 65%, transparent);
   }
 
@@ -368,41 +426,41 @@
   textarea {
     box-sizing: border-box;
     inline-size: 100%;
-    padding: 7px 10px;
+    padding: 0.45em 0.6em;
     font: inherit;
     color: var(--color-text-body, CanvasText);
-    background: rgb(242 241 238 / 0.6);
+    background: color-mix(in oklab, currentColor 4%, transparent);
     border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
-    border-radius: 4px;
+    border-radius: var(--borderradius-tight, 0.25em);
   }
 
-  input:focus,
-  select:focus,
-  textarea:focus {
-    outline: none;
-    border-color: rgb(35 131 226 / 0.6);
-    box-shadow: 0 0 0 3px rgb(35 131 226 / 0.15);
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--editing, Highlight);
+    outline-offset: -1px;
+    border-color: transparent;
   }
 
   .row {
     display: grid;
     grid-template-columns: 1.4fr 1fr 1fr;
-    gap: 8px;
+    gap: 0.5em;
   }
 
   label.check {
     display: flex;
-    gap: 8px;
+    gap: 0.5em;
     align-items: center;
     color: var(--color-text-body, CanvasText);
   }
 
   .code-line {
-    padding: 7px 10px;
+    padding: 0.45em 0.6em;
     font: inherit;
     font-family: var(--fontfamily-monospace, ui-monospace, monospace);
-    background: rgb(242 241 238 / 0.6);
-    border-radius: 4px;
+    background: color-mix(in oklab, currentColor 5%, transparent);
+    border-radius: var(--borderradius-tight, 0.25em);
     overflow-wrap: anywhere;
   }
 
@@ -416,11 +474,11 @@
 
   .upload {
     display: block;
-    padding: 18px;
+    padding: 1.1em;
     text-align: center;
     color: color-mix(in oklab, currentColor 70%, transparent);
     border: 1px dashed color-mix(in oklab, currentColor 25%, transparent);
-    border-radius: 6px;
+    border-radius: var(--borderradius-tight, 0.25em);
     cursor: pointer;
   }
 
@@ -428,13 +486,21 @@
     background: color-mix(in oklab, currentColor 3%, transparent);
   }
 
+  /* The file input is the label's, out of sight; the label shows its
+     focus. */
   .upload input {
-    display: none;
+    position: absolute;
+    opacity: 0;
+    inline-size: 1px;
+  }
+
+  .upload:has(>input:focus-visible) {
+    outline: 2px solid var(--editing, Highlight);
   }
 
   .conflicts {
     display: grid;
-    gap: 4px;
+    gap: 0.25em;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -442,39 +508,46 @@
 
   .conflicts code {
     display: block;
-    padding: 7px 10px;
+    padding: 0.45em 0.6em;
     font: inherit;
     font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     white-space: pre-wrap;
     background: color-mix(in oklab, currentColor 5%, transparent);
-    border-radius: 4px;
+    border-radius: var(--borderradius-tight, 0.25em);
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 8px;
-    margin-block-start: 4px;
+    gap: 0.5em;
+    margin-block-start: 0.25em;
   }
 
   button {
-    padding: 6px 12px;
+    padding: 0.4em 0.75em;
     font: inherit;
     font-weight: 500;
     color: var(--color-text-body, CanvasText);
     background: var(--color-background-menu, Canvas);
     border: 1px solid color-mix(in oklab, currentColor 16%, transparent);
-    border-radius: 4px;
+    border-radius: var(--borderradius-tight, 0.25em);
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--editing, Highlight);
+      outline-offset: 2px;
+    }
   }
 
-  button:hover {
-    background: color-mix(in oklab, currentColor 5%, transparent);
+  @media (hover: hover) {
+    button:hover {
+      background: color-mix(in oklab, currentColor 5%, transparent);
+    }
   }
 
   .primary {
-    color: #fff;
+    color: var(--color-background-body, Canvas);
     background: var(--color-link-body, LinkText);
     border-color: var(--color-link-body, LinkText);
   }
@@ -493,42 +566,63 @@
     color: var(--color-icon-alert-danger, #c4554d);
   }
 
+  /* A choice of a few: native radios, so the arrow keys move between
+     them, drawn as a segmented control. The chosen one has a border, as
+     well as its fill. */
   .segmented {
     display: inline-flex;
     justify-self: start;
-    padding: 3px;
+    padding: 0.2em;
     background: color-mix(in oklab, currentColor 6%, transparent);
-    border-radius: 6px;
-  }
+    border-radius: var(--borderradius-tight, 0.25em);
 
-  .segmented button {
-    padding: 5px 14px;
-    background: none;
-    border: 0;
-    border-radius: 4px;
-  }
+    & label {
+      position: relative;
+      display: block;
+      padding: 0.3em 0.9em;
+      color: inherit;
+      border: 1px solid transparent;
+      border-radius: var(--borderradius-tight, 0.25em);
+      cursor: pointer;
+    }
 
-  .segmented button.on {
-    background: var(--color-background-menu, Canvas);
-    box-shadow: 0 1px 2px rgb(15 15 15 / 0.15);
+    & input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    & label:has(>input:checked) {
+      background: var(--color-background-menu, Canvas);
+      border-color: color-mix(in oklab, currentColor 20%, transparent);
+    }
+
+    & label:has(>input:focus-visible) {
+      outline: 2px solid var(--editing, Highlight);
+    }
   }
 
   .vowel-toast {
     position: fixed;
-    inset-block-end: 20px;
-    inset-inline-start: 50%;
-    z-index: 2100;
-    display: flex;
-    gap: 12px;
+    inset: auto auto 1.25em 50%;
+    margin: 0;
+    gap: 0.75em;
     align-items: center;
-    max-inline-size: min(560px, 90vw);
-    padding: 10px 14px;
+    max-inline-size: min(35em, 90vw);
+    padding: 0.6em 0.6em 0.6em 0.9em;
+    border: 0;
     font: inherit;
     color: #fff;
     background: #2f3437;
-    border-radius: 6px;
-    box-shadow: 0 6px 20px rgb(15 15 15 / 0.25);
-    transform: translateX(-50%);
+    border-radius: var(--borderradius-tight, 0.25em);
+    box-shadow: 0 0.4em 1.25em rgb(15 15 15 / 0.25);
+    translate: -50% 0;
+
+    &:popover-open {
+      display: flex;
+    }
   }
 
   .vowel-toast.error {
@@ -540,9 +634,15 @@
   }
 
   .vowel-toast button {
-    padding: 4px 10px;
+    padding: 0.25em 0.6em;
     color: #fff;
     background: rgb(255 255 255 / 0.15);
     border: 0;
+  }
+
+  .vowel-toast .dismiss {
+    display: flex;
+    padding: 0.3em;
+    background: none;
   }
 </style>

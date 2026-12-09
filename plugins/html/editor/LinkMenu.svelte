@@ -97,6 +97,8 @@
   }
 
   function onkeydown(event) {
+    // Enter and Tab also confirm a word an input method is composing.
+    if (event.isComposing) return
     if (!state || !items.length) {
       if (state && event.key === "Escape") dismissedAt = state.key
       return
@@ -119,7 +121,7 @@
 <svelte:window onkeydowncapture={onkeydown} />
 
 {#if state && items.length}
-  <div class="vowel-linkmenu vowel-menu" data-vowel-client style="top: {position.top}px; left: {position.left}px" role="listbox" tabindex="-1">
+  <div class="vowel-linkmenu vowel-menu" data-vowel-client style="top: {position.top}px; left: {position.left}px" role="listbox" tabindex="-1" aria-label="Link to a page">
     <div class="heading">Link to a page</div>
     {#each items as item, index}
       <button
@@ -127,7 +129,8 @@
         role="option"
         aria-selected={index === active}
         class:active={index === active}
-        onmousedown={(event) => { event.preventDefault(); choose(item) }}
+        onmousedown={(event) => event.preventDefault()}
+        onclick={() => choose(item)}
         onmouseenter={() => (active = index)}
       >
         {#if item.kind === "create"}

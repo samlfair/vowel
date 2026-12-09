@@ -28,6 +28,29 @@ classes every component uses; a component's own styles are for layout.
   element (the metadata), it uses that element, with its classes and
   `itemprop`, so the theme's rules apply as on the page.
 
+## Behavior
+
+Per the modern-web-guidance review (Dec 9).
+
+- **Buttons act on click**, so Enter and Space work too. One that must
+  keep the caret in the page prevents its `mousedown`, and nothing else.
+- **The menubar is a toolbar**: one Tab stop, the arrow keys, Home and
+  End between its buttons (`focusgroup`, with a script where the browser
+  lacks it, in `main.js`). A button there that does nothing yet is
+  `aria-disabled`, not `disabled`, so it keeps its place.
+- **A toggle says so with `aria-pressed`**, and is styled from it, with
+  a fill as well as a color.
+- **A modal is a `<dialog>` opened with `showModal()`**: the page is
+  inert behind it, and Escape is its own. A destructive confirmation
+  starts on Cancel. **A menu or a panel is a popover**, placed with
+  anchor positioning; **the toast is a manual popover**, announced with
+  `ariaNotify`, with a Dismiss.
+- **Hover is for pointers**: hover styles are in `@media (hover:
+  hover)`, and a control shown on hover is always shown on a touch
+  screen, and to the keyboard on focus.
+- **Enter that does something checks `isComposing`**, so it never
+  takes the Enter that confirms an input method's word.
+
 ## Tokens
 
 | Use | Value |

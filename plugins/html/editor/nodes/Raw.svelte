@@ -26,7 +26,7 @@
       {:else}
         <pre class="vowel-raw-source">{node.markdown || "Empty markdown block"}</pre>
       {/if}
-      <button type="button" class="vowel-raw-edit" onmousedown={edit}>Edit markdown</button>
+      <button type="button" class="vowel-raw-edit" onmousedown={(event) => event.preventDefault()} onclick={edit}>Edit markdown</button>
     </div>
   </CustomProperty>
 </Node>

@@ -170,13 +170,13 @@
         <span class="kind">{LABELS[kind] ?? "Embed"}</span>
         <code title={node.value}>{node.value}</code>
         {#if listing}
-          <span class="views" role="radiogroup" aria-label="View">
+          <span class="views" role="group" aria-label="View">
             {#each VIEWS as option}
-              <button type="button" role="radio" aria-checked={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => view(event, option.id)}>{option.label}</button>
+              <button type="button" aria-pressed={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => event.preventDefault()} onclick={(event) => view(event, option.id)}>{option.label}</button>
             {/each}
           </span>
         {/if}
-        <button type="button" class="settings" onmousedown={configure}>{kind === "listing" ? "Settings" : "Edit"}</button>
+        <button type="button" class="settings" onmousedown={(event) => event.preventDefault()} onclick={configure}>{kind === "listing" ? "Settings" : "Edit"}</button>
       </div>
       {#if html}
         <div class="rendered" {@attach board}>{@html html}</div>

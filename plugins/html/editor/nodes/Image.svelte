@@ -27,7 +27,7 @@
       {:else}
         <div class="vowel-image-empty">Add an image</div>
       {/if}
-      <button type="button" class="vowel-raw-edit" onmousedown={edit}>Edit image</button>
+      <button type="button" class="vowel-raw-edit" onmousedown={(event) => event.preventDefault()} onclick={edit}>Edit image</button>
     </figure>
   </CustomProperty>
 </Node>

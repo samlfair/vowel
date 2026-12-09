@@ -38,7 +38,7 @@
       <span class="vowel-badge">{word}{#if !readonly}<button type="button" aria-label="Remove {word}" onclick={() => onchange(items.filter((_, position) => position !== index))}>{@html ICONS.close}</button>{/if}</span>
     {/each}
     {#if !readonly}
-      <input class="vowel-field" placeholder="Add…" aria-label="Add to {label}" onkeydown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addWord(event.currentTarget) } }} onblur={(event) => addWord(event.currentTarget)} />
+      <input class="vowel-field" placeholder="Add…" aria-label="Add to {label}" onkeydown={(event) => { if ((event.key === "Enter" || event.key === ",") && !event.isComposing) { event.preventDefault(); addWord(event.currentTarget) } }} onblur={(event) => addWord(event.currentTarget)} />
     {/if}
   </div>
 {:else if shape === "long"}

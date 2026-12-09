@@ -11,7 +11,7 @@
   }
 
   function onkeydown(event) {
-    if (event.key === "Enter" && !multiline) {
+    if (event.key === "Enter" && !multiline && !event.isComposing) {
       event.preventDefault()
       event.currentTarget.blur()
     }

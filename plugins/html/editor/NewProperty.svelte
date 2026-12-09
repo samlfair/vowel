@@ -43,7 +43,7 @@
       spellcheck="false"
       bind:value={name}
       {@attach (element) => element.focus()}
-      onkeydown={(event) => { if (event.key === "Enter") add(name); if (event.key === "Escape") { event.stopPropagation(); cancel() } }}
+      onkeydown={(event) => { if (event.key === "Enter" && !event.isComposing) add(name); if (event.key === "Escape") { event.stopPropagation(); cancel() } }}
     />
     <div class="vowel-row-value">
       <button type="button" class="vowel-button primary" disabled={!keyOf(name)} onclick={() => add(name)}>Add</button>
