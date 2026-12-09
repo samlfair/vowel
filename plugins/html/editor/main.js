@@ -145,12 +145,12 @@ async function start() {
   dock.setAttribute("aria-label", "Editor")
   dock.dataset.vowelClient = ""
   document.body.append(dock)
-  // Reading or editing (app.svelte.js), first in the bar. Reading, the
-  // bar is the switch, the file and whether it is saved.
+  // Reading or editing (app.svelte.js), at the bar's end. Reading, the
+  // bar is the file, whether it is saved, and the switch.
   const reading = app.mode === "read"
   document.documentElement.dataset.vowelMode = app.mode
-  mount(ModeToggle, { target: dock })
   mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } })
+  mount(ModeToggle, { target: dock })
   roveToolbar(dock)
   window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab))
   if (!reading) injectNavTools()

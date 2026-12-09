@@ -15,7 +15,9 @@
   $effect(() => {
     if (!dialog) return
     form = {
-      value: dialog.value ?? "",
+      // A footnote is one line, as its markdown is: a source and its
+      // comment (`./notes.md|p. 213`), or a label.
+      value: dialog.kind === "footnote" ? (dialog.source ? [dialog.source, dialog.label].filter(Boolean).join("|") : dialog.label ?? "") : dialog.value ?? "",
       title: dialog.kind === "newPage" ? dialog.titleValue ?? "" : dialog.kind === "footnote" ? dialog.label ?? "" : dialog.title ?? "",
       url: dialog.kind === "footnote" ? dialog.source ?? "" : dialog.url ?? "",
       alt: dialog.alt ?? "",
@@ -33,9 +35,18 @@
     run = { phase: "ready", lines: [], error: "", url: "" }
   })
 
-  // Whether a footnote cites a source: its second field is then a comment,
-  // else its label. The form is empty until the effect above fills it.
-  const cited = $derived(Boolean(form.url?.trim()))
+  /**
+   * A footnote's line as a citation's source and comment, or a label:
+   * a source is a page's file (`./`, `../`, `~/`) or a url, and what
+   * follows its first `|` is the comment.
+   * @param {string} line
+   */
+  function readFootnote(line) {
+    const text = line.trim()
+    if (!/^(\.{1,2}\/|~\/|https?:\/\/)/.test(text)) return { source: "", label: text }
+    const [source, ...comment] = text.split("|")
+    return { source: source.trim(), label: comment.join("|").trim() }
+  }
 
   // The site's pages that a page preview's query names, by title or url.
   const matches = $derived.by(() => {
@@ -108,7 +119,7 @@
     if (kind === "confirm") return close(true)
     if (kind === "publish") return run.phase === "done" ? close(true) : run.phase === "running" ? undefined : publishNow()
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
-    if (kind === "footnote") return close({ source: form.url, label: form.title })
+    if (kind === "footnote") return close(readFootnote(form.value ?? ""))
     if (kind === "pagePreview") {
       const title = (form.value ?? "").trim()
       if (matches.length) return close({ url: matches[0].url })
@@ -118,7 +129,7 @@
     if (kind === "listing") return close(writeListing(form.listing))
     if (kind === "position") {
       const key = form.choice ? form.choice : (form.value ?? "").trim()
-      if (!/^[\w-]+$/.test(key)) return
+      if (!/^[\w-]+$/.test(key) || dialog.reserved?.includes(key)) return
       return close(key)
     }
     if (kind === "image") {
@@ -147,7 +158,7 @@
     }
   }
 
-  /** Just above the menubar, centered as it is. */
+  /** Just above the menubar, at the window's end as it is. */
   function aboveMenubar(element) {
     const bar = document.querySelector(".vowel-dock")?.getBoundingClientRect()
     element.style.insetBlockEnd = `${bar ? window.innerHeight - bar.top + 8 : 64}px`
@@ -222,10 +233,9 @@
       <input class="vowel-field" type="text" bind:value={form.value} placeholder="Link" aria-label="Link" spellcheck="false" use:focus />
     {:else}
       <span class="vowel-grey">{@html ICONS.footnote}</span>
-      <!-- With a source, a citation: [^source|comment]. Without, a
-           footnote: [^label], defined at the end of the page. -->
-      <input class="vowel-field" type="text" bind:value={form.url} placeholder="Source" aria-label="Source, a url or a page's file" title="A url, or a page's file (./notes.md): the footnote cites it" spellcheck="false" use:focus />
-      <input class="vowel-field" type="text" bind:value={form.title} placeholder={cited ? "Comment" : "Label"} aria-label={cited ? "Comment" : "Label"} title={cited ? "Shown after the source, as p. 213" : "The footnote's name; its text is at the end of the page"} list={cited ? undefined : "vowel-footnote-labels"} spellcheck="false" />
+      <!-- A citation's source and comment, ./notes.md|p. 213, or a
+           footnote's label, defined at the end of the page. -->
+      <input class="vowel-field" type="text" bind:value={form.value} placeholder="Label, or a source: ./notes.md|p. 213" aria-label="Footnote" title="A label, whose text is at the end of the page, or a source to cite (a page's file or a url), with a comment after a |" list="vowel-footnote-labels" spellcheck="false" use:focus />
       <datalist id="vowel-footnote-labels">
         {#each dialog.labels ?? [] as label}<option value={label}></option>{/each}
       </datalist>
@@ -338,8 +348,10 @@
           {/each}
         </div>
         {#if form.listing.view === "kanban"}
-          <label>Group by<input type="text" bind:value={form.listing.group} placeholder="status" /></label>
+          <label>Column<input type="text" bind:value={form.listing.column} placeholder="stage" spellcheck="false" /></label>
           <p class="hint">A column for each value of this property. Dragging a card to another column changes its page's property.</p>
+          <label>Columns<input type="text" bind:value={form.listing.columns} placeholder="idea, draft, done" spellcheck="false" /></label>
+          <p class="hint">The columns always shown, in this order, after the pages with no value. A value not listed adds a column after them.</p>
           <label>Position<input type="text" bind:value={form.listing.position} placeholder="None yet" spellcheck="false" /></label>
           <p class="hint">The property each page's place in its column is kept in. Dragging a card up or down renumbers its column.</p>
         {/if}
@@ -370,10 +382,10 @@
             <input type="text" bind:value={form.value} placeholder="rank" aria-label="The new property's name" spellcheck="false" use:focus />
           {/if}
         </fieldset>
-        {#if form.choice === "position"}<p class="hint">Vowel's own: every list and menu without an order of its own sorts by <code>position</code> too.</p>{/if}
+        {#if !form.choice && dialog.reserved?.includes((form.value ?? "").trim())}<p class="hint"><code>{(form.value ?? "").trim()}</code> is Vowel's own property: choose another name.</p>{/if}
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
-          <button type="submit" class="primary" disabled={!form.choice && !/^[\w-]+$/.test((form.value ?? "").trim())}>Change the order</button>
+          <button type="submit" class="primary" disabled={!form.choice && (!/^[\w-]+$/.test((form.value ?? "").trim()) || dialog.reserved?.includes((form.value ?? "").trim()))}>Change the order</button>
         </div>
       {:else if dialog.kind === "markdown"}
         <h2 id="vowel-dialog-title">{dialog.title}</h2>
@@ -505,14 +517,13 @@
 
   .vowel-input-bar {
     position: fixed;
-    inset-inline: 0;
+    inset-inline-end: 0.75em;
     z-index: 2000;
     display: flex;
     gap: 0.25em;
     align-items: center;
     box-sizing: border-box;
     inline-size: min(34em, 100vw - 1.5em);
-    margin-inline: auto;
     padding: 0.25em 0.25em 0.25em 0.75em;
 
     & .vowel-field {
@@ -783,7 +794,7 @@
 
   .vowel-toast {
     position: fixed;
-    inset: auto auto 1.25em 50%;
+    inset: auto 0.75em 1.25em auto;
     margin: 0;
     gap: 0.75em;
     align-items: center;
@@ -795,7 +806,6 @@
     background: #2f3437;
     border-radius: var(--borderradius-tight, 0.25em);
     box-shadow: 0 0.4em 1.25em rgb(15 15 15 / 0.25);
-    translate: -50% 0;
 
     &:popover-open {
       display: flex;

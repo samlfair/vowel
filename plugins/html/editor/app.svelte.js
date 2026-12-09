@@ -60,6 +60,17 @@ export const placement = { footnotes: null }
 // document's #content is the editor's own.
 let built = null
 
+/**
+ * A mermaid block's diagram, as the build drew it (figure.diagram), for
+ * CodeBlock.svelte to show beneath its code.
+ * @param {string} id
+ * @param {Element | null} element
+ */
+function renderDiagram(id, element) {
+  const svg = element?.matches("figure.diagram") ? element.querySelector("svg") : null
+  if (svg) rendered.set(id, svg.outerHTML)
+}
+
 /** @param {string} id @param {Record<string, any>} nodes */
 function fingerprintOf(id, nodes) {
   const node = nodes[id]
@@ -129,6 +140,7 @@ function applyOpened(opened, content) {
     const element = matched[index]
     const type = doc.nodes[id].type
     if (element && (type === "raw" || type === "embed" || (type === "image" && element.querySelector("img, picture")))) rendered.set(id, element.outerHTML)
+    if (type === "code_block") renderDiagram(id, element)
   })
 
   app.session = createSession(doc, { onMedia: files => uploadImages(files) })
@@ -382,6 +394,7 @@ async function refreshRendered(next) {
     const type = nodes[id].type
     if (!element) return
     if (type === "raw" || type === "embed" || (type === "image" && element.querySelector("picture, img"))) rendered.set(id, element.outerHTML)
+    if (type === "code_block") renderDiagram(id, element)
   })
 
   const live = document.querySelector("main")

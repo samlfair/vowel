@@ -75,18 +75,20 @@
     </div>
   </div>
   {/if}
-  <span class="info">
-    {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
-    <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
-  </span>
   <!-- The site's own actions, apart from the page's: two real buttons,
-       of one height, at the bar's end. -->
+       of one height. The file and its state come last, before the mode
+       switch (main.js), which is the bar's end in both modes, so it
+       stays put when it is clicked. -->
   {#if app.mode !== "read"}
   <div class="vowel-group site">
     <button type="button" class="vowel-button icon-only outlined" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
     <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
   </div>
   {/if}
+  <span class="info">
+    {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
+    <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
+  </span>
 </div>
 
 <style>

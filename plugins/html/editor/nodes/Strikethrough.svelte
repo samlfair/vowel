@@ -5,7 +5,10 @@
 
   let { path, content } = $props()
 
-  const node = $derived(svedit.session.get(path))
+  // The path ends at the mark's node_id, so this is the id; the node
+  // where Svedit resolves it.
+  const value = $derived(svedit.session.get(path))
+  const id = $derived(typeof value === "string" ? value : value?.id)
 </script>
 
-<del id={node.id} data-node-id={node.id}>{content}</del>
+<del id={id} data-node-id={id}>{content}</del>

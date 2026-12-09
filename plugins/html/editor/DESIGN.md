@@ -70,22 +70,32 @@ Per the modern-web-guidance review (Dec 9).
   focus, which makes a page inside that entry, gone as soon as the
   pointer leaves, and over the row rather than in it, so nothing moves
   (per Sam, Dec 9).
-- **Read and edit are two modes** (per Sam, Dec 9), switched by the
-  menubar's first item, a checkbox with `role=switch` and the `switch`
-  attribute (`ModeToggle.svelte`), remembered by this browser. Reading,
-  the page is as it is built and the bar is the switch, the file and
-  whether it is saved; nothing makes a page or changes text, but a
-  selection gets a small bar of strikethrough and highlight
-  (`SelectionBar.svelte`), which save as any edit does. Svedit stays
+- **The menubar is at the bottom right**, and its last item is the
+  mode switch, so the switch stays put when it is clicked.
+- **Read and edit are two modes** (per Sam, Dec 9), switched by a
+  checkbox with `role=switch` and the `switch` attribute between a
+  reader's icon and a pencil's (`ModeToggle.svelte`), remembered by
+  this browser. Reading, the page is as it is built and the bar is the
+  file, whether it is saved, and the switch; nothing makes a page or
+  changes text, but a selection gets a small bar of strikethrough and
+  highlight (`SelectionBar.svelte`), which save as any edit does, and
+  the caret or the pointer on one of those marks gets a button to take
+  it away. Svedit stays
   mounted underneath, so a selection is the document's; keys, input,
   paste and drops that would change it are stopped first. Switching
   saves, then reloads the page where it was scrolled to.
 - **A board's cards move up and down** as well as across: the column is
   renumbered from 1 in a property of each page, which the listing names
   (`?position=rank`). The first move asks which property in a dialog,
-  one the pages already number or a new one, and the listing keeps the
-  answer. A nav's order has nowhere to keep one yet, so it can't be
-  dragged.
+  one the pages already number or a new one, never one Vowel reads, and
+  the listing keeps the answer. A page whose value isn't a number stops
+  it, with a warning. A nav's order has nowhere to keep one yet, so it
+  can't be dragged. **A board never changes a property Vowel reads**
+  (`status`, `position`; `tags` aside): its columns default to `stage`.
+- **A footnote is one field**, as its markdown is: a label, or a source
+  and its comment (`./notes.md|p. 213`).
+- **A mermaid block shows its diagram** under its code, as the last
+  build drew it; reading, the diagram alone.
 - **Buttons inside the menubar are concentric with it**: their radius
   is the bar's less its padding.
 - **Svedit's accent is the theme's link color** (`--editing`, else

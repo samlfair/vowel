@@ -30,11 +30,11 @@ export default `
 .vowel-dock {
   position: fixed;
   inset-block-end: 0.75em;
-  inset-inline: 0;
+  inset-inline-end: 0.75em;
   z-index: 1500;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: end;
   align-items: center;
   gap: 0.25em 0.75em;
   column-rule: 1px solid color-mix(in oklab, currentColor 15%, transparent);
@@ -42,7 +42,6 @@ export default `
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: calc(100vw - 1.5em);
-  margin-inline: auto;
   padding: 0.25em;
 
   &>[role=group] {

@@ -1,16 +1,18 @@
 <script>
   import { app, setMode } from "./app.svelte.js"
+  import { ICONS } from "./icons.js"
 
-  // The menubar's first item (main.js): a switch between reading and
-  // editing. A checkbox with the switch role, which is how a toggle is
+  // The menubar's last item (main.js): a switch between reading and
+  // editing, between a reader's icon and a pencil's. A checkbox with the switch role, which is how a toggle is
   // made accessibly today, and the `switch` attribute, which makes it a
   // native switch where the browser has one.
   const editing = $derived(app.mode === "edit")
 </script>
 
 <label class="vowel-mode" title={editing ? "Editing: turn off to read" : "Reading: turn on to edit"}>
-  <input type="checkbox" role="switch" switch checked={editing} onchange={(event) => setMode(event.currentTarget.checked ? "edit" : "read")} />
-  <span>Edit</span>
+  <span class="icon" class:on={!editing} aria-hidden="true">{@html ICONS.read}</span>
+  <input type="checkbox" role="switch" switch aria-label="Edit" checked={editing} onchange={(event) => setMode(event.currentTarget.checked ? "edit" : "read")} />
+  <span class="icon" class:on={editing} aria-hidden="true">{@html ICONS.edit}</span>
 </label>
 
 <style>
@@ -21,6 +23,17 @@
     padding-inline: 0.5em;
     cursor: pointer;
     user-select: none;
+  }
+
+  /* The mode it is in is the icon in full color. */
+  .icon {
+    display: inline-flex;
+    opacity: 0.45;
+    transition: opacity 0.15s;
+
+    &.on {
+      opacity: 1;
+    }
   }
 
   /* A track and a thumb, drawn the same in every browser. */
