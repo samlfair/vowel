@@ -77,7 +77,7 @@ function readFile(source, { api, config }) {
   normalizeHeadingLevels(mdast)
   const pathInfo = path.parse(filePath)
 
-  const metadata = getMetadata(mdast, filePath, targetPath, message => config.log?.("error", message))
+  const metadata = getMetadata(mdast, filePath, targetPath, (message, level = "error") => config.log?.(level, message))
 
   if (!metadata.image) {
     const firstImageParagraph = mdast.children.find(child => child.children?.[0]?.type === "image")

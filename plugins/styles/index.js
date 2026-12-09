@@ -69,9 +69,10 @@ function createStubs({ api, settings }) {
   // writeFile the first time a page happened to contain a code block,
   // which made its existence depend on the order pages were written in.
   // Pages still link it only when they have code.
-  // The layouts are always declared too: any theme links one, and a
-  // layout's parts are found by its @imports, not linked.
-  return [...sheets, { path: "syntax-highlighting.css" }, ...LAYOUT_SHEETS.map(sheet => ({ path: sheet }))]
+  // The layouts are always declared too: their parts are found by a
+  // theme's @imports, not linked.
+  const always = [{ path: "syntax-highlighting.css" }, ...LAYOUT_SHEETS.map(sheet => ({ path: sheet }))]
+  return [...sheets.filter(sheet => !always.some(other => other.path === sheet.path)), ...always]
 }
 
 /**

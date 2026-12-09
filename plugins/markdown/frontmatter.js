@@ -3,7 +3,7 @@ import path from "node:path"
 import { fromMarkdown } from "mdast-util-from-markdown"
 import extractDate from "../../extractDate.js"
 import { sourceLocation, isImageReference } from "../../utils.js"
-import { LAYOUTS } from "../styles/theme.js"
+import { LAYOUTS, DEPRECATED_THEMES } from "../styles/theme.js"
 
 /**
  * How vowel handles a frontmatter block. Stated once, here, per Sam
@@ -146,7 +146,7 @@ function resolvePath(value, folder) {
  * @param {Shape} shape
  * @param {unknown} value
  * @param {string} folder
- * @returns {{ value: unknown, problem?: string }}
+ * @returns {{ value: unknown, problem?: string, level?: "warn" }} - a problem is an error unless it says `warn`
  */
 function coerceOne(shape, value, folder) {
   if (shape === "string") {
@@ -185,14 +185,14 @@ function coerceOne(shape, value, folder) {
     if (typeof value === "number") return { value: String(value) }
     return coerceOne("path", value, folder)
   }
-  // One of Vowel's layouts, by name, any case. Like `status`, any other
-  // value is the author's own, kept without a warning: a site from
-  // Jekyll or Hugo has `layout: post` on every page. Its folder gets
-  // the blog (layoutStylesheet).
+  // Vowel reads no `layout` (per Sam, Dec 9): each layout is a theme
+  // now. One of their names was 0.9.0-beta.7's layout, and is pointed at
+  // its theme; any other value is the author's own, kept without a
+  // warning, since a site from Jekyll or Hugo has `layout: post` on
+  // every page.
   if (shape === "layout") {
-    if (value === false) return { value: null }
     const name = typeof value === "string" ? value.trim().toLowerCase() : undefined
-    if (name && LAYOUTS.includes(name)) return { value: name }
+    if (name && LAYOUTS.includes(name)) return { value, level: "warn", problem: `layouts are themes now: write \`theme: ${name}\` instead; this one is ignored` }
     return { value }
   }
   if (shape === "paths") {
@@ -222,7 +222,11 @@ function coerceOne(shape, value, folder) {
     if (isScalar(value)) return { value: [String(value)], problem: "expected a list, got one value" }
     return { value: undefined, problem: `expected a list, got ${JSON.stringify(value)}` }
   }
+  // `default` is the blog's old name, read as `blog` with a warning.
   if (shape === "theme") {
+    const written = typeof value === "string" ? value : isPlainObject(value) ? value.name : undefined
+    const renamed = typeof written === "string" ? DEPRECATED_THEMES[written.trim().toLowerCase()] : undefined
+    if (renamed) return { value, level: "warn", problem: `the \`${written}\` theme is \`${renamed}\` now; write \`${renamed}\`, or \`docs\` or \`wiki\`` }
     if (typeof value === "string") return { value }
     if (isPlainObject(value)) return { value }
     return { value: undefined, problem: `expected a theme name or an object, got ${JSON.stringify(value)}` }
@@ -282,8 +286,8 @@ function coerce(frontmatter, filePath, folder, report, points = {}) {
       result[key] = frontmatter[key]
       continue
     }
-    const { value, problem } = coerceOne(shape, frontmatter[key], folder)
-    if (problem) report(`${sourceLocation(filePath, points[key])}: \`${key}:\` ${problem}${value === undefined ? "; ignoring it" : ""}`)
+    const { value, problem, level } = coerceOne(shape, frontmatter[key], folder)
+    if (problem) report(`${sourceLocation(filePath, points[key])}: \`${key}:\` ${problem}${value === undefined ? "; ignoring it" : ""}`, level)
     if (value !== undefined) result[key] = value
   }
   return result

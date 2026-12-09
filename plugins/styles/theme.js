@@ -4,8 +4,20 @@ import { typographyCSS } from "../markdown/typography.js"
 /**
  * The themes vowel ships. A `theme` naming anything else gets no
  * stylesheets at all, which is the behavior the folder pass had.
+ * `blog`, `docs` and `wiki` are each a look and a layout (per Sam, Dec 9:
+ * the two are inextricably linked); `reset` and `typography` are bare,
+ * with no layout.
  */
-const BUILT_IN_THEMES = ["reset", "typography", "default"]
+const BUILT_IN_THEMES = ["blog", "docs", "wiki", "typography", "reset"]
+
+/** The themes with a layout: where the navs go, and the page's frame. */
+const LAYOUTS = ["blog", "docs", "wiki"]
+
+/**
+ * The old name of the blog theme, before layouts were themes (0.9.0-beta.7
+ * and before): read as `blog`, with a warning (frontmatter.js).
+ */
+const DEPRECATED_THEMES = { default: "blog" }
 
 /**
  * A `theme` setting is either a bare name ("default") or an object
@@ -18,7 +30,8 @@ const BUILT_IN_THEMES = ["reset", "typography", "default"]
 function resolveTheme(themeSetting) {
   const isConfig = themeSetting && typeof themeSetting === "object" && !Array.isArray(themeSetting)
   const config = isConfig ? themeSetting : { name: themeSetting }
-  const name = config.name ? String(config.name).toLowerCase() : "default"
+  const written = config.name ? String(config.name).toLowerCase() : "blog"
+  const name = DEPRECATED_THEMES[written] ?? written
   return { config, name, known: BUILT_IN_THEMES.includes(name) }
 }
 
@@ -46,22 +59,16 @@ function canonical(value) {
 const GENERATED = /^(colors|type)(-[0-9a-f]{8})?\.css$/
 
 /**
- * The layouts vowel ships (per Sam, Dec 7). A layout is where the navs
- * go, and is separate from the theme, which is how things look; an
- * unset `layout` is the blog.
- */
-const LAYOUTS = ["blog", "docs", "wiki"]
-
-/**
- * The sheets a layout is made of. Each layout is a list of `@import`s
- * of these, served as they are (bundling them is for later).
+ * The sheets a theme's layout is made of. Each theme's own sheet
+ * (`themes/wiki.css`) is a list of `@import`s of these, served as they
+ * are (bundling them is for later).
  */
 const LAYOUT_PARTS = [
   "page.css",
   "header-bar.css",
   "roles-wiki.css",
   "icon-above-title.css",
-  "reference-line.css",
+  "cards-as-titles.css",
   "navs/local-popover.css",
   "navs/local-hidden.css",
   "navs/local-inline.css",
@@ -70,28 +77,11 @@ const LAYOUT_PARTS = [
   "navs/global-sidebar-static.css"
 ]
 
-/** Every layout's sheets, its own and its parts: published on every site. */
-const LAYOUT_SHEETS = [...LAYOUTS.map(layout => `layouts/${layout}.css`), ...LAYOUT_PARTS]
+/** Every layout's sheets, its theme's own and its parts: published on every site. */
+const LAYOUT_SHEETS = [...LAYOUTS.map(layout => `themes/${layout}.css`), ...LAYOUT_PARTS]
 
 /** The bundled sheets, part of the software rather than the project. */
 const BUNDLED_SHEETS = ["reset.css", "typography.css", "roles.css", "components.css", "syntax-highlighting.css", ...LAYOUT_SHEETS]
-
-/**
- * The layout a folder's `layout` names, or the blog.
- * @param {unknown} layoutSetting - the folder's resolved `layout`
- */
-function layoutStylesheet(layoutSetting) {
-  return `layouts/${layoutName(layoutSetting)}.css`
-}
-
-/**
- * The layout a `layout` setting names: one of Vowel's, else the blog.
- * @param {unknown} layoutSetting
- */
-function layoutName(layoutSetting) {
-  const name = typeof layoutSetting === "string" ? layoutSetting.toLowerCase() : ""
-  return LAYOUTS.includes(name) ? name : "blog"
-}
 
 /**
  * The theme's stylesheets, in cascade order.
@@ -116,10 +106,11 @@ function layoutName(layoutSetting) {
  * typography, and it comes before `colors.css`/`default.css` because a
  * later `@layer` statement appends unseen layers to the end of the order.
  *
- * Every built-in is named here, `default` included: an undefined theme
- * *is* the default theme, and a folder with none declared inherits
- * whatever its nearest ancestor declared - `reset` at the root means
- * `reset` below it, not `default`.
+ * Every built-in is named here, `blog` included: an undefined theme
+ * *is* the blog, and a folder with none declared inherits whatever its
+ * nearest ancestor declared - `reset` at the root means `reset` below
+ * it, not `blog`. A theme with a layout links its own sheet last
+ * (`themes/docs.css`), which places what the rest style.
  * @param {unknown} themeSetting - this folder's resolved theme
  * @param {unknown} [rootThemeSetting] - the root's; omitted means "this
  *   is the root's". A rest parameter rather than a default, because an
@@ -141,8 +132,10 @@ function themeStylesheets(themeSetting, ...root) {
       return ["reset.css"]
     case "typography":
       return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : [])]
-    case "default":
-      return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : []), generated("colors"), "roles.css", "components.css"]
+    case "blog":
+    case "docs":
+    case "wiki":
+      return ["reset.css", "typography.css", ...(typographyCSS(config) ? [generated("type")] : []), generated("colors"), "roles.css", "components.css", `themes/${name}.css`]
     default:
       return []
   }
@@ -158,4 +151,4 @@ function isVowelStylesheet(sheetPath) {
   return BUNDLED_SHEETS.includes(sheetPath) || GENERATED.test(sheetPath)
 }
 
-export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, layoutStylesheet, layoutName, BUNDLED_SHEETS, BUILT_IN_THEMES, LAYOUTS, LAYOUT_SHEETS }
+export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, BUNDLED_SHEETS, BUILT_IN_THEMES, DEPRECATED_THEMES, LAYOUTS, LAYOUT_SHEETS }

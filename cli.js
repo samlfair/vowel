@@ -120,15 +120,17 @@ async function writeIcons(folder) {
 }
 
 /** The themes the wizard and `vowel init --theme` offer. */
-export const THEMES = ["default", "typography", "reset"]
+export const THEMES = ["blog", "docs", "wiki", "typography", "reset"]
 
 /** `vowel init`'s flags: one per wizard question, and `--force`. */
 const INIT_FLAGS = ["name", "theme", "domain", "author", "bluesky", "github", "preview-images", "markdown-mirror", "atproto-did", "home", "slogan", "styles", "agents", "skill", "force"]
 
 /** Each theme's sheets that declare variables an author may set. */
 const THEME_VARIABLE_SHEETS = {
-  default: ["TypographyStyles.css", "roles.css", "components.css", "page.css"],
-  typography: ["TypographyStyles.css", "page.css"]
+  blog: ["TypographyStyles.css", "roles.css", "components.css", "page.css"],
+  docs: ["TypographyStyles.css", "roles.css", "components.css", "page.css", "navs/global-sidebar-static.css"],
+  wiki: ["TypographyStyles.css", "roles.css", "roles-wiki.css", "components.css", "page.css", "navs/global-sidebar-toggles.css"],
+  typography: ["TypographyStyles.css"]
 }
 
 /**
@@ -287,7 +289,7 @@ function settingsBlock(values) {
  */
 export function siteFiles(answers) {
   const text = (value) => value === undefined || value === null || value === false ? undefined : String(value).trim()
-  const theme = answers.theme === false ? undefined : text(answers.theme)?.toLowerCase() || "default"
+  const theme = answers.theme === false ? undefined : text(answers.theme)?.toLowerCase() || "blog"
   const settings = settingsBlock({
     name: text(answers.name) || DEFAULT_NAME,
     theme,

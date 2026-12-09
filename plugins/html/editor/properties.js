@@ -32,8 +32,7 @@ export const SETTINGS_PROPERTIES = [
   { key: "name", kind: "text", root: true },
   { key: "domain", kind: "text", root: true },
   { key: "author", kind: "text" },
-  { key: "layout", kind: "select", options: ["blog", "docs", "wiki"], fallback: "blog" },
-  { key: "theme", kind: "theme", fallback: "default" },
+  { key: "theme", kind: "theme", fallback: "blog" },
   { key: "logo", kind: "text" },
   { key: "wordmark", kind: "text" },
   { key: "icon", kind: "text" },
@@ -56,7 +55,7 @@ export const SETTINGS_PROPERTIES = [
 ]
 
 /** The theme's names, for its `name`. */
-export const THEMES = ["default", "reset", "typography"]
+export const THEMES = ["blog", "docs", "wiki", "typography", "reset"]
 
 /**
  * A key's label: its name in sentence case, `html_file` "Html file".

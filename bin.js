@@ -157,14 +157,24 @@ The few configurations that Vowel uses live in a 'settings.md' file at the root 
         message: "Theme",
         options: [
           {
-            value: 'default',
-            label: 'Default',
-            hint: 'full blog styling'
+            value: 'blog',
+            label: 'Blog',
+            hint: 'a blog, its site map above the footer'
+          },
+          {
+            value: 'docs',
+            label: 'Docs',
+            hint: 'documentation, its pages in a sidebar'
+          },
+          {
+            value: 'wiki',
+            label: 'Wiki',
+            hint: 'a wiki, after Notion'
           },
           {
             value: 'typography',
             label: 'Typography',
-            hint: 'sensible typographic presets'
+            hint: 'sensible typographic presets, no layout'
           },
           {
             value: 'reset',

@@ -3,8 +3,9 @@
 
 	A wiki, after Notion: no local nav, the global nav a sticky column
 	from 120ch and a drawer below it, its social links at its foot, a
-	page's icon above its title, a reference to a page as a line of its
-	icon and title, and quiet colors from the palette's primary role.
+	page's icon above its title, a page's card and a page list as lines
+	of each page's icon and title, and quiet colors from the palette's
+	primary role.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -15,4 +16,4 @@
 @import url("../header-bar.css");
 @import url("../navs/global-sidebar-toggles.css");
 @import url("../icon-above-title.css");
-@import url("../reference-line.css");
+@import url("../cards-as-titles.css");

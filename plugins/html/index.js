@@ -27,7 +27,7 @@ import { INTERACTIONS_KEY, recordWords } from "../atproto/interactions.js"
 import { accountWebURL, recordWebURL } from "../atproto/appURLs.js"
 import { richText } from "../atproto/facets.js"
 import { STATUSES, EXPECTED } from "../markdown/frontmatter.js"
-import { themeStylesheets, isVowelStylesheet, layoutStylesheet } from "../styles/theme.js"
+import { themeStylesheets, isVowelStylesheet } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
 import { VOWEL_VERSION } from "../../version.js"
 import { socialLinksNav, socialLinksList } from "./socialLinks.js"
@@ -535,25 +535,6 @@ function pageIcon(value, api) {
 }
 
 /**
- * A reference to another page as a wiki shows one, after Notion: a
- * paragraph of its icon and its title, the title its link
- * (`p.reference>a[rel=bookmark]`). An image icon is `img.fm_icon`, a
- * text one (an emoji) `span.fm_icon`; with none, the layout's CSS draws
- * a page.
- * @param {any} found - the page referred to
- * @param {string | null} url - where it is, or null for a page with no file
- * @param {any} api
- */
-function referenceLine(found, url, api) {
-  const value = found.metadata.fm_icon
-  const image = isImageReference(value) ? pageIcon(value, api) : null
-  const text = value === undefined || value === null || value === "" || image ? null : h("span.fm_icon", String(value))
-  const content = [image ?? text, String(found.metadata.title ?? "")].filter(Boolean)
-  const classes = ["reference", ...pageClasses(found.metadata.prettyURL, found.source)]
-  return h("p", { className: classes }, url ? [h("a", { href: url, rel: "bookmark" }, content)] : content)
-}
-
-/**
  * An image Vowel doesn't resize (an SVG, a webp, a gif, another site's)
  * as the page's hero: an <img>, an SVG carrying its own url as every
  * SVG Vowel places does, so a stylesheet can mask it.
@@ -652,11 +633,6 @@ function writeFile(target, { settings, api, config }) {
   // setting); the root's decides which theme gets the plain file names.
   const builtInSheets = themeStylesheets(settings.lastNonNull("theme"), settings.raw("theme")?.[0]?.at(-1))
 
-  // The layout is the folder's `layout`, else the blog, after the theme:
-  // it places what the theme styles (per Sam, Dec 7). Any built-in theme
-  // links one, `reset` included; a theme Vowel doesn't know links none.
-  const themeSheets = builtInSheets.length ? [...builtInSheets, layoutStylesheet(settings.lastNonNull("fm_layout"))] : []
-
   // The sheets a `styles:` names: each settings.md's along the chain,
   // root first, then the page's own frontmatter. A path is a URL path
   // from the root (frontmatter.js resolves it); a URL - a web font's
@@ -678,7 +654,7 @@ function writeFile(target, { settings, api, config }) {
   // `sheet.source` test alone no longer separates vowel's sheets from the
   // project's - exclude them by name instead, or every theme sheet would
   // be linked twice.
-  const sheets = [...new Set([...themeSheets, ...projectSheets.map(sheet => sheet.path), ...namedSheets])]
+  const sheets = [...new Set([...builtInSheets, ...projectSheets.map(sheet => sheet.path), ...namedSheets])]
   const projectHash = new Map(projectSheets.map(sheet => [sheet.path, sheet.hash]))
 
   sheets.forEach(sheet => {
@@ -1047,7 +1023,7 @@ function writeFile(target, { settings, api, config }) {
   // or the url store: relative links, wikilinks, icons, code highlighting,
   // images, directives, link previews and alerts. See writeRules.js.
   // After the slugger, so a listing's headings stay out of the contents.
-  const walked = { target, api, config, settings, makeHeader, makeTable, referenceLine, cardProperties: defaultCardProperties, highlighted: false, diagrams: { count: 0 } }
+  const walked = { target, api, config, settings, makeHeader, makeTable, cardProperties: defaultCardProperties, highlighted: false, diagrams: { count: 0 } }
   writeWalk(abstract, walked)
 
   // After the walk, so a natural image is already its <picture>.

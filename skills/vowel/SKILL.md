@@ -80,7 +80,7 @@ logo: logo.svg
 ---
 ```
 
-The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme`, `layout` (`blog`, the default, `docs` or `wiki`: where the menus go; a folder and everything in it), `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only), `preview_images` (a stylesheet that draws every page's link preview image, in a browser on the machine; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
+The ones you'll use most: `name` (root only), `domain` (needed for the feed, the sitemap and absolute links), `logo`, `theme` (`blog`, the default, `docs`, `wiki`, `typography` or `reset`: how things look and where the menus go; a folder and everything in it), `social_links`, `robots`, `markdown_mirror` (publish every page as markdown too; root only), `preview_images` (a stylesheet that draws every page's link preview image, in a browser on the machine; root only) and `cloudflare_project` (for deploying). The full list is at https://vowel.cc/docs/guides/site.md.
 
 A project's `styles.css` is linked on every page and overrides the theme. Change the look there, not in the theme.
 

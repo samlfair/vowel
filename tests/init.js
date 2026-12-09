@@ -31,17 +31,17 @@ const init = (folder, args) => run(process.execPath, [bin, "init", ...args], { c
   .then(({ stdout, stderr }) => ({ code: 0, stdout, stderr }), error => ({ code: error.code, stdout: error.stdout, stderr: error.stderr }))
 
 test("siteFiles: the answers as settings.md and home.md, quoted where YAML needs it", () => {
-  assert.deepEqual(siteFiles({ name: "Sam: notes", theme: "Default", domain: "https://Example.com/", author: "Sam", slogan: "Notes on type" }), [
-    { path: "settings.md", text: "---\nname: \"Sam: notes\"\ntheme: default\ndomain: example.com\nauthor: Sam\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n" },
+  assert.deepEqual(siteFiles({ name: "Sam: notes", theme: "Blog", domain: "https://Example.com/", author: "Sam", slogan: "Notes on type" }), [
+    { path: "settings.md", text: "---\nname: \"Sam: notes\"\ntheme: blog\ndomain: example.com\nauthor: Sam\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n" },
     { path: "home.md", text: "---\nslogan: Notes on type\n---\n# Home\n\nWelcome home!\n" },
     { path: "about.md", text: "# About\n\nWhat this site is, and who makes it.\n" }
   ])
-  assert.equal(siteFiles({ name: 2024, domain: "x.com", author: "A" })[0].text, "---\nname: \"2024\"\ntheme: default\ndomain: x.com\nauthor: A\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n", "a number from the command line stays text")
+  assert.equal(siteFiles({ name: 2024, domain: "x.com", author: "A" })[0].text, "---\nname: \"2024\"\ntheme: blog\ndomain: x.com\nauthor: A\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n", "a number from the command line stays text")
   assert.equal(siteFiles({ theme: false, domain: "x.com", author: "A" })[0].text, "---\nname: Site Name\ndomain: x.com\nauthor: A\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n", "the wizard's None writes no theme")
 })
 
 test("siteFiles: what wasn't answered gets a default, and an empty key to fill in", () => {
-  const settings = "---\nname: Site Name\ntheme: default\ndomain: # like example.com, for the feed, the sitemap and llms.txt\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n"
+  const settings = "---\nname: Site Name\ntheme: blog\ndomain: # like example.com, for the feed, the sitemap and llms.txt\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/vowel.cc\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/samlfair/vowel\n    icon: icons/github.svg\n---\n"
   assert.deepEqual(siteFiles({ home: false }), [{ path: "settings.md", text: settings }])
   assert.equal(siteFiles({ name: "  ", domain: "", author: "" })[0].text, settings, "an empty answer is no answer")
 
@@ -51,7 +51,7 @@ test("siteFiles: what wasn't answered gets a default, and an empty key to fill i
   const node = { type: "yaml", value: settings.split("---\n")[1] }
   const read = parseFrontmatter(tree, node, "settings.md", message => errors.push(message))
   const values = coerce(read.values, "settings.md", "", message => errors.push(message))
-  assert.deepEqual(values, { name: "Site Name", theme: "default", domain: null, author: null, social_links: [{ label: "Bluesky", url: "https://bsky.app/profile/vowel.cc", icon: "/icons/bluesky.svg" }, { label: "GitHub", url: "https://github.com/samlfair/vowel", icon: "/icons/github.svg" }] })
+  assert.deepEqual(values, { name: "Site Name", theme: "blog", domain: null, author: null, social_links: [{ label: "Bluesky", url: "https://bsky.app/profile/vowel.cc", icon: "/icons/bluesky.svg" }, { label: "GitHub", url: "https://github.com/samlfair/vowel", icon: "/icons/github.svg" }] })
   assert.deepEqual(errors, [])
 })
 
@@ -95,22 +95,23 @@ test("stylesTemplate: every settable variable of the theme's sheets, commented o
   const theme = [...settable(sheet("roles.css")), ...settable(sheet("components.css")), ...page]
   const commented = (css) => [...css.matchAll(/\/\* (--[\w-]+):/g)].map(match => match[1])
 
-  const defaults = stylesTemplate("default")
+  const defaults = stylesTemplate("blog")
   assert.deepEqual(commented(defaults), [...typography, ...theme])
   assert.ok(theme.includes("--color-text-body") && theme.includes("--gap-large"), "the color roles and the layout variables")
   assert.ok(!commented(defaults).some(name => /^--color-[a-z]+-\d\d$/.test(name)), "no ramp: colorhorse generates it")
   assert.ok(!commented(defaults).includes("--fontsize-h2") && !commented(defaults).includes("--fontsize-delta"), "nothing calculated")
   assert.doesNotMatch(defaults.replace(/\/\*[\s\S]*?\*\//g, ""), /--/, "every declaration is commented out")
   assert.ok(page.includes("--width-main"), "the layout's widths, which every theme's layout reads")
-  assert.deepEqual(commented(stylesTemplate("typography")), [...typography, ...page])
+  assert.deepEqual(commented(stylesTemplate("typography")), typography, "no layout, so no layout variables")
+  assert.ok(commented(stylesTemplate("docs")).includes("--width-global"), "the docs sidebar's width")
   assert.equal(stylesTemplate("reset"), undefined)
   assert.equal(siteFiles({ theme: "reset", styles: true }).some(file => file.path === "styles.css"), false)
-  assert.equal(siteFiles({ styles: true }).find(file => file.path === "styles.css").text, defaults, "the default theme's, when none is given")
+  assert.equal(siteFiles({ styles: true }).find(file => file.path === "styles.css").text, defaults, "the blog's, when none is given")
 })
 
 test("initProblem: a misspelled option or an unknown theme is an error", () => {
   assert.match(initProblem({ _: ["init"], titel: "x" }), /unknown option --titel/)
-  assert.match(initProblem({ _: ["init"], theme: "fancy" }), /--theme must be default, typography, reset/)
+  assert.match(initProblem({ _: ["init"], theme: "fancy" }), /--theme must be blog, docs, wiki, typography, reset/)
   assert.equal(initProblem({ _: ["init"], name: "X", theme: "Reset", agents: true, styles: true, logging: "verbose" }), undefined)
   assert.equal(hasInitAnswers({ _: ["init"], force: true }), false, "--force alone answers nothing")
   assert.equal(hasInitAnswers({ _: ["init"], home: false }), true)
@@ -123,7 +124,7 @@ test("vowel init sets up a site in one command and exits", async () => {
     assert.match(result.stdout, /^Wrote settings\.md, icons\/bluesky\.svg, icons\/github\.svg, AGENTS\.md, \.claude\/skills\/vowel\/SKILL\.md\./)
     assert.doesNotMatch(result.stdout, /Named the site|domain:|placeholder/, "nothing was left to a default")
     assert.deepEqual((await readdir(folder)).sort(), [".claude", "AGENTS.md", "icons", "settings.md"])
-    assert.equal(await readFile(path.join(folder, "settings.md"), "utf-8"), "---\nname: My Site\ntheme: default\ndomain: example.com\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/me.example\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/me\n    icon: icons/github.svg\n---\n")
+    assert.equal(await readFile(path.join(folder, "settings.md"), "utf-8"), "---\nname: My Site\ntheme: blog\ndomain: example.com\nauthor: # your name, for the feed\nsocial_links:\n  - label: Bluesky\n    url: https://bsky.app/profile/me.example\n    icon: icons/bluesky.svg\n  - label: GitHub\n    url: https://github.com/me\n    icon: icons/github.svg\n---\n")
   })
 })
 
@@ -132,7 +133,7 @@ test("vowel init with no options, and no terminal, writes the defaults and says 
     const result = await init(folder, [])
     assert.equal(result.code, 0, result.stderr)
     assert.match(result.stdout, /^Wrote settings\.md, home\.md, about\.md, icons\/bluesky\.svg, icons\/github\.svg\.\nNamed the site "Site Name"\..*\nLeft `domain:` in settings\.md empty\..*\nLinked Vowel's Bluesky and GitHub as placeholders/)
-    assert.match(await readFile(path.join(folder, "settings.md"), "utf-8"), /^---\nname: Site Name\ntheme: default\ndomain: #/)
+    assert.match(await readFile(path.join(folder, "settings.md"), "utf-8"), /^---\nname: Site Name\ntheme: blog\ndomain: #/)
   })
 })
 
