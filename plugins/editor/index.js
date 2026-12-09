@@ -77,13 +77,27 @@ async function entryFor(folder, segment, kind) {
 }
 
 /**
+ * A file name is at most 255 bytes on most systems; a title becomes one
+ * well short of that, with room for `.md` and a salt.
+ */
+const MAX_NAME_BYTES = 120
+
+/**
  * A page's title as its file's name, as Obsidian names a note: the
  * title as typed, less the characters a file name or a wikilink can't
- * hold.
+ * hold, and cut at a word when it is too long for one.
  * @param {string} title
  */
 function fileNameOf(title) {
-  return title.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "")
+  const name = title.replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").replace(/^[\s.]+/, "").trim()
+  if (Buffer.byteLength(name) <= MAX_NAME_BYTES) return name
+  // Too long for a file name: the words that fit, else the characters.
+  const words = name.split(" ")
+  const fit = words.findIndex((_, index) => Buffer.byteLength(words.slice(0, index + 1).join(" ")) > MAX_NAME_BYTES)
+  if (fit > 0) return words.slice(0, fit).join(" ")
+  const characters = [...name]
+  const cut = characters.findIndex((_, index) => Buffer.byteLength(characters.slice(0, index + 1).join("")) > MAX_NAME_BYTES)
+  return characters.slice(0, cut).join("")
 }
 
 /**
