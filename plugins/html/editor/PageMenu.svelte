@@ -1,11 +1,13 @@
 <script>
   import { app, save } from "./app.svelte.js"
   import { newPage, deletePage, editSource } from "./pages.js"
+  import { publishSite } from "./publish.js"
   import { ICONS } from "./icons.js"
 
   // The menubar's second group (main.js): the page's file and whether it
   // is saved, a new page or folder beside this page, its source,
-  // deleting it, the settings, and the keyboard shortcuts.
+  // deleting it, the settings, the keyboard shortcuts, and publishing
+  // the site.
   let { onsettings } = $props()
 
   let help = $state(false)
@@ -75,6 +77,7 @@
     {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
     <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
   </span>
+  <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
 </div>
 
 <style>

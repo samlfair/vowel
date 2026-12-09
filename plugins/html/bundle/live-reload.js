@@ -48,7 +48,8 @@
       const target = JSON.parse(e.data);
       if (target && target.id !== undefined && target.status) {
         const waiting = channel.pending.get(target.id);
-        if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+        if (!waiting) return
+        if (target.status !== "ok" && target.status !== "error") return waiting.progress?.(target)
         channel.pending.delete(target.id);
         if (target.status === "ok") waiting.resolve(target.data);
         else waiting.reject(new Error(target.message));

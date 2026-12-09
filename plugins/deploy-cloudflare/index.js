@@ -1,6 +1,72 @@
 import votive from "votive"
 import { spawn } from "node:child_process"
+import { mkdir, readFile, writeFile, access } from "node:fs/promises"
+import os from "node:os"
 import path from "node:path"
+import { systemDirectoryFor } from "../../systemPaths.js"
+
+const TOKEN_FILE = "cloudflare-token"
+const API = "https://api.cloudflare.com/client/v4"
+// Where Cloudflare's dashboard makes a token: a "Custom token" with the
+// account permission Cloudflare Pages: Edit is all a deploy needs.
+const TOKEN_PAGE = "https://dash.cloudflare.com/profile/api-tokens"
+
+/** @param {string} sourceFolder */
+function tokenFile(sourceFolder) {
+  return path.join(systemDirectoryFor(sourceFolder), TOKEN_FILE)
+}
+
+/**
+ * How a deploy would sign in to Cloudflare: the environment's
+ * CLOUDFLARE_API_TOKEN, a token saved with `vowel cloudflare-token`, or
+ * wrangler's own login (`wrangler login`), else nothing.
+ * @param {string} sourceFolder
+ * @returns {Promise<{ via: "environment" | "saved" | "wrangler" | null, token?: string, accountId?: string }>}
+ */
+async function cloudflareCredentials(sourceFolder) {
+  if (process.env.CLOUDFLARE_API_TOKEN) return { via: "environment" }
+  const saved = await readFile(tokenFile(sourceFolder), "utf-8").then(JSON.parse).catch(() => null)
+  if (saved?.token) return { via: "saved", token: saved.token, accountId: saved.accountId }
+  const home = os.homedir()
+  const logins = [
+    path.join(home, ".wrangler", "config", "default.toml"),
+    path.join(process.env.XDG_CONFIG_HOME || path.join(home, ".config"), ".wrangler", "config", "default.toml"),
+    path.join(home, "Library", "Preferences", ".wrangler", "config", "default.toml")
+  ]
+  for (const login of logins) {
+    const found = await access(login).then(() => true, () => false)
+    if (found) return { via: "wrangler" }
+  }
+  return { via: null }
+}
+
+/**
+ * `vowel cloudflare-token`: saves a Cloudflare API token where a deploy
+ * looks for it, readable by its owner only, after checking it can see an
+ * account. `{"token": "…"}`, and `{"accountId": "…"}` when it can see
+ * more than one. From a Publish button, or with no terminal.
+ * @param {{ token?: string, accountId?: string } | undefined} payload
+ * @param {{ config: import("votive").VotiveConfig, notify: (message: object) => void }} context
+ */
+async function saveCloudflareToken(payload, { config, notify }) {
+  const token = typeof payload?.token === "string" ? payload.token.trim() : ""
+  if (!token) throw new Error(`a Cloudflare API token is required: make one at ${TOKEN_PAGE} with the permission Cloudflare Pages: Edit, then pass it as {"token": "…"}`)
+  notify({ status: "progress", message: "Checking the token with Cloudflare..." })
+  const response = await fetch(`${API}/accounts`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok || !body.success) throw new Error(`Cloudflare refused the token: ${body.errors?.[0]?.message ?? response.status}. Nothing was saved.`)
+  const accounts = body.result ?? []
+  const account = payload?.accountId ? accounts.find(each => each.id === payload.accountId) : accounts.length === 1 ? accounts[0] : null
+  if (!account) {
+    const names = accounts.map(each => `${each.name} (${each.id})`).join(", ")
+    throw new Error(accounts.length ? `the token can see ${accounts.length} accounts; pass {"accountId": "…"} for one of ${names}` : "the token can see no account; give it the permission Cloudflare Pages: Edit")
+  }
+  const file = tokenFile(config.sourceFolder)
+  await mkdir(path.dirname(file), { recursive: true })
+  await writeFile(file, JSON.stringify({ token, accountId: account.id }), { mode: 0o600 })
+  notify({ status: "done", message: `Saved the token for ${account.name}` })
+  return { saved: true, account: account.name }
+}
 
 /**
  * Publishes a full build to Cloudflare Pages via `wrangler pages deploy`.
@@ -18,9 +84,11 @@ import path from "node:path"
  * directly - Pages deploys require content-hashing every asset and
  * building a manifest in Cloudflare's specific format, which wrangler
  * already implements and maintains. `wrangler` reads
- * CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID from the environment
- * natively; this never touches credentials itself, and none should ever
- * be added to `config` (it isn't a place secrets should live).
+ * CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID from the environment, or
+ * its own login; a token saved with `cloudflare-token` (outside the
+ * project, as the AT Protocol app password is) is handed to it that
+ * way. None should ever be added to `config`, which isn't a place
+ * secrets should live.
  *
  * @param {any} payload
  * @param {{ config: import("votive").VotiveConfig & { cloudflareProjectName?: string }, notify: (message: object) => void }} context
@@ -51,13 +119,16 @@ async function deployToCloudflarePages(payload, { config, notify }) {
     return { deployed: false, projectName, dryRun: true }
   }
 
+  const credentials = await cloudflareCredentials(config.sourceFolder)
   notify({ status: "progress", message: `Publishing ${config.targetFolder} to Cloudflare Pages...` })
 
   return new Promise((resolve, reject) => {
+    // A saved token is handed to wrangler the way it reads one.
+    const env = credentials.token ? { ...process.env, CLOUDFLARE_API_TOKEN: credentials.token, CLOUDFLARE_ACCOUNT_ID: credentials.accountId } : process.env
     const proc = spawn(
       "wrangler",
       ["pages", "deploy", config.targetFolder, "--project-name", projectName],
-      { stdio: ["ignore", "pipe", "pipe"] }
+      { stdio: ["ignore", "pipe", "pipe"], env }
     )
 
     // Piped, not "inherit" - this can run with no terminal attached at
@@ -87,9 +158,10 @@ async function deployToCloudflarePages(payload, { config, notify }) {
 const vowelDeployCloudflarePlugin = {
   name: "vowel-deploy-cloudflare",
   commands: {
-    deploy: deployToCloudflarePages
+    deploy: deployToCloudflarePages,
+    "cloudflare-token": saveCloudflareToken
   }
 }
 
 export default vowelDeployCloudflarePlugin
-export { deployToCloudflarePages }
+export { deployToCloudflarePages, cloudflareCredentials, saveCloudflareToken, TOKEN_PAGE }

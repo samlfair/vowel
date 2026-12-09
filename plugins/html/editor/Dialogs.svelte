@@ -2,12 +2,15 @@
   import { ICONS } from "./icons.js"
   import { ui } from "./store.svelte.js"
   import { VIEWS, ORDERINGS, readListing, writeListing } from "./embeds.js"
+  import { command } from "./socket.js"
 
   // Every modal the editor asks with (store.svelte.js, ask), and the
   // toast. One dialog at a time; Escape or the backdrop cancels.
   const dialog = $derived(ui.dialog)
 
   let form = $state({})
+  // A publish, once it is asked for: what it has said, and how it ended.
+  let run = $state({ phase: "ready", lines: [], error: "", url: "" })
 
   $effect(() => {
     if (!dialog) return
@@ -21,8 +24,12 @@
       pageKind: dialog.pageKind ?? "page",
       where: dialog.where ?? "folder",
       folder: dialog.folder ?? "",
-      listing: dialog.kind === "listing" ? readListing(dialog.value ?? "./*") : null
+      listing: dialog.kind === "listing" ? readListing(dialog.value ?? "./*") : null,
+      projectName: "",
+      token: "",
+      password: ""
     }
+    run = { phase: "ready", lines: [], error: "", url: "" }
   })
 
   // The site's pages that a page preview's query names, by title or url.
@@ -35,7 +42,42 @@
   })
 
   function close(value = null) {
+    // A publish under way finishes before its dialog can go.
+    if (dialog?.kind === "publish" && run.phase === "running") return
     dialog?.resolve(value)
+  }
+
+  const SIGNED_IN = { environment: "with CLOUDFLARE_API_TOKEN", saved: "with a saved token", wrangler: "with wrangler's login" }
+
+  /** A line of what a command says as it goes, without its colors. */
+  function progress(frame) {
+    const text = String(frame?.message ?? "").replace(/\x1b\[[0-9;]*m/g, "").trim()
+    if (text) run.lines = [...run.lines, ...text.split("\n").map(line => line.trim()).filter(Boolean)].slice(-6)
+  }
+
+  /**
+   * Saves what was typed to sign in, then publishes: the site to
+   * Cloudflare Pages and its records to AT Protocol (`vowel publish`).
+   */
+  async function publishNow() {
+    const status = dialog.status
+    const projectName = status.projectName ?? form.projectName.trim()
+    if (!projectName) {
+      run.error = "Name the Cloudflare Pages project to publish to."
+      return
+    }
+    run = { phase: "running", lines: [], error: "", url: "" }
+    try {
+      await dialog.save?.()
+      if (form.token.trim()) await command("cloudflare-token", { token: form.token.trim() }, { progress })
+      if (form.password.trim()) await command("atproto-password", { password: form.password.trim() }, { progress })
+      await command("publish", { projectName }, { progress })
+      run.url = status.domain ? `https://${status.domain}` : `https://${projectName}.pages.dev`
+      run.phase = "done"
+    } catch (error) {
+      run.error = error.message
+      run.phase = "failed"
+    }
   }
 
   const isBar = $derived(dialog?.kind === "link" || dialog?.kind === "footnote")
@@ -59,6 +101,7 @@
     if (!dialog) return
     const kind = dialog.kind
     if (kind === "confirm") return close(true)
+    if (kind === "publish") return run.phase === "done" ? close(true) : run.phase === "running" ? undefined : publishNow()
     if (kind === "prompt" || kind === "markdown" || kind === "link") return close(form.value)
     if (kind === "footnote") return close({ source: form.url, label: form.title })
     if (kind === "pagePreview") {
@@ -188,6 +231,48 @@
           {:else}
             <button type="button" onclick={() => close(false)}>Cancel</button>
             <button type="submit" class="primary" use:focus>{dialog.confirm ?? "OK"}</button>
+          {/if}
+        </div>
+      {:else if dialog.kind === "publish"}
+        {@const status = dialog.status}
+        <h2 id="vowel-dialog-title">Publish {status.name ?? "the site"}</h2>
+        <p>The whole site is built and published, not only this page{dialog.unsaved ? ", and your edits are saved first" : ""}.</p>
+        <dl class="publish">
+          <dt>Cloudflare Pages</dt>
+          <dd>
+            {#if status.projectName}
+              <p>To the project <code>{status.projectName}</code>, at <code>{status.domain ?? `${status.projectName}.pages.dev`}</code>.</p>
+            {:else}
+              <label>Project<input type="text" bind:value={form.projectName} spellcheck="false" autocomplete="off" use:focus /></label>
+              <p class="hint">A new project is made if there is none by that name. Set <code>cloudflare_project</code> in settings.md to keep it.</p>
+            {/if}
+            {#if status.cloudflare.signedIn}
+              <p class="hint">Signed in {SIGNED_IN[status.cloudflare.signedIn]}.</p>
+            {:else}
+              <label>API token<input type="password" bind:value={form.token} autocomplete="off" /></label>
+              <p class="hint">Make one at <a href={status.cloudflare.tokenPage} target="_blank" rel="noopener noreferrer">Cloudflare's API tokens</a> with the permission Cloudflare Pages: Edit. It's saved on this computer, outside the project.</p>
+            {/if}
+          </dd>
+          {#if status.atproto}
+            <dt>AT Protocol</dt>
+            <dd>
+              <p>Records for its pages, as <code>{status.atproto.did}</code>.</p>
+              {#if !status.atproto.signedIn}
+                <label>App password<input type="password" bind:value={form.password} autocomplete="off" /></label>
+                <p class="hint">Make one in <a href={status.atproto.passwordPage} target="_blank" rel="noopener noreferrer">Bluesky's app passwords</a>. It's saved on this computer, outside the project.</p>
+              {/if}
+            </dd>
+          {/if}
+        </dl>
+        {#if run.lines.length}<ol class="log" role="log" aria-label="Progress">{#each run.lines as line}<li>{line}</li>{/each}</ol>{/if}
+        {#if run.error}<p class="error" role="alert">{run.error}</p>{/if}
+        {#if run.phase === "done"}<p role="status">Published to <a href={run.url} target="_blank" rel="noopener noreferrer">{run.url}</a>.</p>{/if}
+        <div class="actions">
+          {#if run.phase === "done"}
+            <button type="submit" class="primary" use:focus>Done</button>
+          {:else}
+            <button type="button" disabled={run.phase === "running"} onclick={() => close(null)}>Cancel</button>
+            <button type="submit" class="primary" disabled={run.phase === "running"}>{run.phase === "running" ? "Publishing…" : run.phase === "failed" ? "Try again" : "Publish"}</button>
           {/if}
         </div>
       {:else if dialog.kind === "prompt"}
@@ -421,6 +506,7 @@
   }
 
   input[type="text"],
+  input[type="password"],
   input[type="number"],
   select,
   textarea {
@@ -512,6 +598,33 @@
     font: inherit;
     font-family: var(--fontfamily-monospace, ui-monospace, monospace);
     white-space: pre-wrap;
+    background: color-mix(in oklab, currentColor 5%, transparent);
+    border-radius: var(--borderradius-tight, 0.25em);
+  }
+
+  .publish {
+    display: grid;
+    gap: 0.4em;
+    margin: 0;
+
+    & dt {
+      font-weight: 600;
+    }
+
+    & dd {
+      display: grid;
+      gap: 0.4em;
+      margin: 0 0 0.5em;
+    }
+  }
+
+  .log {
+    max-block-size: 9em;
+    margin: 0;
+    padding: 0.5em 0.6em;
+    overflow: auto;
+    font: 0.8em/1.5 ui-monospace, monospace;
+    list-style: none;
     background: color-mix(in oklab, currentColor 5%, transparent);
     border-radius: var(--borderradius-tight, 0.25em);
   }

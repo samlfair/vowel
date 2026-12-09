@@ -7,18 +7,19 @@ const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(
 
 /**
  * Runs a command on the dev server and resolves with its result, or
- * rejects with its error.
+ * rejects with its error. `progress` hears what it says as it goes.
  * @param {string} name
  * @param {unknown} payload
+ * @param {{ progress?: (frame: { status: string, message?: string }) => void }} [options]
  * @returns {Promise<any>}
  */
-export async function command(name, payload) {
+export async function command(name, payload, { progress } = {}) {
   const socket = channel.socket
   if (socket?.readyState === 0) await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }))
   if (!socket || socket.readyState !== 1) throw new Error("Not connected to the preview server.")
   const id = channel.next++
   return new Promise((resolve, reject) => {
-    channel.pending.set(id, { resolve, reject })
+    channel.pending.set(id, { resolve, reject, progress })
     socket.send(JSON.stringify({ action: "command", id, command: name, payload }))
   })
 }
@@ -99,7 +100,8 @@ export default function openSocket() {
 
     if (target && target.id !== undefined && target.status) {
       const waiting = channel.pending.get(target.id)
-      if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+      if (!waiting) return
+      if (target.status !== "ok" && target.status !== "error") return waiting.progress?.(target)
       channel.pending.delete(target.id)
       if (target.status === "ok") waiting.resolve(target.data)
       else waiting.reject(new Error(target.message))

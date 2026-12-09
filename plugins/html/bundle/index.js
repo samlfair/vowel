@@ -4870,13 +4870,13 @@
 	}
 
 	const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set() };
-	async function command(name, payload) {
+	async function command(name, payload, { progress } = {}) {
 	  const socket = channel.socket;
 	  if (socket?.readyState === 0) await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }));
 	  if (!socket || socket.readyState !== 1) throw new Error("Not connected to the preview server.")
 	  const id = channel.next++;
 	  return new Promise((resolve, reject) => {
-	    channel.pending.set(id, { resolve, reject });
+	    channel.pending.set(id, { resolve, reject, progress });
 	    socket.send(JSON.stringify({ action: "command", id, command: name, payload }));
 	  })
 	}
@@ -4917,7 +4917,8 @@
 	    const target = JSON.parse(e.data);
 	    if (target && target.id !== undefined && target.status) {
 	      const waiting = channel.pending.get(target.id);
-	      if (!waiting || (target.status !== "ok" && target.status !== "error")) return
+	      if (!waiting) return
+	      if (target.status !== "ok" && target.status !== "error") return waiting.progress?.(target)
 	      channel.pending.delete(target.id);
 	      if (target.status === "ok") waiting.resolve(target.data);
 	      else waiting.reject(new Error(target.message));
@@ -19254,9 +19255,19 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	delegate(['click', 'change']);
 
+	async function publishSite() {
+	  const status = await command("publish-status").catch(error => {
+	    toast(error.message, "error");
+	    return null
+	  });
+	  if (!status) return
+	  const unsaved = app.status === "dirty";
+	  await ask({ kind: "publish", status, unsaved, save: unsaved ? () => save() : null });
+	}
+
 	var root$5 = from_html(`<dt class="svelte-pawomc"><kbd class="svelte-pawomc"> </kbd></dt> <dd class="svelte-pawomc"> </dd>`, 1);
 	var root_1$5 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
-	var root_2$5 = from_html(`<div class="vowel-page-menu" role="group" aria-label="Page"><div class="vowel-group"><button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only svelte-pawomc" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" commandfor="vowel-shortcuts" command="toggle-popover"></button> <div id="vowel-shortcuts" class="help vowel-surface svelte-pawomc" popover="auto" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl></div></div> <span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span></div>`);
+	var root_2$5 = from_html(`<div class="vowel-page-menu" role="group" aria-label="Page"><div class="vowel-group"><button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only svelte-pawomc" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" commandfor="vowel-shortcuts" command="toggle-popover"></button> <div id="vowel-shortcuts" class="help vowel-surface svelte-pawomc" popover="auto" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl></div></div> <span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span> <button type="button" class="vowel-button primary">Publish</button></div>`);
 
 	const $$css$4 = {
 		hash: 'svelte-pawomc',
@@ -19269,7 +19280,8 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		// The menubar's second group (main.js): the page's file and whether it
 		// is saved, a new page or folder beside this page, its source,
-		// deleting it, the settings, and the keyboard shortcuts.
+		// deleting it, the settings, the keyboard shortcuts, and publishing
+		// the site.
 		let help = state(false);
 
 		const keep = (event) => event.preventDefault();
@@ -19394,6 +19406,8 @@ html[data-vowel-editing] main>h1:empty::before {
 		var span_2 = sibling(node, 2);
 		var text_3 = sibling(child(span_2), 1, true);
 
+		var button_6 = sibling(span, 2);
+
 		template_effect(() => {
 			set_attribute(button_2, 'title', app.path ? "Edit code" : "Edit code: this page has no file");
 			set_attribute(button_2, 'aria-disabled', !app.path);
@@ -19416,6 +19430,11 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		delegated('mousedown', button_5, keep);
 		event('toggle', div_2, (event) => set(help, event.newState === "open"));
+
+		delegated('click', button_6, function (...$$args) {
+			publishSite?.apply(this, $$args);
+		});
+
 		append($$anchor, div);
 		pop();
 	}
@@ -19432,29 +19451,40 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_7$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary danger svelte-hnm5fr"> </button>`, 1);
 	var root_8$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button>`, 1);
 	var root_9$2 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><!></div>`, 1);
-	var root_10$2 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
-	var root_11$1 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_12$1 = from_html(`<button type="button" class="svelte-hnm5fr"><span> </span><span class="hint svelte-hnm5fr"> </span></button>`);
-	var root_13$1 = from_html(`<button type="button" class="create svelte-hnm5fr"><span class="vowel-icon" aria-hidden="true"></span><span> </span></button>`);
-	var root_14$1 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Page preview</h2> <label class="svelte-hnm5fr">Page<input type="text" placeholder="A page's title" class="svelte-hnm5fr"/></label> <div class="choices svelte-hnm5fr" role="group" aria-label="Pages"><!> <!></div> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button></div>`, 1);
-	var root_15$1 = from_html(`<label class="svelte-hnm5fr"><input type="radio" name="vowel-view" class="svelte-hnm5fr"/> </label>`);
-	var root_16$1 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
-	var root_17$1 = from_html(`<option> </option>`);
-	var root_18$1 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_19 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
-	var root_20 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
-	var root_21 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
-	var root_22 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
-	var root_23 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
-	var root_24 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><label class="svelte-hnm5fr"><input type="radio" name="vowel-page-kind" class="svelte-hnm5fr"/>Page</label> <label class="svelte-hnm5fr"><input type="radio" name="vowel-page-kind" class="svelte-hnm5fr"/>Folder</label></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
-	var root_25 = from_html(`<dialog data-vowel-client="" closedby="any" aria-labelledby="vowel-dialog-title"><form class="panel svelte-hnm5fr"><!></form></dialog>`);
-	var root_26 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
-	var root_27 = from_html(`<span> </span> <!> <button type="button" class="dismiss svelte-hnm5fr" aria-label="Dismiss" title="Dismiss"></button>`, 1);
-	var root_28 = from_html(`<!> <div data-vowel-client="" popover="manual" role="region" aria-label="Notifications"><!></div>`, 1);
+	var root_10$2 = from_html(`<p class="svelte-hnm5fr">To the project <code> </code>, at <code> </code>.</p>`);
+	var root_11$1 = from_html(`<label class="svelte-hnm5fr">Project<input type="text" spellcheck="false" autocomplete="off" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A new project is made if there is none by that name. Set <code>cloudflare_project</code> in settings.md to keep it.</p>`, 1);
+	var root_12$1 = from_html(`<p class="hint svelte-hnm5fr"> </p>`);
+	var root_13$1 = from_html(`<label class="svelte-hnm5fr">API token<input type="password" autocomplete="off" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">Make one at <a target="_blank" rel="noopener noreferrer">Cloudflare's API tokens</a> with the permission Cloudflare Pages: Edit. It's saved on this computer, outside the project.</p>`, 1);
+	var root_14$1 = from_html(`<label class="svelte-hnm5fr">App password<input type="password" autocomplete="off" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">Make one in <a target="_blank" rel="noopener noreferrer">Bluesky's app passwords</a>. It's saved on this computer, outside the project.</p>`, 1);
+	var root_15$1 = from_html(`<dt class="svelte-hnm5fr">AT Protocol</dt> <dd class="svelte-hnm5fr"><p class="svelte-hnm5fr">Records for its pages, as <code> </code>.</p> <!></dd>`, 1);
+	var root_16$1 = from_html(`<li> </li>`);
+	var root_17$1 = from_html(`<ol class="log svelte-hnm5fr" role="log" aria-label="Progress"></ol>`);
+	var root_18$1 = from_html(`<p class="error svelte-hnm5fr" role="alert"> </p>`);
+	var root_19 = from_html(`<p role="status" class="svelte-hnm5fr">Published to <a target="_blank" rel="noopener noreferrer"> </a>.</p>`);
+	var root_20 = from_html(`<button type="submit" class="primary svelte-hnm5fr">Done</button>`);
+	var root_21 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <dl class="publish svelte-hnm5fr"><dt class="svelte-hnm5fr">Cloudflare Pages</dt> <dd class="svelte-hnm5fr"><!> <!></dd> <!></dl> <!> <!> <!> <div class="actions svelte-hnm5fr"><!></div>`, 1);
+	var root_22 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <label class="svelte-hnm5fr"> <input type="text" class="svelte-hnm5fr"/></label> <!> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_23 = from_html(`<button type="button" class="svelte-hnm5fr"><span> </span><span class="hint svelte-hnm5fr"> </span></button>`);
+	var root_24 = from_html(`<button type="button" class="create svelte-hnm5fr"><span class="vowel-icon" aria-hidden="true"></span><span> </span></button>`);
+	var root_25 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Page preview</h2> <label class="svelte-hnm5fr">Page<input type="text" placeholder="A page's title" class="svelte-hnm5fr"/></label> <div class="choices svelte-hnm5fr" role="group" aria-label="Pages"><!> <!></div> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button></div>`, 1);
+	var root_26 = from_html(`<label class="svelte-hnm5fr"><input type="radio" name="vowel-view" class="svelte-hnm5fr"/> </label>`);
+	var root_27 = from_html(`<label class="svelte-hnm5fr">Group by<input type="text" placeholder="status" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">A column for each value of this property. Dragging a card to another column changes its page's property.</p>`, 1);
+	var root_28 = from_html(`<option> </option>`);
+	var root_29 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Page list</h2> <label class="svelte-hnm5fr">Pages<input type="text" placeholder="./*" class="svelte-hnm5fr"/></label> <p class="hint svelte-hnm5fr">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="View"></div> <!> <label class="svelte-hnm5fr"> <input type="text" placeholder="title, date, description, image" class="svelte-hnm5fr"/></label> <div class="row svelte-hnm5fr"><label class="svelte-hnm5fr">Order<select class="svelte-hnm5fr"></select></label> <label class="svelte-hnm5fr">At most<input type="number" min="1" placeholder="All" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Tagged<input type="text" placeholder="Any tag" class="svelte-hnm5fr"/></label></div> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Reverse the order (newest first)</label> <label class="check svelte-hnm5fr"><input type="checkbox" class="svelte-hnm5fr"/>Show each page's content</label> <p class="hint code-line svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_30 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <textarea class="code svelte-hnm5fr" spellcheck="false"></textarea> <p class="hint svelte-hnm5fr">Markdown as Vowel reads it. ⌘↩ to apply.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Apply</button></div>`, 1);
+	var root_31 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">Image</h2> <label class="upload svelte-hnm5fr"><span> </span> <input type="file" accept="image/*" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Or a path or url<input type="text" placeholder="photo.jpg, /images/photo.jpg, https://…" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Alt text<input type="text" placeholder="What the image shows, for someone who can't see it" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Caption<input type="text" placeholder="Optional" class="svelte-hnm5fr"/></label> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button></div>`, 1);
+	var root_32 = from_html(`<label class="svelte-hnm5fr">Folder <select class="svelte-hnm5fr"></select></label>`);
+	var root_33 = from_html(`<p class="error svelte-hnm5fr"> </p>`);
+	var root_34 = from_html(`<button type="button" class="svelte-hnm5fr">Restore it</button>`);
+	var root_35 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <div class="segmented svelte-hnm5fr" role="radiogroup" aria-label="Kind"><label class="svelte-hnm5fr"><input type="radio" name="vowel-page-kind" class="svelte-hnm5fr"/>Page</label> <label class="svelte-hnm5fr"><input type="radio" name="vowel-page-kind" class="svelte-hnm5fr"/>Folder</label></div> <label class="svelte-hnm5fr">Title<input type="text" placeholder="Untitled" class="svelte-hnm5fr"/></label> <label class="svelte-hnm5fr">Where <select class="svelte-hnm5fr"><!><option>In a folder…</option></select></label> <!> <p class="hint svelte-hnm5fr"> </p> <!> <div class="actions svelte-hnm5fr"><!> <button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr">Create</button></div>`, 1);
+	var root_36 = from_html(`<dialog data-vowel-client="" closedby="any" aria-labelledby="vowel-dialog-title"><form class="panel svelte-hnm5fr"><!></form></dialog>`);
+	var root_37 = from_html(`<button type="button" class="svelte-hnm5fr"> </button>`);
+	var root_38 = from_html(`<span> </span> <!> <button type="button" class="dismiss svelte-hnm5fr" aria-label="Dismiss" title="Dismiss"></button>`, 1);
+	var root_39 = from_html(`<!> <div data-vowel-client="" popover="manual" role="region" aria-label="Notifications"><!></div>`, 1);
 
 	const $$css$3 = {
 		hash: 'svelte-hnm5fr',
-		code: '.choices.svelte-hnm5fr {display:grid;max-block-size:18em;overflow-y:auto;& button:where(.svelte-hnm5fr) {display:flex;gap:0.5em;align-items:baseline;justify-content:space-between;padding:0.35em 0.5em;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover,\n      &:focus-visible {background:color-mix(in oklab, currentColor 8%, transparent);}}& .create:where(.svelte-hnm5fr) {justify-content:flex-start;align-items:center;}}\n\n  /* A modal is the page\'s <dialog>, in the top layer, a little above\n     the middle. Scrolling in it or over its backdrop doesn\'t scroll the\n     page behind. */.vowel-modal.svelte-hnm5fr {inline-size:min(28em, 92vw);max-block-size:76vh;\n    /* All four: a theme\'s reset may set a dialog\'s margin to 0. */margin:12vh auto auto;padding:0;font:inherit;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:0;border-radius:var(--borderradius-loose, 0.5em);box-shadow:0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);overscroll-behavior:contain;&.wide {inline-size:min(52em, 94vw);}&::backdrop {overflow:hidden;overscroll-behavior:contain;background:rgb(15 15 15 / 0.45);}}.vowel-input-bar.svelte-hnm5fr {position:fixed;inset-inline:0;z-index:2000;display:flex;gap:0.25em;align-items:center;box-sizing:border-box;inline-size:min(34em, 100vw - 1.5em);margin-inline:auto;padding:0.25em 0.25em 0.25em 0.75em;& .vowel-field:where(.svelte-hnm5fr) {flex:1;min-inline-size:0;}}.panel.svelte-hnm5fr {display:grid;gap:0.75em;padding:1.25em;}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:0.5em 0.6em;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}label.svelte-hnm5fr {display:grid;gap:0.25em;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:0.45em 0.6em;font:inherit;color:var(--color-text-body, CanvasText);background:color-mix(in oklab, currentColor 4%, transparent);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);}input.svelte-hnm5fr:focus-visible,\n  select.svelte-hnm5fr:focus-visible,\n  textarea.svelte-hnm5fr:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:-1px;border-color:transparent;}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0.5em;}label.check.svelte-hnm5fr {display:flex;gap:0.5em;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:1.1em;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}\n\n  /* The file input is the label\'s, out of sight; the label shows its\n     focus. */.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {position:absolute;opacity:0;inline-size:1px;}.upload.svelte-hnm5fr:has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}.conflicts.svelte-hnm5fr {display:grid;gap:0.25em;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0.5em;margin-block-start:0.25em;}button.svelte-hnm5fr {padding:0.4em 0.75em;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:2px;}}\n\n  @media (hover: hover) {button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}\n  }.primary.svelte-hnm5fr {color:var(--color-background-body, Canvas);background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}\n\n  /* A choice of a few: native radios, so the arrow keys move between\n     them, drawn as a segmented control. The chosen one has a border, as\n     well as its fill. */.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:0.2em;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:var(--borderradius-tight, 0.25em);& label:where(.svelte-hnm5fr) {position:relative;display:block;padding:0.3em 0.9em;color:inherit;border:1px solid transparent;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}& input:where(.svelte-hnm5fr) {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):checked) {background:var(--color-background-menu, Canvas);border-color:color-mix(in oklab, currentColor 20%, transparent);}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}}.vowel-toast.svelte-hnm5fr {position:fixed;inset:auto auto 1.25em 50%;margin:0;gap:0.75em;align-items:center;max-inline-size:min(35em, 90vw);padding:0.6em 0.6em 0.6em 0.9em;border:0;font:inherit;color:#fff;background:#2f3437;border-radius:var(--borderradius-tight, 0.25em);box-shadow:0 0.4em 1.25em rgb(15 15 15 / 0.25);translate:-50% 0;&:popover-open {display:flex;}}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:0.25em 0.6em;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}.vowel-toast.svelte-hnm5fr .dismiss:where(.svelte-hnm5fr) {display:flex;padding:0.3em;background:none;}'
+		code: '.choices.svelte-hnm5fr {display:grid;max-block-size:18em;overflow-y:auto;& button:where(.svelte-hnm5fr) {display:flex;gap:0.5em;align-items:baseline;justify-content:space-between;padding:0.35em 0.5em;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover,\n      &:focus-visible {background:color-mix(in oklab, currentColor 8%, transparent);}}& .create:where(.svelte-hnm5fr) {justify-content:flex-start;align-items:center;}}\n\n  /* A modal is the page\'s <dialog>, in the top layer, a little above\n     the middle. Scrolling in it or over its backdrop doesn\'t scroll the\n     page behind. */.vowel-modal.svelte-hnm5fr {inline-size:min(28em, 92vw);max-block-size:76vh;\n    /* All four: a theme\'s reset may set a dialog\'s margin to 0. */margin:12vh auto auto;padding:0;font:inherit;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:0;border-radius:var(--borderradius-loose, 0.5em);box-shadow:0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);overscroll-behavior:contain;&.wide {inline-size:min(52em, 94vw);}&::backdrop {overflow:hidden;overscroll-behavior:contain;background:rgb(15 15 15 / 0.45);}}.vowel-input-bar.svelte-hnm5fr {position:fixed;inset-inline:0;z-index:2000;display:flex;gap:0.25em;align-items:center;box-sizing:border-box;inline-size:min(34em, 100vw - 1.5em);margin-inline:auto;padding:0.25em 0.25em 0.25em 0.75em;& .vowel-field:where(.svelte-hnm5fr) {flex:1;min-inline-size:0;}}.panel.svelte-hnm5fr {display:grid;gap:0.75em;padding:1.25em;}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:0.5em 0.6em;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}label.svelte-hnm5fr {display:grid;gap:0.25em;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="password"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:0.45em 0.6em;font:inherit;color:var(--color-text-body, CanvasText);background:color-mix(in oklab, currentColor 4%, transparent);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);}input.svelte-hnm5fr:focus-visible,\n  select.svelte-hnm5fr:focus-visible,\n  textarea.svelte-hnm5fr:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:-1px;border-color:transparent;}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0.5em;}label.check.svelte-hnm5fr {display:flex;gap:0.5em;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:1.1em;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}\n\n  /* The file input is the label\'s, out of sight; the label shows its\n     focus. */.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {position:absolute;opacity:0;inline-size:1px;}.upload.svelte-hnm5fr:has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}.conflicts.svelte-hnm5fr {display:grid;gap:0.25em;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.publish.svelte-hnm5fr {display:grid;gap:0.4em;margin:0;& dt:where(.svelte-hnm5fr) {font-weight:600;}& dd:where(.svelte-hnm5fr) {display:grid;gap:0.4em;margin:0 0 0.5em;}}.log.svelte-hnm5fr {max-block-size:9em;margin:0;padding:0.5em 0.6em;overflow:auto;font:0.8em/1.5 ui-monospace, monospace;list-style:none;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0.5em;margin-block-start:0.25em;}button.svelte-hnm5fr {padding:0.4em 0.75em;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:2px;}}\n\n  @media (hover: hover) {button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}\n  }.primary.svelte-hnm5fr {color:var(--color-background-body, Canvas);background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}\n\n  /* A choice of a few: native radios, so the arrow keys move between\n     them, drawn as a segmented control. The chosen one has a border, as\n     well as its fill. */.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:0.2em;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:var(--borderradius-tight, 0.25em);& label:where(.svelte-hnm5fr) {position:relative;display:block;padding:0.3em 0.9em;color:inherit;border:1px solid transparent;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}& input:where(.svelte-hnm5fr) {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):checked) {background:var(--color-background-menu, Canvas);border-color:color-mix(in oklab, currentColor 20%, transparent);}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}}.vowel-toast.svelte-hnm5fr {position:fixed;inset:auto auto 1.25em 50%;margin:0;gap:0.75em;align-items:center;max-inline-size:min(35em, 90vw);padding:0.6em 0.6em 0.6em 0.9em;border:0;font:inherit;color:#fff;background:#2f3437;border-radius:var(--borderradius-tight, 0.25em);box-shadow:0 0.4em 1.25em rgb(15 15 15 / 0.25);translate:-50% 0;&:popover-open {display:flex;}}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:0.25em 0.6em;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}.vowel-toast.svelte-hnm5fr .dismiss:where(.svelte-hnm5fr) {display:flex;padding:0.3em;background:none;}'
 	};
 
 	function Dialogs($$anchor, $$props) {
@@ -19469,6 +19499,9 @@ html[data-vowel-editing] main>h1:empty::before {
 		const dialog = user_derived(() => ui.dialog);
 
 		let form = state(proxy({}));
+
+		// A publish, once it is asked for: what it has said, and how it ended.
+		let run = state(proxy({ phase: "ready", lines: [], error: "", url: "" }));
 
 		user_effect(() => {
 			if (!get$1(dialog)) return;
@@ -19487,10 +19520,15 @@ html[data-vowel-editing] main>h1:empty::before {
 					pageKind: get$1(dialog).pageKind ?? "page",
 					where: get$1(dialog).where ?? "folder",
 					folder: get$1(dialog).folder ?? "",
-					listing: get$1(dialog).kind === "listing" ? readListing(get$1(dialog).value ?? "./*") : null
+					listing: get$1(dialog).kind === "listing" ? readListing(get$1(dialog).value ?? "./*") : null,
+					projectName: "",
+					token: "",
+					password: ""
 				},
 				true
 			);
+
+			set(run, { phase: "ready", lines: [], error: "", url: "" }, true);
 		});
 
 		// The site's pages that a page preview's query names, by title or url.
@@ -19506,7 +19544,61 @@ html[data-vowel-editing] main>h1:empty::before {
 		});
 
 		function close(value = null) {
+			// A publish under way finishes before its dialog can go.
+			if (get$1(dialog)?.kind === "publish" && get$1(run).phase === "running") return;
+
 			get$1(dialog)?.resolve(value);
+		}
+
+		const SIGNED_IN = {
+			environment: "with CLOUDFLARE_API_TOKEN",
+			saved: "with a saved token",
+			wrangler: "with wrangler's login"
+		};
+
+		/** A line of what a command says as it goes, without its colors. */
+		function progress(frame) {
+			const text = String(frame?.message ?? "").replace(/\x1b\[[0-9;]*m/g, "").trim();
+
+			if (text) get$1(run).lines = [
+				...get$1(run).lines,
+				...text.split("\n").map((line) => line.trim()).filter(Boolean)
+			].slice(-6);
+		}
+
+		/**
+		 * Saves what was typed to sign in, then publishes: the site to
+		 * Cloudflare Pages and its records to AT Protocol (`vowel publish`).
+		 */
+		async function publishNow() {
+			const status = get$1(dialog).status;
+			const projectName = status.projectName ?? get$1(form).projectName.trim();
+
+			if (!projectName) {
+				get$1(run).error = "Name the Cloudflare Pages project to publish to.";
+
+				return;
+			}
+
+			set(run, { phase: "running", lines: [], error: "", url: "" }, true);
+
+			try {
+				await get$1(dialog).save?.();
+
+				if (get$1(form).token.trim()) await command("cloudflare-token", { token: get$1(form).token.trim() }, { progress });
+				if (get$1(form).password.trim()) await command("atproto-password", { password: get$1(form).password.trim() }, { progress });
+
+				await command("publish", { projectName }, { progress });
+
+				get$1(run).url = status.domain
+					? `https://${status.domain}`
+					: `https://${projectName}.pages.dev`;
+
+				get$1(run).phase = "done";
+			} catch(error) {
+				get$1(run).error = error.message;
+				get$1(run).phase = "failed";
+			}
 		}
 
 		const isBar = user_derived(() => get$1(dialog)?.kind === "link" || get$1(dialog)?.kind === "footnote");
@@ -19534,6 +19626,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			const kind = get$1(dialog).kind;
 
 			if (kind === "confirm") return close(true);
+
+			if (kind === "publish") return get$1(run).phase === "done"
+				? close(true)
+				: get$1(run).phase === "running" ? undefined : publishNow();
+
 			if (kind === "prompt" || kind === "markdown" || kind === "link") return close(get$1(form).value);
 			if (kind === "footnote") return close({ source: get$1(form).url, label: get$1(form).title });
 
@@ -19645,7 +19742,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			if (!get$1(form).alt) get$1(form).alt = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
 		}
 
-		var fragment = root_28();
+		var fragment = root_39();
 
 		event('keydown', $window, onkeydown, true);
 
@@ -19739,8 +19836,8 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, form_1);
 			};
 
-			var consequent_19 = ($$anchor) => {
-				var dialog_1 = root_25();
+			var consequent_28 = ($$anchor) => {
+				var dialog_1 = root_36();
 				let classes;
 				var form_2 = child(dialog_1);
 				var node_3 = child(form_2);
@@ -19820,131 +19917,339 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, fragment_4);
 					};
 
-					var consequent_7 = ($$anchor) => {
-						var fragment_7 = root_11$1();
+					var consequent_14 = ($$anchor) => {
+						const status = user_derived(() => get$1(dialog).status);
+						var fragment_7 = root_21();
 						var h2_1 = first_child(fragment_7);
-						var text_7 = only_child(h2_1, true);
-						var label_1 = sibling(h2_1, 2);
-						var text_8 = child(label_1);
-						var input_3 = sibling(text_8);
-						effect(() => bind_value(input_3, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
-						action(input_3, ($$node) => focus?.($$node));
-
-						var node_5 = sibling(label_1, 2);
+						var text_7 = only_child(h2_1);
+						var p_2 = sibling(h2_1, 2);
+						var text_8 = only_child(p_2);
+						var dl = sibling(p_2, 2);
+						var dd = sibling(child(dl), 2);
+						var node_5 = child(dd);
 
 						{
 							var consequent_6 = ($$anchor) => {
-								var p_2 = root_10$2();
-								var text_9 = only_child(p_2, true);
+								var p_3 = root_10$2();
+								var code_1 = sibling(child(p_3));
+								var text_9 = only_child(code_1, true);
+								var code_2 = sibling(code_1, 2);
+								var text_10 = only_child(code_2, true);
 
-								template_effect(() => set_text(text_9, get$1(dialog).hint));
-								append($$anchor, p_2);
+								template_effect(() => {
+									set_text(text_9, get$1(status).projectName);
+									set_text(text_10, get$1(status).domain ?? `${get$1(status).projectName}.pages.dev`);
+								});
+
+								append($$anchor, p_3);
+							};
+
+							var alternate_2 = ($$anchor) => {
+								var fragment_8 = root_11$1();
+								var label_1 = first_child(fragment_8);
+								var input_3 = sibling(child(label_1));
+								effect(() => bind_value(input_3, () => get$1(form).projectName, ($$value) => get$1(form).projectName = $$value));
+								action(input_3, ($$node) => focus?.($$node));
+								append($$anchor, fragment_8);
 							};
 
 							if_block(node_5, ($$render) => {
-								if (get$1(dialog).hint) $$render(consequent_6);
+								if (get$1(status).projectName) $$render(consequent_6); else $$render(alternate_2, -1);
 							});
 						}
 
-						var div_2 = sibling(node_5, 2);
-						var button_10 = child(div_2);
-						var button_11 = sibling(button_10, 2);
-						var text_10 = only_child(button_11, true);
+						var node_6 = sibling(node_5, 2);
+
+						{
+							var consequent_7 = ($$anchor) => {
+								var p_4 = root_12$1();
+								var text_11 = only_child(p_4);
+
+								template_effect(() => set_text(text_11, `Signed in ${SIGNED_IN[get$1(status).cloudflare.signedIn] ?? ''}.`));
+								append($$anchor, p_4);
+							};
+
+							var alternate_3 = ($$anchor) => {
+								var fragment_9 = root_13$1();
+								var label_2 = first_child(fragment_9);
+								var input_4 = sibling(child(label_2));
+
+								var p_5 = sibling(label_2, 2);
+								var a = sibling(child(p_5));
+								template_effect(() => set_attribute(a, 'href', get$1(status).cloudflare.tokenPage));
+								bind_value(input_4, () => get$1(form).token, ($$value) => get$1(form).token = $$value);
+								append($$anchor, fragment_9);
+							};
+
+							if_block(node_6, ($$render) => {
+								if (get$1(status).cloudflare.signedIn) $$render(consequent_7); else $$render(alternate_3, -1);
+							});
+						}
+
+						var node_7 = sibling(dd, 2);
+
+						{
+							var consequent_9 = ($$anchor) => {
+								var fragment_10 = root_15$1();
+								var dd_1 = sibling(first_child(fragment_10), 2);
+								var p_6 = child(dd_1);
+								var code_3 = sibling(child(p_6));
+								var text_12 = only_child(code_3, true);
+
+								var node_8 = sibling(p_6, 2);
+
+								{
+									var consequent_8 = ($$anchor) => {
+										var fragment_11 = root_14$1();
+										var label_3 = first_child(fragment_11);
+										var input_5 = sibling(child(label_3));
+
+										var p_7 = sibling(label_3, 2);
+										var a_1 = sibling(child(p_7));
+										template_effect(() => set_attribute(a_1, 'href', get$1(status).atproto.passwordPage));
+										bind_value(input_5, () => get$1(form).password, ($$value) => get$1(form).password = $$value);
+										append($$anchor, fragment_11);
+									};
+
+									if_block(node_8, ($$render) => {
+										if (!get$1(status).atproto.signedIn) $$render(consequent_8);
+									});
+								}
+								template_effect(() => set_text(text_12, get$1(status).atproto.did));
+								append($$anchor, fragment_10);
+							};
+
+							if_block(node_7, ($$render) => {
+								if (get$1(status).atproto) $$render(consequent_9);
+							});
+						}
+
+						var node_9 = sibling(dl, 2);
+
+						{
+							var consequent_10 = ($$anchor) => {
+								var ol = root_17$1();
+
+								each(ol, 21, () => get$1(run).lines, index, ($$anchor, line) => {
+									var li_1 = root_16$1();
+									var text_13 = only_child(li_1, true);
+
+									template_effect(() => set_text(text_13, get$1(line)));
+									append($$anchor, li_1);
+								});
+								append($$anchor, ol);
+							};
+
+							if_block(node_9, ($$render) => {
+								if (get$1(run).lines.length) $$render(consequent_10);
+							});
+						}
+
+						var node_10 = sibling(node_9, 2);
+
+						{
+							var consequent_11 = ($$anchor) => {
+								var p_8 = root_18$1();
+								var text_14 = only_child(p_8, true);
+
+								template_effect(() => set_text(text_14, get$1(run).error));
+								append($$anchor, p_8);
+							};
+
+							if_block(node_10, ($$render) => {
+								if (get$1(run).error) $$render(consequent_11);
+							});
+						}
+
+						var node_11 = sibling(node_10, 2);
+
+						{
+							var consequent_12 = ($$anchor) => {
+								var p_9 = root_19();
+								var a_2 = sibling(child(p_9));
+								var text_15 = only_child(a_2, true);
+
+								template_effect(() => {
+									set_attribute(a_2, 'href', get$1(run).url);
+									set_text(text_15, get$1(run).url);
+								});
+
+								append($$anchor, p_9);
+							};
+
+							if_block(node_11, ($$render) => {
+								if (get$1(run).phase === "done") $$render(consequent_12);
+							});
+						}
+
+						var div_2 = sibling(node_11, 2);
+						var node_12 = child(div_2);
+
+						{
+							var consequent_13 = ($$anchor) => {
+								var button_10 = root_20();
+
+								action(button_10, ($$node) => focus?.($$node));
+								append($$anchor, button_10);
+							};
+
+							var alternate_4 = ($$anchor) => {
+								var fragment_12 = root_8$3();
+								var button_11 = first_child(fragment_12);
+								var button_12 = sibling(button_11, 2);
+								var text_16 = only_child(button_12, true);
+
+								template_effect(() => {
+									button_11.disabled = get$1(run).phase === "running";
+									button_12.disabled = get$1(run).phase === "running";
+
+									set_text(text_16, get$1(run).phase === "running"
+										? "Publishing…"
+										: get$1(run).phase === "failed" ? "Try again" : "Publish");
+								});
+
+								delegated('click', button_11, () => close(null));
+								append($$anchor, fragment_12);
+							};
+
+							if_block(node_12, ($$render) => {
+								if (get$1(run).phase === "done") $$render(consequent_13); else $$render(alternate_4, -1);
+							});
+						}
 
 						template_effect(() => {
-							set_text(text_7, get$1(dialog).title);
-							set_text(text_8, get$1(dialog).label);
-							set_text(text_10, get$1(dialog).confirm ?? "OK");
+							set_text(text_7, `Publish ${get$1(status).name ?? "the site" ?? ''}`);
+							set_text(text_8, `The whole site is built and published, not only this page${get$1(dialog).unsaved ? ", and your edits are saved first" : ""}.`);
 						});
 
-						delegated('click', button_10, () => close(null));
 						append($$anchor, fragment_7);
 					};
 
-					var consequent_9 = ($$anchor) => {
-						var fragment_8 = root_14$1();
-						var label_2 = sibling(first_child(fragment_8), 2);
-						var input_4 = sibling(child(label_2));
-						effect(() => bind_value(input_4, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
-						action(input_4, ($$node) => focus?.($$node));
+					var consequent_16 = ($$anchor) => {
+						var fragment_13 = root_22();
+						var h2_2 = first_child(fragment_13);
+						var text_17 = only_child(h2_2, true);
+						var label_4 = sibling(h2_2, 2);
+						var text_18 = child(label_4);
+						var input_6 = sibling(text_18);
+						effect(() => bind_value(input_6, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(input_6, ($$node) => focus?.($$node));
 
-						var div_3 = sibling(label_2, 2);
-						var node_6 = child(div_3);
-
-						each(node_6, 17, () => get$1(matches), (page) => page.path, ($$anchor, page) => {
-							var button_12 = root_12$1();
-							var span_2 = child(button_12);
-							var text_11 = only_child(span_2, true);
-							var span_3 = sibling(span_2);
-							var text_12 = only_child(span_3, true);
-
-							template_effect(() => {
-								set_text(text_11, get$1(page).name);
-								set_text(text_12, get$1(page).url);
-							});
-
-							delegated('click', button_12, () => close({ url: get$1(page).url }));
-							append($$anchor, button_12);
-						});
-
-						var node_7 = sibling(node_6, 2);
+						var node_13 = sibling(label_4, 2);
 
 						{
-							var consequent_8 = ($$anchor) => {
-								var button_13 = root_13$1();
-								var span_4 = child(button_13);
+							var consequent_15 = ($$anchor) => {
+								var p_10 = root_12$1();
+								var text_19 = only_child(p_10, true);
+
+								template_effect(() => set_text(text_19, get$1(dialog).hint));
+								append($$anchor, p_10);
+							};
+
+							if_block(node_13, ($$render) => {
+								if (get$1(dialog).hint) $$render(consequent_15);
+							});
+						}
+
+						var div_3 = sibling(node_13, 2);
+						var button_13 = child(div_3);
+						var button_14 = sibling(button_13, 2);
+						var text_20 = only_child(button_14, true);
+
+						template_effect(() => {
+							set_text(text_17, get$1(dialog).title);
+							set_text(text_18, get$1(dialog).label);
+							set_text(text_20, get$1(dialog).confirm ?? "OK");
+						});
+
+						delegated('click', button_13, () => close(null));
+						append($$anchor, fragment_13);
+					};
+
+					var consequent_18 = ($$anchor) => {
+						var fragment_14 = root_25();
+						var label_5 = sibling(first_child(fragment_14), 2);
+						var input_7 = sibling(child(label_5));
+						effect(() => bind_value(input_7, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						action(input_7, ($$node) => focus?.($$node));
+
+						var div_4 = sibling(label_5, 2);
+						var node_14 = child(div_4);
+
+						each(node_14, 17, () => get$1(matches), (page) => page.path, ($$anchor, page) => {
+							var button_15 = root_23();
+							var span_2 = child(button_15);
+							var text_21 = only_child(span_2, true);
+							var span_3 = sibling(span_2);
+							var text_22 = only_child(span_3, true);
+
+							template_effect(() => {
+								set_text(text_21, get$1(page).name);
+								set_text(text_22, get$1(page).url);
+							});
+
+							delegated('click', button_15, () => close({ url: get$1(page).url }));
+							append($$anchor, button_15);
+						});
+
+						var node_15 = sibling(node_14, 2);
+
+						{
+							var consequent_17 = ($$anchor) => {
+								var button_16 = root_24();
+								var span_4 = child(button_16);
 
 								html(span_4, () => ICONS.filePlus, true);
 
 								var span_5 = sibling(span_4);
-								var text_13 = only_child(span_5);
-								template_effect(($0) => set_text(text_13, `New page “${$0 ?? ''}” inside this one`), [() => get$1(form).value.trim()]);
-								delegated('click', button_13, () => close({ create: get$1(form).value.trim() }));
-								append($$anchor, button_13);
+								var text_23 = only_child(span_5);
+								template_effect(($0) => set_text(text_23, `New page “${$0 ?? ''}” inside this one`), [() => get$1(form).value.trim()]);
+								delegated('click', button_16, () => close({ create: get$1(form).value.trim() }));
+								append($$anchor, button_16);
 							};
 
 							var d = user_derived(() => (get$1(form).value ?? "").trim());
 
-							if_block(node_7, ($$render) => {
-								if (get$1(d)) $$render(consequent_8);
+							if_block(node_15, ($$render) => {
+								if (get$1(d)) $$render(consequent_17);
 							});
 						}
 
-						var div_4 = sibling(div_3, 2);
-						var button_14 = only_child(div_4);
+						var div_5 = sibling(div_4, 2);
+						var button_17 = only_child(div_5);
 
-						delegated('click', button_14, () => close(null));
-						append($$anchor, fragment_8);
+						delegated('click', button_17, () => close(null));
+						append($$anchor, fragment_14);
 					};
 
-					var consequent_11 = ($$anchor) => {
-						var fragment_9 = root_18$1();
-						var label_3 = sibling(first_child(fragment_9), 2);
-						var input_5 = sibling(child(label_3));
-						effect(() => bind_value(input_5, () => get$1(form).listing.pages, ($$value) => get$1(form).listing.pages = $$value));
-						action(input_5, ($$node) => focus?.($$node));
+					var consequent_20 = ($$anchor) => {
+						var fragment_15 = root_29();
+						var label_6 = sibling(first_child(fragment_15), 2);
+						var input_8 = sibling(child(label_6));
+						effect(() => bind_value(input_8, () => get$1(form).listing.pages, ($$value) => get$1(form).listing.pages = $$value));
+						action(input_8, ($$node) => focus?.($$node));
 
-						var div_5 = sibling(label_3, 4);
+						var div_6 = sibling(label_6, 4);
 
-						each(div_5, 21, () => VIEWS, index, ($$anchor, view) => {
-							var label_4 = root_15$1();
-							var input_6 = child(label_4);
+						each(div_6, 21, () => VIEWS, index, ($$anchor, view) => {
+							var label_7 = root_26();
+							var input_9 = child(label_7);
 
-							var input_6_value;
-							var text_14 = sibling(input_6, 1, true);
+							var input_9_value;
+							var text_24 = sibling(input_9, 1, true);
 
 							template_effect(() => {
-								if (input_6_value !== (input_6_value = get$1(view).id)) {
-									input_6.value = (input_6.__value = input_6_value) ?? '';
+								if (input_9_value !== (input_9_value = get$1(view).id)) {
+									input_9.value = (input_9.__value = input_9_value) ?? '';
 								}
 
-								set_text(text_14, get$1(view).label);
+								set_text(text_24, get$1(view).label);
 							});
 
 							bind_group(
 								binding_group,
 								[],
-								input_6,
+								input_9,
 								() => {
 									get$1(view).id;
 
@@ -19953,40 +20258,40 @@ html[data-vowel-editing] main>h1:empty::before {
 								($$value) => get$1(form).listing.view = $$value
 							);
 
-							append($$anchor, label_4);
+							append($$anchor, label_7);
 						});
 
-						var node_8 = sibling(div_5, 2);
+						var node_16 = sibling(div_6, 2);
 
 						{
-							var consequent_10 = ($$anchor) => {
-								var fragment_10 = root_16$1();
-								var label_5 = first_child(fragment_10);
-								var input_7 = sibling(child(label_5));
-								bind_value(input_7, () => get$1(form).listing.group, ($$value) => get$1(form).listing.group = $$value);
-								append($$anchor, fragment_10);
+							var consequent_19 = ($$anchor) => {
+								var fragment_16 = root_27();
+								var label_8 = first_child(fragment_16);
+								var input_10 = sibling(child(label_8));
+								bind_value(input_10, () => get$1(form).listing.group, ($$value) => get$1(form).listing.group = $$value);
+								append($$anchor, fragment_16);
 							};
 
-							if_block(node_8, ($$render) => {
-								if (get$1(form).listing.view === "kanban") $$render(consequent_10);
+							if_block(node_16, ($$render) => {
+								if (get$1(form).listing.view === "kanban") $$render(consequent_19);
 							});
 						}
 
-						var label_6 = sibling(node_8, 2);
-						var text_15 = child(label_6);
-						var input_8 = sibling(text_15);
+						var label_9 = sibling(node_16, 2);
+						var text_25 = child(label_9);
+						var input_11 = sibling(text_25);
 
-						var div_6 = sibling(label_6, 2);
-						var label_7 = child(div_6);
-						var select = sibling(child(label_7));
+						var div_7 = sibling(label_9, 2);
+						var label_10 = child(div_7);
+						var select = sibling(child(label_10));
 
 						each(select, 21, () => ORDERINGS, index, ($$anchor, ordering) => {
-							var option_1 = root_17$1();
-							var text_16 = only_child(option_1, true);
+							var option_1 = root_28();
+							var text_26 = only_child(option_1, true);
 							var option_1_value = {};
 
 							template_effect(() => {
-								set_text(text_16, get$1(ordering).label);
+								set_text(text_26, get$1(ordering).label);
 
 								if (option_1_value !== (option_1_value = get$1(ordering).id)) {
 									option_1.value = (option_1.__value = option_1_value) ?? '';
@@ -19997,151 +20302,151 @@ html[data-vowel-editing] main>h1:empty::before {
 						});
 						init_select(select);
 
-						var label_8 = sibling(label_7, 2);
-						var input_9 = sibling(child(label_8));
-
-						var label_9 = sibling(label_8, 2);
-						var input_10 = sibling(child(label_9));
-
-						var label_10 = sibling(div_6, 2);
-						var input_11 = child(label_10);
-
 						var label_11 = sibling(label_10, 2);
-						var input_12 = child(label_11);
+						var input_12 = sibling(child(label_11));
 
-						var p_3 = sibling(label_11, 2);
-						var text_17 = only_child(p_3, true);
-						var div_7 = sibling(p_3, 2);
-						var button_15 = child(div_7);
+						var label_12 = sibling(label_11, 2);
+						var input_13 = sibling(child(label_12));
+
+						var label_13 = sibling(div_7, 2);
+						var input_14 = child(label_13);
+
+						var label_14 = sibling(label_13, 2);
+						var input_15 = child(label_14);
+
+						var p_11 = sibling(label_14, 2);
+						var text_27 = only_child(p_11, true);
+						var div_8 = sibling(p_11, 2);
+						var button_18 = child(div_8);
 
 						template_effect(
 							($0) => {
-								set_text(text_15, get$1(form).listing.view === "table" ? "Columns" : "Show");
-								set_text(text_17, $0);
+								set_text(text_25, get$1(form).listing.view === "table" ? "Columns" : "Show");
+								set_text(text_27, $0);
 							},
 							[() => writeListing(get$1(form).listing)]
 						);
 
-						bind_value(input_8, () => get$1(form).listing.properties, ($$value) => get$1(form).listing.properties = $$value);
+						bind_value(input_11, () => get$1(form).listing.properties, ($$value) => get$1(form).listing.properties = $$value);
 						bind_select_value(select, () => get$1(form).listing.ordering, ($$value) => get$1(form).listing.ordering = $$value);
-						bind_value(input_9, () => get$1(form).listing.count, ($$value) => get$1(form).listing.count = $$value);
-						bind_value(input_10, () => get$1(form).listing.tag, ($$value) => get$1(form).listing.tag = $$value);
-						bind_checked(input_11, () => get$1(form).listing.reverse, ($$value) => get$1(form).listing.reverse = $$value);
-						bind_checked(input_12, () => get$1(form).listing.content, ($$value) => get$1(form).listing.content = $$value);
-						delegated('click', button_15, () => close(null));
-						append($$anchor, fragment_9);
+						bind_value(input_12, () => get$1(form).listing.count, ($$value) => get$1(form).listing.count = $$value);
+						bind_value(input_13, () => get$1(form).listing.tag, ($$value) => get$1(form).listing.tag = $$value);
+						bind_checked(input_14, () => get$1(form).listing.reverse, ($$value) => get$1(form).listing.reverse = $$value);
+						bind_checked(input_15, () => get$1(form).listing.content, ($$value) => get$1(form).listing.content = $$value);
+						delegated('click', button_18, () => close(null));
+						append($$anchor, fragment_15);
 					};
 
-					var consequent_12 = ($$anchor) => {
-						var fragment_11 = root_19();
-						var h2_2 = first_child(fragment_11);
-						var text_18 = only_child(h2_2, true);
-						var textarea = sibling(h2_2, 2);
+					var consequent_21 = ($$anchor) => {
+						var fragment_17 = root_30();
+						var h2_3 = first_child(fragment_17);
+						var text_28 = only_child(h2_3, true);
+						var textarea = sibling(h2_3, 2);
 						effect(() => bind_value(textarea, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
 						action(textarea, ($$node) => focus?.($$node));
 
-						var div_8 = sibling(textarea, 4);
-						var button_16 = child(div_8);
-						template_effect(() => set_text(text_18, get$1(dialog).title));
-						delegated('click', button_16, () => close(null));
-						append($$anchor, fragment_11);
+						var div_9 = sibling(textarea, 4);
+						var button_19 = child(div_9);
+						template_effect(() => set_text(text_28, get$1(dialog).title));
+						delegated('click', button_19, () => close(null));
+						append($$anchor, fragment_17);
 					};
 
-					var consequent_13 = ($$anchor) => {
-						var fragment_12 = root_20();
-						var label_12 = sibling(first_child(fragment_12), 2);
-						var span_6 = child(label_12);
-						var text_19 = only_child(span_6, true);
-						var input_13 = sibling(span_6, 2);
+					var consequent_22 = ($$anchor) => {
+						var fragment_18 = root_31();
+						var label_15 = sibling(first_child(fragment_18), 2);
+						var span_6 = child(label_15);
+						var text_29 = only_child(span_6, true);
+						var input_16 = sibling(span_6, 2);
 
-						var label_13 = sibling(label_12, 2);
-						var input_14 = sibling(child(label_13));
-						effect(() => bind_value(input_14, () => get$1(form).url, ($$value) => get$1(form).url = $$value));
-						action(input_14, ($$node) => focus?.($$node));
+						var label_16 = sibling(label_15, 2);
+						var input_17 = sibling(child(label_16));
+						effect(() => bind_value(input_17, () => get$1(form).url, ($$value) => get$1(form).url = $$value));
+						action(input_17, ($$node) => focus?.($$node));
 
-						var label_14 = sibling(label_13, 2);
-						var input_15 = sibling(child(label_14));
+						var label_17 = sibling(label_16, 2);
+						var input_18 = sibling(child(label_17));
 
-						var label_15 = sibling(label_14, 2);
-						var input_16 = sibling(child(label_15));
+						var label_18 = sibling(label_17, 2);
+						var input_19 = sibling(child(label_18));
 
-						var div_9 = sibling(label_15, 2);
-						var button_17 = child(div_9);
-						var button_18 = sibling(button_17, 2);
-						var text_20 = only_child(button_18, true);
+						var div_10 = sibling(label_18, 2);
+						var button_20 = child(div_10);
+						var button_21 = sibling(button_20, 2);
+						var text_30 = only_child(button_21, true);
 
 						template_effect(() => {
-							set_text(text_19, get$1(form).file
+							set_text(text_29, get$1(form).file
 								? `Upload ${get$1(form).file.name}`
 								: "Choose a file to upload");
 
-							set_text(text_20, get$1(form).file ? "Upload" : "Save");
+							set_text(text_30, get$1(form).file ? "Upload" : "Save");
 						});
 
-						delegated('change', input_13, pick);
-						delegated('input', input_14, () => get$1(form).file = null);
-						bind_value(input_15, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
-						bind_value(input_16, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
-						delegated('click', button_17, () => close(null));
-						append($$anchor, fragment_12);
+						delegated('change', input_16, pick);
+						delegated('input', input_17, () => get$1(form).file = null);
+						bind_value(input_18, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
+						bind_value(input_19, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
+						delegated('click', button_20, () => close(null));
+						append($$anchor, fragment_18);
 					};
 
-					var consequent_18 = ($$anchor) => {
-						var fragment_13 = root_24();
-						var h2_3 = first_child(fragment_13);
-						var text_21 = only_child(h2_3);
-						var div_10 = sibling(h2_3, 2);
-						var label_16 = child(div_10);
-						var input_17 = child(label_16);
-						input_17.value = input_17.__value = 'page';
+					var consequent_27 = ($$anchor) => {
+						var fragment_19 = root_35();
+						var h2_4 = first_child(fragment_19);
+						var text_31 = only_child(h2_4);
+						var div_11 = sibling(h2_4, 2);
+						var label_19 = child(div_11);
+						var input_20 = child(label_19);
+						input_20.value = input_20.__value = 'page';
 
-						var label_17 = sibling(label_16, 2);
-						var input_18 = child(label_17);
-						input_18.value = input_18.__value = 'folder';
+						var label_20 = sibling(label_19, 2);
+						var input_21 = child(label_20);
+						input_21.value = input_21.__value = 'folder';
 
-						var label_18 = sibling(div_10, 2);
-						var input_19 = sibling(child(label_18));
-						effect(() => bind_value(input_19, () => get$1(form).title, ($$value) => get$1(form).title = $$value));
-						action(input_19, ($$node) => focus?.($$node));
+						var label_21 = sibling(div_11, 2);
+						var input_22 = sibling(child(label_21));
+						effect(() => bind_value(input_22, () => get$1(form).title, ($$value) => get$1(form).title = $$value));
+						action(input_22, ($$node) => focus?.($$node));
 
-						var label_19 = sibling(label_18, 2);
-						var select_1 = sibling(child(label_19));
-						var node_9 = child(select_1);
+						var label_22 = sibling(label_21, 2);
+						var select_1 = sibling(child(label_22));
+						var node_17 = child(select_1);
 
 						{
-							var consequent_14 = ($$anchor) => {
-								var option_2 = root_17$1();
-								var text_22 = only_child(option_2);
+							var consequent_23 = ($$anchor) => {
+								var option_2 = root_28();
+								var text_32 = only_child(option_2);
 
 								option_2.value = option_2.__value = 'parent';
-								template_effect(() => set_text(text_22, `In ${get$1(dialog).parentLabel ?? ''}`));
+								template_effect(() => set_text(text_32, `In ${get$1(dialog).parentLabel ?? ''}`));
 								append($$anchor, option_2);
 							};
 
-							if_block(node_9, ($$render) => {
-								if (get$1(dialog).parentLabel) $$render(consequent_14);
+							if_block(node_17, ($$render) => {
+								if (get$1(dialog).parentLabel) $$render(consequent_23);
 							});
 						}
 
-						var option_3 = sibling(node_9);
+						var option_3 = sibling(node_17);
 
 						option_3.value = option_3.__value = 'folder';
 						init_select(select_1);
 
-						var node_10 = sibling(label_19, 2);
+						var node_18 = sibling(label_22, 2);
 
 						{
-							var consequent_15 = ($$anchor) => {
-								var label_20 = root_21();
-								var select_2 = sibling(child(label_20));
+							var consequent_24 = ($$anchor) => {
+								var label_23 = root_32();
+								var select_2 = sibling(child(label_23));
 
 								each(select_2, 21, () => get$1(dialog).folders, index, ($$anchor, folder) => {
-									var option_4 = root_17$1();
-									var text_23 = only_child(option_4, true);
+									var option_4 = root_28();
+									var text_33 = only_child(option_4, true);
 									var option_4_value = {};
 
 									template_effect(() => {
-										set_text(text_23, get$1(folder) ? `${get$1(folder)}/` : "The site's root");
+										set_text(text_33, get$1(folder) ? `${get$1(folder)}/` : "The site's root");
 
 										if (option_4_value !== (option_4_value = get$1(folder))) {
 											option_4.value = (option_4.__value = option_4_value) ?? '';
@@ -20152,67 +20457,67 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 								init_select(select_2);
 								bind_select_value(select_2, () => get$1(form).folder, ($$value) => get$1(form).folder = $$value);
-								append($$anchor, label_20);
+								append($$anchor, label_23);
 							};
 
-							if_block(node_10, ($$render) => {
-								if (get$1(form).where === "folder") $$render(consequent_15);
+							if_block(node_18, ($$render) => {
+								if (get$1(form).where === "folder") $$render(consequent_24);
 							});
 						}
 
-						var p_4 = sibling(node_10, 2);
-						var text_24 = only_child(p_4, true);
-						var node_11 = sibling(p_4, 2);
+						var p_12 = sibling(node_18, 2);
+						var text_34 = only_child(p_12, true);
+						var node_19 = sibling(p_12, 2);
 
 						{
-							var consequent_16 = ($$anchor) => {
-								var p_5 = root_22();
-								var text_25 = only_child(p_5, true);
+							var consequent_25 = ($$anchor) => {
+								var p_13 = root_33();
+								var text_35 = only_child(p_13, true);
 
-								template_effect(() => set_text(text_25, get$1(dialog).error));
-								append($$anchor, p_5);
+								template_effect(() => set_text(text_35, get$1(dialog).error));
+								append($$anchor, p_13);
 							};
 
-							if_block(node_11, ($$render) => {
-								if (get$1(dialog).error) $$render(consequent_16);
+							if_block(node_19, ($$render) => {
+								if (get$1(dialog).error) $$render(consequent_25);
 							});
 						}
 
-						var div_11 = sibling(node_11, 2);
-						var node_12 = child(div_11);
+						var div_12 = sibling(node_19, 2);
+						var node_20 = child(div_12);
 
 						{
-							var consequent_17 = ($$anchor) => {
-								var button_19 = root_23();
+							var consequent_26 = ($$anchor) => {
+								var button_22 = root_34();
 
-								delegated('click', button_19, () => close({ restore: get$1(dialog).restorable }));
-								append($$anchor, button_19);
+								delegated('click', button_22, () => close({ restore: get$1(dialog).restorable }));
+								append($$anchor, button_22);
 							};
 
-							if_block(node_12, ($$render) => {
-								if (get$1(dialog).restorable) $$render(consequent_17);
+							if_block(node_20, ($$render) => {
+								if (get$1(dialog).restorable) $$render(consequent_26);
 							});
 						}
 
-						var button_20 = sibling(node_12, 2);
+						var button_23 = sibling(node_20, 2);
 
 						template_effect(() => {
-							set_text(text_21, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
+							set_text(text_31, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
 
-							set_text(text_24, get$1(form).pageKind === "folder"
+							set_text(text_34, get$1(form).pageKind === "folder"
 								? "A folder is a page with a folder of its own beside it: its subpages go in the folder, and the page lists them."
 								: "A markdown file, named after the title.");
 						});
 
-						bind_group(binding_group_1, [], input_17, () => get$1(form).pageKind, ($$value) => get$1(form).pageKind = $$value);
-						bind_group(binding_group_1, [], input_18, () => get$1(form).pageKind, ($$value) => get$1(form).pageKind = $$value);
+						bind_group(binding_group_1, [], input_20, () => get$1(form).pageKind, ($$value) => get$1(form).pageKind = $$value);
+						bind_group(binding_group_1, [], input_21, () => get$1(form).pageKind, ($$value) => get$1(form).pageKind = $$value);
 						bind_select_value(select_1, () => get$1(form).where, ($$value) => get$1(form).where = $$value);
-						delegated('click', button_20, () => close(null));
-						append($$anchor, fragment_13);
+						delegated('click', button_23, () => close(null));
+						append($$anchor, fragment_19);
 					};
 
 					if_block(node_3, ($$render) => {
-						if (get$1(dialog).kind === "conflict") $$render(consequent_3); else if (get$1(dialog).kind === "confirm") $$render(consequent_5, 1); else if (get$1(dialog).kind === "prompt") $$render(consequent_7, 2); else if (get$1(dialog).kind === "pagePreview") $$render(consequent_9, 3); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_11, 4); else if (get$1(dialog).kind === "markdown") $$render(consequent_12, 5); else if (get$1(dialog).kind === "image") $$render(consequent_13, 6); else if (get$1(dialog).kind === "newPage") $$render(consequent_18, 7);
+						if (get$1(dialog).kind === "conflict") $$render(consequent_3); else if (get$1(dialog).kind === "confirm") $$render(consequent_5, 1); else if (get$1(dialog).kind === "publish") $$render(consequent_14, 2); else if (get$1(dialog).kind === "prompt") $$render(consequent_16, 3); else if (get$1(dialog).kind === "pagePreview") $$render(consequent_18, 4); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_20, 5); else if (get$1(dialog).kind === "markdown") $$render(consequent_21, 6); else if (get$1(dialog).kind === "image") $$render(consequent_22, 7); else if (get$1(dialog).kind === "newPage") $$render(consequent_27, 8);
 					});
 				}
 				attach(dialog_1, () => modal);
@@ -20230,56 +20535,56 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(isBar)) $$render(consequent_2); else if (get$1(dialog)) $$render(consequent_19, 1);
+				if (get$1(isBar)) $$render(consequent_2); else if (get$1(dialog)) $$render(consequent_28, 1);
 			});
 		}
 
-		var div_12 = sibling(node, 2);
-		var node_13 = child(div_12);
+		var div_13 = sibling(node, 2);
+		var node_21 = child(div_13);
 
 		{
-			var consequent_21 = ($$anchor) => {
-				var fragment_14 = root_27();
-				var span_7 = first_child(fragment_14);
-				var text_26 = only_child(span_7, true);
-				var node_14 = sibling(span_7, 2);
+			var consequent_30 = ($$anchor) => {
+				var fragment_20 = root_38();
+				var span_7 = first_child(fragment_20);
+				var text_36 = only_child(span_7, true);
+				var node_22 = sibling(span_7, 2);
 
 				{
-					var consequent_20 = ($$anchor) => {
-						var button_21 = root_26();
-						var text_27 = only_child(button_21, true);
+					var consequent_29 = ($$anchor) => {
+						var button_24 = root_37();
+						var text_37 = only_child(button_24, true);
 
-						template_effect(() => set_text(text_27, ui.toast.action.label));
+						template_effect(() => set_text(text_37, ui.toast.action.label));
 
-						delegated('click', button_21, () => {
+						delegated('click', button_24, () => {
 							const action = ui.toast.action;
 
 							ui.toast = null;
 							action.run();
 						});
 
-						append($$anchor, button_21);
+						append($$anchor, button_24);
 					};
 
-					if_block(node_14, ($$render) => {
-						if (ui.toast.action) $$render(consequent_20);
+					if_block(node_22, ($$render) => {
+						if (ui.toast.action) $$render(consequent_29);
 					});
 				}
 
-				var button_22 = sibling(node_14, 2);
+				var button_25 = sibling(node_22, 2);
 
-				html(button_22, () => ICONS.close, true);
-				template_effect(() => set_text(text_26, ui.toast.message));
-				delegated('click', button_22, () => ui.toast = null);
-				append($$anchor, fragment_14);
+				html(button_25, () => ICONS.close, true);
+				template_effect(() => set_text(text_36, ui.toast.message));
+				delegated('click', button_25, () => ui.toast = null);
+				append($$anchor, fragment_20);
 			};
 
-			if_block(node_13, ($$render) => {
-				if (ui.toast) $$render(consequent_21);
+			if_block(node_21, ($$render) => {
+				if (ui.toast) $$render(consequent_30);
 			});
 		}
-		attach(div_12, () => showToast);
-		template_effect(() => set_class(div_12, 1, `vowel-toast ${ui.toast?.tone ?? "" ?? ''}`, 'svelte-hnm5fr'));
+		attach(div_13, () => showToast);
+		template_effect(() => set_class(div_13, 1, `vowel-toast ${ui.toast?.tone ?? "" ?? ''}`, 'svelte-hnm5fr'));
 		append($$anchor, fragment);
 		pop();
 	}
