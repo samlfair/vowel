@@ -48,6 +48,12 @@ export default `
   &>[role=group] {
     display: contents;
   }
+
+  /* Its buttons' corners are concentric with its own: its radius less
+     its padding (per Sam, Dec 9). */
+  & .vowel-button {
+    border-radius: max(0px, calc(var(--borderradius-loose, 0.5em) - 0.25em));
+  }
 }
 
 /*
@@ -404,13 +410,25 @@ export default `
 }
 
 /* The page's own metadata is edited in place (Properties.svelte), so
-   the build's copy is hidden while the editor's stands in for it. */
-html[data-vowel-editing] main>:is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)):not([data-vowel-client]),
-html[data-vowel-editing] main>figure:has(>[itemprop=image]) {
+   the build's copy is hidden while the editor's stands in for it.
+   Reading, the build's shows. */
+html[data-vowel-editing]:not([data-vowel-mode=read]) main>:is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)):not([data-vowel-client]),
+html[data-vowel-editing]:not([data-vowel-mode=read]) main>figure:has(>[itemprop=image]) {
   display: none;
 }
 
-html[data-vowel-editing] main>h1 {
+/* Reading: a block's options and the text's caret are for editing. */
+html[data-vowel-mode=read] {
+  & .vowel-block-bar {
+    display: none;
+  }
+
+  & .svedit [contenteditable] {
+    caret-color: transparent;
+  }
+}
+
+html[data-vowel-editing]:not([data-vowel-mode=read]) main>h1 {
   outline: none;
   cursor: text;
 }
@@ -420,16 +438,11 @@ html[data-vowel-editing] main>h1:empty::before {
   opacity: 0.3;
 }
 
-/* "New page" at the end of a nav's list (nav.js): an li and a link,
-   as the nav's own entries are, so every layout spaces and places it
-   as it does them (the wiki puts the link in its column after the
-   toggles'). Nothing here sets a length but the icon's gap. */
-:is(#nav-global, #nav-local) li.vowel-nav-insert {
+/* The local nav's "+" (nav.js): the theme's own link, greyed. */
+#nav-local li.vowel-nav-insert {
   list-style: none;
 
-  /* The theme's own link, greyed; only the icon is placed here. */
   &>a {
-    position: relative;
     opacity: 0.6;
 
     &:hover,
@@ -441,15 +454,29 @@ html[data-vowel-editing] main>h1:empty::before {
       vertical-align: -0.125em;
     }
   }
+}
 
-  /* With its text, the icon hangs before it, so the text lines up with
-     the entries' own. */
-  #nav-global &>a>svg {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: 100%;
-    margin-inline-end: 0.3em;
-    translate: 0 -50%;
+/* The global nav's "+", over the end of an entry's row, so nothing
+   moves. Its top and height are its row's, set by nav.js. */
+#nav-global li:has(>.vowel-nav-add) {
+  position: relative;
+}
+
+.vowel-nav-add {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75em;
+  border-radius: var(--borderradius-tight, 0.25em);
+  color: inherit;
+  opacity: 0.6;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    background: color-mix(in oklab, currentColor 10%, transparent);
   }
 }
 `
