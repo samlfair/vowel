@@ -295,3 +295,21 @@ test("an image with its caption after it on the line is the page's image, and th
   const marked = tree.children.find(child => child.type === "paragraph" && child.children[0].type === "image")
   assert.equal(marked.data?.hProperties?.dataMetadata, "image")
 })
+
+test("only a paragraph is the inferred description: the content's first one, past any other block", () => {
+  const openings = {
+    code: "```js\nconst a = 1\n```",
+    list: "- one\n- two",
+    quote: "> quoted",
+    alert: "> [!NOTE]\n> Careful.",
+    heading: "## Section",
+    html: "<div>raw</div>",
+    comment: "<!-- a note -->",
+    listing: "/blog/*"
+  }
+  for (const [name, opening] of Object.entries(openings)) {
+    const { metadata } = read(`# Title\n\n${opening}\n\nThe real text.\n`)
+    assert.equal(metadata.inferred_description, "The real text.", name)
+  }
+  assert.equal(read("# Title\n\n```\nx\n```\n").metadata.inferred_description, undefined, "a page with no paragraph has none")
+})

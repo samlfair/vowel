@@ -18,6 +18,18 @@ function isComment(node) {
 }
 
 /**
+ * A reference or a listing directive (`/blog/post`, `/blog/**`,
+ * `./drafts/*`) alone in a paragraph: an instruction to the html plugin,
+ * not prose, so never the page's description (a section index's own
+ * listing line was). Same test as writeRules' directive rule.
+ * @param {any} block
+ */
+function isDirective(block) {
+  const children = block.children ?? []
+  return children.length === 1 && children[0].type === "text" && /^(\/|\.\.?\/|~\/)\S*$/.test(metadataText(block).trim())
+}
+
+/**
  * A node's text for metadata: mdastToString with its HTML comments left
  * out, at any depth. Where a comment sat between two words, the spaces
  * either side of it close up to one.
@@ -187,12 +199,7 @@ function recognizeData(block, metadata, folder) {
 
   const text = metadataText(block)
 
-  // A reference or a listing directive (`/blog/post`, `/blog/**`,
-  // `./drafts/*`) is an instruction to the html plugin, not prose - it
-  // must not become the page's description, which is what a section
-  // index's own listing line was doing. Same test as writeRules'
-  // directive rule.
-  if (child.type === "text" && /^(\/|\.\.?\/|~\/)\S*$/.test(text.trim())) return "skip"
+  if (isDirective(block)) return "skip"
 
   if (testURL(text)) {
     const url = new URL(text)
@@ -351,7 +358,11 @@ function getMetadata(tree, filePath, targetPath, report = () => {}) {
       break
     }
 
-    if (!metadata.fm_description) metadata.inferred_description = metadataText(block).trim()
+    // Otherwise the content's first paragraph is the description; only
+    // a paragraph is prose (per Sam, Dec 9). A code block, a list, a
+    // quote, an alert, a heading or a table first was its text.
+    const paragraph = blocks.slice(index).find(candidate => candidate.type === "paragraph" && !isDirective(candidate))
+    if (!metadata.fm_description && paragraph) metadata.inferred_description = metadataText(paragraph).trim()
     break
   }
 
