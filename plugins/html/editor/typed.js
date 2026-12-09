@@ -11,7 +11,7 @@ import { replaceBlock, insertBlocks, caretAt, textPathIn, tableFromRow, insertPa
 
 // A first look, so an ordinary paragraph's Enter never waits on the
 // server: the line starts as some block's syntax does.
-const LOOKS_LIKE = /^(>|\[!|[-*+] |\d+[.)] |#{1,6} |\*\*\*|___|~~~|!\[|<[A-Za-z!]|\/\S*$|\.\.?\/\S+$|~\/\S+$|\|.*\|$|https?:\/\/\S+$)/
+const LOOKS_LIKE = /^(>|\[!|[-*+] |\d+[.)] |#{1,6} |\*\*\*|___|~~~|```|!\[|<[A-Za-z!]|\/\S*$|\.\.?\/\S+$|~\/\S+$|\|.*\|$|https?:\/\/\S+$)/
 
 /**
  * Where the paragraph with the caret is, if Enter at its end could make
@@ -32,10 +32,13 @@ export function typedAtCaret(session) {
   const parentPath = own.arrayPath.slice(0, -1)
   const parent = session.get(parentPath)
   const quoted = parent?.type === "blockquote" && parent.body.nodes.length === 1
+  // An alert's marker is a quote's first line; typed bare, it is quoted
+  // here, as Obsidian takes it.
+  const alert = !quoted && /^\[![A-Za-z][\w-]*\]/.test(text)
   return {
     own,
     place: quoted ? { arrayPath: parentPath.slice(0, -1), index: parentPath.at(-1) } : own,
-    markdown: quoted ? `> ${text}` : text
+    markdown: quoted || alert ? `> ${text}` : text
   }
 }
 
@@ -64,8 +67,18 @@ export async function typeBlock(session, typed) {
   const lastNode = built.nodes[built.ids[last]]
   const lookup = id => built.nodes[id] ?? session.doc.nodes[id]
   // In a list or an alert, the caret goes to the end of its text, so the
-  // next Enter goes on with it; after anything else, a new paragraph.
-  if (lastNode.type === "list" || lastNode.type === "alert") {
+  // next Enter goes on with it; an alert with only its marker line gets
+  // an empty paragraph to write in. In code, the caret goes into the
+  // code. After anything else, a new paragraph.
+  if (lastNode.type === "alert" && !lastNode.body.nodes.length) {
+    const blockPath = [...arrayPath, index + last]
+    const id = generateId()
+    tr.create({ id, type: "paragraph", content: emptyText() })
+    tr.set([...blockPath, "body"], { ...lastNode.body, nodes: [id] })
+    caretAt(tr, [...blockPath, "body", 0, "content"], 0)
+  } else if (lastNode.type === "code_block") {
+    caretAt(tr, [...arrayPath, index + last, "code"], 0)
+  } else if (lastNode.type === "list" || lastNode.type === "alert") {
     const blockPath = [...arrayPath, index + last]
     const textPath = lastNode.type === "list"
       ? [...blockPath, "items", lastNode.items.nodes.length - 1, "content"]

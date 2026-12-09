@@ -22,8 +22,9 @@
 
   // Markdown shortcuts at the start of a paragraph, as Notion takes them:
   // "# " is a heading, "- " a list, "[ ] " a to-do, "> " a quote,
-  // "[!type] " an alert of any type, "```" code, "---" a divider. They
-  // only fire as the characters are typed, at the caret. Headings by
+  // "---" a divider. They only fire as the characters are typed, at the
+  // caret. An alert and a code block wait for Enter (typed.js), so the
+  // marker's line can hold an alert's title or a code block's language. Headings by
   // their markdown level: the page's title is its only h1, so "# " is a
   // level-2 heading too. Any other block is made by Enter (typed.js).
   const SHORTCUTS = [
@@ -35,22 +36,19 @@
     [/^[-*+] $/, "bulleted"],
     [/^(\d+)[.)] $/, "numbered"],
     [/^> $/, "quote"],
-    [/^(```|~~~)$/, "code", true],
-    [/^(---|\*\*\*|___)$/, "divider", true],
-    [/^\[!([A-Za-z][\w-]*)\] $/, "alert"]
+    [/^(---|\*\*\*|___)$/, "divider", true]
   ]
 
   /**
    * What a shortcut's match sets besides its kind: a heading's level, a
-   * to-do's check, a list's first number, an alert's type.
+   * to-do's check, a list's first number.
    */
   function refine(place, kind, match) {
     const blockPath = [...place.arrayPath, place.index]
     const sets = {
       heading: () => [[["level"], match[1].length]],
       todo: () => (match[1].trim() ? [[["items", 0, "checked"], true]] : []),
-      numbered: () => (Number(match[1]) !== 1 ? [[["start"], Number(match[1])]] : []),
-      alert: () => [[["variant"], match[1].toLowerCase()]]
+      numbered: () => (Number(match[1]) !== 1 ? [[["start"], Number(match[1])]] : [])
     }[kind]?.() ?? []
     if (!sets.length) return
     const tr = session.tr
@@ -59,7 +57,7 @@
   }
 
   /** The kind turnInto makes for a shortcut's kind. */
-  const BUILDS = { heading: "heading4", alert: "note" }
+  const BUILDS = { heading: "heading4" }
 
   // Inline marks typed as markdown become marks when they close:
   // **bold**, *italic* or _italic_, `code`, ~~struck~~, ==highlighted==.
@@ -174,11 +172,7 @@
         })
         tr.set_selection({ type: "text", path: selection.path, anchor_offset: 0, focus_offset: 0 })
         session.apply(tr)
-        // "[!type] " in a quote's first paragraph turns the quote: "> [!note] ".
-        const own = { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }
-        const quotePath = own.arrayPath.slice(0, -1)
-        const inQuote = kind === "alert" && own.index === 0 && session.get(quotePath)?.type === "blockquote"
-        const place = inQuote ? { arrayPath: quotePath.slice(0, -1), index: quotePath.at(-1) } : own
+        const place = { arrayPath: ownerPath.slice(0, -1), index: ownerPath.at(-1) }
         turnInto(session, place, BUILDS[kind] ?? kind)
         refine(place, kind, match)
         return
@@ -209,7 +203,7 @@
   /** Enter at the end of a paragraph typed as a block makes the block. */
   function onEnter(event) {
     if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return
-    if (!event.target.closest?.(".svedit")) return
+    if (!event.target.closest?.(".svedit") || event.target.closest(".vowel-block-bar")) return
     const typed = typedAtCaret(session)
     if (!typed) return
     event.preventDefault()
@@ -433,29 +427,67 @@
     border-radius: 4px;
   }
 
-  :global(.svedit .vowel-code-bar) {
-    display: flex;
-    justify-content: flex-end;
-    margin-block-end: -1.9em;
-    padding: 6px 8px;
-  }
-
-  :global(.svedit .vowel-code-bar button) {
+  /* A block's options (BlockBar.svelte): a bar anchored above the
+     block, shown while the pointer, focus, the caret or the selection is
+     in it. */
+  :global(.svedit :has(> .vowel-block-bar)) {
     position: relative;
-    z-index: 1;
-    padding: 3px 8px;
-    font: inherit;
-    color: inherit;
-    background: transparent;
-    border: 0;
-    border-radius: 3px;
-    opacity: 0.55;
-    cursor: pointer;
   }
 
-  :global(.svedit .vowel-code-bar button:hover) {
+  :global(.svedit .vowel-block-bar) {
+    position: absolute;
+    z-index: 3;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-start: 0;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    max-inline-size: 100%;
+    padding: 4px 6px 4px 10px;
+    font: 0.875rem/1.4 system-ui, sans-serif;
+    font-style: normal;
+    font-weight: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: nowrap;
+    color: color-mix(in oklab, var(--color-text-body, CanvasText) 75%, transparent);
+    background: var(--color-background-menu, Canvas);
+    border-radius: 6px;
+    box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
+    /* Transparent, not hidden, so Tab and the block menu's Options can
+       focus it, which shows it. Hidden after a pause, so a pointer that
+       strays on its way to the bar doesn't lose it. */
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s 0.3s;
+
+    /* This strip fills the gap to the block, so the pointer stays over
+       the block on its way up. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 100%;
+      block-size: 12px;
+    }
+
+    & label {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    & input {
+      font: inherit;
+    }
+  }
+
+  :global(.svedit :is(:hover, :focus-within)>.vowel-block-bar),
+  :global(.svedit .vowel-block-bar.active),
+  :global(.svedit .vowel-block-bar:focus-within) {
     opacity: 1;
-    background: color-mix(in oklab, currentColor 10%, transparent);
+    pointer-events: auto;
+    transition-delay: 0s;
   }
 
 </style>

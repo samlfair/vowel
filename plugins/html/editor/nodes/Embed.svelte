@@ -8,6 +8,7 @@
   import { ask } from "../store.svelte.js"
   import { currentFolder } from "../pages.js"
   import { ICONS } from "../icons.js"
+  import BlockBar from "../BlockBar.svelte"
 
   // A listing, a card or a link preview: one line of markdown that the
   // page renders as something else. Shown as the page renders it, with
@@ -38,6 +39,13 @@
     const tr = svedit.session.tr
     tr.set([...path, "value"], value)
     svedit.session.apply(tr)
+  }
+
+  /** Enter in the link's field is done with it. */
+  function commit(event) {
+    if (event.key !== "Enter" || event.isComposing) return
+    event.preventDefault()
+    event.currentTarget.blur()
   }
 
   function configure(event) {
@@ -166,18 +174,21 @@
 <Node {path}>
   <CustomProperty path={[...path, "value"]}>
     <div contenteditable="false" class="vowel-embed" class:stale data-vowel-raw>
-      <div class="bar">
+      <BlockBar {path} label={LABELS[kind] ?? "Embed"}>
         <span class="kind">{LABELS[kind] ?? "Embed"}</span>
-        <code title={node.value}>{node.value}</code>
         {#if listing}
+          <code title={node.value}>{node.value}</code>
           <span class="views" role="group" aria-label="View">
             {#each VIEWS as option}
               <button type="button" aria-pressed={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => event.preventDefault()} onclick={(event) => view(event, option.id)}>{option.label}</button>
             {/each}
           </span>
+          <button type="button" class="settings" onmousedown={(event) => event.preventDefault()} onclick={configure}>Settings</button>
+        {:else}
+          <!-- A card's page or a preview's url, edited where it is. -->
+          <input class="vowel-field" type="text" aria-label={kind === "preview" ? "Link" : "Page"} value={node.value} size="36" spellcheck="false" onchange={(event) => setValue(event.currentTarget.value.trim())} onkeydown={commit} />
         {/if}
-        <button type="button" class="settings" onmousedown={(event) => event.preventDefault()} onclick={configure}>{kind === "listing" ? "Settings" : "Edit"}</button>
-      </div>
+      </BlockBar>
       {#if html}
         <div class="rendered" {@attach board}>{@html html}</div>
       {:else}
@@ -199,44 +210,6 @@
 
   .vowel-embed:hover {
     outline-color: color-mix(in oklab, currentColor 12%, transparent);
-  }
-
-  .bar {
-    position: absolute;
-    inset-block-end: calc(100% + 8px);
-    inset-inline-start: 0;
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    max-inline-size: 100%;
-    padding: 4px 6px 4px 10px;
-    font: inherit;
-    color: color-mix(in oklab, currentColor 70%, transparent);
-    background: var(--color-background-menu, Canvas);
-    border-radius: 6px;
-    box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
-    opacity: 0;
-    visibility: hidden;
-    /* Hidden after a pause, so a pointer that strays on its way to the
-       bar doesn't lose it. */
-    transition: opacity 0.15s 0.3s, visibility 0s 0.45s;
-  }
-
-  /* The bar floats above the block. This strip fills the gap between
-     them, so the pointer stays over the block on its way up. */
-  .bar::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block-start: 100%;
-    block-size: 12px;
-  }
-
-  .vowel-embed:hover .bar,
-  .vowel-embed:focus-within .bar {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0s;
   }
 
   .kind {

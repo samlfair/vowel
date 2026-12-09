@@ -1,19 +1,30 @@
 <script>
   import { getContext } from "svelte"
   import { Node, TextProperty } from "svedit"
+  import BlockBar from "../BlockBar.svelte"
 
   const svedit = getContext("svedit")
   let { path } = $props()
   const node = $derived(svedit.session.get(path))
   const languageClass = $derived(node.language ? `language-${node.language}` : "")
 
-  function language(event) {
+  function setLanguage(event) {
+    const value = event.currentTarget.value.trim().toLowerCase()
+    if (value === node.language) return
+    const tr = svedit.session.tr
+    tr.set([...path, "language"], value)
+    svedit.session.apply(tr)
+  }
+
+  /** Enter in the language's field is done with it. */
+  function commit(event) {
+    if (event.key !== "Enter" || event.isComposing) return
     event.preventDefault()
-    window.dispatchEvent(new CustomEvent("vowel-edit-language", { detail: { path } }))
+    event.currentTarget.blur()
   }
 </script>
 
 <!-- The block is the <pre> and its text the <code>, as the page has
      them. Written without whitespace between the tags, which a <pre>
      would show. -->
-<Node {path} tag="pre" class={languageClass}><div class="vowel-code-bar" contenteditable="false"><button type="button" onmousedown={(event) => event.preventDefault()} onclick={language}>{node.language || "Plain text"}</button></div><TextProperty tag="code" class={languageClass} path={[...path, "code"]} placeholder="Code" /></Node>
+<Node {path} tag="pre" class={languageClass}><BlockBar {path} label="Code"><label>Language <input class="vowel-field" type="text" value={node.language} placeholder="Plain text" size="10" spellcheck="false" onchange={setLanguage} onkeydown={commit} /></label></BlockBar><TextProperty tag="code" class={languageClass} path={[...path, "code"]} placeholder="Code" /></Node>

@@ -50,6 +50,13 @@ Per the modern-web-guidance review (Dec 9).
   screen, and to the keyboard on focus.
 - **Every block can be typed as its markdown** (`typed.js`): the
   common ones as they are typed, the rest when Enter ends the line.
+  An alert and a code block wait for Enter, so the marker's line keeps
+  its title or its language.
+- **A block's options are in its bar** (`BlockBar.svelte`), anchored
+  above it: an alert's type and title, a link card's url, a code
+  block's language, a listing's view. It shows on hover, on focus, and
+  while the caret is in the block; the block menu's Options focuses it,
+  and Escape undoes the field and goes back to the text.
   **⌘/ opens the block menu from the keyboard**, and an empty
   paragraph says so.
 - **Enter that does something checks `isComposing`**, so it never

@@ -203,6 +203,16 @@
     return () => observer.disconnect()
   }
 
+  // A block with options (BlockBar.svelte) lists them in its menu too,
+  // which is how the keyboard reaches them: ⌘/, then Options.
+  const optionsBar = $derived(menu && !menu.adding ? blocks()[menu.index]?.querySelector(".vowel-block-bar") : null)
+
+  function openOptions() {
+    const bar = optionsBar
+    close()
+    bar?.querySelector("input, select, button")?.focus()
+  }
+
   async function act(action) {
     const at = { arrayPath: menu.arrayPath, index: menu.index }
     close()
@@ -330,6 +340,9 @@
       {#if menuNode?.type === "alert"}
         <button type="button" role="menuitem" aria-expanded={alertOpen} onmousedown={(event) => event.preventDefault()} onclick={() => { alertOpen = !alertOpen }}><span class="icon">{@html ICONS.alert}</span>Alert type <span class="more">{alertLabel(menuNode.variant || "note")} {alertOpen ? "⌄" : "›"}</span></button>
         {#if alertOpen}{@render alertTypes(menuNode.variant || "note", setAlertType)}{/if}
+      {/if}
+      {#if optionsBar}
+        <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={openOptions}><span class="icon">{@html ICONS.slider}</span>Options</button>
       {/if}
       <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
       <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>
