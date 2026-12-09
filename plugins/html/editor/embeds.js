@@ -30,6 +30,7 @@ export function readListing(line) {
     count: params.get("count") ?? "",
     tag: params.get("tag") ?? "",
     ordering: params.get("ordering") ?? "",
+    position: params.get("position") ?? "",
     reverse: flag("reverse"),
     content: flag("content"),
     // In the order written, so an unknown parameter keeps its place.
@@ -37,7 +38,7 @@ export function readListing(line) {
   }
 }
 
-const KNOWN = new Set(["view", "group", "properties", "count", "tag", "ordering", "reverse", "content"])
+const KNOWN = new Set(["view", "group", "properties", "count", "tag", "ordering", "position", "reverse", "content"])
 
 /**
  * A listing's settings as its line. An empty setting is left out, and
@@ -53,6 +54,7 @@ export function writeListing(listing) {
     ["count", String(listing.count ?? "").trim()],
     ["tag", listing.tag.trim().replace(/^#/, "")],
     ["ordering", listing.ordering],
+    ["position", (listing.position ?? "").trim()],
     ["reverse", listing.reverse ? "true" : ""],
     ["content", listing.content ? "true" : ""],
     ...listing.rest

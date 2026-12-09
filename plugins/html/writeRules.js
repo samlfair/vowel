@@ -533,6 +533,11 @@ const directive = {
     const ordering = ORDERINGS.includes(orderingParam) ? orderingParam : null
     if (orderingParam !== null && !ordering) config.log?.("warn", `${at(node, target)}: ordering=${orderingParam} is not one of ${ORDERINGS.join(", ")}; the listing keeps its default order`)
     const reverse = isTruthyParam(url.searchParams.get("reverse"))
+    // The property the pages' places are kept in, as a board's moves
+    // write them (`?position=rank`); it leads the order.
+    const positionParam = url.searchParams.get("position")
+    const position = positionParam && /^[\w-]+$/.test(positionParam) ? positionParam : null
+    if (positionParam !== null && !position) config.log?.("warn", `${at(node, target)}: position=${positionParam} isn't a property's name; the listing keeps its default order`)
     const query = tag ? { tags: { "~": tag } } : {}
 
     // A relative glob is in source space, where the author named the
@@ -550,12 +555,12 @@ const directive = {
     // already is, and with its content it would hold the listing that
     // holds it. (The generated homepage lists the root, home included.)
     const shown = listed.filter(page => page.path !== target.path)
-    const targets = sortPages(shown, { ordering, reverse }).slice(0, limit)
+    const targets = sortPages(shown, { ordering, reverse, position }).slice(0, limit)
 
     // ?view=kanban groups the cards in a column per value of ?group
     // (status by default).
     const group = view === "kanban" ? url.searchParams.get("group") || "status" : null
-    const listClasses = globClasses({ folder, recursive, count, tag, view, group, properties, content, ordering, reverse })
+    const listClasses = globClasses({ folder, recursive, count, tag, view, group, properties, content, ordering, reverse, position })
     const bodyOf = (found) => embeddedContent(found, context)
 
     if (view === "table") {

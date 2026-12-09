@@ -420,6 +420,52 @@ async function regroup({ url, key, from, to }, { config }) {
 }
 
 /**
+ * `editor-numbered {urls}`: the properties that hold a number in any of
+ * these pages' frontmatter, which a board may keep its cards' places in.
+ * @param {{urls: string[]}} payload
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function numbered({ urls }, { config }) {
+  if (!Array.isArray(urls)) return { error: "invalid", message: "Name the pages by their urls." }
+  const keysOf = async (url) => {
+    const filePath = await locate(config, url)
+    if (!filePath) return []
+    const text = await readText(resolve(config, filePath))
+    const data = openFile(text, filePath).frontmatter.data ?? {}
+    return Object.keys(data).filter(key => typeof data[key] === "number")
+  }
+  const found = await Promise.all(urls.map(keysOf))
+  return { keys: [...new Set(found.flat())].sort() }
+}
+
+/**
+ * `editor-reorder {key, urls}`: a board's column in its new order. Each
+ * page's `key` is set to its place, from 1, written only where it
+ * changed.
+ * @param {{key: string, urls: string[]}} payload
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function reorder({ key, urls }, { config }) {
+  if (typeof key !== "string" || !/^[\w-]+$/.test(key)) return { error: "invalid", message: `${key} isn't a property name.` }
+  if (!Array.isArray(urls)) return { error: "invalid", message: "Name the pages by their urls." }
+  const place = async (url, index) => {
+    const filePath = await locate(config, url)
+    if (!filePath) return null
+    const absolute = resolve(config, filePath)
+    const text = await readText(absolute)
+    const opened = openFile(text, filePath)
+    if (opened.frontmatter.data?.[key] === index + 1) return null
+    const result = mergeEdit(text, filePath, { hash: opened.hash, base: [], blocks: [], properties: { set: { [key]: index + 1 } } })
+    if (result.text === text) return null
+    await writeFile(absolute, result.text, "utf-8")
+    return filePath
+  }
+  // One file at a time: two cards may be one page (a list property).
+  const written = await urls.reduce(async (done, url, index) => [...await done, await place(url, index)], Promise.resolve([]))
+  return { written: written.filter(Boolean) }
+}
+
+/**
  * Every page's file in the project, for completing a wikilink: its
  * name without `.md` (what a wikilink names) and its path.
  * @param {string} root - absolute
@@ -546,6 +592,8 @@ export default {
     "editor-markdown": markdown,
     "editor-parse": parseTyped,
     "editor-regroup": regroup,
+    "editor-numbered": numbered,
+    "editor-reorder": reorder,
     "editor-pages": pages,
     "editor-secrets": secrets,
     "editor-secret": secret

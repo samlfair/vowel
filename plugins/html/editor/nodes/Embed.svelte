@@ -5,6 +5,7 @@
   import { embedKind } from "../model.js"
   import { VIEWS, readListing, writeListing } from "../embeds.js"
   import { command } from "../socket.js"
+  import { save } from "../app.svelte.js"
   import { ask } from "../store.svelte.js"
   import { currentFolder } from "../pages.js"
   import { ICONS } from "../icons.js"
@@ -58,8 +59,52 @@
     setValue(writeListing({ ...listing, view: id }))
   }
 
-  // Dragging a card between a board's columns.
-  const drag = { card: null, from: undefined }
+  // Dragging a card between a board's columns, or up and down one.
+  const drag = { card: null, from: undefined, index: -1 }
+
+  const cardURL = (card) => card.querySelector("h1 a[href], a[href]")?.getAttribute("href")
+
+  /** The column's cards, without the one being dragged. */
+  const othersIn = (column) => [...column.querySelectorAll(":scope > ul > li")].filter(card => card !== drag.card)
+
+  /** Where a drop at this height goes among the column's other cards. */
+  function dropIndex(column, y) {
+    return othersIn(column).filter(card => {
+      const rect = card.getBoundingClientRect()
+      return rect.top + rect.height / 2 < y
+    }).length
+  }
+
+  /**
+   * A card moved up or down (per Sam, Dec 9): its column is renumbered
+   * in a property of each page, which the listing names
+   * (`?position=rank`). The first time, a dialog says so and asks which
+   * property, one of the pages' numbered ones or a new one; the listing
+   * keeps the answer.
+   */
+  async function reorder(column) {
+    const urls = [...column.querySelectorAll(":scope > ul > li")].map(cardURL)
+    if (urls.some(url => !url)) return toast("A card's page has no url to find it by.", "warning")
+    const named = listing?.position
+    const key = named || await choosePosition(urls)
+    if (!key) return false
+    // The listing is saved first, so the rebuild the pages' edits start
+    // finds this page as it now is.
+    if (!named) {
+      setValue(writeListing({ ...listing, position: key }))
+      await save()
+    }
+    const result = await command("editor-reorder", { key, urls }).catch(error => ({ error: "failed", message: error.message }))
+    if (result.error) return toast(result.message, "error")
+    toast(result.written.length ? `Renumbered ${key} on ${result.written.length} ${result.written.length === 1 ? "page" : "pages"}.` : `The order of ${key} is unchanged.`)
+    return true
+  }
+
+  async function choosePosition(urls) {
+    const found = await command("editor-numbered", { urls }).catch(() => ({ keys: [] }))
+    const keys = ["position", ...(found.keys ?? []).filter(key => key !== "position")]
+    return ask({ kind: "position", keys, count: urls.length })
+  }
 
   function columnValue(column) {
     const data = column?.querySelector(":scope > p > data")
@@ -125,6 +170,7 @@
       event.stopPropagation()
       drag.card = card
       drag.from = columnValue(card.closest("ul.view_kanban > li"))
+      drag.index = [...card.parentNode.children].indexOf(card)
       event.dataTransfer.effectAllowed = "move"
       event.dataTransfer.setData("text/plain", card.querySelector("h1 a")?.textContent ?? "")
       card.classList.add("vowel-dragging")
@@ -150,12 +196,24 @@
       event.stopPropagation()
       const from = drag.from
       const to = columnValue(column)
+      const index = dropIndex(column, event.clientY)
+      const moved = from !== to || index !== drag.index
+      const before = othersIn(column)[index]
       ondragend()
-      if (from === to) return
-      const url = card.querySelector("h1 a[href], a[href]")?.getAttribute("href")
+      if (!moved) return
+      const url = cardURL(card)
       if (!url) return toast("This card's page has no url to find it by.", "warning")
       // Moved now; the rebuild that follows shows it as the build has it.
-      column.querySelector(":scope > ul")?.prepend(card)
+      const list = column.querySelector(":scope > ul")
+      const home = { parent: card.parentNode, next: card.nextSibling }
+      if (before) before.before(card)
+      else list?.append(card)
+      if (from === to) {
+        // Cancelled, the card goes back.
+        if (await reorder(column) === false) home.parent.insertBefore(card, home.next)
+        return
+      }
+      if (listing?.position) await reorder(column)
       const group = listing?.group || "status"
       const result = await command("editor-regroup", { url, key: group, from, to }).catch(error => ({ error: "failed", message: error.message }))
       if (result.error) toast(result.message, "error")
@@ -172,23 +230,25 @@
 </script>
 
 <Node {path}>
+  <!-- Outside the property: Svedit positions it, and the bar anchors to
+       the block, which can't be inside its own containing block. -->
+  <BlockBar {path} label={LABELS[kind] ?? "Embed"}>
+    <span class="kind">{LABELS[kind] ?? "Embed"}</span>
+    {#if listing}
+      <code title={node.value}>{node.value}</code>
+      <span class="views" role="group" aria-label="View">
+        {#each VIEWS as option}
+          <button type="button" aria-pressed={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => event.preventDefault()} onclick={(event) => view(event, option.id)}>{option.label}</button>
+        {/each}
+      </span>
+      <button type="button" class="settings" onmousedown={(event) => event.preventDefault()} onclick={configure}>Settings</button>
+    {:else}
+      <!-- A card's page or a preview's url, edited where it is. -->
+      <input class="vowel-field" type="text" aria-label={kind === "preview" ? "Link" : "Page"} value={node.value} size="36" spellcheck="false" onchange={(event) => setValue(event.currentTarget.value.trim())} onkeydown={commit} />
+    {/if}
+  </BlockBar>
   <CustomProperty path={[...path, "value"]}>
     <div contenteditable="false" class="vowel-embed" class:stale data-vowel-raw>
-      <BlockBar {path} label={LABELS[kind] ?? "Embed"}>
-        <span class="kind">{LABELS[kind] ?? "Embed"}</span>
-        {#if listing}
-          <code title={node.value}>{node.value}</code>
-          <span class="views" role="group" aria-label="View">
-            {#each VIEWS as option}
-              <button type="button" aria-pressed={listing.view === option.id} class:on={listing.view === option.id} onmousedown={(event) => event.preventDefault()} onclick={(event) => view(event, option.id)}>{option.label}</button>
-            {/each}
-          </span>
-          <button type="button" class="settings" onmousedown={(event) => event.preventDefault()} onclick={configure}>Settings</button>
-        {:else}
-          <!-- A card's page or a preview's url, edited where it is. -->
-          <input class="vowel-field" type="text" aria-label={kind === "preview" ? "Link" : "Page"} value={node.value} size="36" spellcheck="false" onchange={(event) => setValue(event.currentTarget.value.trim())} onkeydown={commit} />
-        {/if}
-      </BlockBar>
       {#if html}
         <div class="rendered" {@attach board}>{@html html}</div>
       {:else}

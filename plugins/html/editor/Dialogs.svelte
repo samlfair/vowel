@@ -22,6 +22,8 @@
       caption: dialog.caption ?? "",
       file: null,
       pageKind: dialog.pageKind ?? "page",
+      // A board's position property: one its pages have, else a new one.
+      choice: dialog.kind === "position" ? dialog.keys?.[0] ?? "" : "",
       folder: dialog.folder ?? "",
       listing: dialog.kind === "listing" ? readListing(dialog.value ?? "./*") : null,
       projectName: "",
@@ -30,6 +32,10 @@
     }
     run = { phase: "ready", lines: [], error: "", url: "" }
   })
+
+  // Whether a footnote cites a source: its second field is then a comment,
+  // else its label. The form is empty until the effect above fills it.
+  const cited = $derived(Boolean(form.url?.trim()))
 
   // The site's pages that a page preview's query names, by title or url.
   const matches = $derived.by(() => {
@@ -110,6 +116,11 @@
       return
     }
     if (kind === "listing") return close(writeListing(form.listing))
+    if (kind === "position") {
+      const key = form.choice ? form.choice : (form.value ?? "").trim()
+      if (!/^[\w-]+$/.test(key)) return
+      return close(key)
+    }
     if (kind === "image") {
       if (!form.file && !form.url.trim()) return
       return close({ url: form.url.trim(), alt: form.alt, caption: form.caption, file: form.file })
@@ -214,7 +225,7 @@
       <!-- With a source, a citation: [^source|comment]. Without, a
            footnote: [^label], defined at the end of the page. -->
       <input class="vowel-field" type="text" bind:value={form.url} placeholder="Source" aria-label="Source, a url or a page's file" title="A url, or a page's file (./notes.md): the footnote cites it" spellcheck="false" use:focus />
-      <input class="vowel-field" type="text" bind:value={form.title} placeholder={form.url.trim() ? "Comment" : "Label"} aria-label={form.url.trim() ? "Comment" : "Label"} title={form.url.trim() ? "Shown after the source, as p. 213" : "The footnote's name; its text is at the end of the page"} list={form.url.trim() ? undefined : "vowel-footnote-labels"} spellcheck="false" />
+      <input class="vowel-field" type="text" bind:value={form.title} placeholder={cited ? "Comment" : "Label"} aria-label={cited ? "Comment" : "Label"} title={cited ? "Shown after the source, as p. 213" : "The footnote's name; its text is at the end of the page"} list={cited ? undefined : "vowel-footnote-labels"} spellcheck="false" />
       <datalist id="vowel-footnote-labels">
         {#each dialog.labels ?? [] as label}<option value={label}></option>{/each}
       </datalist>
@@ -311,7 +322,7 @@
             <button type="button" onclick={() => close({ url: page.url })}><span>{page.name}</span><span class="hint">{page.url}</span></button>
           {/each}
           {#if (form.value ?? "").trim()}
-            <button type="button" class="create" onclick={() => close({ create: form.value.trim() })}><span class="vowel-icon" aria-hidden="true">{@html ICONS.filePlus}</span><span>New page “{form.value.trim()}” inside this one</span></button>
+            <button type="button" class="create" onclick={() => close({ create: (form.value ?? "").trim() })}><span class="vowel-icon" aria-hidden="true">{@html ICONS.filePlus}</span><span>New page “{(form.value ?? "").trim()}” inside this one</span></button>
           {/if}
         </div>
         <div class="actions">
@@ -329,6 +340,8 @@
         {#if form.listing.view === "kanban"}
           <label>Group by<input type="text" bind:value={form.listing.group} placeholder="status" /></label>
           <p class="hint">A column for each value of this property. Dragging a card to another column changes its page's property.</p>
+          <label>Position<input type="text" bind:value={form.listing.position} placeholder="None yet" spellcheck="false" /></label>
+          <p class="hint">The property each page's place in its column is kept in. Dragging a card up or down renumbers its column.</p>
         {/if}
         <label>{form.listing.view === "table" ? "Columns" : "Show"}<input type="text" bind:value={form.listing.properties} placeholder="title, date, description, image" /></label>
         <div class="row">
@@ -342,6 +355,25 @@
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
           <button type="submit" class="primary">Apply</button>
+        </div>
+      {:else if dialog.kind === "position"}
+        <h2 id="vowel-dialog-title">Change the cards' order</h2>
+        <p>Moving a card up or down changes its place in the list. Vowel keeps each page's place in a property of the page, numbered from 1, so every card in the column is renumbered: the files of these {dialog.count} pages change.</p>
+        <p>The list remembers the property you choose, and sorts by it from now on.</p>
+        <fieldset class="positions">
+          <legend>The property to keep the order in</legend>
+          {#each dialog.keys as key}
+            <label class="check"><input type="radio" name="vowel-position" value={key} bind:group={form.choice} /><code>{key}</code></label>
+          {/each}
+          <label class="check"><input type="radio" name="vowel-position" value="" bind:group={form.choice} />A new property</label>
+          {#if !form.choice}
+            <input type="text" bind:value={form.value} placeholder="rank" aria-label="The new property's name" spellcheck="false" use:focus />
+          {/if}
+        </fieldset>
+        {#if form.choice === "position"}<p class="hint">Vowel's own: every list and menu without an order of its own sorts by <code>position</code> too.</p>{/if}
+        <div class="actions">
+          <button type="button" onclick={() => close(null)}>Cancel</button>
+          <button type="submit" class="primary" disabled={!form.choice && !/^[\w-]+$/.test((form.value ?? "").trim())}>Change the order</button>
         </div>
       {:else if dialog.kind === "markdown"}
         <h2 id="vowel-dialog-title">{dialog.title}</h2>
@@ -694,6 +726,21 @@
   .danger-text {
     margin-inline-end: auto;
     color: var(--color-icon-alert-danger, #c4554d);
+  }
+
+  /* A board's position property: a radio for each, and a new one's name. */
+  .positions {
+    display: grid;
+    gap: 0.4em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    & legend {
+      margin-block-end: 0.4em;
+      padding: 0;
+      font-weight: 600;
+    }
   }
 
   /* A choice of a few: native radios, so the arrow keys move between

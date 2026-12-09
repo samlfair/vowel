@@ -253,12 +253,15 @@ export function showPages(api, query) {
  * order, newest first.
  * @template T
  * @param {T[]} pages
- * @param {{ ordering?: string | null, reverse?: boolean, label?: (page: any) => unknown }} [options]
+ * @param {{ ordering?: string | null, reverse?: boolean, position?: string | null, label?: (page: any) => unknown }} [options]
  *   `label` is what a page is called, by default its title; a nav sorts
- *   by its breadcrumb
+ *   by its breadcrumb. `position` names the property a listing keeps
+ *   its pages' places in (`?position=rank`, which a board's moves
+ *   write): it leads any order. Without one, `position` is the first
+ *   key of the default order only.
  * @returns {T[]}
  */
-export function sortPages(pages, { ordering = null, reverse = false, label = (page) => page.metadata.title } = {}) {
+export function sortPages(pages, { ordering = null, reverse = false, position = null, label = (page) => page.metadata.title } = {}) {
   const known = (value) => value !== undefined && value !== null && value !== ""
   const by = (read) => (a, b) => {
     const [x, y] = [read(a), read(b)]
@@ -268,12 +271,13 @@ export function sortPages(pages, { ordering = null, reverse = false, label = (pa
     return 0
   }
   const byTitle = (a, b) => String(label(a) ?? a.path).localeCompare(String(label(b) ?? b.path))
-  const byPosition = by(page => page.metadata.fm_position)
+  const byPosition = by(page => page.metadata[`fm_${position ?? "position"}`])
   const byDate = by(page => page.metadata.date)
   const everyInferred = pages.length > 0 && pages.every(page => Number.isFinite(page.metadata.inferred_position))
   const byInferred = by(page => page.metadata.inferred_position)
-  const keys = ordering === "alphabetical" ? [byTitle]
-    : ordering === "chronological" ? [byDate, byTitle]
+  const leading = position ? [byPosition] : []
+  const keys = ordering === "alphabetical" ? [...leading, byTitle]
+    : ordering === "chronological" ? [...leading, byDate, byTitle]
       : [byPosition, byDate, ...(everyInferred ? [byInferred] : []), byTitle]
   const compare = (a, b) => keys.reduce((result, key) => result || key(a, b), 0)
   const sorted = [...pages].sort(compare)
