@@ -66,6 +66,7 @@ CommonMark and GitHub's tables, footnotes, strikethrough and task lists, plus:
 - **Alerts:** `> [!NOTE]`, `> [!WARNING]` or any word, with an optional title after it.
 - **Emoji and icons:** `:tada:` is 🎉; `:icons/github:` shows `icons/github.svg` from the project.
 - **Highlights:** `==text==`.
+- **Diagrams:** a fenced block in the language `mermaid` is drawn as a diagram, in the theme's colors. Text that isn't a diagram stays a code block, and `vowel check` reports it.
 
 ## Settings
 

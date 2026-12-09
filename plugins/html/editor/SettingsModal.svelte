@@ -164,7 +164,7 @@
         {#if inheritedSecret}
           <p class="vowel-grey">This page is in a secret folder.</p>
         {:else if app.path === "home.md"}
-          <p class="vowel-grey">The home page can't be secret.</p>
+          <p class="vowel-grey">The homepage can't be secret.</p>
         {:else}
           <div class="vowel-rows">
             <div class="vowel-row">

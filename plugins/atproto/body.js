@@ -193,6 +193,7 @@ function block(node, base) {
   if (tag === "aside" && hasClass(node, "alert")) return [alert(node, base)]
   if (tag === "blockquote") return [{ type: "blockquote", children: blocks(node.children ?? [], base) }]
   if (tag === "pre") return [codeBlock(node)]
+  if (tag === "figure" && hasClass(node, "diagram")) return [diagram(node)]
   if (tag === "figure") {
     const [caption, pre, ...rest] = (node.children ?? []).filter(child => child.type === "element")
     if (is(caption, "figcaption") && is(pre, "pre") && !rest.length) {
@@ -207,6 +208,20 @@ function block(node, base) {
 }
 
 /**
+ * A diagram, `figure.diagram` (html/diagrams.js), back as its fence:
+ * the text is the SVG's `<desc>`, and a caption is the fence's title.
+ * @param {any} node
+ */
+function diagram(node) {
+  const elements = (node.children ?? []).filter(child => child.type === "element")
+  const svg = elements.find(child => is(child, "svg"))
+  const desc = (svg?.children ?? []).find(child => is(child, "desc"))
+  const caption = elements.find(child => is(child, "figcaption"))
+  const code = { type: "code", lang: "mermaid", meta: null, value: desc ? toText(desc, { whitespace: "pre" }) : "" }
+  return caption ? { ...code, ...fenceWithTitle("mermaid", toText(caption).trim()) } : code
+}
+
+/**
  * A `<pre>` as a fenced block, in the language its `<code>` is marked
  * with. A titled block is a `<figure>` with the title as its caption
  * (markdown/index.js), and the title goes back into the fence.
@@ -215,7 +230,7 @@ function block(node, base) {
 function codeBlock(node) {
   const code = (node.children ?? []).find(child => is(child, "code")) ?? node
   const language = classes(code).find(name => name.startsWith("language-"))?.slice("language-".length)
-  return { type: "code", lang: language ?? null, meta: null, value: toText(code).replace(/\n$/, "") }
+  return { type: "code", lang: language ?? null, meta: null, value: toText(code, { whitespace: "pre" }).replace(/\n$/, "") }
 }
 
 /**

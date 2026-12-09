@@ -15448,7 +15448,9 @@ ${fallback_html}`;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.25em 0.125em;
+  gap: 0.25em 0.75em;
+  column-rule: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  column-rule-inset: 0.5em;
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: calc(100vw - 1.5em);
@@ -15460,13 +15462,16 @@ ${fallback_html}`;
   }
 }
 
-/* A line between the menubar's groups. */
-.vowel-divider {
-  flex: none;
-  inline-size: 1px;
-  block-size: 1.25em;
-  margin-inline: 0.25em;
-  background: color-mix(in oklab, currentColor 15%, transparent);
+/*
+  The menubar's groups are its flex items, so its column rule falls
+  between groups only. A group too wide for the bar wraps inside.
+*/
+.vowel-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125em;
+  min-inline-size: 0;
 }
 
 /* Text: inherited. Set apart only by grey. */
@@ -15839,7 +15844,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_1$b = from_html(`<div class="vowel-menu dropdown svelte-9fczuw"></div>`);
 	var root_2$a = from_html(`<span> </span>`);
 	var root_3$a = from_html(`<button type="button"><!></button>`);
-	var root_4$7 = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <span class="vowel-divider" aria-hidden="true"></span> <!> <span class="vowel-divider" aria-hidden="true"></span> <button type="button" title="Link (⌘K)"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div>`);
+	var root_4$7 = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn vowel-group svelte-9fczuw"><button type="button" class="kind svelte-9fczuw"> </button> <!></div> <div class="vowel-group"></div> <div class="vowel-group"><button type="button" title="Link (⌘K)"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div></div>`);
 
 	const $$css$a = {
 		hash: 'svelte-9fczuw',
@@ -15967,19 +15972,19 @@ html[data-vowel-editing] main>h1:empty::before {
 			});
 		}
 
-		var node_1 = sibling(div_1, 4);
+		var div_3 = sibling(div_1, 2);
 
-		each(node_1, 17, () => MARKS, index, ($$anchor, mark) => {
+		each(div_3, 21, () => MARKS, index, ($$anchor, mark) => {
 			var button_2 = root_3$a();
 			let classes;
-			var node_2 = child(button_2);
+			var node_1 = child(button_2);
 
 			{
 				var consequent_1 = ($$anchor) => {
 					var fragment = comment();
-					var node_3 = first_child(fragment);
+					var node_2 = first_child(fragment);
 
-					html(node_3, () => ICONS[get$1(mark).icon]);
+					html(node_2, () => ICONS[get$1(mark).icon]);
 					append($$anchor, fragment);
 				};
 
@@ -15995,7 +16000,7 @@ html[data-vowel-editing] main>h1:empty::before {
 					append($$anchor, span_1);
 				};
 
-				if_block(node_2, ($$render) => {
+				if_block(node_1, ($$render) => {
 					if (get$1(mark).icon) $$render(consequent_1); else $$render(alternate, -1);
 				});
 			}
@@ -16021,7 +16026,8 @@ html[data-vowel-editing] main>h1:empty::before {
 			append($$anchor, button_2);
 		});
 
-		var button_3 = sibling(node_1, 4);
+		var div_4 = sibling(div_3, 2);
+		var button_3 = child(div_4);
 		let classes_1;
 
 		html(button_3, () => ICONS.link, true);
@@ -16093,7 +16099,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$9 = {
 		hash: 'svelte-16s9cnx',
-		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:1550;}\n\n  /* The menu clips its scrolling list to its corners, so the scrollbar\n     stays inside them, on the menu\'s own background. */.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1600;display:flex;inline-size:280px;padding:0;overflow:hidden;}.scroll.svelte-16s9cnx {display:grid;align-content:start;flex:1;padding:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in oklab, currentColor 25%, transparent) transparent;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}.other.svelte-16s9cnx {display:flex;gap:0.25em;align-items:center;padding:0.15em 0.35em;& input:where(.svelte-16s9cnx) {flex:1;min-inline-size:0;}}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
+		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:1550;}\n\n  /* The menu clips its scrolling list to its corners, so the scrollbar\n     stays inside them, on the menu\'s own background. */.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1600;display:flex;inline-size:280px;padding:0;overflow:hidden;}\n\n  /* One column, the menu\'s width: the "Other" field would widen it. */.scroll.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);align-content:start;flex:1;padding:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in oklab, currentColor 25%, transparent) transparent;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}.other.svelte-16s9cnx {display:flex;gap:0.25em;align-items:center;padding:0.15em 0.35em;& input:where(.svelte-16s9cnx) {flex:1;min-inline-size:0;}}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
 	};
 
 	function BlockHandle($$anchor, $$props) {
@@ -16106,7 +16112,8 @@ html[data-vowel-editing] main>h1:empty::before {
 		// "+" opens the kinds; the chosen one is added below the block.
 		/**
 		 * Keeps a menu on the screen and above the menubar, however tall it
-		 * grows (a submenu opening): moved up, and scrolling if it must.
+		 * grows (a submenu opening): moved up, and scrolling if it must, and
+		 * moved in from the window's edge.
 		 */
 		// Dragging the grip moves the block; a press without a drag opens the
 		// menu. The line shows where it will land.
@@ -16323,7 +16330,8 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		/**
 		 * Keeps a menu on the screen and above the menubar, however tall it
-		 * grows (a submenu opening): moved up, and scrolling if it must.
+		 * grows (a submenu opening): moved up, and scrolling if it must, and
+		 * moved in from the window's edge.
 		 */
 		function fit(element) {
 			const place = () => {
@@ -16337,6 +16345,10 @@ html[data-vowel-editing] main>h1:empty::before {
 				const top = Math.max(8, Math.min(get$1(menu)?.top ?? 8, bottom - height));
 
 				element.style.top = `${top}px`;
+
+				const left = Math.max(8, Math.min(get$1(menu)?.left ?? 8, window.innerWidth - element.offsetWidth - 8));
+
+				element.style.left = `${left}px`;
 			};
 
 			place();
@@ -18487,7 +18499,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root$5 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
 	var root_1$5 = from_html(`<dt class="svelte-pawomc"><kbd class="svelte-pawomc"> </kbd></dt> <dd class="svelte-pawomc"> </dd>`, 1);
 	var root_2$5 = from_html(`<div class="backdrop svelte-pawomc" role="presentation"></div> <div class="help vowel-surface svelte-pawomc" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl></div>`, 1);
-	var root_3$5 = from_html(`<div class="vowel-page-menu" role="group" aria-label="Page"><span class="vowel-divider" aria-hidden="true"></span> <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"></button> <span class="vowel-divider" aria-hidden="true"></span> <span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span> <!></div>`);
+	var root_3$5 = from_html(`<div class="vowel-page-menu" role="group" aria-label="Page"><div class="vowel-group"><button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts"></button></div> <span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span> <!></div>`);
 
 	const $$css$4 = {
 		hash: 'svelte-pawomc',
@@ -18556,7 +18568,8 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		event('keydown', $window, onkeydown);
 
-		var button = sibling(child(div), 2);
+		var div_1 = child(div);
+		var button = child(div_1);
 
 		html(button, () => ICONS.filePlus, true);
 
@@ -18580,7 +18593,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		html(button_5, () => ICONS.help, true);
 
-		var span = sibling(button_5, 4);
+		var span = sibling(div_1, 2);
 		var node = child(span);
 
 		{
@@ -18605,9 +18618,9 @@ html[data-vowel-editing] main>h1:empty::before {
 		{
 			var consequent_1 = ($$anchor) => {
 				var fragment = root_2$5();
-				var div_1 = first_child(fragment);
-				var div_2 = sibling(div_1, 2);
-				var dl = child(div_2);
+				var div_2 = first_child(fragment);
+				var div_3 = sibling(div_2, 2);
+				var dl = child(div_3);
 
 				each(dl, 21, () => SHORTCUTS, index, ($$anchor, $$item) => {
 					var $$array = user_derived(() => to_array(get$1($$item), 2));
@@ -18628,7 +18641,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					append($$anchor, fragment_1);
 				});
-				delegated('mousedown', div_1, () => set(help, false));
+				delegated('mousedown', div_2, () => set(help, false));
 				append($$anchor, fragment);
 			};
 
@@ -20473,7 +20486,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name"> </span> <div class="vowel-row-value"><span class="natural svelte-vlncj6"> </span></div></div>`);
 	var root_4 = from_html(`<h3 class="svelte-vlncj6">Metadata in the text</h3> <div class="vowel-rows"></div>`, 1);
 	var root_5 = from_html(`<p class="vowel-grey svelte-vlncj6">This page is in a secret folder.</p>`);
-	var root_6 = from_html(`<p class="vowel-grey svelte-vlncj6">The home page can't be secret.</p>`);
+	var root_6 = from_html(`<p class="vowel-grey svelte-vlncj6">The homepage can't be secret.</p>`);
 	var root_7 = from_html(`<div class="vowel-rows"><div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <label class="vowel-row-name" for="vowel-secret-key">Key</label> <div class="vowel-row-value"><input id="vowel-secret-key" class="vowel-field" type="text" placeholder="Empty" spellcheck="false"/></div></div></div>`);
 	var root_8 = from_html(`<h3 class="svelte-vlncj6">Frontmatter</h3> <!> <!> <!> <h3 class="svelte-vlncj6">Secret</h3> <!>`, 1);
 	var root_9 = from_html(`<p class="vowel-grey svelte-vlncj6"> </p>`);

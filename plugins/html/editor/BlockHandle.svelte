@@ -82,7 +82,8 @@
 
   /**
    * Keeps a menu on the screen and above the menubar, however tall it
-   * grows (a submenu opening): moved up, and scrolling if it must.
+   * grows (a submenu opening): moved up, and scrolling if it must, and
+   * moved in from the window's edge.
    */
   function fit(element) {
     const place = () => {
@@ -93,6 +94,8 @@
       const height = Math.min(element.scrollHeight, room)
       const top = Math.max(8, Math.min(menu?.top ?? 8, bottom - height))
       element.style.top = `${top}px`
+      const left = Math.max(8, Math.min(menu?.left ?? 8, window.innerWidth - element.offsetWidth - 8))
+      element.style.left = `${left}px`
     }
     place()
     const observer = new ResizeObserver(place)
@@ -294,8 +297,10 @@
     overflow: hidden;
   }
 
+  /* One column, the menu's width: the "Other" field would widen it. */
   .scroll {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     flex: 1;
     padding: 6px;
@@ -338,6 +343,7 @@
 
   .submenu {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     margin: 2px 0 4px 20px;
     padding-inline-start: 6px;
     border-inline-start: 1px solid color-mix(in oklab, currentColor 12%, transparent);

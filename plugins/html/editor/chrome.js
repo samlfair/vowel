@@ -36,7 +36,9 @@ export default `
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 0.25em 0.125em;
+  gap: 0.25em 0.75em;
+  column-rule: 1px solid color-mix(in oklab, currentColor 15%, transparent);
+  column-rule-inset: 0.5em;
   box-sizing: border-box;
   inline-size: max-content;
   max-inline-size: calc(100vw - 1.5em);
@@ -48,13 +50,16 @@ export default `
   }
 }
 
-/* A line between the menubar's groups. */
-.vowel-divider {
-  flex: none;
-  inline-size: 1px;
-  block-size: 1.25em;
-  margin-inline: 0.25em;
-  background: color-mix(in oklab, currentColor 15%, transparent);
+/*
+  The menubar's groups are its flex items, so its column rule falls
+  between groups only. A group too wide for the bar wraps inside.
+*/
+.vowel-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.125em;
+  min-inline-size: 0;
 }
 
 /* Text: inherited. Set apart only by grey. */

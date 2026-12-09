@@ -673,6 +673,27 @@
 				}
 			}
 
+			/*
+				A Mermaid diagram, drawn by pele as inline SVG, in the color
+				roles, so it follows the scheme, light and dark. Its labels
+				are in the headings' family, which pele's estimates of text
+				width are closest to.
+			*/
+			figure.diagram {
+				--pele-bg: var(--color-background-body);
+				--pele-fg: var(--color-text-body);
+				--pele-muted: var(--color-text-caption-pre);
+				--pele-line: var(--color-text-body);
+				--pele-surface: var(--color-background-panel);
+				--pele-surface-alt: var(--color-background-pre);
+				--pele-border: var(--color-border-panel);
+				--pele-accent: var(--color-link-body);
+				--pele-font: var(--fontfamily-heading);
+				--pele-radius: var(--borderradius-tight);
+				align-items: center;
+				overflow-x: auto;
+			}
+
 			/* a comment is the text's color, a shade lighter: italics tell it apart */
 			.token.comment {
 				font-style: italic;

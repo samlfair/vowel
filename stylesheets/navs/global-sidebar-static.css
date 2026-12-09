@@ -4,8 +4,10 @@
 	The global nav as a column of the current section's pages, a
 	folder among them with a toggle. From 120ch it is part of the page,
 	beneath the header and beside <main>, always open with no button.
-	Narrower, it is a popover: the header's button opens it as a panel
-	over the page's inline-start edge.
+	A page in no section (the homepage, a page at the top) has the
+	whole nav beneath <main> instead, as a site map. Narrower, it is a
+	popover: the header's button opens it as a panel over the page's
+	inline-start edge.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -25,10 +27,10 @@
 	/*
 		Only the current section (per Sam, Dec 8): the pages of the
 		top-level folder the page is in, or that is the page, without its
-		own link. A page at the top with no folder shows none. The social
-		links stay.
+		own link. The social links stay. A page in no section has the
+		whole nav, as a site map (below).
 	*/
-	nav#nav-global>ul:not([aria-label="Social links"])>li {
+	body:has(nav#nav-global>ul>li>details [aria-current], nav#nav-global>ul>li>a[aria-current]+details) nav#nav-global>ul:not([aria-label="Social links"])>li {
 		&:not(:has([aria-current])),
 		&>a,
 		&>details>summary {
@@ -71,7 +73,7 @@
 		chevron, a line, then its link, each darker on hover. Its pages
 		are under them, set in.
 	*/
-	nav#nav-global>ul>li>details li:has(>details) {
+	body:has(nav#nav-global>ul>li>details [aria-current], nav#nav-global>ul>li>a[aria-current]+details) nav#nav-global>ul>li>details li:has(>details) {
 		order: -1;
 		display: grid;
 		grid-template-columns: 2em 1fr;
@@ -114,6 +116,35 @@
 		&>a:hover,
 		&>details>summary:hover {
 			background: color-mix(in oklab, var(--color-background-panel), var(--color-text-body) 8%);
+		}
+	}
+
+	/*
+		A page in no section has the whole nav as a site map, every
+		folder open, with no toggles; from 120ch it is beneath <main>.
+	*/
+	body:not(:has(nav#nav-global>ul>li>details [aria-current], nav#nav-global>ul>li>a[aria-current]+details)) nav#nav-global {
+		summary {
+			display: none;
+		}
+
+		details::details-content {
+			content-visibility: visible;
+			display: contents;
+		}
+
+		li {
+			display: block;
+		}
+
+		li>a {
+			display: block;
+			padding-block: 0.3em;
+		}
+
+		ul ul {
+			margin: 0;
+			padding-inline-start: 1em;
 		}
 	}
 
@@ -177,6 +208,50 @@
 
 			&>footer {
 				grid-row: 3;
+			}
+		}
+
+		/*
+			A page in no section: <main> across both columns, and the site
+			map beneath it, its top-level entries a centered row of
+			columns that wraps, as the blog's.
+		*/
+		body:not(:has(nav#nav-global>ul>li>details [aria-current], nav#nav-global>ul>li>a[aria-current]+details)) {
+			grid-template-rows: auto 1fr auto auto;
+
+			&>main {
+				grid-column: 1 / -1;
+			}
+
+			&>aside {
+				grid-row: 3;
+				grid-column: 1 / -1;
+				border-block-start: 1px solid var(--color-border-panel, currentColor);
+			}
+
+			&>footer {
+				grid-row: 4;
+			}
+
+			nav#nav-global>ul:not([aria-label="Social links"]) {
+				display: flex;
+				flex-direction: row;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 1lh 4ch;
+
+				&>li {
+					flex: 0 1 20ch;
+				}
+
+				&>li>details>ul {
+					font-size: 0.9em;
+					line-height: 1.2em;
+				}
+
+				&+ul[aria-label="Social links"] {
+					justify-content: center;
+				}
 			}
 		}
 

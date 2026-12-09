@@ -54,14 +54,14 @@
 <svelte:window {onkeydown} />
 
 <div class="vowel-page-menu" role="group" aria-label="Page">
-  <span class="vowel-divider" aria-hidden="true"></span>
-  <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
-  <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
-  <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
-  <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
-  <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
-  <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} onclick={() => (help = !help)}>{@html ICONS.help}</button>
-  <span class="vowel-divider" aria-hidden="true"></span>
+  <div class="vowel-group">
+    <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
+    <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
+    <button type="button" class="vowel-button icon-only" title="Edit code" aria-label="Edit code" disabled={!app.path} onclick={editSource}>{@html ICONS.code}</button>
+    <button type="button" class="vowel-button icon-only danger" title="Delete page" aria-label="Delete page" disabled={!app.path} onclick={deletePage}>{@html ICONS.trash}</button>
+    <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
+    <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} onclick={() => (help = !help)}>{@html ICONS.help}</button>
+  </div>
   <span class="info">
     {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
     <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>

@@ -55,7 +55,7 @@
 </script>
 
 <div class="vowel-format" data-vowel-client role="group" aria-label="Formatting" {@attach dock}>
-  <div class="turn">
+  <div class="turn vowel-group">
     <button type="button" class="kind" disabled={owner?.type !== "paragraph" && owner?.type !== "heading"} onmousedown={(event) => { event.preventDefault(); menuOpen = !menuOpen }}>{kindLabel} ▾</button>
     {#if menuOpen}
       <div class="vowel-menu dropdown">
@@ -65,14 +65,16 @@
       </div>
     {/if}
   </div>
-  <span class="vowel-divider" aria-hidden="true"></span>
-  {#each MARKS as mark}
-    <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} aria-label={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}>{#if mark.icon}{@html ICONS[mark.icon]}{:else}<span style={mark.style}>{mark.label}</span>{/if}</button>
-  {/each}
-  <span class="vowel-divider" aria-hidden="true"></span>
-  <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" disabled={!ranged || !allowed.includes("link")} onmousedown={(event) => { event.preventDefault(); editLink(session) }}>{@html ICONS.link}</button>
-  <button type="button" class="mark" title="Footnote" aria-label="Footnote" disabled={!inText || !allowed.includes("footnote")} onmousedown={(event) => { event.preventDefault(); footnote(session) }}>{@html ICONS.footnote}</button>
-  <button type="button" class="mark" title="Clear formatting" aria-label="Clear formatting" disabled={!ranged} onmousedown={(event) => { event.preventDefault(); clearMarks(session) }}>{@html ICONS.clear}</button>
+  <div class="vowel-group">
+    {#each MARKS as mark}
+      <button type="button" class="mark" class:on={marks.has(mark.type)} title={mark.title} aria-label={mark.title} disabled={!ranged || !allowed.includes(mark.type)} onmousedown={(event) => { event.preventDefault(); toggle(mark.type) }}>{#if mark.icon}{@html ICONS[mark.icon]}{:else}<span style={mark.style}>{mark.label}</span>{/if}</button>
+    {/each}
+  </div>
+  <div class="vowel-group">
+    <button type="button" class="mark link" class:on={marks.has("link")} title="Link (⌘K)" disabled={!ranged || !allowed.includes("link")} onmousedown={(event) => { event.preventDefault(); editLink(session) }}>{@html ICONS.link}</button>
+    <button type="button" class="mark" title="Footnote" aria-label="Footnote" disabled={!inText || !allowed.includes("footnote")} onmousedown={(event) => { event.preventDefault(); footnote(session) }}>{@html ICONS.footnote}</button>
+    <button type="button" class="mark" title="Clear formatting" aria-label="Clear formatting" disabled={!ranged} onmousedown={(event) => { event.preventDefault(); clearMarks(session) }}>{@html ICONS.clear}</button>
+  </div>
 </div>
 
 <style>

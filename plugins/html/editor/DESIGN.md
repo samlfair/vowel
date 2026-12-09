@@ -57,7 +57,7 @@ classes every component uses; a component's own styles are for layout.
 | `.vowel-grey` | Secondary text. |
 | `.vowel-separator` | A line between groups in a menu. |
 | `.vowel-icon` | An icon, at the text's size. |
-| `.vowel-divider` | A line between the menubar's groups. |
+| `.vowel-group` | One of the menubar's groups, a flex item, so the bar's `column-rule` falls between groups. |
 | `.vowel-rows` | A form's grid: an icon, a name, a value, then a gutter for the row's trash can (`chrome.js`). |
 | `.vowel-row` | One property, on the grid's columns. Its trash can shows on hover. |
 | `.vowel-row-tab` | An object's name, as the tab of its box. |

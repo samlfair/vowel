@@ -7,6 +7,7 @@ import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses, 
 import { globClasses, alertLabel } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
+import { renderDiagram } from "./diagrams.js"
 import { displayPath } from "../../secretPaths.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX, headingAnchor, withHeadingAnchor } from "./headingIds.js"
@@ -349,6 +350,35 @@ const highlight = {
     if (result.children.length) code.children = result.children
     context.highlighted = true
     return SKIP
+  }
+}
+
+/**
+ * A fenced block in the language `mermaid`, drawn by pele (diagrams.js)
+ * as `figure.diagram` holding the SVG; a titled fence's figure keeps
+ * its caption. Text pele can't read stays the code block, with a
+ * warning.
+ * @type {import("../markdown/visitor.js").BlockRule}
+ */
+const diagram = {
+  name: "diagram",
+  test: (node) => isElement(node) && node.tagName === "pre" && isElement(node.children?.[0]) && hasClass(node.children[0], "language-mermaid"),
+  transform: (node, index, parent, context) => {
+    // Counted on an object every walk of the page shares, embedded
+    // pages included, so no two diagrams' ids are the same.
+    context.diagrams ??= { count: 0 }
+    context.diagrams.count += 1
+    const count = context.diagrams.count
+    const result = renderDiagram(toText(node.children[0], { whitespace: "pre" }), `diagram-${count}-`)
+    if (result.error) {
+      context.config.log?.("warn", `${at(node, context.target)}: the diagram could not be drawn: ${result.error}`)
+      return SKIP
+    }
+    if (parent?.tagName === "figure" && hasClass(parent, "code")) {
+      parent.properties = { ...parent.properties, className: ["diagram"] }
+      return result.svg
+    }
+    return h("figure.diagram", [result.svg])
   }
 }
 
@@ -988,7 +1018,7 @@ function trimText(nodes) {
 const skipped = new Set(["pre", "code", "script", "style"])
 
 const writeWalk = createVisitor({
-  block: [blockCitation, citation, removedBackLink, internalLink, anchorLink, externalLink, wikilink, icon, highlight, captionedImage, image, directive, preview, alert, quoteCitation],
+  block: [blockCitation, citation, removedBackLink, internalLink, anchorLink, externalLink, wikilink, icon, diagram, highlight, captionedImage, image, directive, preview, alert, quoteCitation],
   skip: (node) => isElement(node) && skipped.has(node.tagName)
 })
 
