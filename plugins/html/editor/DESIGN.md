@@ -70,8 +70,8 @@ Per the modern-web-guidance review (Dec 9).
   `typography` themes, no theme, and an author's Tailwind-style reset
   (Dec 9).
 - **Svedit's accent is the theme's link color** (`--editing`, else
-  `Highlight`), which colors a text selection; Svedit's dashed markers
-  between blocks stay unpainted.
+  `Highlight`), which colors a text selection and Svedit's dashed
+  markers between blocks (per Sam, Dec 9: shown, to see how they look).
 - **Enter that does something checks `isComposing`**, so it never
   takes the Enter that confirms an input method's word.
 
