@@ -310,7 +310,7 @@ async function remove({ path: filePath, force }, { config }) {
   if (children.length && !force) {
     return { warning: "subpages", count: children.length, message: `This page has ${children.length} ${children.length === 1 ? "subpage" : "subpages"}, which stay published. Delete it anyway?` }
   }
-  if (filePath === "home.md" && !force) return { warning: "home", message: "This is the home page. Delete it anyway?" }
+  if (filePath === "home.md" && !force) return { warning: "home", message: "This is the homepage. Delete it anyway?" }
   return setDeleted(config, filePath, true)
 }
 
@@ -455,7 +455,7 @@ async function secret({ path: filePath, key }, { config }) {
   const salt = String(key ?? "").trim()
   if (salt && !/^\w[\w-]*\w$|^\w$/.test(salt)) return { error: "invalid", message: "A key is letters, numbers, hyphens and underscores, starting and ending with a letter or number." }
   const parsed = path.posix.parse(filePath)
-  if (parsed.base === "home.md") return { error: "invalid", message: "The home page can't be secret." }
+  if (parsed.base === "home.md") return { error: "invalid", message: "The homepage can't be secret." }
   const name = parsed.name.split("##")[0]
   const stem = salt ? `${name}##${salt}` : name
   if (stem === parsed.name) return { path: filePath, url: urlOf(filePath) }

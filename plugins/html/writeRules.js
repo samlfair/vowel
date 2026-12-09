@@ -546,9 +546,10 @@ const directive = {
     const listed = relative
       ? api.targets(listing).filter(page => (page.write !== false || isPageWithoutFile(page)) && page.extension === ".html" && page.metadata.fm_status !== "hidden")
       : showPages(api, listing)
-    // A page never lists itself with its content, which would hold the
-    // listing that holds it.
-    const shown = content ? listed.filter(page => page.path !== target.path) : listed
+    // A page never lists itself: as a card it links where the reader
+    // already is, and with its content it would hold the listing that
+    // holds it. (The generated homepage lists the root, home included.)
+    const shown = listed.filter(page => page.path !== target.path)
     const targets = sortPages(shown, { ordering, reverse }).slice(0, limit)
 
     // ?view=kanban groups the cards in a column per value of ?group

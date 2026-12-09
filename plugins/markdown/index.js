@@ -80,7 +80,7 @@ function readFile(source, { api, config }) {
   const metadata = getMetadata(mdast, filePath, targetPath, message => config.log?.("error", message))
 
   if (!metadata.image) {
-    const firstImageParagraph = mdast.children.find(child => child.children && child.children[0].type === "image")
+    const firstImageParagraph = mdast.children.find(child => child.children?.[0]?.type === "image")
     if (firstImageParagraph) {
       // A card shows it from another folder's page, so from the root.
       const folder = path.dirname(targetPath ?? filePath).replace(/^\.$/, "")
@@ -475,8 +475,10 @@ function secretFolderIndexes(api) {
  */
 function expandStubs({ path: sourcePath, params }) {
   if (sourcePath === "home.md") {
-    // A listing of everything, which is what the folder pass generated.
-    return { text: "# Home\n\n//*" }
+    // A listing of the root, as a folder's index is: its pages, and each
+    // folder by its index. (It was `//*`, which no listing reads, so a
+    // site without a home.md had a homepage of that text.)
+    return { text: "# Home\n\n/*" }
   }
 
   if (sourcePath === "404.md") {

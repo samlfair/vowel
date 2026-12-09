@@ -115,7 +115,12 @@ async function exists(filePath) {
 async function wizard({ launch = true } = {}) {
 
   {
-    box(`Welcome!\n\nVowel is a static blog generator. It bundles markdown into HTML.`)
+    // A terminal that reports no width (some containers' and CI's) makes
+    // clack's box throw (and its note wrap a letter to a line), so it is
+    // plain text there.
+    const welcome = "Welcome!\n\nVowel is a static blog generator. It bundles markdown into HTML."
+    if (process.stdout.columns > 0) box(welcome)
+    else console.info(welcome)
 
     answer(await select({
       message: "Proceed",
