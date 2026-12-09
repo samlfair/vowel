@@ -12,7 +12,7 @@ import { gfmStrikethroughFromMarkdown } from 'mdast-util-gfm-strikethrough'
 import { gfmTable } from 'micromark-extension-gfm-table'
 import { gfmTableFromMarkdown } from 'mdast-util-gfm-table'
 import { h } from 'hastscript'
-import { readFileSync } from "fs"
+import { readFileSync, existsSync } from "fs"
 import { testURL, isImageReference, testHashtags, createHashtagPage, labelFromName, isPageWithoutFile, pageClasses, hashtagRegexSingle, imageSizes, mirrorPath } from "./../../utils.js"
 import extractDate from "./../../extractDate.js"
 import { reservedProperties, hiddenProperties } from "./../markdown/metadata.js"
@@ -1208,8 +1208,12 @@ function makeTable(classes, properties, targets, api, contentOf) {
  */
 function previewSource(target, settings, config) {
   const rootSettings = settings?.raw?.("markdown")?.[0]
+  // A page Vowel makes (a homepage, a folder's index, a tag page) has a
+  // stub's source path but no file, and is no path to the editor, which
+  // then says it is generated rather than that its file is missing.
+  const file = target?.source && existsSync(path.join(config.sourceFolder, target.source)) ? target.source : null
   return {
-    path: target?.source ?? null,
+    path: file,
     markdown: target?.metadata?.markdown ?? null,
     settings: { path: "settings.md", markdown: rootSettings?.at(-1) ?? null },
     // The in-page editor is not part of 1.0: its bundle, and this, are

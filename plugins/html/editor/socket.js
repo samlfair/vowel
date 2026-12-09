@@ -76,14 +76,16 @@ export default function openSocket() {
     channel.pending.forEach(({ reject }) => reject(new Error("The preview server went away.")))
     channel.pending.clear()
     socket.close()
-    setTimeout(() => {
-      console.info("socket closed refresh")
-      // A reload would lose edits the editor hasn't saved; it says the
-      // server is gone instead (main.js).
-      if (document.documentElement.dataset.vowelDirty === "true") return
-      location.reload()
-
-    }, 1000)
+    // Once the server answers again, the page reloads: a reload while it
+    // is down is the browser's error page, which never comes back by
+    // itself. With edits the editor hasn't saved, which a reload would
+    // lose, the socket is opened again instead, so they can be saved;
+    // until then the editor says the server is gone (main.js).
+    const whenBack = () => fetch(location.href, { method: "HEAD", cache: "no-store" }).then(() => {
+      if (document.documentElement.dataset.vowelDirty === "true") openSocket()
+      else location.reload()
+    }, () => setTimeout(whenBack, 1000))
+    setTimeout(whenBack, 1000)
   })
 
   function isOpen() {

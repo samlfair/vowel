@@ -16,7 +16,7 @@
     saving: "Saving…",
     error: "Not saved",
     conflict: "Conflict",
-    offline: "Offline: not saved"
+    offline: "Offline"
   }
   const status = $derived(app.generated ? "Generated page" : app.missing ? "File not found" : STATUS[app.status] ?? app.status)
   const tone = $derived(app.status === "error" || app.status === "conflict" || app.status === "offline" ? "bad" : app.status === "saved" ? "good" : "busy")

@@ -4844,11 +4844,11 @@
 	    channel.pending.forEach(({ reject }) => reject(new Error("The preview server went away.")));
 	    channel.pending.clear();
 	    socket.close();
-	    setTimeout(() => {
-	      console.info("socket closed refresh");
-	      if (document.documentElement.dataset.vowelDirty === "true") return
-	      location.reload();
-	    }, 1000);
+	    const whenBack = () => fetch(location.href, { method: "HEAD", cache: "no-store" }).then(() => {
+	      if (document.documentElement.dataset.vowelDirty === "true") openSocket();
+	      else location.reload();
+	    }, () => setTimeout(whenBack, 1000));
+	    setTimeout(whenBack, 1000);
 	  });
 	  function isOpen() {
 	    return socket.readyState === 1
@@ -18521,7 +18521,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			saving: "Saving…",
 			error: "Not saved",
 			conflict: "Conflict",
-			offline: "Offline: not saved"
+			offline: "Offline"
 		};
 
 		const status = user_derived(() => app.generated
