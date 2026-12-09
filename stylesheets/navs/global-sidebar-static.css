@@ -175,7 +175,8 @@
 		body {
 			display: grid;
 			grid-template-columns: var(--width-global) minmax(0, 1fr);
-			grid-template-rows: auto 1fr auto;
+			/* The nav and the page fill the screen, so the footer waits for a scroll. */
+			grid-template-rows: auto minmax(100vh, auto) auto;
 			align-items: start;
 
 			&>* {
