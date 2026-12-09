@@ -348,8 +348,20 @@ const DRIVERS = { cdp: startCDP, bidi: startBiDi }
  */
 const shared = { active: 0 }
 
-/** Kills the browser if the process ends with it still open. */
+/**
+ * Kills the browser if the process ends with it still open. A signal
+ * (`kill`, a host closing the project) ends the process without its
+ * `exit` event, which left a headless browser running for each preview
+ * server stopped that way; so the browser is killed first, and the
+ * signal raised again for whatever would have handled it.
+ */
 process.on("exit", () => shared.child?.kill())
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.once(signal, () => {
+    shared.child?.kill()
+    process.kill(process.pid, signal)
+  })
+}
 
 function start(log) {
   const browser = findBrowser()
