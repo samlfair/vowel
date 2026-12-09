@@ -295,12 +295,14 @@
 
   /* Svedit's accent, which it reads and never sets: without it a text
      selection had no color at all. The theme's link color, else the
-     system's selection color, which also draws Svedit's dashed markers
-     between blocks. */
+     system's selection color. Svedit's dashed markers between blocks
+     stay unpainted, as they were: the handle's "+" adds a block, and the
+     page should look as it is published. */
   :global(.svedit) {
     --editing: var(--color-link-body, Highlight);
     --editing-muted: color-mix(in oklab, var(--editing) 28%, transparent);
     --editing-stroke: var(--editing);
+    --node-caret-gap-color: transparent;
   }
 
   /* The blocks look as the page does: every rule here is about editing
