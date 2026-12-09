@@ -52,6 +52,13 @@ export function folderFromClasses(classList) {
 // escaping is rejected rather than emitted. The caller decides whether to
 // warn or drop the parameter.
 /** @param {string} value */
+/**
+ * The property a board's columns are, when its listing names none: an
+ * author's own word, as Vowel's `status` is not (per Sam, Dec 9: a card
+ * dragged out of `published` unpublished its page).
+ */
+export const DEFAULT_COLUMN = "stage"
+
 export function valueIsSafe(value) {
   return /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(String(value))
 }
@@ -59,24 +66,26 @@ export function valueIsSafe(value) {
 /**
  * A listing's classes: `listing`, its folder's classes, then one token
  * per parameter - `recursive`, `count_5`, `tag_design`, `view_table`,
- * `group_status` (a kanban's), one `property_<name>` per property in order (class order is document
+ * `column_stage` and one `columns_<value>` per listed column, in order (a
+ * board's), one `property_<name>` per property in order (class order is document
  * order, so the list round-trips without a separator a property name
  * could contain), `content_true`, `ordering_chronological` and
  * `reverse_true`.
  * @param {{folder: string, recursive?: boolean, count?: number|string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globClasses({ folder, recursive, count, tag, view, group, properties = [], content, ordering, reverse, position = null }) {
+export function globClasses({ folder, recursive, count, tag, view, column, columns = [], properties = [], content, ordering, reverse, position = null }) {
   const recursiveClass = recursive ? ["recursive"] : []
   const countClass = count ? [`count_${count}`] : []
   const tagClass = tag && valueIsSafe(tag) ? [`tag_${tag}`] : []
   const viewClass = view && valueIsSafe(view) ? [`view_${view}`] : []
-  const groupClass = group && valueIsSafe(group) ? [`group_${group}`] : []
+  const columnClass = column && valueIsSafe(column) ? [`column_${column}`] : []
+  const columnsClasses = columns.filter(valueIsSafe).map(value => `columns_${value}`)
   const propertyClasses = properties.filter(valueIsSafe).map(name => `property_${name}`)
   const contentClass = content ? ["content_true"] : []
   const orderingClass = ordering && valueIsSafe(ordering) ? [`ordering_${ordering}`] : []
   const reverseClass = reverse ? ["reverse_true"] : []
   const positionClass = position && valueIsSafe(position) ? [`position_${position}`] : []
-  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...groupClass, ...propertyClasses, ...contentClass, ...orderingClass, ...reverseClass, ...positionClass]
+  return ["listing", ...folderClasses(folder), ...recursiveClass, ...countClass, ...tagClass, ...viewClass, ...columnClass, ...columnsClasses, ...propertyClasses, ...contentClass, ...orderingClass, ...reverseClass, ...positionClass]
 }
 
 /**
@@ -96,7 +105,8 @@ export function globParams(classList) {
     count: valueOf("count_"),
     tag: valueOf("tag_"),
     view: valueOf("view_"),
-    group: valueOf("group_"),
+    column: valueOf("column_"),
+    columns: classList.filter(name => name.startsWith("columns_")).map(name => name.slice("columns_".length)),
     properties,
     content: classList.includes("content_true"),
     ordering: valueOf("ordering_"),
@@ -109,7 +119,7 @@ export function globParams(classList) {
  * Rebuilds the markdown directive a glob list expanded from.
  * @param {{folder: string, recursive: boolean, count?: string|null, tag?: string|null, view?: string|null, properties?: string[], content?: boolean}} params
  */
-export function globDirective({ folder, recursive, count, tag, view = null, group = null, properties = [], content = false, ordering = null, reverse = false, position = null }) {
+export function globDirective({ folder, recursive, count, tag, view = null, column = null, columns = [], properties = [], content = false, ordering = null, reverse = false, position = null }) {
   // Built with the URL constructor and searchParams, not by hand - the
   // convention for anything url-shaped. `thismessage://` is a base that
   // parses without a real domain (RFC 2557); only the pathname and search
@@ -118,8 +128,9 @@ export function globDirective({ folder, recursive, count, tag, view = null, grou
   if (count) url.searchParams.set("count", count)
   if (tag) url.searchParams.set("tag", tag)
   if (view) url.searchParams.set("view", view)
-  // A kanban groups by status unless it says otherwise.
-  if (group && group !== "status") url.searchParams.set("group", group)
+  // A board's columns are its pages' stages unless it says otherwise.
+  if (column && column !== DEFAULT_COLUMN) url.searchParams.set("column", column)
+  if (columns.length) url.searchParams.set("columns", columns.join(","))
   if (properties.length) url.searchParams.set("properties", properties.join(","))
   if (content) url.searchParams.set("content", "true")
   if (ordering) url.searchParams.set("ordering", ordering)

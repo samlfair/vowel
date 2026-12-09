@@ -5,7 +5,8 @@
   import { embedKind } from "../model.js"
   import { VIEWS, readListing, writeListing } from "../embeds.js"
   import { command } from "../socket.js"
-  import { save } from "../app.svelte.js"
+  import { app, save } from "../app.svelte.js"
+  import { DEFAULT_COLUMN } from "../directives.js"
   import { ask } from "../store.svelte.js"
   import { currentFolder } from "../pages.js"
   import { ICONS } from "../icons.js"
@@ -15,7 +16,7 @@
   // page renders as something else. Shown as the page renders it, with
   // a bar to change it: a listing's view, or its settings in a dialog.
   // A board (a kanban listing) takes its cards being dragged between
-  // columns, which sets the property it groups by on the card's page.
+  // columns, which sets its column's property on the card's page.
   const svedit = getContext("svedit")
   let { path } = $props()
   const node = $derived(svedit.session.get(path))
@@ -88,6 +89,14 @@
     const named = listing?.position
     const key = named || await choosePosition(urls)
     if (!key) return false
+    // Every page's value is checked first, so a listing never keeps a
+    // property it couldn't use.
+    const failed = (result) => {
+      if (!result.error) return false
+      toast(result.message, result.error === "not-numeric" ? "warning" : "error")
+      return true
+    }
+    if (!named && failed(await command("editor-reorder", { key, urls, check: true }).catch(error => ({ error: "failed", message: error.message })))) return false
     // The listing is saved first, so the rebuild the pages' edits start
     // finds this page as it now is.
     if (!named) {
@@ -95,15 +104,17 @@
       await save()
     }
     const result = await command("editor-reorder", { key, urls }).catch(error => ({ error: "failed", message: error.message }))
-    if (result.error) return toast(result.message, "error")
+    if (failed(result)) return false
     toast(result.written.length ? `Renumbered ${key} on ${result.written.length} ${result.written.length === 1 ? "page" : "pages"}.` : `The order of ${key} is unchanged.`)
     return true
   }
 
   async function choosePosition(urls) {
     const found = await command("editor-numbered", { urls }).catch(() => ({ keys: [] }))
-    const keys = ["position", ...(found.keys ?? []).filter(key => key !== "position")]
-    return ask({ kind: "position", keys, count: urls.length })
+    // Not a property Vowel reads (per Sam, Dec 9): `position` would
+    // reorder the site's menus too.
+    const keys = (found.keys ?? []).filter(key => !app.expected.includes(key))
+    return ask({ kind: "position", keys, reserved: app.expected, count: urls.length })
   }
 
   function columnValue(column) {
@@ -125,10 +136,26 @@
     return { folder: resolved.join("/") }
   }
 
+  /** The property a board's columns are. */
+  const columnKey = $derived(listing?.column || DEFAULT_COLUMN)
+
+  /**
+   * Whether the columns are a property Vowel reads, as `status` is: a
+   * card moved there would change what Vowel does with its page (out of
+   * `published` is a draft, and gone), so the board doesn't set it.
+   * Tags are the exception: a list of the author's words.
+   */
+  function reserved() {
+    if (!app.expected.includes(columnKey) || columnKey === "tags") return false
+    toast(`${columnKey} is Vowel's own property, so the board can't change it. Show another property in its columns, such as ${DEFAULT_COLUMN}.`, "warning")
+    return true
+  }
+
   /** "New" in a board's column: a page in the listing's folder, in that column. */
   async function newInColumn(column) {
     const value = columnValue(column)
-    const group = listing?.group || "status"
+    if (value !== null && reserved()) return
+    const group = columnKey
     const title = await ask({ kind: "prompt", title: "New page", label: "Title", hint: value === null ? `A page in ${listing.pages}, with no ${group}.` : `A page in ${listing.pages}, with ${group}: ${value}.`, value: "" })
     if (!title?.trim()) return
     const properties = value === null ? undefined : { [group]: group === "tags" ? [value] : value }
@@ -213,8 +240,9 @@
         if (await reorder(column) === false) home.parent.insertBefore(card, home.next)
         return
       }
+      if (reserved()) return home.parent.insertBefore(card, home.next)
       if (listing?.position) await reorder(column)
-      const group = listing?.group || "status"
+      const group = columnKey
       const result = await command("editor-regroup", { url, key: group, from, to }).catch(error => ({ error: "failed", message: error.message }))
       if (result.error) toast(result.message, "error")
       else toast(to === null ? `Removed ${group} from ${result.path}.` : `Set ${group}: ${to} on ${result.path}.`)

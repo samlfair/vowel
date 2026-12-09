@@ -439,15 +439,29 @@ async function numbered({ urls }, { config }) {
 }
 
 /**
- * `editor-reorder {key, urls}`: a board's column in its new order. Each
- * page's `key` is set to its place, from 1, written only where it
- * changed.
- * @param {{key: string, urls: string[]}} payload
+ * `editor-reorder {key, urls, check?}`: a board's column in its new
+ * order. Each page's `key` is set to its place, from 1, written only
+ * where it changed. With `check`, only whether it could be.
+ * @param {{key: string, urls: string[], check?: boolean}} payload
  * @param {{config: Votive.VotiveConfig}} context
  */
-async function reorder({ key, urls }, { config }) {
+async function reorder({ key, urls, check = false }, { config }) {
   if (typeof key !== "string" || !/^[\w-]+$/.test(key)) return { error: "invalid", message: `${key} isn't a property name.` }
   if (!Array.isArray(urls)) return { error: "invalid", message: "Name the pages by their urls." }
+  // A value that isn't a number is the author's, and isn't overwritten:
+  // nothing is renumbered while any page has one.
+  const files = await Promise.all(urls.map(async url => {
+    const filePath = await locate(config, url)
+    if (!filePath) return null
+    const text = await readText(resolve(config, filePath))
+    return { filePath, value: openFile(text, filePath).frontmatter.data?.[key] }
+  }))
+  const wrong = files.filter(file => file && file.value !== undefined && file.value !== null && typeof file.value !== "number")
+  if (wrong.length) {
+    const names = wrong.map(file => `${file.filePath} (${key}: ${JSON.stringify(file.value)})`).join(", ")
+    return { error: "not-numeric", message: `The cards can't be reordered: ${key} isn't a number in ${names}. Change it to a number, or remove it, then try again.` }
+  }
+  if (check) return { written: [] }
   const place = async (url, index) => {
     const filePath = await locate(config, url)
     if (!filePath) return null

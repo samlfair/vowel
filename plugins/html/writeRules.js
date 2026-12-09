@@ -4,7 +4,7 @@ import { toText } from "hast-util-to-text"
 import GithubSlugger from "github-slugger"
 import { createVisitor, SKIP } from "../markdown/visitor.js"
 import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses, sortPages, ORDERINGS } from "../../utils.js"
-import { globClasses, alertLabel } from "./editor/directives.js"
+import { globClasses, alertLabel, DEFAULT_COLUMN } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
 import { renderDiagram } from "./diagrams.js"
@@ -557,10 +557,12 @@ const directive = {
     const shown = listed.filter(page => page.path !== target.path)
     const targets = sortPages(shown, { ordering, reverse, position }).slice(0, limit)
 
-    // ?view=kanban groups the cards in a column per value of ?group
-    // (status by default).
-    const group = view === "kanban" ? url.searchParams.get("group") || "status" : null
-    const listClasses = globClasses({ folder, recursive, count, tag, view, group, properties, content, ordering, reverse, position })
+    // ?view=kanban puts the cards in a column per value of ?column
+    // (stage by default); ?columns lists columns that are always there,
+    // in their order.
+    const column = view === "kanban" ? url.searchParams.get("column") || DEFAULT_COLUMN : null
+    const columns = column ? (url.searchParams.get("columns") ?? "").split(",").map(value => value.trim()).filter(Boolean) : []
+    const listClasses = globClasses({ folder, recursive, count, tag, view, column, columns, properties, content, ordering, reverse, position })
     const bodyOf = (found) => embeddedContent(found, context)
 
     if (view === "table") {
@@ -570,26 +572,29 @@ const directive = {
     const item = (found) => content
       ? withContent(makeHeader(found.metadata, null, api, config, found.source, properties), cardLink(found), bodyOf(found))
       : makeHeader(found.metadata, cardLink(found), api, config, found.source, properties)
-    if (group) return kanban(listClasses, group, targets, item)
+    if (column) return kanban(listClasses, column, columns, targets, item)
     return h("ul", { class: listClasses }, targets.map(found => h("li", item(found))))
   }
 }
 
 /**
- * A kanban listing: a column per value of a property, in the order the
- * values first appear in the listing's order, and the pages without one
- * last. A page with a list of values (tags) is in each of their columns.
- * Each column is `li[data-count] > p > data[value]` with the value as
- * written, then a `ul` of cards; the column of pages without a value has
- * a `data` with no value attribute, labeled "No <property>".
+ * A kanban listing (per Sam, Dec 9): the pages without a value first,
+ * then a column per listed value (`?columns`), in its order and shown
+ * when empty, then any other value in the order it first appears in
+ * the listing's order. A page with a list of values (tags) is in each
+ * of their columns. Each column is `li[data-count] > p > data[value]`
+ * with the value as written, then a `ul` of cards; the column of pages
+ * without a value has a `data` with no value attribute, labeled
+ * "No <property>", and is left out when it is empty.
  * @param {string[]} classes
- * @param {string} group - the property, looked up as written, then with fm_
+ * @param {string} column - the property, looked up as written, then with fm_
+ * @param {string[]} listed - the columns always shown
  * @param {any[]} targets - in the listing's order
  * @param {(found: any) => any} item - a page's card
  */
-function kanban(classes, group, targets, item) {
+function kanban(classes, column, listed, targets, item) {
   const valuesOf = (found) => {
-    const value = found.metadata[group] ?? found.metadata[`fm_${group}`]
+    const value = found.metadata[column] ?? found.metadata[`fm_${column}`]
     return [value].flat().filter(entry => entry !== undefined && entry !== null && entry !== "").map(String)
   }
   const columns = targets.reduce((result, found) => {
@@ -597,10 +602,11 @@ function kanban(classes, group, targets, item) {
     const keys = values.length ? values : [null]
     return new Map([...result, ...keys.map(key => [key, [...(result.get(key) ?? []), found]])])
   }, new Map())
-  const keys = [...[...columns.keys()].filter(key => key !== null), ...(columns.has(null) ? [null] : [])]
+  const others = [...columns.keys()].filter(key => key !== null && !listed.includes(key))
+  const keys = [...(columns.has(null) ? [null] : []), ...listed, ...others]
   return h("ul", { class: classes }, keys.map(key => {
-    const pages = columns.get(key)
-    const label = key === null ? h("data", `No ${group}`) : h("data", { value: key }, key)
+    const pages = columns.get(key) ?? []
+    const label = key === null ? h("data", `No ${column}`) : h("data", { value: key }, key)
     return h("li", { dataCount: pages.length }, [h("p", label), h("ul", pages.map(found => h("li", item(found))))])
   }))
 }

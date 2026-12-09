@@ -3,6 +3,8 @@
 // view switcher. The parameters are the html plugin's directive's
 // (writeRules.js); one the dialog doesn't know is kept as written.
 
+import { DEFAULT_COLUMN } from "./directives.js"
+
 export const VIEWS = [
   { id: "", label: "Cards" },
   { id: "table", label: "Table" },
@@ -25,7 +27,8 @@ export function readListing(line) {
   return {
     pages,
     view: params.get("view") ?? "",
-    group: params.get("group") ?? "",
+    column: params.get("column") ?? "",
+    columns: params.get("columns") ?? "",
     properties: params.get("properties") ?? "",
     count: params.get("count") ?? "",
     tag: params.get("tag") ?? "",
@@ -38,18 +41,19 @@ export function readListing(line) {
   }
 }
 
-const KNOWN = new Set(["view", "group", "properties", "count", "tag", "ordering", "position", "reverse", "content"])
+const KNOWN = new Set(["view", "column", "columns", "properties", "count", "tag", "ordering", "position", "reverse", "content"])
 
 /**
  * A listing's settings as its line. An empty setting is left out, and
- * so is a board's group when it is the default, status.
+ * so is a board's column when it is the default, stage.
  * @param {ReturnType<typeof readListing>} listing
  */
 export function writeListing(listing) {
   const entries = [
     ["view", listing.view],
     // Kept in any view, so switching to a table and back keeps a board's columns.
-    ["group", listing.group && listing.group !== "status" ? listing.group : ""],
+    ["column", listing.column && listing.column !== DEFAULT_COLUMN ? listing.column : ""],
+    ["columns", (listing.columns ?? "").split(",").map(value => value.trim()).filter(Boolean).join(",")],
     ["properties", listing.properties.replace(/\s+/g, "")],
     ["count", String(listing.count ?? "").trim()],
     ["tag", listing.tag.trim().replace(/^#/, "")],
