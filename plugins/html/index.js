@@ -535,6 +535,25 @@ function pageIcon(value, api) {
 }
 
 /**
+ * A reference to another page as a wiki shows one, after Notion: a
+ * paragraph of its icon and its title, the title its link
+ * (`p.reference>a[rel=bookmark]`). An image icon is `img.fm_icon`, a
+ * text one (an emoji) `span.fm_icon`; with none, the layout's CSS draws
+ * a page.
+ * @param {any} found - the page referred to
+ * @param {string | null} url - where it is, or null for a page with no file
+ * @param {any} api
+ */
+function referenceLine(found, url, api) {
+  const value = found.metadata.fm_icon
+  const image = isImageReference(value) ? pageIcon(value, api) : null
+  const text = value === undefined || value === null || value === "" || image ? null : h("span.fm_icon", String(value))
+  const content = [image ?? text, String(found.metadata.title ?? "")].filter(Boolean)
+  const classes = ["reference", ...pageClasses(found.metadata.prettyURL, found.source)]
+  return h("p", { className: classes }, url ? [h("a", { href: url, rel: "bookmark" }, content)] : content)
+}
+
+/**
  * An image Vowel doesn't resize (an SVG, a webp, a gif, another site's)
  * as the page's hero: an <img>, an SVG carrying its own url as every
  * SVG Vowel places does, so a stylesheet can mask it.
@@ -1028,7 +1047,7 @@ function writeFile(target, { settings, api, config }) {
   // or the url store: relative links, wikilinks, icons, code highlighting,
   // images, directives, link previews and alerts. See writeRules.js.
   // After the slugger, so a listing's headings stay out of the contents.
-  const walked = { target, api, config, settings, makeHeader, makeTable, cardProperties: defaultCardProperties, highlighted: false, diagrams: { count: 0 } }
+  const walked = { target, api, config, settings, makeHeader, makeTable, referenceLine, cardProperties: defaultCardProperties, highlighted: false, diagrams: { count: 0 } }
   writeWalk(abstract, walked)
 
   // After the walk, so a natural image is already its <picture>.

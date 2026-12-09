@@ -8,6 +8,7 @@ import { globClasses, alertLabel } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
 import { renderDiagram } from "./diagrams.js"
+import { layoutName } from "../styles/theme.js"
 import { displayPath } from "../../secretPaths.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX, headingAnchor, withHeadingAnchor } from "./headingIds.js"
@@ -29,7 +30,7 @@ const at = (node, target) => sourceLocation(target.source ?? target.path, node?.
  * again; a write re-runs whenever the page is stale, which is exactly
  * when a note, icon or preview it was waiting for has arrived).
  *
- * Context: `{ target, api, config, settings, makeHeader, makeTable,
+ * Context: `{ target, api, config, settings, makeHeader, makeTable, referenceLine,
  * cardProperties, highlighted, removedReferences? }`. `highlighted` is set by the highlight rule so the
  * write can link the highlight stylesheet only on pages that need it.
  */
@@ -515,6 +516,9 @@ const directive = {
     if (!many) {
       const found = cardTarget(pathPart, url.pathname, target, api)
       if (!found) return value.includes("##") ? h("p", unresolvedPath(value)) : SKIP
+      // A wiki shows a reference as a line, not a card (per Sam, Dec 9).
+      const wiki = layoutName(context.settings?.lastNonNull("fm_layout")) === "wiki"
+      if (wiki) return context.referenceLine(found, cardLink(found), api)
       return asReference(makeHeader(found.metadata, cardLink(found), api, config, found.source, properties))
     }
 

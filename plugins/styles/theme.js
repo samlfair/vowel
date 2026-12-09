@@ -61,6 +61,7 @@ const LAYOUT_PARTS = [
   "header-bar.css",
   "roles-wiki.css",
   "icon-above-title.css",
+  "reference-line.css",
   "navs/local-popover.css",
   "navs/local-hidden.css",
   "navs/local-inline.css",
@@ -80,8 +81,16 @@ const BUNDLED_SHEETS = ["reset.css", "typography.css", "roles.css", "components.
  * @param {unknown} layoutSetting - the folder's resolved `layout`
  */
 function layoutStylesheet(layoutSetting) {
+  return `layouts/${layoutName(layoutSetting)}.css`
+}
+
+/**
+ * The layout a `layout` setting names: one of Vowel's, else the blog.
+ * @param {unknown} layoutSetting
+ */
+function layoutName(layoutSetting) {
   const name = typeof layoutSetting === "string" ? layoutSetting.toLowerCase() : ""
-  return `layouts/${LAYOUTS.includes(name) ? name : "blog"}.css`
+  return LAYOUTS.includes(name) ? name : "blog"
 }
 
 /**
@@ -149,4 +158,4 @@ function isVowelStylesheet(sheetPath) {
   return BUNDLED_SHEETS.includes(sheetPath) || GENERATED.test(sheetPath)
 }
 
-export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, layoutStylesheet, BUNDLED_SHEETS, BUILT_IN_THEMES, LAYOUTS, LAYOUT_SHEETS }
+export { resolveTheme, themeStylesheets, themeKey, isVowelStylesheet, layoutStylesheet, layoutName, BUNDLED_SHEETS, BUILT_IN_THEMES, LAYOUTS, LAYOUT_SHEETS }
