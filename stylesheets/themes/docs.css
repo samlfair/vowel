@@ -1,14 +1,16 @@
 /*
 	Vowel's breakpoint is 120ch.
 
-	Documentation: the local nav in the header from 120ch and a menu
-	below it, and the global nav as a column in the page from 120ch
-	and a menu below it.
+	Documentation, the full width of the screen: the header across the
+	top, the local nav in it from 120ch and a menu below, the global
+	nav as a column down the side from 120ch and a menu below, and a
+	dark footer across the bottom.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
 
 @import url("../page.css");
+@import url("../page-full-width.css");
 @import url("../navs/local-popover.css");
 @import url("../navs/local-inline.css");
 @import url("../header-bar.css") (width < 120ch);

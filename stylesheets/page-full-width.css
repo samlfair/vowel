@@ -1,0 +1,47 @@
+/*
+	Vowel's breakpoint is 120ch.
+
+	The page's frame the full width of the screen (the docs', per Sam,
+	Dec 9): the header across the top above a hairline, and the footer
+	across the bottom below one, in dark colors whatever the reader's
+	setting. A theme imports it after page.css.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	body {
+		max-inline-size: none;
+		padding-block-end: 0;
+	}
+
+	body>header {
+		align-self: stretch;
+		margin-block-start: 0;
+		padding-inline: 2ch;
+		border-block-end: 1px solid var(--color-border-body, currentColor);
+	}
+
+	/* The local nav beside the site's name when it fits, else on the next line. */
+	@media (width >= 120ch) {
+		body>header>nav#nav-local {
+			flex-basis: auto;
+			flex-grow: 0;
+		}
+	}
+
+	/*
+		The theme's colors are light-dark() pairs, so a dark color scheme
+		on the footer alone gives it the dark ones.
+	*/
+	body>footer {
+		align-self: stretch;
+		color-scheme: dark;
+		padding-block: 2lh;
+		border-block-start: 1px solid var(--color-border-body, currentColor);
+		background: var(--color-background-body);
+		color: var(--color-text-body);
+		text-align: center;
+	}
+}

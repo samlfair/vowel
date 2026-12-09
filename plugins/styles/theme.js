@@ -65,6 +65,7 @@ const GENERATED = /^(colors|type)(-[0-9a-f]{8})?\.css$/
  */
 const LAYOUT_PARTS = [
   "page.css",
+  "page-full-width.css",
   "header-bar.css",
   "roles-wiki.css",
   "icon-above-title.css",
@@ -72,7 +73,7 @@ const LAYOUT_PARTS = [
   "navs/local-popover.css",
   "navs/local-hidden.css",
   "navs/local-inline.css",
-  "navs/global-footer.css",
+  "navs/global-social-only.css",
   "navs/global-sidebar-toggles.css",
   "navs/global-sidebar-static.css"
 ]

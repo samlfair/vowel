@@ -54,9 +54,11 @@
 			flex-direction: column;
 		}
 
+		/* Set in past the toggles' column, in line with the pages' names. */
 		&>ul[aria-label="Social links"] {
 			margin-block-start: auto;
 			padding-block-start: 2lh;
+			padding-inline-start: 1.5em;
 		}
 	}
 
