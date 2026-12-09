@@ -63,12 +63,31 @@ Per the modern-web-guidance review (Dec 9).
   **⌘/ opens the block menu from the keyboard**, and an empty
   paragraph says so.
 - **The editor stays out of the site's layouts.** What it adds to the
-  site's own markup is made of the site's elements: "New page" in a nav
-  is an `li` and an `a`, as the nav's entries are, so each layout and
-  theme places it as it places them, and the editor sets only its
-  icon's gap. It was checked with the default, `reset` and
-  `typography` themes, no theme, and an author's Tailwind-style reset
-  (Dec 9).
+  site's own markup is made of the site's elements: "New page" in the
+  local nav is an `li` and an `a`, as the nav's entries are, so each
+  theme places it as it places them. In the global nav it is Notion's
+  "+": an `a` laid over the end of the entry under the pointer or
+  focus, which makes a page inside that entry, gone as soon as the
+  pointer leaves, and over the row rather than in it, so nothing moves
+  (per Sam, Dec 9).
+- **Read and edit are two modes** (per Sam, Dec 9), switched by the
+  menubar's first item, a checkbox with `role=switch` and the `switch`
+  attribute (`ModeToggle.svelte`), remembered by this browser. Reading,
+  the page is as it is built and the bar is the switch, the file and
+  whether it is saved; nothing makes a page or changes text, but a
+  selection gets a small bar of strikethrough and highlight
+  (`SelectionBar.svelte`), which save as any edit does. Svedit stays
+  mounted underneath, so a selection is the document's; keys, input,
+  paste and drops that would change it are stopped first. Switching
+  saves, then reloads the page where it was scrolled to.
+- **A board's cards move up and down** as well as across: the column is
+  renumbered from 1 in a property of each page, which the listing names
+  (`?position=rank`). The first move asks which property in a dialog,
+  one the pages already number or a new one, and the listing keeps the
+  answer. A nav's order has nowhere to keep one yet, so it can't be
+  dragged.
+- **Buttons inside the menubar are concentric with it**: their radius
+  is the bar's less its padding.
 - **Svedit's accent is the theme's link color** (`--editing`, else
   `Highlight`), which colors a text selection; Svedit's dashed markers
   between blocks stay unpainted.

@@ -10,6 +10,7 @@ import CHROME_CSS from "./chrome.js"
 import Editor from "./Editor.svelte"
 import Properties from "./Properties.svelte"
 import PageMenu from "./PageMenu.svelte"
+import ModeToggle from "./ModeToggle.svelte"
 import Dialogs from "./Dialogs.svelte"
 import SettingsModal from "./SettingsModal.svelte"
 import { unmount } from "svelte"
@@ -99,7 +100,7 @@ function editTitle(heading) {
 function roveToolbar(bar) {
   bar.setAttribute("focusgroup", "toolbar wrap")
   if ("focusGroup" in HTMLElement.prototype) return
-  const items = () => [...bar.querySelectorAll("button")].filter(button => !button.closest("[popover]"))
+  const items = () => [...bar.querySelectorAll("button, input[role=switch]")].filter(button => !button.closest("[popover]"))
   let current = null
   const settle = () => {
     const all = items()
@@ -144,10 +145,15 @@ async function start() {
   dock.setAttribute("aria-label", "Editor")
   dock.dataset.vowelClient = ""
   document.body.append(dock)
+  // Reading or editing (app.svelte.js), first in the bar. Reading, the
+  // bar is the switch, the file and whether it is saved.
+  const reading = app.mode === "read"
+  document.documentElement.dataset.vowelMode = app.mode
+  mount(ModeToggle, { target: dock })
   mount(PageMenu, { target: dock, props: { onsettings: () => openSettings() } })
   roveToolbar(dock)
   window.addEventListener("vowel-open-settings", event => openSettings(event.detail?.tab))
-  injectNavTools()
+  if (!reading) injectNavTools()
   offerUndo()
 
   const opened = await open().catch(error => {
@@ -164,15 +170,16 @@ async function start() {
   // and what comes after the nav is in its first column), else before
   // the content. The build's own elements are hidden while editing
   // (chrome.js); the image keeps the build's <picture> to show.
+  // Reading, the title and the metadata are the build's own.
   const heading = document.querySelector("main > h1")
-  if (heading) editTitle(heading)
+  if (heading && !reading) editTitle(heading)
   const main = content.parentElement
   const breadcrumbs = main.querySelector(":scope > nav[aria-label=Breadcrumbs]")
   const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))")
   const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : ""
-  mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } })
+  if (!reading) mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } })
   const contents = main.querySelector(":scope > nav[aria-label=Contents]")
-  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage } })
+  if (!reading) mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage } })
 
   const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
   const marker = document.createComment(" the editor ends here ")
@@ -183,7 +190,12 @@ async function start() {
 
   // A page with nothing in it yet, as a new page is, is ready to type in.
   const blocks = document.querySelectorAll("#content > [data-type=node]")
-  if (blocks.length === 1 && !blocks[0].textContent.trim()) requestAnimationFrame(focusFirstBlock)
+  if (!reading && blocks.length === 1 && !blocks[0].textContent.trim()) requestAnimationFrame(focusFirstBlock)
+
+  // Back where it was when the mode was switched (setMode).
+  const scroll = sessionStorage.getItem("vowel-scroll")
+  sessionStorage.removeItem("vowel-scroll")
+  if (scroll) requestAnimationFrame(() => window.scrollTo(0, Number(scroll)))
 
   // For poking at the editor from the console.
   window.vowelEditor = app

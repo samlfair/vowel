@@ -43,9 +43,12 @@
     await chooseKind(session, place, kind.id)
   }
 
-  /** Into the dock beside the page menu (main.js), first. */
+  /** Into the dock, after the mode switch (main.js) and before the page menu. */
   function dock(element) {
-    document.querySelector(".vowel-dock")?.prepend(element)
+    const bar = document.querySelector(".vowel-dock")
+    const toggle = bar?.querySelector(":scope > .vowel-mode")
+    if (toggle) toggle.after(element)
+    else bar?.prepend(element)
   }
 
   // A press keeps the caret in the page: the buttons act on click, so

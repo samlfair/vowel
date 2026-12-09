@@ -294,11 +294,13 @@ export async function footnote(session, markId = null, markPath = null) {
 /** The editor's window events: the node components and commands dispatch them. */
 export function listen() {
   const session = () => app.session
-  window.addEventListener("vowel-edit-raw", event => editRaw(session(), event.detail.path))
-  window.addEventListener("vowel-edit-image", event => editImage(session(), event.detail.path))
-  window.addEventListener("vowel-edit-language", event => editLanguage(session(), event.detail.path))
-  window.addEventListener("vowel-edit-link", () => editLink(session()))
-  window.addEventListener("vowel-edit-footnote", event => footnote(session(), event.detail.id, event.detail.path))
-  window.addEventListener("vowel-edit-embed", event => editEmbed(session(), event.detail.path))
+  // Reading, none of them edits.
+  const on = (type, handler) => window.addEventListener(type, event => { if (app.mode !== "read") handler(event) })
+  on("vowel-edit-raw", event => editRaw(session(), event.detail.path))
+  on("vowel-edit-image", event => editImage(session(), event.detail.path))
+  on("vowel-edit-language", event => editLanguage(session(), event.detail.path))
+  on("vowel-edit-link", () => editLink(session()))
+  on("vowel-edit-footnote", event => footnote(session(), event.detail.id, event.detail.path))
+  on("vowel-edit-embed", event => editEmbed(session(), event.detail.path))
 }
 

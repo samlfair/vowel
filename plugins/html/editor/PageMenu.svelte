@@ -57,6 +57,8 @@
 <svelte:window {onkeydown} />
 
 <div class="vowel-page-menu" role="group" aria-label="Page">
+  <!-- Reading (app.mode), the bar is only the file and its state. -->
+  {#if app.mode !== "read"}
   <div class="vowel-group">
     <button type="button" class="vowel-button icon-only" title="New page" aria-label="New page" onclick={() => newPage({ kind: "page" })}>{@html ICONS.filePlus}</button>
     <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
@@ -72,16 +74,19 @@
       </dl>
     </div>
   </div>
+  {/if}
   <span class="info">
     {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
     <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
   </span>
   <!-- The site's own actions, apart from the page's: two real buttons,
        of one height, at the bar's end. -->
+  {#if app.mode !== "read"}
   <div class="vowel-group site">
     <button type="button" class="vowel-button icon-only outlined" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
     <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
   </div>
+  {/if}
 </div>
 
 <style>

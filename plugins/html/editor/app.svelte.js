@@ -10,7 +10,14 @@ import createSession from "./session.js"
 import { rendered, ask, toast, collectInternalLinks } from "./store.svelte.js"
 import { getSource } from "./source.js"
 
+/**
+ * Read or edit (per Sam, Dec 9), as this browser last left it: a mode is
+ * a way of working, so it carries from page to page.
+ */
+const MODE_KEY = "vowel-editor-mode"
+
 export const app = $state({
+  mode: localStorage.getItem(MODE_KEY) === "read" ? "read" : "edit",
   path: null,
   generated: false,
   missing: false,
@@ -409,6 +416,19 @@ async function refreshRendered(next) {
  * file, and inserts each as an image after the caret's block.
  * @param {Blob[]} files
  */
+/**
+ * Switches between reading and editing: saves what is unsaved, then
+ * loads the page again in the other mode, where it was scrolled to.
+ * @param {"read" | "edit"} mode
+ */
+export async function setMode(mode) {
+  if (mode === app.mode) return
+  await save().catch(() => {})
+  localStorage.setItem(MODE_KEY, mode)
+  sessionStorage.setItem("vowel-scroll", String(window.scrollY))
+  location.reload()
+}
+
 export async function uploadImages(files) {
   const session = app.session
   if (!session) return
