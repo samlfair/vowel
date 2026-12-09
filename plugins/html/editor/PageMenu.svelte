@@ -4,10 +4,10 @@
   import { publishSite } from "./publish.js"
   import { ICONS } from "./icons.js"
 
-  // The menubar's second group (main.js): the page's file and whether it
-  // is saved, a new page or folder beside this page, its source,
-  // deleting it, the settings, the keyboard shortcuts, and publishing
-  // the site.
+  // The menubar's second half (main.js): a new page or folder beside
+  // this page, its source, deleting it, the keyboard shortcuts, the
+  // page's file and whether it is saved, then the site's settings and
+  // publishing it.
   let { onsettings } = $props()
 
   let help = $state(false)
@@ -62,7 +62,6 @@
     <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder" onclick={() => newPage({ kind: "folder" })}>{@html ICONS.folderPlus}</button>
     <button type="button" class="vowel-button icon-only" title={app.path ? "Edit code" : "Edit code: this page has no file"} aria-label="Edit code" aria-disabled={!app.path} onclick={() => app.path && editSource()}>{@html ICONS.code}</button>
     <button type="button" class="vowel-button icon-only danger" title={app.path ? "Delete page" : "Delete page: this page has no file"} aria-label="Delete page" aria-disabled={!app.path} onclick={() => app.path && deletePage()}>{@html ICONS.trash}</button>
-    <button type="button" class="vowel-button icon-only" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
     <button type="button" class="vowel-button icon-only" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded={help} commandfor="vowel-shortcuts" command="toggle-popover" onmousedown={keep}>{@html ICONS.help}</button>
     <div id="vowel-shortcuts" class="help vowel-surface" popover="auto" role="dialog" aria-label="Keyboard shortcuts" ontoggle={(event) => (help = event.newState === "open")}>
       <dl>
@@ -77,10 +76,35 @@
     {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
     <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
   </span>
-  <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
+  <!-- The site's own actions, apart from the page's: two real buttons,
+       of one height, at the bar's end. -->
+  <div class="vowel-group site">
+    <button type="button" class="vowel-button icon-only outlined" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
+    <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
+  </div>
 </div>
 
 <style>
+  /* The site's two buttons are one height: the icon's box is the text's
+     line. */
+  .site {
+    gap: 0.375em;
+
+    & .vowel-button {
+      block-size: 2.25em;
+    }
+
+    & .icon-only {
+      inline-size: 2.25em;
+      justify-content: center;
+    }
+
+    & .primary {
+      padding-inline: 0.9em;
+      font-weight: 600;
+    }
+  }
+
   .info {
     display: inline-flex;
     align-items: center;

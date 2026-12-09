@@ -375,14 +375,17 @@ async function foldersIn(root, relative = "") {
 }
 
 /**
- * `editor-folders`: every folder, and the settings.md files that exist.
- * @param {unknown} _
+ * `editor-folders {parentURL?}`: every folder, and the settings.md files
+ * that exist. With a page's url, also the folder its subpages go in,
+ * as `parent`, which may not exist yet.
+ * @param {{parentURL?: string}} payload
  * @param {{config: Votive.VotiveConfig}} context
  */
-async function folders(_, { config }) {
+async function folders({ parentURL } = {}, { config }) {
   const list = await foldersIn(config.sourceFolder)
   const settings = await Promise.all(list.map(folder => exists(path.join(config.sourceFolder, folder, "settings.md"))))
-  return { folders: list.map((folder, index) => ({ path: folder, settings: settings[index] })) }
+  const parent = typeof parentURL === "string" ? await folderFromURL(config, parentURL) : undefined
+  return { folders: list.map((folder, index) => ({ path: folder, settings: settings[index] })), parent }
 }
 
 /**
@@ -471,15 +474,34 @@ async function secret({ path: filePath, key }, { config }) {
   const parsed = path.posix.parse(filePath)
   if (parsed.base === "home.md") return { error: "invalid", message: "The homepage can't be secret." }
   const name = parsed.name.split("##")[0]
-  const stem = salt ? `${name}##${salt}` : name
+  return renamePage(config, filePath, salt ? `${name}##${salt}` : name)
+}
+
+/**
+ * Renames a page's file and, with it, the folder of its subpages beside
+ * it, so they stay under it: `Plans.md` and `Plans/` become `Ideas.md`
+ * and `Ideas/`. The folder is the one the page's url leads into, so
+ * `plans/` beside `Plans.md` counts, whatever its case. Refuses, and
+ * changes nothing, when either new name is taken.
+ * @param {Votive.VotiveConfig} config
+ * @param {string} filePath - the page's file, project-relative
+ * @param {string} stem - its new name, without `.md`
+ * @returns {Promise<{path: string, url: string, folder?: string} | {error: string, message: string}>}
+ */
+export async function renamePage(config, filePath, stem) {
+  const parsed = path.posix.parse(filePath)
   if (stem === parsed.name) return { path: filePath, url: urlOf(filePath) }
   const newPath = path.posix.join(parsed.dir, `${stem}.md`)
-  if (await exists(resolve(config, newPath))) return { error: "exists", message: `${newPath} already exists.` }
+  const folder = await entryFor(resolve(config, parsed.dir || "."), routed(parsed.name), "folder")
+  const newFolder = path.posix.join(parsed.dir, stem)
+  // A change of case alone is the same file on a case-insensitive disk.
+  const taken = async (from, to) => from.toLowerCase() !== to.toLowerCase() && exists(resolve(config, to))
+  if (await taken(filePath, newPath)) return { error: "exists", message: `${newPath} already exists.` }
+  if (folder && await taken(path.posix.join(parsed.dir, folder), newFolder)) return { error: "exists", message: `A folder called ${newFolder} already exists.` }
   await rename(resolve(config, filePath), resolve(config, newPath))
-  const oldFolder = resolve(config, path.posix.join(parsed.dir, parsed.name))
-  const folderStat = await stat(oldFolder).catch(() => null)
-  if (folderStat?.isDirectory()) await rename(oldFolder, resolve(config, path.posix.join(parsed.dir, stem)))
-  return { path: newPath, url: urlOf(newPath) }
+  if (!folder) return { path: newPath, url: urlOf(newPath) }
+  await rename(resolve(config, path.posix.join(parsed.dir, folder)), resolve(config, newFolder))
+  return { path: newPath, url: urlOf(newPath), folder: newFolder }
 }
 
 /**

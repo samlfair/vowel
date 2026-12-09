@@ -104,6 +104,7 @@ export const BLOCK_KINDS = [
   { id: "image", label: "Image", icon: "image" },
   { id: "table", label: "Table", icon: "table" },
   { id: "listing", label: "Page list", icon: "listing" },
+  { id: "page", label: "Page", icon: "filePlus" },
   { id: "card", label: "Page preview", icon: "page" },
   { id: "preview", label: "Link preview", icon: "link" }
 ]

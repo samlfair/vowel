@@ -41,8 +41,10 @@ Per the modern-web-guidance review (Dec 9).
 - **A toggle says so with `aria-pressed`**, and is styled from it, with
   a fill as well as a color.
 - **A modal is a `<dialog>` opened with `showModal()`**: the page is
-  inert behind it, and Escape is its own. A destructive confirmation
-  starts on Cancel. **A menu or a panel is a popover**, placed with
+  inert behind it, and Escape is its own. It takes focus itself, not its
+  first field (per Sam), so Tab goes on into it; a destructive
+  confirmation starts on Cancel. **A bar above the menubar** (a link, a
+  footnote) focuses its field, and a press outside it cancels it. **A menu or a panel is a popover**, placed with
   anchor positioning; **the toast is a manual popover**, announced with
   `ariaNotify`, with a Dismiss.
 - **Hover is for pointers**: hover styles are in `@media (hover:
@@ -52,13 +54,24 @@ Per the modern-web-guidance review (Dec 9).
   common ones as they are typed, the rest when Enter ends the line.
   An alert and a code block wait for Enter, so the marker's line keeps
   its title or its language.
-- **A block's options are in its bar** (`BlockBar.svelte`), anchored
-  above it: an alert's type and title, a link card's url, a code
+- **A block's options are in its bar** (`BlockBar.svelte`), placed
+  with anchor positioning on the anchor Svedit gives each node (Svedit
+  keeps nodes static, so none can be a containing block), above it: an alert's type and title, a link card's url, a code
   block's language, a listing's view. It shows on hover, on focus, and
   while the caret is in the block; the block menu's Options focuses it,
   and Escape undoes the field and goes back to the text.
   **⌘/ opens the block menu from the keyboard**, and an empty
   paragraph says so.
+- **The editor stays out of the site's layouts.** What it adds to the
+  site's own markup is made of the site's elements: "New page" in a nav
+  is an `li` and an `a`, as the nav's entries are, so each layout and
+  theme places it as it places them, and the editor sets only its
+  icon's gap. It was checked with the default, `reset` and
+  `typography` themes, no theme, and an author's Tailwind-style reset
+  (Dec 9).
+- **Svedit's accent is the theme's link color** (`--editing`, else
+  `Highlight`), which colors a text selection; Svedit's dashed markers
+  between blocks stay unpainted.
 - **Enter that does something checks `isComposing`**, so it never
   takes the Enter that confirms an input method's word.
 
@@ -96,7 +109,8 @@ Per the modern-web-guidance review (Dec 9).
 | `.vowel-row` | One property, on the grid's columns. Its trash can shows on hover. |
 | `.vowel-row-tab` | An object's name, as the tab of its box. |
 | `.vowel-box` | An object's rows, inside a border, on the same columns. |
-| `.vowel-row-new` | "New property" or, in a bordered box, "New item". |
+| `.vowel-item` | One item of a list of objects, in the list's one box, a hairline beneath it. |
+| `.vowel-row-new` | "New property", or "New item" at the end of a list of objects. |
 | `.vowel-badge` | A suggestion or a list's item, with its kind's icon. |
 | `.vowel-input-bar` | A link's or a footnote's fields, on a bar above the menubar, with a cross and a check. |
 
@@ -124,9 +138,10 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
 - **The menubar**, centered at the bottom, as wide as its items: the
   formatting (the block's kind, the marks, a link, a footnote,
   clearing the marks), then the page's actions (a new page, a new
-  folder, its code, deleting it, the settings as a cog, the keyboard
-  shortcuts as a question mark), then its file and whether it is
-  saved, at the far end. Its items wrap one by one where the window is
+  folder, its code, deleting it, the keyboard shortcuts as a question
+  mark), then its file and whether it is saved, then the site's own
+  two, as real buttons of one height: Settings, an outlined cog, and
+  Publish. Its items wrap one by one where the window is
   narrow. A link or a footnote is edited on a bar just above it.
 - **Settings**, a modal dialog in the middle of the window
   (`SettingsModal.svelte`): Page (all of its frontmatter, the metadata
@@ -134,7 +149,8 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
   settings, its theme, and its secret pages). Its backdrop is light,
   so a typography change can be watched as it is made. An object is
   its fields in a box, under its name as the box's tab; a list of
-  objects is a box per item, then "New item". An unset slider is at 0,
+  objects is one box the same way, its items apart by a hairline, then
+  "New item". An unset slider is at 0,
   grey, with no value. A value of a key Vowel doesn't
   read takes the type YAML would give it.
 - **Metadata**, in place (`Properties.svelte`): the page's slogan, date,

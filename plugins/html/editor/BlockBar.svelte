@@ -50,6 +50,6 @@
   }
 </script>
 
-<div class="vowel-block-bar" class:active role="toolbar" tabindex="-1" aria-label={label} contenteditable="false" {onkeydown} {onfocusin} onkeyup={contain} onbeforeinput={contain} oninput={contain} onpaste={contain} onmousedown={contain}>
+<div class="vowel-block-bar" class:active style="position-anchor: --{path.join('__')}" role="toolbar" tabindex="-1" aria-label={label} contenteditable="false" {onkeydown} {onfocusin} onkeyup={contain} onbeforeinput={contain} oninput={contain} onpaste={contain} onmousedown={contain}>
   {@render children()}
 </div>

@@ -23,28 +23,29 @@ export async function goWhenBuilt(url) {
 }
 
 /**
- * Asks for a new page's title, kind and folder, and creates it: beside
- * this page unless told where. A name that is taken is said so in the
- * dialog, which stays open; a deleted page by that name can be restored
- * from it.
- * @param {{parentURL?: string, parentLabel?: string, kind?: "page" | "folder"}} [where]
+ * Asks for a new page's title, kind and location, and creates it: in
+ * the folder of the page or nav entry it was asked from, unless another
+ * is chosen. A name that is taken is said so in the dialog, which stays
+ * open; a deleted page by that name can be restored from it.
+ * @param {{parentURL?: string, kind?: "page" | "folder"}} [where]
  */
 export async function newPage(where = {}) {
-  const { folders } = await command("editor-folders", {}).catch(() => ({ folders: [] }))
-  const state = { titleValue: "", pageKind: where.kind ?? "page", where: where.parentURL ? "parent" : "folder", folder: currentFolder(), error: null, restorable: null }
+  const listed = await command("editor-folders", where.parentURL ? { parentURL: where.parentURL } : {}).catch(() => ({ folders: [] }))
+  const start = listed.parent ?? currentFolder()
+  const existing = listed.folders.map(folder => folder.path)
+  // A page's subpage folder that doesn't exist yet is made with the page.
+  const folders = existing.includes(start) ? existing : [...existing, start].sort()
+  const state = { titleValue: "", pageKind: where.kind ?? "page", folder: start, error: null, restorable: null }
   for (;;) {
-    const answer = await ask({ ...state, kind: "newPage", parentLabel: where.parentLabel, folders: folders.map(folder => folder.path) })
+    const answer = await ask({ ...state, kind: "newPage", folders, newFolders: folders.filter(folder => !existing.includes(folder)) })
     if (!answer) return
-    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, where: answer.where, folder: answer.folder, error: null, restorable: null })
+    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, folder: answer.folder, error: null, restorable: null })
     if (answer.restore) {
       const restored = await command("editor-restore", { path: answer.restore })
       toast("Restored the page.")
       return goWhenBuilt(restored.url)
     }
-    const payload = answer.where === "parent" && where.parentURL
-      ? { parentURL: where.parentURL, title: answer.title, kind: answer.kind }
-      : { folder: answer.folder, title: answer.title, kind: answer.kind }
-    const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }))
+    const result = await command("editor-create", { folder: answer.folder, title: answer.title, kind: answer.kind }).catch(error => ({ error: "failed", message: error.message }))
     if (!result.error) {
       toast(`Created ${result.path}.`)
       return goWhenBuilt(result.url)

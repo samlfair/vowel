@@ -293,6 +293,18 @@
     anchor-name: --vowel-editor;
   }
 
+  /* Svedit's accent, which it reads and never sets: without it a text
+     selection had no color at all. The theme's link color, else the
+     system's selection color. Svedit's dashed markers between blocks
+     stay unpainted, as they were: the handle's "+" adds a block, and the
+     page should look as it is published. */
+  :global(.svedit) {
+    --editing: var(--color-link-body, Highlight);
+    --editing-muted: color-mix(in oklab, var(--editing) 28%, transparent);
+    --editing-stroke: var(--editing);
+    --node-caret-gap-color: transparent;
+  }
+
   /* The blocks look as the page does: every rule here is about editing
      itself, never the page's typography. */
   :global(.svedit),
@@ -429,20 +441,18 @@
 
   /* A block's options (BlockBar.svelte): a bar anchored above the
      block, shown while the pointer, focus, the caret or the selection is
-     in it. */
-  :global(.svedit :has(> .vowel-block-bar)) {
-    position: relative;
-  }
-
+     in it. It is placed on the block's own anchor, which Svedit names
+     after its path: Svedit keeps every node static, so no node can be
+     the bar's containing block. */
   :global(.svedit .vowel-block-bar) {
     position: absolute;
     z-index: 3;
-    inset-block-end: calc(100% + 8px);
-    inset-inline-start: 0;
+    position-area: block-start span-inline-end;
+    margin-block-end: 8px;
     display: flex;
     gap: 8px;
     align-items: center;
-    max-inline-size: 100%;
+    max-inline-size: anchor-size(inline);
     padding: 4px 6px 4px 10px;
     font: 0.875rem/1.4 system-ui, sans-serif;
     font-style: normal;

@@ -116,6 +116,11 @@ export default `
   &.icon-only {
     padding: 0.4em;
   }
+
+  /* A button that is one even unhovered. */
+  &.outlined {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, currentColor 22%, transparent);
+  }
 }
 
 /* A menu's items fill its width. */
@@ -319,23 +324,32 @@ export default `
   }
 }
 
-/* "New item" ends a list of objects, in a box's border. */
-.vowel-button.vowel-item-new {
+/* A list of objects' items, in its one box: each a subgrid of the
+   box's columns, a hairline beneath all but the last, then "New item". */
+.vowel-item {
   position: relative;
-  grid-column: 1 / 4;
-  justify-self: stretch;
-  margin-block: 0.75em 0.25em;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  row-gap: 0.5em;
+  padding-block-end: 0.75em;
+  border-block-end: 1px solid color-mix(in oklab, currentColor 12%, transparent);
+}
 
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -0.5em;
-    border: 1px solid color-mix(in oklab, currentColor 15%, transparent);
-    border-radius: var(--borderradius-tight, 0.25em);
-  }
+/* An item's trash can is in the form's gutter, outside the box, beside
+   the item's first line. */
+.vowel-item-remove {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(100% + 1.25em);
 
-  &:hover::before {
-    background: color-mix(in oklab, currentColor 4%, transparent);
+  @media (hover: hover) {
+    opacity: 0;
+
+    .vowel-item:hover>&,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 }
 
@@ -406,33 +420,36 @@ html[data-vowel-editing] main>h1:empty::before {
   opacity: 0.3;
 }
 
-/* "New page" at the end of a nav's list (nav.js). Spaced as the nav
-   spaces its entries: the row is the nav's own li, and the button sets
-   nothing but its look, like a link. In the wiki, whose entries are a
-   toggle's column then the link's, it takes the link's column. */
+/* "New page" at the end of a nav's list (nav.js): an li and a link,
+   as the nav's own entries are, so every layout spaces and places it
+   as it does them (the wiki puts the link in its column after the
+   toggles'). Nothing here sets a length but the icon's gap. */
 :is(#nav-global, #nav-local) li.vowel-nav-insert {
   list-style: none;
 
-  &>button {
-    grid-column: -2 / -1;
-    display: inline-flex;
-    gap: 0.4em;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    font: inherit;
-    line-height: inherit;
-    text-align: start;
-    white-space: nowrap;
-    color: color-mix(in oklab, currentColor 55%, transparent);
-    background: none;
-    border: 0;
-    cursor: pointer;
+  /* The theme's own link, greyed; only the icon is placed here. */
+  &>a {
+    position: relative;
+    opacity: 0.6;
 
     &:hover,
     &:focus-visible {
-      color: inherit;
+      opacity: 1;
     }
+
+    &>svg {
+      vertical-align: -0.125em;
+    }
+  }
+
+  /* With its text, the icon hangs before it, so the text lines up with
+     the entries' own. */
+  #nav-global &>a>svg {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 100%;
+    margin-inline-end: 0.3em;
+    translate: 0 -50%;
   }
 }
 `

@@ -29,6 +29,16 @@ export async function chooseKind(session, place, kind) {
     turnInto(session, place, kind, { value })
     return
   }
+  // A new page inside this one, shown as its card, as Notion makes a
+  // subpage.
+  if (kind === "page") {
+    const title = await ask({ kind: "prompt", title: "New page", label: "Title", value: "", confirm: "Create" })
+    if (!title?.trim()) return
+    const url = await createSubpage(title.trim())
+    if (!url) return
+    turnInto(session, place, "card", { value: url })
+    return
+  }
   if (kind === "card") {
     const url = await pickPage()
     if (!url) return
@@ -98,7 +108,16 @@ async function pickPage() {
   const answer = await ask({ kind: "pagePreview", value: "", pages: pages.filter(page => page.path !== own).sort((a, b) => a.name.localeCompare(b.name)) })
   if (!answer) return null
   if (answer.url) return answer.url
-  const payload = location.pathname === "/" ? { folder: "", title: answer.create } : { parentURL: location.pathname, title: answer.create }
+  return createSubpage(answer.create)
+}
+
+/**
+ * Makes a page inside this one.
+ * @param {string} title
+ * @returns {Promise<string | null>} its url
+ */
+async function createSubpage(title) {
+  const payload = location.pathname === "/" ? { folder: "", title } : { parentURL: location.pathname, title }
   const result = await command("editor-create", payload).catch(error => ({ error: "failed", message: error.message }))
   if (result.error) {
     toast(result.message, "error")

@@ -22,7 +22,6 @@
       caption: dialog.caption ?? "",
       file: null,
       pageKind: dialog.pageKind ?? "page",
-      where: dialog.where ?? "folder",
       folder: dialog.folder ?? "",
       listing: dialog.kind === "listing" ? readListing(dialog.value ?? "./*") : null,
       projectName: "",
@@ -117,7 +116,23 @@
     }
     if (kind === "newPage") {
       if (!form.title.trim()) return
-      return close({ title: form.title.trim(), kind: form.pageKind, where: form.where, folder: form.folder })
+      return close({ title: form.title.trim(), kind: form.pageKind, folder: form.folder })
+    }
+  }
+
+  /**
+   * A press anywhere but on the link's or footnote's bar cancels it, as
+   * a popover's light dismiss would. Listened for after the press that
+   * opened it.
+   */
+  function dismissOutside(element) {
+    const down = (event) => {
+      if (!element.contains(event.target)) close(null)
+    }
+    const timer = setTimeout(() => document.addEventListener("pointerdown", down, true))
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener("pointerdown", down, true)
     }
   }
 
@@ -146,6 +161,9 @@
     element.addEventListener("cancel", cancel)
     element.addEventListener("close", closed)
     element.showModal()
+    // The dialog takes focus itself, not its first field (per Sam): Tab
+    // goes on into it.
+    element.focus()
     return () => {
       element.removeEventListener("cancel", cancel)
       element.removeEventListener("close", closed)
@@ -187,14 +205,16 @@
 
 {#if isBar}
   <!-- A link's or a footnote's fields, on a bar above the menubar. -->
-  <form class="vowel-input-bar vowel-surface" data-vowel-client aria-label={dialog.kind === "link" ? "Link" : "Footnote"} {@attach aboveMenubar} onsubmit={(event) => { event.preventDefault(); submit() }}>
+  <form class="vowel-input-bar vowel-surface" data-vowel-client aria-label={dialog.kind === "link" ? "Link" : "Footnote"} {@attach aboveMenubar} {@attach dismissOutside} onsubmit={(event) => { event.preventDefault(); submit() }}>
     {#if dialog.kind === "link"}
       <span class="vowel-grey">{@html ICONS.link}</span>
       <input class="vowel-field" type="text" bind:value={form.value} placeholder="Link" aria-label="Link" spellcheck="false" use:focus />
     {:else}
       <span class="vowel-grey">{@html ICONS.footnote}</span>
-      <input class="vowel-field" type="text" bind:value={form.url} placeholder="Link" aria-label="Link to cite" spellcheck="false" use:focus />
-      <input class="vowel-field" type="text" bind:value={form.title} placeholder="Label" aria-label="Label" list="vowel-footnote-labels" spellcheck="false" />
+      <!-- With a source, a citation: [^source|comment]. Without, a
+           footnote: [^label], defined at the end of the page. -->
+      <input class="vowel-field" type="text" bind:value={form.url} placeholder="Source" aria-label="Source, a url or a page's file" title="A url, or a page's file (./notes.md): the footnote cites it" spellcheck="false" use:focus />
+      <input class="vowel-field" type="text" bind:value={form.title} placeholder={form.url.trim() ? "Comment" : "Label"} aria-label={form.url.trim() ? "Comment" : "Label"} title={form.url.trim() ? "Shown after the source, as p. 213" : "The footnote's name; its text is at the end of the page"} list={form.url.trim() ? undefined : "vowel-footnote-labels"} spellcheck="false" />
       <datalist id="vowel-footnote-labels">
         {#each dialog.labels ?? [] as label}<option value={label}></option>{/each}
       </datalist>
@@ -206,7 +226,7 @@
     <button type="submit" class="vowel-button icon-only primary" aria-label="Apply" title="Apply">{@html ICONS.check}</button>
   </form>
 {:else if dialog}
-  <dialog class="vowel-modal" class:wide={dialog.wide || dialog.kind === "markdown"} data-vowel-client closedby="any" aria-labelledby="vowel-dialog-title" {@attach modal}>
+  <dialog class="vowel-modal" class:wide={dialog.wide || dialog.kind === "markdown"} data-vowel-client closedby="any" aria-labelledby="vowel-dialog-title" tabindex="-1" {@attach modal}>
     <form class="panel" onsubmit={(event) => { event.preventDefault(); submit() }}>
       {#if dialog.kind === "conflict"}
         <h2 id="vowel-dialog-title">This page changed on disk</h2>
@@ -243,7 +263,7 @@
             {#if status.projectName}
               <p>To the project <code>{status.projectName}</code>, at <code>{status.domain ?? `${status.projectName}.pages.dev`}</code>.</p>
             {:else}
-              <label>Project<input type="text" bind:value={form.projectName} spellcheck="false" autocomplete="off" use:focus /></label>
+              <label>Project<input type="text" bind:value={form.projectName} spellcheck="false" autocomplete="off" /></label>
               <p class="hint">A new project is made if there is none by that name. Set <code>cloudflare_project</code> in settings.md to keep it.</p>
             {/if}
             {#if status.cloudflare.signedIn}
@@ -277,7 +297,7 @@
         </div>
       {:else if dialog.kind === "prompt"}
         <h2 id="vowel-dialog-title">{dialog.title}</h2>
-        <label>{dialog.label}<input type="text" bind:value={form.value} use:focus /></label>
+        <label>{dialog.label}<input type="text" bind:value={form.value} /></label>
         {#if dialog.hint}<p class="hint">{dialog.hint}</p>{/if}
         <div class="actions">
           <button type="button" onclick={() => close(null)}>Cancel</button>
@@ -285,7 +305,7 @@
         </div>
       {:else if dialog.kind === "pagePreview"}
         <h2 id="vowel-dialog-title">Page preview</h2>
-        <label>Page<input type="text" bind:value={form.value} placeholder="A page's title" use:focus /></label>
+        <label>Page<input type="text" bind:value={form.value} placeholder="A page's title" /></label>
         <div class="choices" role="group" aria-label="Pages">
           {#each matches as page (page.path)}
             <button type="button" onclick={() => close({ url: page.url })}><span>{page.name}</span><span class="hint">{page.url}</span></button>
@@ -299,7 +319,7 @@
         </div>
       {:else if dialog.kind === "listing" && form.listing}
         <h2 id="vowel-dialog-title">Page list</h2>
-        <label>Pages<input type="text" bind:value={form.listing.pages} placeholder="./*" use:focus /></label>
+        <label>Pages<input type="text" bind:value={form.listing.pages} placeholder="./*" /></label>
         <p class="hint">./* is this page's folder, ./notes/* a folder in it, ./notes/** everything below it, and /blog/* a folder by its url.</p>
         <div class="segmented" role="radiogroup" aria-label="View">
           {#each VIEWS as view}
@@ -337,7 +357,7 @@
           <span>{form.file ? `Upload ${form.file.name}` : "Choose a file to upload"}</span>
           <input type="file" accept="image/*" onchange={pick} />
         </label>
-        <label>Or a path or url<input type="text" bind:value={form.url} placeholder="photo.jpg, /images/photo.jpg, https://…" oninput={() => (form.file = null)} use:focus /></label>
+        <label>Or a path or url<input type="text" bind:value={form.url} placeholder="photo.jpg, /images/photo.jpg, https://…" oninput={() => (form.file = null)} /></label>
         <label>Alt text<input type="text" bind:value={form.alt} placeholder="What the image shows, for someone who can't see it" /></label>
         <label>Caption<input type="text" bind:value={form.caption} placeholder="Optional" /></label>
         <div class="actions">
@@ -350,20 +370,12 @@
           <label><input type="radio" name="vowel-page-kind" value="page" bind:group={form.pageKind} />Page</label>
           <label><input type="radio" name="vowel-page-kind" value="folder" bind:group={form.pageKind} />Folder</label>
         </div>
-        <label>Title<input type="text" bind:value={form.title} placeholder="Untitled" use:focus /></label>
-        <label>Where
-          <select bind:value={form.where}>
-            {#if dialog.parentLabel}<option value="parent">In {dialog.parentLabel}</option>{/if}
-            <option value="folder">In a folder…</option>
+        <label>Title<input type="text" bind:value={form.title} placeholder="Untitled" /></label>
+        <label>Location
+          <select bind:value={form.folder}>
+            {#each dialog.folders as folder}<option value={folder}>{folder ? `${folder}/` : "The site's root"}{dialog.newFolders?.includes(folder) ? " (new)" : ""}</option>{/each}
           </select>
         </label>
-        {#if form.where === "folder"}
-          <label>Folder
-            <select bind:value={form.folder}>
-              {#each dialog.folders as folder}<option value={folder}>{folder ? `${folder}/` : "The site's root"}</option>{/each}
-            </select>
-          </label>
-        {/if}
         <p class="hint">
           {form.pageKind === "folder"
             ? "A folder is a page with a folder of its own beside it: its subpages go in the folder, and the page lists them."
@@ -442,6 +454,11 @@
     border-radius: var(--borderradius-loose, 0.5em);
     box-shadow: 0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);
     overscroll-behavior: contain;
+
+    /* Focused itself when it opens, which draws nothing. */
+    &:focus {
+      outline: none;
+    }
 
     &.wide {
       inline-size: min(52em, 94vw);

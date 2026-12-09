@@ -19,12 +19,17 @@
     return content ? [...content.querySelectorAll(":scope > [data-type=node]")] : []
   }
 
+  // The block under the pointer, kept to place the handle again when
+  // anything scrolls, so the handle stays beside its block.
+  let hoveredElement = null
+
   function onpointermove(event) {
     const host = document.getElementById("content")
     if (menu || drag || !host) return
     const editorRect = host.getBoundingClientRect()
     if (event.clientX < editorRect.left - 90 || event.clientX > editorRect.right + 20) {
       hovered = null
+      hoveredElement = null
       return
     }
     const elements = blocks()
@@ -33,13 +38,50 @@
       return event.clientY >= rect.top - 4 && event.clientY <= rect.bottom + 4
     })
     if (index === -1) return
-    const rect = elements[index].getBoundingClientRect()
-    const style = getComputedStyle(elements[index].firstElementChild ?? elements[index])
-    const lineHeight = parseFloat(style.lineHeight) || 24
-    const paddingTop = parseFloat(style.paddingTop) || 0
-    const marginTop = parseFloat(style.marginTop) || 0
-    hovered = { index, top: rect.top + Math.max(0, paddingTop) + Math.max(0, marginTop) + lineHeight / 2 - 12, left: editorRect.left - 52 }
+    hoveredElement = elements[index]
+    measure(index, hoveredElement)
   }
+
+  /**
+   * Places the handle on the block's first line of text, centered on
+   * it whatever the line height (a theme may leave it `normal`), and on
+   * the block's top where it has no text (an image, a divider).
+   */
+  function measure(index, element) {
+    const host = document.getElementById("content")
+    if (!host || !element.isConnected) {
+      hovered = null
+      return
+    }
+    const line = firstLine(element)
+    const rect = element.getBoundingClientRect()
+    const middle = line ? line.top + line.height / 2 : rect.top + Math.min(rect.height, 28) / 2
+    // Inside the window where the content starts at its edge (no theme).
+    hovered = { index, top: middle - 14, left: Math.max(4, host.getBoundingClientRect().left - 52) }
+  }
+
+  /** The box of a block's first line of text, but for its option bar's. */
+  function firstLine(element) {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => node.data.trim() && !node.parentElement?.closest(".vowel-block-bar") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+    })
+    const range = document.createRange()
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      range.selectNodeContents(text)
+      const box = [...range.getClientRects()].find(rect => rect.height > 0)
+      if (box) return box
+    }
+    return null
+  }
+
+  // Any scroll, of the page or of a layout's own scrolling box.
+  $effect(() => {
+    const follow = () => {
+      if (hovered && hoveredElement) measure(hovered.index, hoveredElement)
+    }
+    window.addEventListener("scroll", follow, { capture: true, passive: true })
+    return () => window.removeEventListener("scroll", follow, { capture: true })
+  })
 
   const place = $derived(hovered && session ? { arrayPath: [session.doc.document_id, "body"], index: hovered.index } : null)
 
@@ -259,7 +301,7 @@
     window.addEventListener("pointerup", up)
   }
 
-  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "card", "preview", "table"].includes(kind.id))
+  const turnable = BLOCK_KINDS.filter(kind => !["divider", "listing", "image", "page", "card", "preview", "table"].includes(kind.id))
 
   // An alert's type: GFM's five, and the two more Vowel colors, or any
   // word ("Other").
@@ -284,7 +326,7 @@
   }
 </script>
 
-<svelte:window {onpointermove} onkeydowncapture={onwindowkey} onscroll={() => (hovered = null)} />
+<svelte:window {onpointermove} onkeydowncapture={onwindowkey} />
 
 {#if drag?.line}
   <div class="vowel-drop-line" data-vowel-client style="top: {drag.line.top}px; left: {drag.line.left}px; width: {drag.line.width}px"></div>
@@ -342,7 +384,7 @@
         {#if alertOpen}{@render alertTypes(menuNode.variant || "note", setAlertType)}{/if}
       {/if}
       {#if optionsBar}
-        <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={openOptions}><span class="icon">{@html ICONS.slider}</span>Options</button>
+        <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={openOptions}><span class="icon">{@html ICONS.select}</span>Options</button>
       {/if}
       <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => duplicateBlock(session, at)) }}><span class="icon">{@html ICONS.copy}</span>Duplicate</button>
       <button type="button" role="menuitem" onmousedown={(event) => event.preventDefault()} onclick={() => { act(at => moveBlock(session, at, -1)) }}><span class="icon">↑</span>Move up<kbd>⌥⇧↑</kbd></button>

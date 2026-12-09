@@ -1,10 +1,13 @@
-// "New page" in the site's menus. Over a list in either nav, a "New
-// page" entry appears at the end of that list, and makes a page in the
-// folder the list shows (sorting may place it elsewhere once it is
-// built). In the local nav, a row of links, it is an icon; in the global
-// nav, a line like the others. It stays while the pointer is in the
-// list, so the entries never move under the pointer. The navs are the
-// build's, replaced on every rebuild, so this listens on the document.
+// "New page" in the site's menus. Over a list in either nav, or with
+// focus in it, a "New page" entry appears at the end of that list, and
+// makes a page in the folder the list shows (sorting may place it
+// elsewhere once it is built). It is a link like the list's own, so
+// each layout and theme places and styles it as it does them: its text
+// lines up with theirs, and its icon hangs before it, where a folder's
+// toggle is. In the local nav, a row of links, it is the icon alone. It
+// stays while the pointer is in the list, so the entries never move
+// under the pointer. The navs are the build's, replaced on every
+// rebuild, so this listens on the document.
 
 import { newPage } from "./pages.js"
 import { ICONS } from "./icons.js"
@@ -34,18 +37,19 @@ function insertRow(list) {
   const row = document.createElement("li")
   row.className = "vowel-nav-insert"
   row.dataset.vowelClient = ""
-  const button = document.createElement("button")
-  button.type = "button"
-  button.title = `A new page in ${folder.label}`
-  if (local) button.setAttribute("aria-label", `New page in ${folder.label}`)
-  button.innerHTML = local ? ICONS.filePlus : `${ICONS.plus}<span>New page</span>`
-  button.addEventListener("click", (event) => {
+  const link = document.createElement("a")
+  link.href = "#"
+  link.setAttribute("role", "button")
+  link.title = `A new page in ${folder.label}`
+  if (local) link.setAttribute("aria-label", `New page in ${folder.label}`)
+  link.innerHTML = local ? ICONS.filePlus : `${ICONS.plus}New page`
+  link.addEventListener("click", (event) => {
     event.preventDefault()
     event.stopPropagation()
     remove()
-    newPage(folder.url === "/" ? { kind: "page" } : { kind: "page", parentURL: folder.url, parentLabel: folder.label })
+    newPage({ kind: "page", parentURL: folder.url })
   })
-  row.append(button)
+  row.append(link)
   return row
 }
 
@@ -57,7 +61,8 @@ function remove() {
   current = null
 }
 
-function onpointerover(event) {
+/** Shows the entry for the list an event is in, and hides it after one leaves. */
+function show(event) {
   const target = event.target instanceof Element ? event.target : null
   const list = target?.closest(LIST)
   clearTimeout(hideTimer)
@@ -74,5 +79,6 @@ function onpointerover(event) {
 }
 
 export default function injectNavTools() {
-  document.addEventListener("pointerover", onpointerover)
+  document.addEventListener("pointerover", show)
+  document.addEventListener("focusin", show)
 }
