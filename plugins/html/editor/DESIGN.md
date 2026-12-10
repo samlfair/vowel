@@ -79,8 +79,8 @@ Per the modern-web-guidance review (Dec 9).
   file, whether it is saved, and the switch; nothing makes a page or
   changes text, but a selection gets a small bar of strikethrough and
   highlight (`SelectionBar.svelte`), which save as any edit does, and
-  the caret or the pointer on one of those marks gets a button to take
-  it away. Svedit stays
+  the caret or the pointer on one of those marks gets an X to take it
+  away. Svedit stays
   mounted underneath, so a selection is the document's; keys, input,
   paste and drops that would change it are stopped first. Switching
   saves, then reloads the page where it was scrolled to.
@@ -94,8 +94,13 @@ Per the modern-web-guidance review (Dec 9).
   (`status`, `position`; `tags` aside): its columns default to `stage`.
 - **A footnote is one field**, as its markdown is: a label, or a source
   and its comment (`./notes.md|p. 213`).
-- **A mermaid block shows its diagram** under its code, as the last
-  build drew it; reading, the diagram alone.
+- **A mermaid block is its diagram**, its title and drawing as the
+  last build made them, with "Edit code" in its bar to show the code
+  under it; the code shows by itself when the build couldn't draw it.
+  The drawing is redrawn after each save's build.
+- **What the editor adds to `<body>` has no box** (`display: contents`
+  on its hosts), so a theme's rules for the body's children, padding
+  and grid rows, make no room for it.
 - **Buttons inside the menubar are concentric with it**: their radius
   is the bar's less its padding.
 - **Svedit's accent is the theme's link color** (`--editing`, else

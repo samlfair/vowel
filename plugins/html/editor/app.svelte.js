@@ -67,8 +67,7 @@ let built = null
  * @param {Element | null} element
  */
 function renderDiagram(id, element) {
-  const svg = element?.matches("figure.diagram") ? element.querySelector("svg") : null
-  if (svg) rendered.set(id, svg.outerHTML)
+  if (element?.matches("figure.diagram")) rendered.set(id, element.innerHTML)
 }
 
 /** @param {string} id @param {Record<string, any>} nodes */

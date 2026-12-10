@@ -105,7 +105,7 @@
 {:else if position && target}
   {@const name = target.type === "highlight" ? "Remove highlight" : "Remove strikethrough"}
   <div class="vowel-selection-bar vowel-surface" data-vowel-client role="toolbar" aria-label="Mark" style="top: {position.top}px; left: {position.left}px">
-    <button type="button" class="vowel-button" title={name} onmousedown={keep} onclick={() => remove(target)}>{@html ICONS[target.type]}<span>{name}</span></button>
+    <button type="button" class="vowel-button icon-only" title={name} aria-label={name} onmousedown={keep} onclick={() => remove(target)}>{@html ICONS.close}</button>
   </div>
 {/if}
 

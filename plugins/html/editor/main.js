@@ -30,10 +30,15 @@ openSocket()
 
 const content = document.getElementById("content")
 
-/** A Svelte component in a host element of its own, kept out of the live-reload morph. */
+/**
+ * A Svelte component in a host element of its own, kept out of the
+ * live-reload morph. The host has no box, so a theme's rules for the
+ * body's children (padding, a grid's rows) don't make room for it.
+ */
 function mountHost(Component, props = {}, target = document.body) {
   const host = document.createElement("div")
   host.dataset.vowelClient = ""
+  host.style.display = "contents"
   target.append(host)
   return { host, component: mount(Component, { target: host, props }) }
 }

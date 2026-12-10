@@ -70,7 +70,7 @@ export const ICONS = {
   edit: svg(Pencil1Icon),
   page: svg(ReaderIcon),
   read: svg(ReaderIcon),
-  edit: svg(Pencil2Icon),
+  editMode: svg(Pencil2Icon),
   table: svg(TableIcon),
   board: svg(ViewVerticalIcon),
   info: svg(InfoCircledIcon),

@@ -12,7 +12,7 @@
 <label class="vowel-mode" title={editing ? "Editing: turn off to read" : "Reading: turn on to edit"}>
   <span class="icon" class:on={!editing} aria-hidden="true">{@html ICONS.read}</span>
   <input type="checkbox" role="switch" switch aria-label="Edit" checked={editing} onchange={(event) => setMode(event.currentTarget.checked ? "edit" : "read")} />
-  <span class="icon" class:on={editing} aria-hidden="true">{@html ICONS.edit}</span>
+  <span class="icon" class:on={editing} aria-hidden="true">{@html ICONS.editMode}</span>
 </label>
 
 <style>

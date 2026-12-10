@@ -12195,1031 +12195,6 @@ ${fallback_html}`;
 
 	delegate(['change', 'keydown']);
 
-	const rendered = new SvelteMap();
-	const ui = proxy({ dialog: null, toast: null });
-	function ask(dialog) {
-		return new Promise((resolve) => {
-			ui.dialog = {
-				...dialog,
-				resolve: (value) => {
-					ui.dialog = null;
-					resolve(value);
-				}
-			};
-		});
-	}
-	function toast(message, tone = "info", action = null) {
-		const id = Symbol();
-		ui.toast = { id, message, tone, action };
-		document.ariaNotify?.(action ? `${message} Actions available.` : message);
-		const later = () => {
-			if (ui.toast?.id !== id) return;
-			if (document.activeElement?.closest(".vowel-toast")) return setTimeout(later, 2000);
-			ui.toast = null;
-		};
-		setTimeout(later, tone === "error" || action ? 8000 : 3500);
-	}
-	const internalLinks = new SvelteMap();
-	function collectInternalLinks(root) {
-		if (!root) return;
-		for (const link of root.querySelectorAll("a.wikilink[data-note][href]")) {
-			const note = link.dataset.note.trim().toLowerCase();
-			const section = link.dataset.section ? `#${link.dataset.section.trim().toLowerCase()}` : "";
-			const href = link.getAttribute("href");
-			internalLinks.set(`note:${note}${section}`, href);
-			if (!internalLinks.has(`note:${note}`)) internalLinks.set(`note:${note}`, href.split("#")[0]);
-		}
-		for (const link of root.querySelectorAll("a.hashtag[href]")) internalLinks.set(`tag:${link.textContent.trim().toLowerCase()}`, link.getAttribute("href"));
-	}
-	function hrefOfNote(target) {
-		const key = (target ?? "").trim().toLowerCase();
-		return internalLinks.get(`note:${key}`) ?? internalLinks.get(`note:${key.split("#")[0]}`) ?? null;
-	}
-	function hrefOfTag(tag) {
-		const name = (tag ?? "").replace(/^#/, "").toLowerCase();
-		return internalLinks.get(`tag:#${name}`) ?? internalLinks.get(`tag:${name}`) ?? `/tags/${name}`;
-	}
-
-	var root$t = from_html(`<label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`);
-	var root_1$j = from_html(`<div class="vowel-diagram-drawn svelte-xu6hes" contenteditable="false"></div>`);
-	var root_2$g = from_html(`<!><pre><!></pre><!>`, 1);
-	var root_3$e = from_html(`<!><!>`, 1);
-
-	const $$css$f = {
-		hash: 'svelte-xu6hes',
-		code: '\n  /* Reading, a diagram is only its drawing, as on the page. */html[data-vowel-mode=read] .vowel-diagram:has(.vowel-diagram-drawn) > pre {display:none;}.vowel-diagram-drawn.svelte-xu6hes {margin-block-start:1lh;user-select:none;}'
-	};
-
-	function CodeBlock($$anchor, $$props) {
-		push($$props, true);
-		append_styles$1($$anchor, $$css$f);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const languageClass = user_derived(() => get$1(node).language ? `language-${get$1(node).language}` : "");
-
-		// A mermaid block's diagram, as the page last built it (app.svelte.js):
-		// under its code while editing, in its place while reading.
-		const diagram = user_derived(() => get$1(node).language === "mermaid" ? rendered.get(get$1(node).id) : null);
-
-		function setLanguage(event) {
-			const value = event.currentTarget.value.trim().toLowerCase();
-
-			if (value === get$1(node).language) return;
-
-			const tr = svedit.session.tr;
-
-			tr.set([...$$props.path, "language"], value);
-			svedit.session.apply(tr);
-		}
-
-		/** Enter in the language's field is done with it. */
-		function commit(event) {
-			if (event.key !== "Enter" || event.isComposing) return;
-
-			event.preventDefault();
-			event.currentTarget.blur();
-		}
-
-		var fragment = comment();
-		var node_1 = first_child(fragment);
-
-		{
-			var consequent_1 = ($$anchor) => {
-				Node$1($$anchor, {
-					get path() {
-						return $$props.path;
-					},
-					tag: 'figure',
-					class: 'diagram vowel-diagram',
-					children: ($$anchor, $$slotProps) => {
-						var fragment_2 = root_2$g();
-						var node_2 = first_child(fragment_2);
-
-						BlockBar(node_2, {
-							get path() {
-								return $$props.path;
-							},
-							label: 'Diagram',
-							children: ($$anchor, $$slotProps) => {
-								var label = root$t();
-								var input = sibling(child(label));
-								template_effect(() => set_value(input, get$1(node).language));
-								delegated('change', input, setLanguage);
-								delegated('keydown', input, commit);
-								append($$anchor, label);
-							},
-							$$slots: { default: true }
-						});
-
-						var pre = sibling(node_2);
-						var node_3 = child(pre);
-
-						{
-							let $0 = user_derived(() => [...$$props.path, "code"]);
-
-							TextProperty(node_3, {
-								tag: 'code',
-								get class() {
-									return get$1(languageClass);
-								},
-
-								get path() {
-									return get$1($0);
-								},
-								placeholder: 'Diagram'
-							});
-						}
-
-						var node_4 = sibling(pre);
-
-						{
-							var consequent = ($$anchor) => {
-								var div = root_1$j();
-
-								html(div, () => get$1(diagram), true);
-								append($$anchor, div);
-							};
-
-							if_block(node_4, ($$render) => {
-								if (get$1(diagram)) $$render(consequent);
-							});
-						}
-
-						template_effect(() => set_class(pre, 1, clsx(get$1(languageClass)), 'svelte-xu6hes'));
-						append($$anchor, fragment_2);
-					},
-					$$slots: { default: true }
-				});
-			};
-
-			var alternate = ($$anchor) => {
-				Node$1($$anchor, {
-					get path() {
-						return $$props.path;
-					},
-					tag: 'pre',
-					get class() {
-						return get$1(languageClass);
-					},
-
-					children: ($$anchor, $$slotProps) => {
-						var fragment_4 = root_3$e();
-						var node_5 = first_child(fragment_4);
-
-						BlockBar(node_5, {
-							get path() {
-								return $$props.path;
-							},
-							label: 'Code',
-							children: ($$anchor, $$slotProps) => {
-								var label_1 = root$t();
-								var input_1 = sibling(child(label_1));
-								template_effect(() => set_value(input_1, get$1(node).language));
-								delegated('change', input_1, setLanguage);
-								delegated('keydown', input_1, commit);
-								append($$anchor, label_1);
-							},
-							$$slots: { default: true }
-						});
-
-						var node_6 = sibling(node_5);
-
-						{
-							let $0 = user_derived(() => [...$$props.path, "code"]);
-
-							TextProperty(node_6, {
-								tag: 'code',
-								get class() {
-									return get$1(languageClass);
-								},
-
-								get path() {
-									return get$1($0);
-								},
-								placeholder: 'Code'
-							});
-						}
-
-						append($$anchor, fragment_4);
-					},
-					$$slots: { default: true }
-				});
-			};
-
-			if_block(node_1, ($$render) => {
-				if (get$1(node).language === "mermaid") $$render(consequent_1); else $$render(alternate, -1);
-			});
-		}
-
-		append($$anchor, fragment);
-		pop();
-	}
-
-	delegate(['change', 'keydown']);
-
-	var root$s = from_html(`<hr contenteditable="false"/>`);
-
-	function ThematicBreak($$anchor, $$props) {
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				var hr = root$s();
-
-				append($$anchor, hr);
-			},
-			$$slots: { default: true }
-		});
-	}
-
-	var root$r = from_html(`<figcaption> </figcaption>`);
-	var root_1$i = from_html(`<img/> <!>`, 1);
-	var root_2$f = from_html(`<div class="vowel-image-empty">Add an image</div>`);
-	var root_3$d = from_html(`<figure contenteditable="false" class="vowel-image" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit image</button></figure>`);
-
-	function Image($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const html$1 = user_derived(() => rendered.get(get$1(node).id));
-
-		function edit(event) {
-			event.preventDefault();
-			window.dispatchEvent(new CustomEvent("vowel-edit-image", { detail: { path: $$props.path } }));
-		}
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "url"]);
-
-					CustomProperty($$anchor, {
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var figure = root_3$d();
-							var node_1 = child(figure);
-
-							{
-								var consequent = ($$anchor) => {
-									var fragment_2 = comment();
-									var node_2 = first_child(fragment_2);
-
-									html(node_2, () => get$1(html$1));
-									append($$anchor, fragment_2);
-								};
-
-								var consequent_2 = ($$anchor) => {
-									var fragment_3 = root_1$i();
-									var img = first_child(fragment_3);
-									var node_3 = sibling(img, 2);
-
-									{
-										var consequent_1 = ($$anchor) => {
-											var figcaption = root$r();
-											var text = only_child(figcaption, true);
-
-											template_effect(() => set_text(text, get$1(node).caption));
-											append($$anchor, figcaption);
-										};
-
-										if_block(node_3, ($$render) => {
-											if (get$1(node).caption) $$render(consequent_1);
-										});
-									}
-
-									template_effect(() => {
-										set_attribute(img, 'src', get$1(node).url);
-										set_attribute(img, 'alt', get$1(node).alt);
-									});
-
-									append($$anchor, fragment_3);
-								};
-
-								var alternate = ($$anchor) => {
-									var div = root_2$f();
-
-									append($$anchor, div);
-								};
-
-								if_block(node_1, ($$render) => {
-									if (get$1(html$1)) $$render(consequent); else if (get$1(node).url) $$render(consequent_2, 1); else $$render(alternate, -1);
-								});
-							}
-
-							var button = sibling(node_1, 2);
-							delegated('mousedown', button, (event) => event.preventDefault());
-							delegated('click', button, edit);
-							append($$anchor, figure);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	delegate(['mousedown', 'click']);
-
-	var root$q = from_html(`<div class="vowel-raw-rendered"></div>`);
-	var root_1$h = from_html(`<pre class="vowel-raw-source"> </pre>`);
-	var root_2$e = from_html(`<div contenteditable="false" class="vowel-raw" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit markdown</button></div>`);
-
-	function Raw($$anchor, $$props) {
-		push($$props, true);
-
-		const svedit = getContext("svedit");
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const html$1 = user_derived(() => rendered.get(get$1(node).id));
-
-		// Edited as markdown in a dialog: a textarea inside the editable
-		// canvas would have its keys taken by the editor.
-		function edit(event) {
-			event.preventDefault();
-			window.dispatchEvent(new CustomEvent("vowel-edit-raw", { detail: { path: $$props.path } }));
-		}
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "markdown"]);
-
-					CustomProperty($$anchor, {
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var div = root_2$e();
-							var node_1 = child(div);
-
-							{
-								var consequent = ($$anchor) => {
-									var div_1 = root$q();
-
-									html(div_1, () => get$1(html$1), true);
-									append($$anchor, div_1);
-								};
-
-								var alternate = ($$anchor) => {
-									var pre = root_1$h();
-									var text = only_child(pre, true);
-
-									template_effect(() => set_text(text, get$1(node).markdown || "Empty markdown block"));
-									append($$anchor, pre);
-								};
-
-								if_block(node_1, ($$render) => {
-									if (get$1(html$1)) $$render(consequent); else $$render(alternate, -1);
-								});
-							}
-
-							var button = sibling(node_1, 2);
-							delegated('mousedown', button, (event) => event.preventDefault());
-							delegated('click', button, edit);
-							append($$anchor, div);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	delegate(['mousedown', 'click']);
-
-	const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-	function escape(text) {
-	  return text.replace(/[&<>"]/g, character => ESCAPES[character])
-	}
-	const RULES = [
-	  [/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => `<span class="vowel-wikilink">${label ?? target}</span>`],
-	  [/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text) => `<span class="vowel-link">${text}</span>`],
-	  [/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, (_, __, text) => `<strong>${text}</strong>`],
-	  [/(?<![*_\w])([*_])(?=\S)(.+?)(?<=\S)\1(?![*_\w])/g, (_, __, text) => `<em>${text}</em>`],
-	  [/~~(?=\S)(.+?)(?<=\S)~~/g, (_, text) => `<del>${text}</del>`],
-	  [/==(?=\S)(.+?)(?<=\S)==/g, (_, text) => `<mark>${text}</mark>`],
-	  [/(^|\s)(#[\w\-/]*\w)/g, (_, space, tag) => `${space}<span class="vowel-hashtag">${tag}</span>`],
-	  [/\\([\\`*_{}[\]()#+\-.!|~=])/g, (_, character) => character]
-	];
-	function inlineHTML(markdown) {
-	  const codes = [];
-	  const shielded = escape(markdown ?? "").replace(/`([^`]+)`/g, (_, code) => {
-	    codes.push(code);
-	    return `\u0000${codes.length - 1}\u0000`
-	  });
-	  const html = RULES.reduce((text, [pattern, replace]) => text.replace(pattern, replace), shielded);
-	  return html.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codes[Number(index)]}</code>`)
-	}
-
-	var root$p = from_html(`<button type="button"> </button>`);
-	var root_1$g = from_html(`<div class="vowel-table-tools vowel-menu svelte-v1dnzy" role="toolbar" aria-label="Table"><span class="group svelte-v1dnzy">Row <button type="button" title="Insert a row above" class="svelte-v1dnzy">↑＋</button> <button type="button" title="Insert a row below" class="svelte-v1dnzy">↓＋</button> <button type="button" title="Delete this row" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy">Column <button type="button" title="Insert a column to the left" class="svelte-v1dnzy">←＋</button> <button type="button" title="Insert a column to the right" class="svelte-v1dnzy">→＋</button> <button type="button" title="Delete this column" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy"></span></div>`);
-	var root_2$d = from_html(`<div class="cell svelte-v1dnzy" contenteditable="plaintext-only" role="textbox" tabindex="0"></div>`);
-	var root_3$c = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
-	var root_4$9 = from_html(`<tr></tr>`);
-	var root_5$8 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
-
-	const $$css$e = {
-		hash: 'svelte-v1dnzy',
-		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:inherit;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:10px;padding:6px 8px;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:color-mix(in oklab, currentColor 60%, transparent);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
-	};
-
-	function Table($$anchor, $$props) {
-		push($$props, true);
-		append_styles$1($$anchor, $$css$e);
-
-		// A table, edited in place: each cell is its markdown while the caret
-		// is in it, and rendered otherwise. Tab and Enter move between cells,
-		// and run past the end into a new row. The cells are an island in the
-		// editor: their keys and input never reach Svedit, which owns
-		// everything else on the page.
-		const svedit = getContext("svedit");
-
-		const node = user_derived(() => svedit.session.get($$props.path));
-		const rows = user_derived(() => Math.ceil(get$1(node).cells.length / get$1(node).columns));
-		let editing = state(null);
-		let figure = state(null);
-
-		/** Commits new cells (and columns and alignments) as one change. */
-		function commit(
-			cells,
-			columns = get$1(node).columns,
-			align = get$1(node).align
-		) {
-			const tr = svedit.session.tr;
-
-			tr.set([...$$props.path, "cells"], cells);
-
-			if (columns !== get$1(node).columns) tr.set([...$$props.path, "columns"], columns);
-			if (align !== get$1(node).align) tr.set([...$$props.path, "align"], align);
-
-			svedit.session.apply(tr);
-		}
-
-		async function focusCell(index, atEnd = true) {
-			set(editing, index, true);
-			await tick();
-
-			const cell = get$1(figure)?.querySelector(`[data-cell="${index}"]`);
-
-			if (!cell) return;
-
-			cell.focus();
-
-			const range = document.createRange();
-
-			range.selectNodeContents(cell);
-			range.collapse(!atEnd);
-
-			const selection = window.getSelection();
-
-			selection.removeAllRanges();
-			selection.addRange(range);
-		}
-
-		/** The cell's text, set once when it opens, so typing is never re-rendered under the caret. */
-		function cellText(element, index) {
-			element.textContent = untrack(() => get$1(node).cells[index] ?? "");
-		}
-
-		function oninput(event, index) {
-			const value = event.currentTarget.textContent.replace(/\n/g, " ");
-
-			commit(get$1(node).cells.map((cell, at) => at === index ? value : cell));
-		}
-
-		const addRow = (after) => {
-			const cells = [...get$1(node).cells];
-
-			cells.splice((after + 1) * get$1(node).columns, 0, ...Array(get$1(node).columns).fill(""));
-			commit(cells);
-		};
-
-		const removeRow = (row) => {
-			if (get$1(rows) <= 1) return;
-
-			const cells = [...get$1(node).cells];
-
-			cells.splice(row * get$1(node).columns, get$1(node).columns);
-			commit(cells);
-		};
-
-		const addColumn = (after) => {
-			const columns = get$1(node).columns + 1;
-
-			const cells = Array.from({ length: get$1(rows) }, (_, row) => {
-				const values = get$1(node).cells.slice(row * get$1(node).columns, (row + 1) * get$1(node).columns);
-
-				values.splice(after + 1, 0, "");
-
-				return values;
-			}).flat();
-
-			const align = [...get$1(node).align];
-
-			align.splice(after + 1, 0, "");
-			commit(cells, columns, align);
-		};
-
-		const removeColumn = (column) => {
-			if (get$1(node).columns <= 1) return;
-
-			const cells = get$1(node).cells.filter((_, index) => index % get$1(node).columns !== column);
-
-			commit(cells, get$1(node).columns - 1, get$1(node).align.filter((_, index) => index !== column));
-		};
-
-		const alignColumn = (column, value) => commit(get$1(node).cells, get$1(node).columns, get$1(node).align.map((current, index) => index === column ? value : current));
-
-		async function onkeydown(event, index) {
-			const last = get$1(node).cells.length - 1;
-
-			if (event.key === "Tab") {
-				event.preventDefault();
-
-				if (event.shiftKey) return index > 0 && focusCell(index - 1);
-
-				if (index === last) {
-					addRow(get$1(rows) - 1);
-					await tick();
-				}
-
-				return focusCell(index + 1, false);
-			}
-
-			if (event.key === "Enter" && !event.isComposing) {
-				event.preventDefault();
-
-				const below = index + get$1(node).columns;
-
-				if (below > last) {
-					addRow(get$1(rows) - 1);
-					await tick();
-				}
-
-				return focusCell(below);
-			}
-
-			if (event.key === "Escape") {
-				event.preventDefault();
-				set(editing, null);
-				event.currentTarget.blur();
-			}
-		}
-
-		// Everything that happens in the table stays in it: Svedit listens
-		// for keys, input, clipboard and pointer events on the canvas and the
-		// window, and would take them for its own selection. Svelte delegates
-		// most events to the root it is mounted on, Svedit's handlers among
-		// them, so those are stopped by a Svelte handler on the table, after
-		// the cells' own; the rest (the clipboard, drops, composition) Svelte
-		// doesn't delegate, and are stopped where they pass the table.
-		const stop = (event) => event.stopPropagation();
-
-		function isolate(element) {
-			const types = [
-				"paste",
-				"copy",
-				"cut",
-				"keypress",
-				"compositionstart",
-				"compositionend",
-				"drop",
-				"dragover"
-			];
-
-			for (const type of types) element.addEventListener(type, stop);
-
-			return () => types.forEach((type) => element.removeEventListener(type, stop));
-		}
-
-		const column = user_derived(() => get$1(editing) === null ? null : get$1(editing) % get$1(node).columns);
-
-		const row = user_derived(() => get$1(editing) === null
-			? null
-			: Math.floor(get$1(editing) / get$1(node).columns));
-
-		Node$1($$anchor, {
-			get path() {
-				return $$props.path;
-			},
-
-			children: ($$anchor, $$slotProps) => {
-				{
-					let $0 = user_derived(() => [...$$props.path, "cells"]);
-
-					CustomProperty($$anchor, {
-						get path() {
-							return get$1($0);
-						},
-
-						children: ($$anchor, $$slotProps) => {
-							var figure_1 = root_5$8();
-							var node_1 = child(figure_1);
-
-							{
-								var consequent = ($$anchor) => {
-									var div = root_1$g();
-									var span = child(div);
-									var button = sibling(child(span));
-									var button_1 = sibling(button, 2);
-									var button_2 = sibling(button_1, 2);
-
-									var span_1 = sibling(span, 2);
-									var button_3 = sibling(child(span_1));
-									var button_4 = sibling(button_3, 2);
-									var button_5 = sibling(button_4, 2);
-
-									var span_2 = sibling(span_1, 2);
-
-									each(
-										span_2,
-										20,
-										() => [
-											["", "Default"],
-											["left", "Left"],
-											["center", "Center"],
-											["right", "Right"]
-										],
-										index,
-										($$anchor, $$item) => {
-											var $$array = user_derived(() => to_array($$item, 2));
-											let value = () => get$1($$array)[0];
-											let label = () => get$1($$array)[1];
-											var button_6 = root$p();
-											let classes;
-											var text = only_child(button_6, true);
-
-											template_effect(
-												($0) => {
-													set_attribute(button_6, 'title', `Align ${$0 ?? ''}`);
-													classes = set_class(button_6, 1, 'svelte-v1dnzy', null, classes, { on: (get$1(node).align[get$1(column)] ?? "") === value() });
-													set_text(text, label());
-												},
-												[() => label().toLowerCase()]
-											);
-
-											delegated('mousedown', button_6, (event) => event.preventDefault());
-
-											delegated('click', button_6, () => {
-												alignColumn(get$1(column), value());
-											});
-
-											append($$anchor, button_6);
-										}
-									);
-
-									template_effect(() => {
-										button_2.disabled = get$1(rows) <= 1;
-										button_5.disabled = get$1(node).columns <= 1;
-									});
-
-									delegated('mousedown', button, (event) => event.preventDefault());
-
-									delegated('click', button, () => {
-										addRow(get$1(row) - 1);
-									});
-
-									delegated('mousedown', button_1, (event) => event.preventDefault());
-
-									delegated('click', button_1, () => {
-										addRow(get$1(row));
-									});
-
-									delegated('mousedown', button_2, (event) => event.preventDefault());
-
-									delegated('click', button_2, () => {
-										removeRow(get$1(row));
-										set(editing, null);
-									});
-
-									delegated('mousedown', button_3, (event) => event.preventDefault());
-
-									delegated('click', button_3, () => {
-										addColumn(get$1(column) - 1);
-									});
-
-									delegated('mousedown', button_4, (event) => event.preventDefault());
-
-									delegated('click', button_4, () => {
-										addColumn(get$1(column));
-									});
-
-									delegated('mousedown', button_5, (event) => event.preventDefault());
-
-									delegated('click', button_5, () => {
-										removeColumn(get$1(column));
-										set(editing, null);
-									});
-
-									append($$anchor, div);
-								};
-
-								if_block(node_1, ($$render) => {
-									if (get$1(editing) !== null) $$render(consequent);
-								});
-							}
-
-							var table = sibling(node_1, 2);
-
-							each(table, 20, () => Array.from({ length: get$1(rows) }, (_, index) => index), (rowIndex) => rowIndex, ($$anchor, rowIndex) => {
-								var tr_1 = root_4$9();
-
-								each(tr_1, 20, () => Array.from({ length: get$1(node).columns }, (_, index) => rowIndex * get$1(node).columns + index), (index) => index, ($$anchor, index) => {
-									const Cell = user_derived(() => rowIndex === 0 ? "th" : "td");
-									var fragment_2 = comment();
-									var node_2 = first_child(fragment_2);
-
-									element(node_2, () => get$1(Cell), false, ($$element, $$anchor) => {
-										attribute_effect(
-											$$element,
-											() => ({
-												class: '',
-												style: '',
-												[STYLE]: {
-													'text-align': get$1(node).align[index % get$1(node).columns] || null
-												}
-											}),
-											void 0,
-											void 0,
-											void 0,
-											'svelte-v1dnzy'
-										);
-
-										var fragment_3 = comment();
-										var node_3 = first_child(fragment_3);
-
-										{
-											var consequent_1 = ($$anchor) => {
-												var div_1 = root_2$d();
-
-												attach(div_1, () => (element) => cellText(element, index));
-												template_effect(() => set_attribute(div_1, 'data-cell', index));
-												delegated('input', div_1, (event) => oninput(event, index));
-												delegated('keydown', div_1, (event) => onkeydown(event, index));
-
-												event('blur', div_1, () => {
-													if (get$1(editing) === index) set(editing, null);
-												});
-
-												append($$anchor, div_1);
-											};
-
-											var alternate = ($$anchor) => {
-												var div_2 = root_3$c();
-
-												html(div_2, () => inlineHTML(get$1(node).cells[index]), true);
-												template_effect(() => set_attribute(div_2, 'data-placeholder', rowIndex === 0 ? "Heading" : ""));
-												delegated('mousedown', div_2, (event) => event.preventDefault());
-
-												delegated('click', div_2, () => {
-													focusCell(index);
-												});
-
-												append($$anchor, div_2);
-											};
-
-											if_block(node_3, ($$render) => {
-												if (get$1(editing) === index) $$render(consequent_1); else $$render(alternate, -1);
-											});
-										}
-
-										append($$anchor, fragment_3);
-									});
-
-									append($$anchor, fragment_2);
-								});
-								append($$anchor, tr_1);
-							});
-
-							var button_7 = sibling(table, 2);
-							var button_8 = sibling(button_7, 2);
-							bind_this(figure_1, ($$value) => set(figure, $$value), () => get$1(figure));
-							attach(figure_1, () => isolate);
-							delegated('keydown', figure_1, stop);
-							delegated('keyup', figure_1, stop);
-							delegated('beforeinput', figure_1, stop);
-							delegated('input', figure_1, stop);
-							delegated('mousedown', figure_1, stop);
-							delegated('pointerdown', figure_1, stop);
-							delegated('click', figure_1, stop);
-							delegated('mousedown', button_7, (event) => event.preventDefault());
-
-							delegated('click', button_7, () => {
-								const first = get$1(node).cells.length;
-
-								addRow(get$1(rows) - 1);
-								focusCell(first, false);
-							});
-
-							delegated('mousedown', button_8, (event) => event.preventDefault());
-
-							delegated('click', button_8, () => {
-								addColumn(get$1(node).columns - 1);
-							});
-
-							append($$anchor, figure_1);
-						},
-						$$slots: { default: true }
-					});
-				}
-			},
-			$$slots: { default: true }
-		});
-
-		pop();
-	}
-
-	delegate([
-		'keydown',
-		'keyup',
-		'beforeinput',
-		'input',
-		'mousedown',
-		'pointerdown',
-		'click'
-	]);
-
-	const VIEWS = [
-	  { id: "", label: "Cards" },
-	  { id: "table", label: "Table" },
-	  { id: "kanban", label: "Board" }
-	];
-	const ORDERINGS = [
-	  { id: "", label: "Position, then date" },
-	  { id: "chronological", label: "Date" },
-	  { id: "alphabetical", label: "Title" }
-	];
-	function readListing(line) {
-	  const [pages, search = ""] = line.trim().split(/\?(.*)/s);
-	  const params = new URLSearchParams(search);
-	  const flag = (name) => params.has(name) && !/^(false|0|no|off)$/i.test(params.get(name) ?? "");
-	  return {
-	    pages,
-	    view: params.get("view") ?? "",
-	    column: params.get("column") ?? "",
-	    columns: params.get("columns") ?? "",
-	    properties: params.get("properties") ?? "",
-	    count: params.get("count") ?? "",
-	    tag: params.get("tag") ?? "",
-	    ordering: params.get("ordering") ?? "",
-	    position: params.get("position") ?? "",
-	    reverse: flag("reverse"),
-	    content: flag("content"),
-	    rest: [...params].filter(([name]) => !KNOWN.has(name))
-	  }
-	}
-	const KNOWN = new Set(["view", "column", "columns", "properties", "count", "tag", "ordering", "position", "reverse", "content"]);
-	function writeListing(listing) {
-	  const entries = [
-	    ["view", listing.view],
-	    ["column", listing.column && listing.column !== DEFAULT_COLUMN ? listing.column : ""],
-	    ["columns", (listing.columns ?? "").split(",").map(value => value.trim()).filter(Boolean).join(",")],
-	    ["properties", listing.properties.replace(/\s+/g, "")],
-	    ["count", String(listing.count ?? "").trim()],
-	    ["tag", listing.tag.trim().replace(/^#/, "")],
-	    ["ordering", listing.ordering],
-	    ["position", (listing.position ?? "").trim()],
-	    ["reverse", listing.reverse ? "true" : ""],
-	    ["content", listing.content ? "true" : ""],
-	    ...listing.rest
-	  ].filter(([, value]) => value);
-	  const search = entries.map(([name, value]) => `${name}=${value}`).join("&");
-	  return `${listing.pages.trim() || "./*"}${search ? `?${search}` : ""}`
-	}
-
-	const DELETED = "vowel-editor-deleted";
-	async function goWhenBuilt(url) {
-	  for (let attempt = 0; attempt < 40; attempt++) {
-	    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null);
-	    if (response?.ok) break
-	    await new Promise(resolve => setTimeout(resolve, 150));
-	  }
-	  if (dirtyState()) await save();
-	  location.href = url;
-	}
-	async function newPage(where = {}) {
-	  const listed = await command("editor-folders", where.parentURL ? { parentURL: where.parentURL } : {}).catch(() => ({ folders: [] }));
-	  const start = listed.parent ?? currentFolder();
-	  const existing = listed.folders.map(folder => folder.path);
-	  const folders = existing.includes(start) ? existing : [...existing, start].sort();
-	  const state = { titleValue: "", pageKind: where.kind ?? "page", folder: start, error: null, restorable: null };
-	  for (;;) {
-	    const answer = await ask({ ...state, kind: "newPage", folders, newFolders: folders.filter(folder => !existing.includes(folder)) });
-	    if (!answer) return
-	    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, folder: answer.folder, error: null, restorable: null });
-	    if (answer.restore) {
-	      const restored = await command("editor-restore", { path: answer.restore });
-	      toast("Restored the page.");
-	      return goWhenBuilt(restored.url)
-	    }
-	    const result = await command("editor-create", { folder: answer.folder, title: answer.title, kind: answer.kind }).catch(error => ({ error: "failed", message: error.message }));
-	    if (!result.error) {
-	      toast(`Created ${result.path}.`);
-	      return goWhenBuilt(result.url)
-	    }
-	    state.error = result.message;
-	    state.restorable = result.deleted ? result.path : null;
-	  }
-	}
-	async function openInternal(element) {
-	  const href = element.dataset.href;
-	  if (href) {
-	    if (dirtyState()) await save();
-	    location.href = href;
-	    return
-	  }
-	  const title = (element.dataset.target ?? "").split("#")[0].split("/").at(-1).trim();
-	  if (!title) return
-	  const yes = await ask({ kind: "confirm", title: `Create “${title}”?`, message: `No page is called ${title} yet. Make one in ${currentFolder() || "the site's root"}, and go to it?`, confirm: "Create page" });
-	  if (!yes) return
-	  const result = await command("editor-create", { folder: currentFolder(), title }).catch(error => ({ error: "failed", message: error.message }));
-	  if (result.error) {
-	    toast(result.message, "error");
-	    return
-	  }
-	  return goWhenBuilt(result.url)
-	}
-	function currentFolder() {
-	  const path = app.path ?? "";
-	  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
-	}
-	async function deletePage() {
-	  if (!app.path) return
-	  const title = app.title.value || app.path;
-	  const confirmed = await ask({
-	    kind: "confirm",
-	    title: `Delete “${title}”?`,
-	    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
-	    confirm: "Delete",
-	    danger: true
-	  });
-	  if (!confirmed) return
-	  if (dirtyState()) await save();
-	  const first = await command("editor-delete", { path: app.path });
-	  const result = first.warning
-	    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
-	    : first;
-	  if (!result) return
-	  if (result.error) {
-	    toast(result.message, "error");
-	    return
-	  }
-	  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }));
-	  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")];
-	  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/";
-	  location.href = parent;
-	}
-	function offerUndo() {
-	  const stored = sessionStorage.getItem(DELETED);
-	  if (!stored) return
-	  sessionStorage.removeItem(DELETED);
-	  const { path, title, url } = JSON.parse(stored);
-	  toast(`Deleted “${title}”.`, "info", {
-	    label: "Undo",
-	    run: async () => {
-	      await command("editor-restore", { path });
-	      goWhenBuilt(url);
-	    }
-	  });
-	}
-	async function editSource() {
-	  if (!app.path) return
-	  if (dirtyState()) await save();
-	  const opened = await command("editor-open", { path: app.path });
-	  if (opened.missing) return
-	  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true });
-	  if (text === null || text === undefined || text === opened.text) return
-	  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text });
-	  if (result.error === "conflict") {
-	    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true });
-	    if (!overwrite) return
-	    await command("editor-replace", { path: app.path, hash: null, text, force: true });
-	  }
-	  await reload();
-	  toast("Saved the page's source.");
-	}
-
 	function forwardRef(render) {
 	  return { render }
 	}
@@ -14275,7 +13250,7 @@ ${fallback_html}`;
 	  edit: svg(Pencil1Icon),
 	  page: svg(ReaderIcon),
 	  read: svg(ReaderIcon),
-	  edit: svg(Pencil2Icon),
+	  editMode: svg(Pencil2Icon),
 	  table: svg(TableIcon),
 	  board: svg(ViewVerticalIcon),
 	  info: svg(InfoCircledIcon),
@@ -14293,6 +13268,1091 @@ ${fallback_html}`;
 	  lock: svg(LockClosedIcon),
 	  check: svg(CheckIcon)
 	};
+
+	const rendered = new SvelteMap();
+	const ui = proxy({ dialog: null, toast: null });
+	function ask(dialog) {
+		return new Promise((resolve) => {
+			ui.dialog = {
+				...dialog,
+				resolve: (value) => {
+					ui.dialog = null;
+					resolve(value);
+				}
+			};
+		});
+	}
+	function toast(message, tone = "info", action = null) {
+		const id = Symbol();
+		ui.toast = { id, message, tone, action };
+		document.ariaNotify?.(action ? `${message} Actions available.` : message);
+		const later = () => {
+			if (ui.toast?.id !== id) return;
+			if (document.activeElement?.closest(".vowel-toast")) return setTimeout(later, 2000);
+			ui.toast = null;
+		};
+		setTimeout(later, tone === "error" || action ? 8000 : 3500);
+	}
+	const internalLinks = new SvelteMap();
+	function collectInternalLinks(root) {
+		if (!root) return;
+		for (const link of root.querySelectorAll("a.wikilink[data-note][href]")) {
+			const note = link.dataset.note.trim().toLowerCase();
+			const section = link.dataset.section ? `#${link.dataset.section.trim().toLowerCase()}` : "";
+			const href = link.getAttribute("href");
+			internalLinks.set(`note:${note}${section}`, href);
+			if (!internalLinks.has(`note:${note}`)) internalLinks.set(`note:${note}`, href.split("#")[0]);
+		}
+		for (const link of root.querySelectorAll("a.hashtag[href]")) internalLinks.set(`tag:${link.textContent.trim().toLowerCase()}`, link.getAttribute("href"));
+	}
+	function hrefOfNote(target) {
+		const key = (target ?? "").trim().toLowerCase();
+		return internalLinks.get(`note:${key}`) ?? internalLinks.get(`note:${key.split("#")[0]}`) ?? null;
+	}
+	function hrefOfTag(tag) {
+		const name = (tag ?? "").replace(/^#/, "").toLowerCase();
+		return internalLinks.get(`tag:#${name}`) ?? internalLinks.get(`tag:${name}`) ?? `/tags/${name}`;
+	}
+
+	var root$t = from_html(`<button type="button" class="vowel-button"><!>Edit code</button>`);
+	var root_1$j = from_html(`<!><label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`, 1);
+	var root_2$g = from_html(`<div class="vowel-diagram-drawn svelte-xu6hes" contenteditable="false"></div>`);
+	var root_3$e = from_html(`<!><!><pre><!></pre>`, 1);
+	var root_4$a = from_html(`<label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`);
+	var root_5$9 = from_html(`<!><!>`, 1);
+
+	const $$css$f = {
+		hash: 'svelte-xu6hes',
+		code: '\n  /* Reading, a diagram is only its drawing, as on the page. */html[data-vowel-mode=read] .vowel-diagram:has(.vowel-diagram-drawn) > pre {display:none;}\n\n  /* The drawing is the build\'s figure\'s content, its title and its\n     svg, laid out as the figure lays them out. */.vowel-diagram-drawn.svelte-xu6hes {display:contents;user-select:none;}\n\n  /* The code is the content\'s width, under the drawing, as a code\n     block is, not centered with the drawing. */.vowel-diagram > pre {align-self:stretch;margin-block-start:1lh;&[hidden] {display:none;}}'
+	};
+
+	function CodeBlock($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$f);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const languageClass = user_derived(() => get$1(node).language ? `language-${get$1(node).language}` : "");
+
+		// A mermaid block's diagram, as the page last built it (app.svelte.js),
+		// its title and its drawing. The block shows the diagram, and its code
+		// under "Edit code", or always when the build couldn't draw it.
+		const diagram = user_derived(() => get$1(node).language === "mermaid" ? rendered.get(get$1(node).id) : null);
+
+		let editingCode = state(false);
+		const codePath = user_derived(() => [...$$props.path, "code"]);
+
+		// The caret in the code (an undo can put it there) shows the code too.
+		const caretInCode = user_derived(() => {
+			const selection = svedit.session.selection;
+
+			return selection?.type === "text" && get$1(codePath).every((step, index) => selection.path?.[index] === step);
+		});
+
+		const showCode = user_derived(() => !get$1(diagram) || get$1(editingCode) || get$1(caretInCode));
+
+		/**
+		 * Shows the code with the caret at its end, once it is on the page,
+		 * or hides it again.
+		 */
+		async function toggleCode() {
+			set(editingCode, !get$1(showCode));
+
+			if (!get$1(editingCode)) return;
+
+			await tick();
+			document.querySelector("main .svedit-canvas")?.focus();
+
+			const end = get$1(node).code.content.length;
+			const tr = svedit.session.tr;
+
+			tr.set_selection({
+				type: "text",
+				path: get$1(codePath),
+				anchor_offset: end,
+				focus_offset: end
+			});
+
+			svedit.session.apply(tr);
+		}
+
+		function setLanguage(event) {
+			const value = event.currentTarget.value.trim().toLowerCase();
+
+			if (value === get$1(node).language) return;
+
+			const tr = svedit.session.tr;
+
+			tr.set([...$$props.path, "language"], value);
+			svedit.session.apply(tr);
+		}
+
+		/** Enter in the language's field is done with it. */
+		function commit(event) {
+			if (event.key !== "Enter" || event.isComposing) return;
+
+			event.preventDefault();
+			event.currentTarget.blur();
+		}
+
+		var fragment = comment();
+		var node_1 = first_child(fragment);
+
+		{
+			var consequent_2 = ($$anchor) => {
+				Node$1($$anchor, {
+					get path() {
+						return $$props.path;
+					},
+					tag: 'figure',
+					class: 'diagram vowel-diagram',
+					children: ($$anchor, $$slotProps) => {
+						var fragment_2 = root_3$e();
+						var node_2 = first_child(fragment_2);
+
+						BlockBar(node_2, {
+							get path() {
+								return $$props.path;
+							},
+							label: 'Diagram',
+							children: ($$anchor, $$slotProps) => {
+								var fragment_3 = root_1$j();
+								var node_3 = first_child(fragment_3);
+
+								{
+									var consequent = ($$anchor) => {
+										var button = root$t();
+										var node_4 = child(button);
+
+										html(node_4, () => ICONS.code);
+										template_effect(() => set_attribute(button, 'aria-pressed', get$1(showCode)));
+										delegated('mousedown', button, (event) => event.preventDefault());
+										delegated('click', button, toggleCode);
+										append($$anchor, button);
+									};
+
+									if_block(node_3, ($$render) => {
+										if (get$1(diagram)) $$render(consequent);
+									});
+								}
+
+								var label = sibling(node_3);
+								var input = sibling(child(label));
+								template_effect(() => set_value(input, get$1(node).language));
+								delegated('change', input, setLanguage);
+								delegated('keydown', input, commit);
+								append($$anchor, fragment_3);
+							},
+							$$slots: { default: true }
+						});
+
+						var node_5 = sibling(node_2);
+
+						{
+							var consequent_1 = ($$anchor) => {
+								var div = root_2$g();
+
+								html(div, () => get$1(diagram), true);
+								append($$anchor, div);
+							};
+
+							if_block(node_5, ($$render) => {
+								if (get$1(diagram)) $$render(consequent_1);
+							});
+						}
+
+						var pre = sibling(node_5);
+						var node_6 = child(pre);
+
+						TextProperty(node_6, {
+							tag: 'code',
+							get class() {
+								return get$1(languageClass);
+							},
+
+							get path() {
+								return get$1(codePath);
+							},
+							placeholder: 'Diagram'
+						});
+
+						template_effect(() => {
+							set_class(pre, 1, clsx(get$1(languageClass)), 'svelte-xu6hes');
+							set_attribute(pre, 'hidden', !get$1(showCode));
+						});
+
+						append($$anchor, fragment_2);
+					},
+					$$slots: { default: true }
+				});
+			};
+
+			var alternate = ($$anchor) => {
+				Node$1($$anchor, {
+					get path() {
+						return $$props.path;
+					},
+					tag: 'pre',
+					get class() {
+						return get$1(languageClass);
+					},
+
+					children: ($$anchor, $$slotProps) => {
+						var fragment_5 = root_5$9();
+						var node_7 = first_child(fragment_5);
+
+						BlockBar(node_7, {
+							get path() {
+								return $$props.path;
+							},
+							label: 'Code',
+							children: ($$anchor, $$slotProps) => {
+								var label_1 = root_4$a();
+								var input_1 = sibling(child(label_1));
+								template_effect(() => set_value(input_1, get$1(node).language));
+								delegated('change', input_1, setLanguage);
+								delegated('keydown', input_1, commit);
+								append($$anchor, label_1);
+							},
+							$$slots: { default: true }
+						});
+
+						var node_8 = sibling(node_7);
+
+						{
+							let $0 = user_derived(() => [...$$props.path, "code"]);
+
+							TextProperty(node_8, {
+								tag: 'code',
+								get class() {
+									return get$1(languageClass);
+								},
+
+								get path() {
+									return get$1($0);
+								},
+								placeholder: 'Code'
+							});
+						}
+
+						append($$anchor, fragment_5);
+					},
+					$$slots: { default: true }
+				});
+			};
+
+			if_block(node_1, ($$render) => {
+				if (get$1(node).language === "mermaid") $$render(consequent_2); else $$render(alternate, -1);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['mousedown', 'click', 'change', 'keydown']);
+
+	var root$s = from_html(`<hr contenteditable="false"/>`);
+
+	function ThematicBreak($$anchor, $$props) {
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				var hr = root$s();
+
+				append($$anchor, hr);
+			},
+			$$slots: { default: true }
+		});
+	}
+
+	var root$r = from_html(`<figcaption> </figcaption>`);
+	var root_1$i = from_html(`<img/> <!>`, 1);
+	var root_2$f = from_html(`<div class="vowel-image-empty">Add an image</div>`);
+	var root_3$d = from_html(`<figure contenteditable="false" class="vowel-image" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit image</button></figure>`);
+
+	function Image($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const html$1 = user_derived(() => rendered.get(get$1(node).id));
+
+		function edit(event) {
+			event.preventDefault();
+			window.dispatchEvent(new CustomEvent("vowel-edit-image", { detail: { path: $$props.path } }));
+		}
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "url"]);
+
+					CustomProperty($$anchor, {
+						get path() {
+							return get$1($0);
+						},
+
+						children: ($$anchor, $$slotProps) => {
+							var figure = root_3$d();
+							var node_1 = child(figure);
+
+							{
+								var consequent = ($$anchor) => {
+									var fragment_2 = comment();
+									var node_2 = first_child(fragment_2);
+
+									html(node_2, () => get$1(html$1));
+									append($$anchor, fragment_2);
+								};
+
+								var consequent_2 = ($$anchor) => {
+									var fragment_3 = root_1$i();
+									var img = first_child(fragment_3);
+									var node_3 = sibling(img, 2);
+
+									{
+										var consequent_1 = ($$anchor) => {
+											var figcaption = root$r();
+											var text = only_child(figcaption, true);
+
+											template_effect(() => set_text(text, get$1(node).caption));
+											append($$anchor, figcaption);
+										};
+
+										if_block(node_3, ($$render) => {
+											if (get$1(node).caption) $$render(consequent_1);
+										});
+									}
+
+									template_effect(() => {
+										set_attribute(img, 'src', get$1(node).url);
+										set_attribute(img, 'alt', get$1(node).alt);
+									});
+
+									append($$anchor, fragment_3);
+								};
+
+								var alternate = ($$anchor) => {
+									var div = root_2$f();
+
+									append($$anchor, div);
+								};
+
+								if_block(node_1, ($$render) => {
+									if (get$1(html$1)) $$render(consequent); else if (get$1(node).url) $$render(consequent_2, 1); else $$render(alternate, -1);
+								});
+							}
+
+							var button = sibling(node_1, 2);
+							delegated('mousedown', button, (event) => event.preventDefault());
+							delegated('click', button, edit);
+							append($$anchor, figure);
+						},
+						$$slots: { default: true }
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate(['mousedown', 'click']);
+
+	var root$q = from_html(`<div class="vowel-raw-rendered"></div>`);
+	var root_1$h = from_html(`<pre class="vowel-raw-source"> </pre>`);
+	var root_2$e = from_html(`<div contenteditable="false" class="vowel-raw" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit markdown</button></div>`);
+
+	function Raw($$anchor, $$props) {
+		push($$props, true);
+
+		const svedit = getContext("svedit");
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const html$1 = user_derived(() => rendered.get(get$1(node).id));
+
+		// Edited as markdown in a dialog: a textarea inside the editable
+		// canvas would have its keys taken by the editor.
+		function edit(event) {
+			event.preventDefault();
+			window.dispatchEvent(new CustomEvent("vowel-edit-raw", { detail: { path: $$props.path } }));
+		}
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "markdown"]);
+
+					CustomProperty($$anchor, {
+						get path() {
+							return get$1($0);
+						},
+
+						children: ($$anchor, $$slotProps) => {
+							var div = root_2$e();
+							var node_1 = child(div);
+
+							{
+								var consequent = ($$anchor) => {
+									var div_1 = root$q();
+
+									html(div_1, () => get$1(html$1), true);
+									append($$anchor, div_1);
+								};
+
+								var alternate = ($$anchor) => {
+									var pre = root_1$h();
+									var text = only_child(pre, true);
+
+									template_effect(() => set_text(text, get$1(node).markdown || "Empty markdown block"));
+									append($$anchor, pre);
+								};
+
+								if_block(node_1, ($$render) => {
+									if (get$1(html$1)) $$render(consequent); else $$render(alternate, -1);
+								});
+							}
+
+							var button = sibling(node_1, 2);
+							delegated('mousedown', button, (event) => event.preventDefault());
+							delegated('click', button, edit);
+							append($$anchor, div);
+						},
+						$$slots: { default: true }
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate(['mousedown', 'click']);
+
+	const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+	function escape(text) {
+	  return text.replace(/[&<>"]/g, character => ESCAPES[character])
+	}
+	const RULES = [
+	  [/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => `<span class="vowel-wikilink">${label ?? target}</span>`],
+	  [/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text) => `<span class="vowel-link">${text}</span>`],
+	  [/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, (_, __, text) => `<strong>${text}</strong>`],
+	  [/(?<![*_\w])([*_])(?=\S)(.+?)(?<=\S)\1(?![*_\w])/g, (_, __, text) => `<em>${text}</em>`],
+	  [/~~(?=\S)(.+?)(?<=\S)~~/g, (_, text) => `<del>${text}</del>`],
+	  [/==(?=\S)(.+?)(?<=\S)==/g, (_, text) => `<mark>${text}</mark>`],
+	  [/(^|\s)(#[\w\-/]*\w)/g, (_, space, tag) => `${space}<span class="vowel-hashtag">${tag}</span>`],
+	  [/\\([\\`*_{}[\]()#+\-.!|~=])/g, (_, character) => character]
+	];
+	function inlineHTML(markdown) {
+	  const codes = [];
+	  const shielded = escape(markdown ?? "").replace(/`([^`]+)`/g, (_, code) => {
+	    codes.push(code);
+	    return `\u0000${codes.length - 1}\u0000`
+	  });
+	  const html = RULES.reduce((text, [pattern, replace]) => text.replace(pattern, replace), shielded);
+	  return html.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${codes[Number(index)]}</code>`)
+	}
+
+	var root$p = from_html(`<button type="button"> </button>`);
+	var root_1$g = from_html(`<div class="vowel-table-tools vowel-menu svelte-v1dnzy" role="toolbar" aria-label="Table"><span class="group svelte-v1dnzy">Row <button type="button" title="Insert a row above" class="svelte-v1dnzy">↑＋</button> <button type="button" title="Insert a row below" class="svelte-v1dnzy">↓＋</button> <button type="button" title="Delete this row" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy">Column <button type="button" title="Insert a column to the left" class="svelte-v1dnzy">←＋</button> <button type="button" title="Insert a column to the right" class="svelte-v1dnzy">→＋</button> <button type="button" title="Delete this column" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy"></span></div>`);
+	var root_2$d = from_html(`<div class="cell svelte-v1dnzy" contenteditable="plaintext-only" role="textbox" tabindex="0"></div>`);
+	var root_3$c = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
+	var root_4$9 = from_html(`<tr></tr>`);
+	var root_5$8 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
+
+	const $$css$e = {
+		hash: 'svelte-v1dnzy',
+		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:inherit;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:10px;padding:6px 8px;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:color-mix(in oklab, currentColor 60%, transparent);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
+	};
+
+	function Table($$anchor, $$props) {
+		push($$props, true);
+		append_styles$1($$anchor, $$css$e);
+
+		// A table, edited in place: each cell is its markdown while the caret
+		// is in it, and rendered otherwise. Tab and Enter move between cells,
+		// and run past the end into a new row. The cells are an island in the
+		// editor: their keys and input never reach Svedit, which owns
+		// everything else on the page.
+		const svedit = getContext("svedit");
+
+		const node = user_derived(() => svedit.session.get($$props.path));
+		const rows = user_derived(() => Math.ceil(get$1(node).cells.length / get$1(node).columns));
+		let editing = state(null);
+		let figure = state(null);
+
+		/** Commits new cells (and columns and alignments) as one change. */
+		function commit(
+			cells,
+			columns = get$1(node).columns,
+			align = get$1(node).align
+		) {
+			const tr = svedit.session.tr;
+
+			tr.set([...$$props.path, "cells"], cells);
+
+			if (columns !== get$1(node).columns) tr.set([...$$props.path, "columns"], columns);
+			if (align !== get$1(node).align) tr.set([...$$props.path, "align"], align);
+
+			svedit.session.apply(tr);
+		}
+
+		async function focusCell(index, atEnd = true) {
+			set(editing, index, true);
+			await tick();
+
+			const cell = get$1(figure)?.querySelector(`[data-cell="${index}"]`);
+
+			if (!cell) return;
+
+			cell.focus();
+
+			const range = document.createRange();
+
+			range.selectNodeContents(cell);
+			range.collapse(!atEnd);
+
+			const selection = window.getSelection();
+
+			selection.removeAllRanges();
+			selection.addRange(range);
+		}
+
+		/** The cell's text, set once when it opens, so typing is never re-rendered under the caret. */
+		function cellText(element, index) {
+			element.textContent = untrack(() => get$1(node).cells[index] ?? "");
+		}
+
+		function oninput(event, index) {
+			const value = event.currentTarget.textContent.replace(/\n/g, " ");
+
+			commit(get$1(node).cells.map((cell, at) => at === index ? value : cell));
+		}
+
+		const addRow = (after) => {
+			const cells = [...get$1(node).cells];
+
+			cells.splice((after + 1) * get$1(node).columns, 0, ...Array(get$1(node).columns).fill(""));
+			commit(cells);
+		};
+
+		const removeRow = (row) => {
+			if (get$1(rows) <= 1) return;
+
+			const cells = [...get$1(node).cells];
+
+			cells.splice(row * get$1(node).columns, get$1(node).columns);
+			commit(cells);
+		};
+
+		const addColumn = (after) => {
+			const columns = get$1(node).columns + 1;
+
+			const cells = Array.from({ length: get$1(rows) }, (_, row) => {
+				const values = get$1(node).cells.slice(row * get$1(node).columns, (row + 1) * get$1(node).columns);
+
+				values.splice(after + 1, 0, "");
+
+				return values;
+			}).flat();
+
+			const align = [...get$1(node).align];
+
+			align.splice(after + 1, 0, "");
+			commit(cells, columns, align);
+		};
+
+		const removeColumn = (column) => {
+			if (get$1(node).columns <= 1) return;
+
+			const cells = get$1(node).cells.filter((_, index) => index % get$1(node).columns !== column);
+
+			commit(cells, get$1(node).columns - 1, get$1(node).align.filter((_, index) => index !== column));
+		};
+
+		const alignColumn = (column, value) => commit(get$1(node).cells, get$1(node).columns, get$1(node).align.map((current, index) => index === column ? value : current));
+
+		async function onkeydown(event, index) {
+			const last = get$1(node).cells.length - 1;
+
+			if (event.key === "Tab") {
+				event.preventDefault();
+
+				if (event.shiftKey) return index > 0 && focusCell(index - 1);
+
+				if (index === last) {
+					addRow(get$1(rows) - 1);
+					await tick();
+				}
+
+				return focusCell(index + 1, false);
+			}
+
+			if (event.key === "Enter" && !event.isComposing) {
+				event.preventDefault();
+
+				const below = index + get$1(node).columns;
+
+				if (below > last) {
+					addRow(get$1(rows) - 1);
+					await tick();
+				}
+
+				return focusCell(below);
+			}
+
+			if (event.key === "Escape") {
+				event.preventDefault();
+				set(editing, null);
+				event.currentTarget.blur();
+			}
+		}
+
+		// Everything that happens in the table stays in it: Svedit listens
+		// for keys, input, clipboard and pointer events on the canvas and the
+		// window, and would take them for its own selection. Svelte delegates
+		// most events to the root it is mounted on, Svedit's handlers among
+		// them, so those are stopped by a Svelte handler on the table, after
+		// the cells' own; the rest (the clipboard, drops, composition) Svelte
+		// doesn't delegate, and are stopped where they pass the table.
+		const stop = (event) => event.stopPropagation();
+
+		function isolate(element) {
+			const types = [
+				"paste",
+				"copy",
+				"cut",
+				"keypress",
+				"compositionstart",
+				"compositionend",
+				"drop",
+				"dragover"
+			];
+
+			for (const type of types) element.addEventListener(type, stop);
+
+			return () => types.forEach((type) => element.removeEventListener(type, stop));
+		}
+
+		const column = user_derived(() => get$1(editing) === null ? null : get$1(editing) % get$1(node).columns);
+
+		const row = user_derived(() => get$1(editing) === null
+			? null
+			: Math.floor(get$1(editing) / get$1(node).columns));
+
+		Node$1($$anchor, {
+			get path() {
+				return $$props.path;
+			},
+
+			children: ($$anchor, $$slotProps) => {
+				{
+					let $0 = user_derived(() => [...$$props.path, "cells"]);
+
+					CustomProperty($$anchor, {
+						get path() {
+							return get$1($0);
+						},
+
+						children: ($$anchor, $$slotProps) => {
+							var figure_1 = root_5$8();
+							var node_1 = child(figure_1);
+
+							{
+								var consequent = ($$anchor) => {
+									var div = root_1$g();
+									var span = child(div);
+									var button = sibling(child(span));
+									var button_1 = sibling(button, 2);
+									var button_2 = sibling(button_1, 2);
+
+									var span_1 = sibling(span, 2);
+									var button_3 = sibling(child(span_1));
+									var button_4 = sibling(button_3, 2);
+									var button_5 = sibling(button_4, 2);
+
+									var span_2 = sibling(span_1, 2);
+
+									each(
+										span_2,
+										20,
+										() => [
+											["", "Default"],
+											["left", "Left"],
+											["center", "Center"],
+											["right", "Right"]
+										],
+										index,
+										($$anchor, $$item) => {
+											var $$array = user_derived(() => to_array($$item, 2));
+											let value = () => get$1($$array)[0];
+											let label = () => get$1($$array)[1];
+											var button_6 = root$p();
+											let classes;
+											var text = only_child(button_6, true);
+
+											template_effect(
+												($0) => {
+													set_attribute(button_6, 'title', `Align ${$0 ?? ''}`);
+													classes = set_class(button_6, 1, 'svelte-v1dnzy', null, classes, { on: (get$1(node).align[get$1(column)] ?? "") === value() });
+													set_text(text, label());
+												},
+												[() => label().toLowerCase()]
+											);
+
+											delegated('mousedown', button_6, (event) => event.preventDefault());
+
+											delegated('click', button_6, () => {
+												alignColumn(get$1(column), value());
+											});
+
+											append($$anchor, button_6);
+										}
+									);
+
+									template_effect(() => {
+										button_2.disabled = get$1(rows) <= 1;
+										button_5.disabled = get$1(node).columns <= 1;
+									});
+
+									delegated('mousedown', button, (event) => event.preventDefault());
+
+									delegated('click', button, () => {
+										addRow(get$1(row) - 1);
+									});
+
+									delegated('mousedown', button_1, (event) => event.preventDefault());
+
+									delegated('click', button_1, () => {
+										addRow(get$1(row));
+									});
+
+									delegated('mousedown', button_2, (event) => event.preventDefault());
+
+									delegated('click', button_2, () => {
+										removeRow(get$1(row));
+										set(editing, null);
+									});
+
+									delegated('mousedown', button_3, (event) => event.preventDefault());
+
+									delegated('click', button_3, () => {
+										addColumn(get$1(column) - 1);
+									});
+
+									delegated('mousedown', button_4, (event) => event.preventDefault());
+
+									delegated('click', button_4, () => {
+										addColumn(get$1(column));
+									});
+
+									delegated('mousedown', button_5, (event) => event.preventDefault());
+
+									delegated('click', button_5, () => {
+										removeColumn(get$1(column));
+										set(editing, null);
+									});
+
+									append($$anchor, div);
+								};
+
+								if_block(node_1, ($$render) => {
+									if (get$1(editing) !== null) $$render(consequent);
+								});
+							}
+
+							var table = sibling(node_1, 2);
+
+							each(table, 20, () => Array.from({ length: get$1(rows) }, (_, index) => index), (rowIndex) => rowIndex, ($$anchor, rowIndex) => {
+								var tr_1 = root_4$9();
+
+								each(tr_1, 20, () => Array.from({ length: get$1(node).columns }, (_, index) => rowIndex * get$1(node).columns + index), (index) => index, ($$anchor, index) => {
+									const Cell = user_derived(() => rowIndex === 0 ? "th" : "td");
+									var fragment_2 = comment();
+									var node_2 = first_child(fragment_2);
+
+									element(node_2, () => get$1(Cell), false, ($$element, $$anchor) => {
+										attribute_effect(
+											$$element,
+											() => ({
+												class: '',
+												style: '',
+												[STYLE]: {
+													'text-align': get$1(node).align[index % get$1(node).columns] || null
+												}
+											}),
+											void 0,
+											void 0,
+											void 0,
+											'svelte-v1dnzy'
+										);
+
+										var fragment_3 = comment();
+										var node_3 = first_child(fragment_3);
+
+										{
+											var consequent_1 = ($$anchor) => {
+												var div_1 = root_2$d();
+
+												attach(div_1, () => (element) => cellText(element, index));
+												template_effect(() => set_attribute(div_1, 'data-cell', index));
+												delegated('input', div_1, (event) => oninput(event, index));
+												delegated('keydown', div_1, (event) => onkeydown(event, index));
+
+												event('blur', div_1, () => {
+													if (get$1(editing) === index) set(editing, null);
+												});
+
+												append($$anchor, div_1);
+											};
+
+											var alternate = ($$anchor) => {
+												var div_2 = root_3$c();
+
+												html(div_2, () => inlineHTML(get$1(node).cells[index]), true);
+												template_effect(() => set_attribute(div_2, 'data-placeholder', rowIndex === 0 ? "Heading" : ""));
+												delegated('mousedown', div_2, (event) => event.preventDefault());
+
+												delegated('click', div_2, () => {
+													focusCell(index);
+												});
+
+												append($$anchor, div_2);
+											};
+
+											if_block(node_3, ($$render) => {
+												if (get$1(editing) === index) $$render(consequent_1); else $$render(alternate, -1);
+											});
+										}
+
+										append($$anchor, fragment_3);
+									});
+
+									append($$anchor, fragment_2);
+								});
+								append($$anchor, tr_1);
+							});
+
+							var button_7 = sibling(table, 2);
+							var button_8 = sibling(button_7, 2);
+							bind_this(figure_1, ($$value) => set(figure, $$value), () => get$1(figure));
+							attach(figure_1, () => isolate);
+							delegated('keydown', figure_1, stop);
+							delegated('keyup', figure_1, stop);
+							delegated('beforeinput', figure_1, stop);
+							delegated('input', figure_1, stop);
+							delegated('mousedown', figure_1, stop);
+							delegated('pointerdown', figure_1, stop);
+							delegated('click', figure_1, stop);
+							delegated('mousedown', button_7, (event) => event.preventDefault());
+
+							delegated('click', button_7, () => {
+								const first = get$1(node).cells.length;
+
+								addRow(get$1(rows) - 1);
+								focusCell(first, false);
+							});
+
+							delegated('mousedown', button_8, (event) => event.preventDefault());
+
+							delegated('click', button_8, () => {
+								addColumn(get$1(node).columns - 1);
+							});
+
+							append($$anchor, figure_1);
+						},
+						$$slots: { default: true }
+					});
+				}
+			},
+			$$slots: { default: true }
+		});
+
+		pop();
+	}
+
+	delegate([
+		'keydown',
+		'keyup',
+		'beforeinput',
+		'input',
+		'mousedown',
+		'pointerdown',
+		'click'
+	]);
+
+	const VIEWS = [
+	  { id: "", label: "Cards" },
+	  { id: "table", label: "Table" },
+	  { id: "kanban", label: "Board" }
+	];
+	const ORDERINGS = [
+	  { id: "", label: "Position, then date" },
+	  { id: "chronological", label: "Date" },
+	  { id: "alphabetical", label: "Title" }
+	];
+	function readListing(line) {
+	  const [pages, search = ""] = line.trim().split(/\?(.*)/s);
+	  const params = new URLSearchParams(search);
+	  const flag = (name) => params.has(name) && !/^(false|0|no|off)$/i.test(params.get(name) ?? "");
+	  return {
+	    pages,
+	    view: params.get("view") ?? "",
+	    column: params.get("column") ?? "",
+	    columns: params.get("columns") ?? "",
+	    properties: params.get("properties") ?? "",
+	    count: params.get("count") ?? "",
+	    tag: params.get("tag") ?? "",
+	    ordering: params.get("ordering") ?? "",
+	    position: params.get("position") ?? "",
+	    reverse: flag("reverse"),
+	    content: flag("content"),
+	    rest: [...params].filter(([name]) => !KNOWN.has(name))
+	  }
+	}
+	const KNOWN = new Set(["view", "column", "columns", "properties", "count", "tag", "ordering", "position", "reverse", "content"]);
+	function writeListing(listing) {
+	  const entries = [
+	    ["view", listing.view],
+	    ["column", listing.column && listing.column !== DEFAULT_COLUMN ? listing.column : ""],
+	    ["columns", (listing.columns ?? "").split(",").map(value => value.trim()).filter(Boolean).join(",")],
+	    ["properties", listing.properties.replace(/\s+/g, "")],
+	    ["count", String(listing.count ?? "").trim()],
+	    ["tag", listing.tag.trim().replace(/^#/, "")],
+	    ["ordering", listing.ordering],
+	    ["position", (listing.position ?? "").trim()],
+	    ["reverse", listing.reverse ? "true" : ""],
+	    ["content", listing.content ? "true" : ""],
+	    ...listing.rest
+	  ].filter(([, value]) => value);
+	  const search = entries.map(([name, value]) => `${name}=${value}`).join("&");
+	  return `${listing.pages.trim() || "./*"}${search ? `?${search}` : ""}`
+	}
+
+	const DELETED = "vowel-editor-deleted";
+	async function goWhenBuilt(url) {
+	  for (let attempt = 0; attempt < 40; attempt++) {
+	    const response = await fetch(url, { method: "HEAD", cache: "no-store" }).catch(() => null);
+	    if (response?.ok) break
+	    await new Promise(resolve => setTimeout(resolve, 150));
+	  }
+	  if (dirtyState()) await save();
+	  location.href = url;
+	}
+	async function newPage(where = {}) {
+	  const listed = await command("editor-folders", where.parentURL ? { parentURL: where.parentURL } : {}).catch(() => ({ folders: [] }));
+	  const start = listed.parent ?? currentFolder();
+	  const existing = listed.folders.map(folder => folder.path);
+	  const folders = existing.includes(start) ? existing : [...existing, start].sort();
+	  const state = { titleValue: "", pageKind: where.kind ?? "page", folder: start, error: null, restorable: null };
+	  for (;;) {
+	    const answer = await ask({ ...state, kind: "newPage", folders, newFolders: folders.filter(folder => !existing.includes(folder)) });
+	    if (!answer) return
+	    Object.assign(state, { titleValue: answer.title, pageKind: answer.kind, folder: answer.folder, error: null, restorable: null });
+	    if (answer.restore) {
+	      const restored = await command("editor-restore", { path: answer.restore });
+	      toast("Restored the page.");
+	      return goWhenBuilt(restored.url)
+	    }
+	    const result = await command("editor-create", { folder: answer.folder, title: answer.title, kind: answer.kind }).catch(error => ({ error: "failed", message: error.message }));
+	    if (!result.error) {
+	      toast(`Created ${result.path}.`);
+	      return goWhenBuilt(result.url)
+	    }
+	    state.error = result.message;
+	    state.restorable = result.deleted ? result.path : null;
+	  }
+	}
+	async function openInternal(element) {
+	  const href = element.dataset.href;
+	  if (href) {
+	    if (dirtyState()) await save();
+	    location.href = href;
+	    return
+	  }
+	  const title = (element.dataset.target ?? "").split("#")[0].split("/").at(-1).trim();
+	  if (!title) return
+	  const yes = await ask({ kind: "confirm", title: `Create “${title}”?`, message: `No page is called ${title} yet. Make one in ${currentFolder() || "the site's root"}, and go to it?`, confirm: "Create page" });
+	  if (!yes) return
+	  const result = await command("editor-create", { folder: currentFolder(), title }).catch(error => ({ error: "failed", message: error.message }));
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return
+	  }
+	  return goWhenBuilt(result.url)
+	}
+	function currentFolder() {
+	  const path = app.path ?? "";
+	  return path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : ""
+	}
+	async function deletePage() {
+	  if (!app.path) return
+	  const title = app.title.value || app.path;
+	  const confirmed = await ask({
+	    kind: "confirm",
+	    title: `Delete “${title}”?`,
+	    message: "The page leaves the site. Its file stays, marked status: deleted, so it can be restored.",
+	    confirm: "Delete",
+	    danger: true
+	  });
+	  if (!confirmed) return
+	  if (dirtyState()) await save();
+	  const first = await command("editor-delete", { path: app.path });
+	  const result = first.warning
+	    ? (await ask({ kind: "confirm", title: "Delete anyway?", message: first.message, confirm: "Delete", danger: true })) ? await command("editor-delete", { path: app.path, force: true }) : null
+	    : first;
+	  if (!result) return
+	  if (result.error) {
+	    toast(result.message, "error");
+	    return
+	  }
+	  sessionStorage.setItem(DELETED, JSON.stringify({ path: app.path, title, url: location.pathname }));
+	  const crumbs = [...document.querySelectorAll("main > nav[aria-label=Breadcrumbs] a[href]")];
+	  const parent = crumbs.at(-2)?.getAttribute("href") ?? "/";
+	  location.href = parent;
+	}
+	function offerUndo() {
+	  const stored = sessionStorage.getItem(DELETED);
+	  if (!stored) return
+	  sessionStorage.removeItem(DELETED);
+	  const { path, title, url } = JSON.parse(stored);
+	  toast(`Deleted “${title}”.`, "info", {
+	    label: "Undo",
+	    run: async () => {
+	      await command("editor-restore", { path });
+	      goWhenBuilt(url);
+	    }
+	  });
+	}
+	async function editSource() {
+	  if (!app.path) return
+	  if (dirtyState()) await save();
+	  const opened = await command("editor-open", { path: app.path });
+	  if (opened.missing) return
+	  const text = await ask({ kind: "markdown", title: app.path, value: opened.text, wide: true });
+	  if (text === null || text === undefined || text === opened.text) return
+	  const result = await command("editor-replace", { path: app.path, hash: opened.hash, text });
+	  if (result.error === "conflict") {
+	    const overwrite = await ask({ kind: "confirm", title: "The file changed", message: `${result.message} Write yours over it?`, confirm: "Overwrite", danger: true });
+	    if (!overwrite) return
+	    await command("editor-replace", { path: app.path, hash: null, text, force: true });
+	  }
+	  await reload();
+	  toast("Saved the page's source.");
+	}
 
 	var root$o = from_html(`<button type="button"> </button>`);
 	var root_1$f = from_html(`<code class="svelte-1yf0bl5"> </code> <span class="views svelte-1yf0bl5" role="group" aria-label="View"></span> <button type="button" class="settings svelte-1yf0bl5">Settings</button>`, 1);
@@ -15355,8 +15415,7 @@ ${fallback_html}`;
 	const placement = { footnotes: null };
 	let built = null;
 	function renderDiagram(id, element) {
-		const svg = element?.matches("figure.diagram") ? element.querySelector("svg") : null;
-		if (svg) rendered.set(id, svg.outerHTML);
+		if (element?.matches("figure.diagram")) rendered.set(id, element.innerHTML);
 	}
 	function fingerprintOf(id, nodes) {
 		const node = nodes[id];
@@ -18174,7 +18233,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	var root$a = from_html(`<button type="button" class="vowel-button icon-only svelte-dpnecf"></button>`);
 	var root_1$9 = from_html(`<div class="vowel-selection-bar vowel-surface svelte-dpnecf" data-vowel-client="" role="toolbar" aria-label="Mark the selection"></div>`);
-	var root_2$8 = from_html(`<div class="vowel-selection-bar vowel-surface svelte-dpnecf" data-vowel-client="" role="toolbar" aria-label="Mark"><button type="button" class="vowel-button svelte-dpnecf"><!><span> </span></button></div>`);
+	var root_2$8 = from_html(`<div class="vowel-selection-bar vowel-surface svelte-dpnecf" data-vowel-client="" role="toolbar" aria-label="Mark"><button type="button" class="vowel-button icon-only svelte-dpnecf"></button></div>`);
 
 	const $$css$8 = {
 		hash: 'svelte-dpnecf',
@@ -18375,17 +18434,13 @@ html[data-vowel-editing] main>h1:empty::before {
 				const name = user_derived(() => get$1(target).type === "highlight" ? "Remove highlight" : "Remove strikethrough");
 				var div_1 = root_2$8();
 				var button_1 = child(div_1);
-				var node_2 = child(button_1);
 
-				html(node_2, () => ICONS[get$1(target).type]);
-
-				var span = sibling(node_2);
-				var text = only_child(span, true);
+				html(button_1, () => ICONS.close, true);
 
 				template_effect(() => {
 					set_style(div_1, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`);
 					set_attribute(button_1, 'title', get$1(name));
-					set_text(text, get$1(name));
+					set_attribute(button_1, 'aria-label', get$1(name));
 				});
 
 				delegated('mousedown', button_1, keep);
@@ -20240,7 +20295,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		var span_1 = sibling(input, 2);
 		let classes_1;
 
-		html(span_1, () => ICONS.edit, true);
+		html(span_1, () => ICONS.editMode, true);
 
 		template_effect(() => {
 			set_attribute(label, 'title', get$1(editing)
@@ -23151,6 +23206,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	function mountHost(Component, props = {}, target = document.body) {
 	  const host = document.createElement("div");
 	  host.dataset.vowelClient = "";
+	  host.style.display = "contents";
 	  target.append(host);
 	  return { host, component: mount(Component, { target: host, props }) }
 	}
