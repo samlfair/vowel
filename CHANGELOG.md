@@ -1,3 +1,13 @@
+## [0.9.0-beta.9](https://github.com/samlfair/vowel/compare/v0.9.0-beta.8...v0.9.0-beta.9) (2026-12-10)
+
+### Features
+
+* apply the editor's twelfth review and split the docs navs ([054d4ef](https://github.com/samlfair/vowel/commit/054d4ef538a574bd2192fb495fee2fc88776207b))
+
+### Bug Fixes
+
+* write a folder setting that matches vowel's fallback, such as theme: blog ([77afba0](https://github.com/samlfair/vowel/commit/77afba0d47cd7d0da85ded7cb66e4232e9fff466))
+
 ## [0.9.0-beta.8](https://github.com/samlfair/vowel/compare/v0.9.0-beta.7...v0.9.0-beta.8) (2026-12-10)
 
 ### ⚠ BREAKING CHANGES
