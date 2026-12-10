@@ -14361,7 +14361,7 @@ ${fallback_html}`;
 	var root_3$b = from_html(`<span class="kind svelte-1yf0bl5"> </span> <!>`, 1);
 	var root_4$8 = from_html(`<div class="rendered svelte-1yf0bl5"></div>`);
 	var root_5$7 = from_html(`<p class="pending svelte-1yf0bl5"> </p>`);
-	var root_6$6 = from_html(`<div contenteditable="false" data-vowel-raw=""><!></div>`);
+	var root_6$7 = from_html(`<div contenteditable="false" data-vowel-raw=""><!></div>`);
 	var root_7$6 = from_html(`<!> <!>`, 1);
 
 	const $$css$d = {
@@ -14821,7 +14821,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var div = root_6$6();
+							var div = root_6$7();
 							let classes_1;
 							var node_4 = child(div);
 
@@ -16916,7 +16916,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$9 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
 	var root_4$7 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div>`);
 	var root_5$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span><span class="more svelte-16s9cnx"> </span></button> <!>`, 1);
-	var root_6$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
+	var root_6$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
 	var root_7$5 = from_html(`<div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" tabindex="-1"><div class="scroll svelte-16s9cnx"></div></div>`);
 	var root_8$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span> </button>`);
 	var root_9$5 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
@@ -17676,7 +17676,7 @@ html[data-vowel-editing] main>h1:empty::before {
 						};
 
 						var alternate = ($$anchor) => {
-							var button_4 = root_6$5();
+							var button_4 = root_6$6();
 							var span_5 = child(button_4);
 
 							html(span_5, () => ICONS[get$1(kind).icon], true);
@@ -19618,7 +19618,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$6 = from_html(`<dt class="svelte-14q1s61"> </dt> <dd class="svelte-14q1s61"><!></dd>`, 1);
 	var root_4$6 = from_html(`<dl class="svelte-14q1s61"></dl>`);
 	var root_5$5 = from_html(`<input type="checkbox"/>`);
-	var root_6$4 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
+	var root_6$5 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
 	var root_7$4 = from_html(`<p class="vowel-grey" data-vowel-client=""> </p>`);
 	var root_8$4 = from_html(`<input class="vowel-field" type="date" aria-label="Date"/>`);
 	var root_9$4 = from_html(`<time class="fm_date" itemprop="date"><button type="button" class="vowel-inline svelte-14q1s61" title="Change the date"> </button></time>`);
@@ -19767,7 +19767,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					{
 						var consequent_5 = ($$anchor) => {
-							var p = root_6$4();
+							var p = root_6$5();
 							var node_8 = child(p);
 
 							{
@@ -20359,7 +20359,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$4 = from_html(`<button type="button" class="vowel-button icon-only danger svelte-hnm5fr" aria-label="Remove" title="Remove"></button>`);
 	var root_4$4 = from_html(`<form class="vowel-input-bar vowel-surface svelte-hnm5fr" data-vowel-client=""><!> <!> <button type="button" class="vowel-button icon-only svelte-hnm5fr" aria-label="Cancel" title="Cancel"></button> <button type="submit" class="vowel-button icon-only primary svelte-hnm5fr" aria-label="Apply" title="Apply"></button></form>`);
 	var root_5$4 = from_html(`<li><code class="svelte-hnm5fr"> </code></li>`);
-	var root_6$3 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
+	var root_6$4 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
 	var root_7$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary danger svelte-hnm5fr"> </button>`, 1);
 	var root_8$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button>`, 1);
 	var root_9$3 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><!></div>`, 1);
@@ -20811,7 +20811,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 				{
 					var consequent_3 = ($$anchor) => {
-						var fragment_3 = root_6$3();
+						var fragment_3 = root_6$4();
 						var p = sibling(first_child(fragment_3), 2);
 						var text_1 = only_child(p);
 						var ul = sibling(p, 2);
@@ -21629,7 +21629,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$3 = from_html(`<option> </option>`);
 	var root_4$3 = from_html(`<select class="vowel-field svelte-kn62vv"></select>`);
 	var root_5$3 = from_html(`<button type="button"></button>`);
-	var root_6$2 = from_html(`<span class="vowel-badge"> <!></span>`);
+	var root_6$3 = from_html(`<span class="vowel-badge"> <!></span>`);
 	var root_7$2 = from_html(`<input class="vowel-field svelte-kn62vv" placeholder="Add…"/>`);
 	var root_8$2 = from_html(`<div class="words svelte-kn62vv"><!> <!></div>`);
 	var root_9$2 = from_html(`<textarea class="vowel-field svelte-kn62vv" rows="3"></textarea>`);
@@ -21773,7 +21773,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				var node_1 = child(div);
 
 				each(node_1, 17, () => get$1(items), index, ($$anchor, word, index) => {
-					var span = root_6$2();
+					var span = root_6$3();
 					var text_1 = child(span);
 					var node_2 = sibling(text_1);
 
@@ -21903,12 +21903,13 @@ html[data-vowel-editing] main>h1:empty::before {
 	  { key: "contrast", option: "contrast", default: 0 }
 	];
 
-	var root$2 = from_html(`<option> </option>`);
-	var root_1$2 = from_html(`<input type="color" class="svelte-p80kmo"/>`);
-	var root_2$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Use Vowel's colors" title="Use Vowel's colors"></button>`);
-	var root_3$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" title="Reset"></button>`);
-	var root_4$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name"> </span> <div class="vowel-row-value svelte-p80kmo"><input type="range"/> <output class="svelte-p80kmo"> </output> <!></div></div>`);
-	var root_5$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Name</span> <div class="vowel-row-value svelte-p80kmo"><select class="vowel-field" aria-label="Theme name"></select></div></div> <div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Colors</span> <div class="vowel-row-value svelte-p80kmo"><!> <span class="spacer svelte-p80kmo"></span> <!></div></div> <!>`, 1);
+	var root$2 = from_html(`<option disabled=""></option>`);
+	var root_1$2 = from_html(`<option> </option>`);
+	var root_2$2 = from_html(`<input type="color" class="svelte-p80kmo"/>`);
+	var root_3$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Use Vowel's colors" title="Use Vowel's colors"></button>`);
+	var root_4$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" title="Reset"></button>`);
+	var root_5$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name"> </span> <div class="vowel-row-value svelte-p80kmo"><input type="range"/> <output class="svelte-p80kmo"> </output> <!></div></div>`);
+	var root_6$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Name</span> <div class="vowel-row-value svelte-p80kmo"><select class="vowel-field" aria-label="Theme name"><!><!></select></div></div> <div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Colors</span> <div class="vowel-row-value svelte-p80kmo"><!> <span class="spacer svelte-p80kmo"></span> <!></div></div> <!>`, 1);
 
 	const $$css$1 = {
 		hash: 'svelte-p80kmo',
@@ -21922,6 +21923,8 @@ html[data-vowel-editing] main>h1:empty::before {
 		// A settings.md's `theme`, as rows in its box: its name, its two
 		// colors, the scheme's four numbers and the headings' ramps. Written
 		// as a name alone while that is all it sets, else as a mapping.
+		// `fallback` is the name an unset theme has, the root's; a folder's is
+		// its parent's, unknown here, so its menu starts empty.
 		let readonly = prop($$props, 'readonly', 3, false);
 
 		const theme = user_derived(() => $$props.value && typeof $$props.value === "object" && !Array.isArray($$props.value)
@@ -21957,7 +21960,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			set("colors", get$1(colors).map((current, position) => position === index ? color : current));
 		}
 
-		var fragment = root_5$2();
+		var fragment = root_6$2();
 		var div = first_child(fragment);
 		var span = child(div);
 
@@ -21965,28 +21968,44 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		var div_1 = sibling(span, 4);
 		var select = child(div_1);
+		var node = child(select);
+
+		{
+			var consequent = ($$anchor) => {
+				var option = root$2();
+
+				option.value = option.__value = '';
+				append($$anchor, option);
+			};
+
+			if_block(node, ($$render) => {
+				if (!get$1(theme).name && !$$props.fallback) $$render(consequent);
+			});
+		}
+
+		var node_1 = sibling(node);
 
 		each(
-			select,
-			21,
+			node_1,
+			17,
 			() => [
 				...new Set([...THEMES, ...get$1(theme).name ? [get$1(theme).name] : []])
 			],
 			index,
 			($$anchor, name) => {
-				var option = root$2();
-				var text = only_child(option, true);
-				var option_value = {};
+				var option_1 = root_1$2();
+				var text = only_child(option_1, true);
+				var option_1_value = {};
 
 				template_effect(() => {
 					set_text(text, get$1(name));
 
-					if (option_value !== (option_value = get$1(name))) {
-						option.value = (option.__value = option_value) ?? '';
+					if (option_1_value !== (option_1_value = get$1(name))) {
+						option_1.value = (option_1.__value = option_1_value) ?? '';
 					}
 				});
 
-				append($$anchor, option);
+				append($$anchor, option_1);
 			}
 		);
 
@@ -22000,10 +22019,10 @@ html[data-vowel-editing] main>h1:empty::before {
 		html(span_1, () => ICONS.color, true);
 
 		var div_3 = sibling(span_1, 4);
-		var node = child(div_3);
+		var node_2 = child(div_3);
 
-		each(node, 17, () => get$1(colors), index, ($$anchor, color, index) => {
-			var input = root_1$2();
+		each(node_2, 17, () => get$1(colors), index, ($$anchor, color, index) => {
+			var input = root_2$2();
 			set_attribute(input, 'aria-label', `Color ${index + 1}`);
 
 			template_effect(() => {
@@ -22015,27 +22034,27 @@ html[data-vowel-editing] main>h1:empty::before {
 			append($$anchor, input);
 		});
 
-		var node_1 = sibling(node, 4);
+		var node_3 = sibling(node_2, 4);
 
 		{
-			var consequent = ($$anchor) => {
-				var button = root_2$2();
+			var consequent_1 = ($$anchor) => {
+				var button = root_3$2();
 
 				html(button, () => ICONS.trash, true);
 				delegated('click', button, () => set("colors", undefined));
 				append($$anchor, button);
 			};
 
-			if_block(node_1, ($$render) => {
-				if (get$1(theme).colors && !readonly()) $$render(consequent);
+			if_block(node_3, ($$render) => {
+				if (get$1(theme).colors && !readonly()) $$render(consequent_1);
 			});
 		}
 
-		var node_2 = sibling(div_2, 2);
+		var node_4 = sibling(div_2, 2);
 
-		each(node_2, 17, () => SLIDERS, (setting) => setting.key, ($$anchor, setting) => {
+		each(node_4, 17, () => SLIDERS, (setting) => setting.key, ($$anchor, setting) => {
 			const unset = user_derived(() => get$1(theme)[get$1(setting).key] === undefined);
-			var div_4 = root_4$2();
+			var div_4 = root_5$2();
 			var span_2 = child(div_4);
 
 			html(span_2, () => ICONS.slider, true);
@@ -22048,11 +22067,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			let classes;
 			var output = sibling(input_1, 2);
 			var text_2 = only_child(output, true);
-			var node_3 = sibling(output, 2);
+			var node_5 = sibling(output, 2);
 
 			{
-				var consequent_1 = ($$anchor) => {
-					var button_1 = root_3$2();
+				var consequent_2 = ($$anchor) => {
+					var button_1 = root_4$2();
 
 					html(button_1, () => ICONS.trash, true);
 					template_effect(($0) => set_attribute(button_1, 'aria-label', `Reset ${$0 ?? ''}`), [() => labelFor(get$1(setting).key)]);
@@ -22060,8 +22079,8 @@ html[data-vowel-editing] main>h1:empty::before {
 					append($$anchor, button_1);
 				};
 
-				if_block(node_3, ($$render) => {
-					if (!get$1(unset) && !readonly()) $$render(consequent_1);
+				if_block(node_5, ($$render) => {
+					if (!get$1(unset) && !readonly()) $$render(consequent_2);
 				});
 			}
 
@@ -22094,7 +22113,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		template_effect(() => {
 			select.disabled = readonly();
 
-			if (select_value !== (select_value = get$1(theme).name ?? "default")) {
+			if (select_value !== (select_value = get$1(theme).name ?? $$props.fallback ?? "")) {
 				(
 					select.value = (select.__value = select_value) ?? '',
 					select_option(select, select_value)
@@ -22132,7 +22151,9 @@ html[data-vowel-editing] main>h1:empty::before {
 		//
 		// `spec` is the property as properties.js describes it, if Vowel
 		// reads it, with an object's own keys as its `properties`; `onremove`
-		// is null where the row can't be removed.
+		// is null where the row can't be removed. With `inherits`, an unset
+		// value is the parent folder's, which the panel doesn't know, so the
+		// theme shows no name rather than Vowel's.
 		// Vowel's own value stands in for an unset one where a field can show
 		// it: a checkbox, a menu, a number.
 		/** An object's value with one key changed, or removed (`undefined`). */
@@ -22248,6 +22269,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		let spec = prop($$props, 'spec', 3, null),
 			nested = prop($$props, 'nested', 3, false),
+			inherits = prop($$props, 'inherits', 3, false),
 			readonly = prop($$props, 'readonly', 3, false),
 			onremove = prop($$props, 'onremove', 3, null);
 
@@ -22326,19 +22348,27 @@ html[data-vowel-editing] main>h1:empty::before {
 				var div_2 = sibling(node_7, 2);
 				var node_8 = child(div_2);
 
-				ThemeRows(node_8, {
-					get value() {
-						return $$props.value;
-					},
+				{
+					let $0 = user_derived(() => inherits() ? undefined : get$1(fallback));
 
-					get readonly() {
-						return readonly();
-					},
+					ThemeRows(node_8, {
+						get value() {
+							return $$props.value;
+						},
 
-					get onchange() {
-						return $$props.onchange;
-					}
-				});
+						get fallback() {
+							return get$1($0);
+						},
+
+						get readonly() {
+							return readonly();
+						},
+
+						get onchange() {
+							return $$props.onchange;
+						}
+					});
+				}
 
 				var node_9 = sibling(div_2, 2);
 
@@ -22537,10 +22567,16 @@ html[data-vowel-editing] main>h1:empty::before {
 		// With `all`, every one of them has a row, set or not, and a key is
 		// written only when it is given a value: emptied, it is taken out of
 		// the file, unless the file has it empty already (`domain:`).
+		//
+		// With `inherits` (a folder's settings.md), a key that isn't set is
+		// the parent folder's, not Vowel's fallback, so any value given is
+		// written: a folder under a docs site could not be set to `blog`, the
+		// theme's fallback, since that value counted as unset.
 		let edits = prop($$props, 'edits', 15),
 			properties = prop($$props, 'properties', 19, () => []),
 			include = prop($$props, 'include', 3, () => true),
 			all = prop($$props, 'all', 3, false),
+			inherits = prop($$props, 'inherits', 3, false),
 			readonly = prop($$props, 'readonly', 3, false);
 
 		const specFor = (key) => properties().find((item) => item.key === key) ?? null;
@@ -22580,7 +22616,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		function set$1(key, next) {
 			const spec = specFor(key);
-			const nothing = next === undefined || isEmpty(next) || spec && "fallback" in spec && next === spec.fallback;
+			const nothing = next === undefined || isEmpty(next) || !inherits() && spec && "fallback" in spec && next === spec.fallback;
 
 			if (all() && spec && nothing && !get$1(added).includes(key)) {
 				// Unset, or as the file has it: nothing to write.
@@ -22643,6 +22679,10 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					get spec() {
 						return get$1($1);
+					},
+
+					get inherits() {
+						return inherits();
 					},
 
 					get readonly() {
@@ -23107,7 +23147,8 @@ html[data-vowel-editing] main>h1:empty::before {
 								? SETTINGS_PROPERTIES
 								: SETTINGS_PROPERTIES.filter((item) => !item.root));
 
-							let $1 = user_derived(() => Boolean(get$1(file).error));
+							let $1 = user_derived(() => get$1(tab).id === "folder");
+							let $2 = user_derived(() => Boolean(get$1(file).error));
 
 							PropertyTable(node_8, {
 								get data() {
@@ -23118,8 +23159,12 @@ html[data-vowel-editing] main>h1:empty::before {
 									return get$1($0);
 								},
 								all: true,
-								get readonly() {
+								get inherits() {
 									return get$1($1);
+								},
+
+								get readonly() {
+									return get$1($2);
 								},
 
 								get edits() {

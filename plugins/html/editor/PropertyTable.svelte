@@ -12,7 +12,12 @@
   // With `all`, every one of them has a row, set or not, and a key is
   // written only when it is given a value: emptied, it is taken out of
   // the file, unless the file has it empty already (`domain:`).
-  let { data, edits = $bindable(), properties = [], include = () => true, all = false, readonly = false } = $props()
+  //
+  // With `inherits` (a folder's settings.md), a key that isn't set is
+  // the parent folder's, not Vowel's fallback, so any value given is
+  // written: a folder under a docs site could not be set to `blog`, the
+  // theme's fallback, since that value counted as unset.
+  let { data, edits = $bindable(), properties = [], include = () => true, all = false, inherits = false, readonly = false } = $props()
 
   const specFor = (key) => properties.find(item => item.key === key) ?? null
   const value = (key) => key in edits.set ? edits.set[key] : edits.unset.includes(key) ? undefined : data[key]
@@ -41,7 +46,7 @@
 
   function set(key, next) {
     const spec = specFor(key)
-    const nothing = next === undefined || isEmpty(next) || (spec && "fallback" in spec && next === spec.fallback)
+    const nothing = next === undefined || isEmpty(next) || (!inherits && spec && "fallback" in spec && next === spec.fallback)
     if (all && spec && nothing && !added.includes(key)) {
       // Unset, or as the file has it: nothing to write.
       if (!(key in data) || data[key] === null) {
@@ -68,7 +73,7 @@
 
 <div class="vowel-rows">
   {#each keys as key (key)}
-    <PropertyRow name={key} value={value(key)} spec={specFor(key)} {readonly} onchange={(next) => set(key, next)} onremove={has(key) || added.includes(key) ? () => remove(key) : null} />
+    <PropertyRow name={key} value={value(key)} spec={specFor(key)} {inherits} {readonly} onchange={(next) => set(key, next)} onremove={has(key) || added.includes(key) ? () => remove(key) : null} />
   {/each}
   {#if !readonly}
     <NewProperty suggestions={properties.filter(item => include(item.key))} taken={keys} onadd={add} />
