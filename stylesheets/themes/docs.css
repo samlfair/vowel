@@ -4,7 +4,8 @@
 	Documentation, the full width of the screen: the header across the
 	top, the local nav in it from 120ch and a menu below, the global
 	nav as a column down the side from 120ch and a menu below, and a
-	dark footer across the bottom.
+	dark footer across the bottom. The local nav has the pages, and the
+	global nav the folders.
 */
 
 @layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
@@ -15,3 +16,4 @@
 @import url("../navs/local-inline.css");
 @import url("../header-bar.css") (width < 120ch);
 @import url("../navs/global-sidebar-static.css");
+@import url("../navs/split-folders-pages.css");

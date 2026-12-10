@@ -231,12 +231,50 @@ function protect(node) {
   return { ...node, children }
 }
 
+// Marks written with delimiters, which markdown reads only when they
+// hug their text: `== page==` is two pairs of equals signs.
+const DELIMITED = new Set(["strong", "emphasis", "delete", "highlight"])
+
+/**
+ * A mark's space at either end, moved outside it, so a selection
+ * that took a space with its words still saves as the mark. A mark of
+ * only spaces is its spaces.
+ * @param {any} node
+ */
+function hug(node) {
+  if (!node.children) return node
+  const children = node.children.flatMap(child => {
+    const inner = hug(child)
+    if (!DELIMITED.has(inner.type)) return [inner]
+    const first = inner.children[0]
+    const last = inner.children.at(-1)
+    const lead = first?.type === "text" ? first.value.match(/^\s*/)[0] : ""
+    const trail = last?.type === "text" ? last.value.slice(first === last ? lead.length : 0).match(/\s*$/)[0] : ""
+    if (!lead && !trail) return [inner]
+    const trimmed = inner.children
+      .map((grandchild, index, all) => {
+        if (grandchild.type !== "text") return grandchild
+        const start = index === 0 ? lead.length : 0
+        const end = index === all.length - 1 ? grandchild.value.length - trail.length : grandchild.value.length
+        return { ...grandchild, value: grandchild.value.slice(start, end) }
+      })
+      .filter(grandchild => grandchild.type !== "text" || grandchild.value)
+    const kept = trimmed.length ? [{ ...inner, children: trimmed }] : []
+    return [
+      ...(lead ? [{ type: "text", value: lead }] : []),
+      ...kept,
+      ...(trail ? [{ type: "text", value: trail }] : [])
+    ]
+  })
+  return { ...node, children }
+}
+
 /**
  * One block back to markdown, without its trailing newline.
  * @param {any} node
  */
 export function serializeBlock(node) {
-  const markdown = toMarkdown({ type: "root", children: [protect(node)] }, {
+  const markdown = toMarkdown({ type: "root", children: [protect(hug(node))] }, {
     extensions: [gfmStrikethroughToMarkdown(), highlightMarkToMarkdown, gfmTableToMarkdown(), gfmFootnoteToMarkdown(), gfmTaskListItemToMarkdown()],
     bullet: "-",
     emphasis: "_",

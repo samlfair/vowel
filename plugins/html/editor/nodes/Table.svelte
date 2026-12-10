@@ -269,8 +269,8 @@
     inset-block-end: calc(100% + 6px);
     inset-inline-start: 0;
     display: flex;
-    gap: 10px;
-    padding: 6px 8px;
+    gap: 1ch;
+    padding: 0.5em 1ch;
     white-space: nowrap;
   }
 

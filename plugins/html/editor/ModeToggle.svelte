@@ -61,8 +61,9 @@
       transition: translate 0.15s;
     }
 
+    /* On, a soft tint of the link color (per Sam, Dec 10). */
     &:checked {
-      background: var(--color-link-body, AccentColor);
+      background: color-mix(in oklab, var(--color-link-body, AccentColor) 45%, transparent);
     }
 
     &:checked::before {

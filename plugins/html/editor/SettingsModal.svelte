@@ -195,7 +195,7 @@
         {:else}
           {#if file.missing}<p class="vowel-grey">Save to create <code>{tab.path}</code>.</p>{/if}
           {#if file.error}<p class="warning">{tab.path} isn't valid YAML, so it can't be edited here: {file.error}</p>{/if}
-          <PropertyTable data={file.data} bind:edits={files[tab.path].edits} properties={tab.id === "site" ? SETTINGS_PROPERTIES : SETTINGS_PROPERTIES.filter(item => !item.root)} all readonly={Boolean(file.error)} />
+          <PropertyTable data={file.data} bind:edits={files[tab.path].edits} properties={tab.id === "site" ? SETTINGS_PROPERTIES : SETTINGS_PROPERTIES.filter(item => !item.root)} all inherits={tab.id === "folder"} readonly={Boolean(file.error)} />
         {/if}
         {#if tab.id === "site"}
           <h3>Secret pages</h3>

@@ -1,0 +1,24 @@
+/*
+	Vowel's breakpoint is 120ch.
+
+	The two navs share the site between them (per Sam, Dec 10): the
+	global nav's top level is the folders, each with its pages, and the
+	local nav is the pages, never a folder or the home page, which the
+	logo links. So the header's row and the column don't repeat each
+	other. For the docs theme.
+*/
+
+@layer reset, typography, colors, syntax-highlighting, default, layout, dynamic-typography;
+
+@layer layout {
+
+	/* A top-level page's link, so its entry is empty and takes no room:
+	   the sidebars lay the entries out with rules of their own. */
+	nav#nav-global>ul:not([aria-label="Social links"])>li:not(:has(>details))>a {
+		display: none;
+	}
+
+	nav#nav-local li:is(.folder, .page_home) {
+		display: none;
+	}
+}

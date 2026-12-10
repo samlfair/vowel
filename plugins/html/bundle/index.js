@@ -11956,6 +11956,51 @@ ${fallback_html}`;
 	  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 	}
 
+	const rendered = new SvelteMap();
+	const ui = proxy({ dialog: null, toast: null, typing: false });
+	function ask(dialog) {
+		return new Promise((resolve) => {
+			ui.dialog = {
+				...dialog,
+				resolve: (value) => {
+					ui.dialog = null;
+					resolve(value);
+				}
+			};
+		});
+	}
+	function toast(message, tone = "info", action = null) {
+		const id = Symbol();
+		ui.toast = { id, message, tone, action };
+		document.ariaNotify?.(action ? `${message} Actions available.` : message);
+		const later = () => {
+			if (ui.toast?.id !== id) return;
+			if (document.activeElement?.closest(".vowel-toast")) return setTimeout(later, 2000);
+			ui.toast = null;
+		};
+		setTimeout(later, tone === "error" || action ? 8000 : 3500);
+	}
+	const internalLinks = new SvelteMap();
+	function collectInternalLinks(root) {
+		if (!root) return;
+		for (const link of root.querySelectorAll("a.wikilink[data-note][href]")) {
+			const note = link.dataset.note.trim().toLowerCase();
+			const section = link.dataset.section ? `#${link.dataset.section.trim().toLowerCase()}` : "";
+			const href = link.getAttribute("href");
+			internalLinks.set(`note:${note}${section}`, href);
+			if (!internalLinks.has(`note:${note}`)) internalLinks.set(`note:${note}`, href.split("#")[0]);
+		}
+		for (const link of root.querySelectorAll("a.hashtag[href]")) internalLinks.set(`tag:${link.textContent.trim().toLowerCase()}`, link.getAttribute("href"));
+	}
+	function hrefOfNote(target) {
+		const key = (target ?? "").trim().toLowerCase();
+		return internalLinks.get(`note:${key}`) ?? internalLinks.get(`note:${key.split("#")[0]}`) ?? null;
+	}
+	function hrefOfTag(tag) {
+		const name = (tag ?? "").replace(/^#/, "").toLowerCase();
+		return internalLinks.get(`tag:#${name}`) ?? internalLinks.get(`tag:${name}`) ?? `/tags/${name}`;
+	}
+
 	var root$v = from_html(`<div role="toolbar" tabindex="-1" contenteditable="false"><!></div>`);
 
 	function BlockBar($$anchor, $$props) {
@@ -11965,14 +12010,15 @@ ${fallback_html}`;
 		// title, a link card's url, a code block's language, a listing's view.
 		// It shows while the pointer is over the block, while focus is in it,
 		// and while the caret or the selection is in it, so it can be reached
-		// from the keyboard as well. Its fields keep their keys to themselves:
+		// from the keyboard as well. A click outside the text closes it: the
+		// selection stays in the block, but focus has gone. Its fields keep their keys to themselves:
 		// the canvas never sees typing meant for an option.
 		const svedit = getContext("svedit");
 
 		const active = user_derived(() => {
 			const selection = svedit.session.selection;
 
-			if (!selection?.path) return false;
+			if (!ui.typing || !selection?.path) return false;
 
 			const inside = $$props.path.every((step, index) => selection.path[index] === step);
 
@@ -12030,7 +12076,7 @@ ${fallback_html}`;
 
 		template_effect(
 			($0) => {
-				classes = set_class(div, 1, 'vowel-block-bar', null, classes, { active: get$1(active) });
+				classes = set_class(div, 1, 'vowel-block-bar vowel-surface', null, classes, { active: get$1(active) });
 				set_style(div, `position-anchor: --${$0 ?? ''}`);
 				set_attribute(div, 'aria-label', $$props.label);
 			},
@@ -13269,51 +13315,6 @@ ${fallback_html}`;
 	  check: svg(CheckIcon)
 	};
 
-	const rendered = new SvelteMap();
-	const ui = proxy({ dialog: null, toast: null });
-	function ask(dialog) {
-		return new Promise((resolve) => {
-			ui.dialog = {
-				...dialog,
-				resolve: (value) => {
-					ui.dialog = null;
-					resolve(value);
-				}
-			};
-		});
-	}
-	function toast(message, tone = "info", action = null) {
-		const id = Symbol();
-		ui.toast = { id, message, tone, action };
-		document.ariaNotify?.(action ? `${message} Actions available.` : message);
-		const later = () => {
-			if (ui.toast?.id !== id) return;
-			if (document.activeElement?.closest(".vowel-toast")) return setTimeout(later, 2000);
-			ui.toast = null;
-		};
-		setTimeout(later, tone === "error" || action ? 8000 : 3500);
-	}
-	const internalLinks = new SvelteMap();
-	function collectInternalLinks(root) {
-		if (!root) return;
-		for (const link of root.querySelectorAll("a.wikilink[data-note][href]")) {
-			const note = link.dataset.note.trim().toLowerCase();
-			const section = link.dataset.section ? `#${link.dataset.section.trim().toLowerCase()}` : "";
-			const href = link.getAttribute("href");
-			internalLinks.set(`note:${note}${section}`, href);
-			if (!internalLinks.has(`note:${note}`)) internalLinks.set(`note:${note}`, href.split("#")[0]);
-		}
-		for (const link of root.querySelectorAll("a.hashtag[href]")) internalLinks.set(`tag:${link.textContent.trim().toLowerCase()}`, link.getAttribute("href"));
-	}
-	function hrefOfNote(target) {
-		const key = (target ?? "").trim().toLowerCase();
-		return internalLinks.get(`note:${key}`) ?? internalLinks.get(`note:${key.split("#")[0]}`) ?? null;
-	}
-	function hrefOfTag(tag) {
-		const name = (tag ?? "").replace(/^#/, "").toLowerCase();
-		return internalLinks.get(`tag:#${name}`) ?? internalLinks.get(`tag:${name}`) ?? `/tags/${name}`;
-	}
-
 	var root$t = from_html(`<button type="button" class="vowel-button"><!>Edit code</button>`);
 	var root_1$j = from_html(`<!><label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`, 1);
 	var root_2$g = from_html(`<div class="vowel-diagram-drawn svelte-xu6hes" contenteditable="false"></div>`);
@@ -13775,7 +13776,7 @@ ${fallback_html}`;
 
 	const $$css$e = {
 		hash: 'svelte-v1dnzy',
-		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:inherit;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:10px;padding:6px 8px;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:color-mix(in oklab, currentColor 60%, transparent);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
+		code: '.vowel-table.svelte-v1dnzy {position:relative;z-index:2;margin:0;padding-inline-end:28px;padding-block-end:28px;}table.svelte-v1dnzy {inline-size:100%;}th.svelte-v1dnzy,\n  td.svelte-v1dnzy {padding:0;vertical-align:top;}.cell.svelte-v1dnzy {min-block-size:1.6em;padding:0.35em 0.5em;outline:none;cursor:text;white-space:pre-wrap;}.cell[contenteditable].svelte-v1dnzy {font-family:var(--fontfamily-monospace, ui-monospace, monospace);font-size:0.9em;box-shadow:inset 0 0 0 2px rgb(35 131 226 / 0.6);border-radius:2px;}.cell.svelte-v1dnzy:empty::before {content:attr(data-placeholder);opacity:0.35;}.add-row.svelte-v1dnzy,\n  .add-column.svelte-v1dnzy {position:absolute;color:inherit;background:none;border:0;border-radius:4px;font:inherit;opacity:0;cursor:pointer;}.add-row.svelte-v1dnzy {inset-inline:0 28px;inset-block-end:2px;block-size:26px;}.add-column.svelte-v1dnzy {inset-block:0 28px;inset-inline-end:2px;inline-size:26px;}.vowel-table.svelte-v1dnzy:hover .add-row:where(.svelte-v1dnzy),\n  .vowel-table.svelte-v1dnzy:hover .add-column:where(.svelte-v1dnzy) {opacity:0.45;background:color-mix(in oklab, currentColor 6%, transparent);}.add-row.svelte-v1dnzy:hover,\n  .add-column.svelte-v1dnzy:hover {opacity:1 !important;}.vowel-table-tools.svelte-v1dnzy {position:absolute;inset-block-end:calc(100% + 6px);inset-inline-start:0;display:flex;gap:1ch;padding:0.5em 1ch;white-space:nowrap;}.group.svelte-v1dnzy {display:flex;gap:2px;align-items:center;color:color-mix(in oklab, currentColor 60%, transparent);}.group.svelte-v1dnzy + .group:where(.svelte-v1dnzy) {padding-inline-start:10px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy) {padding:4px 8px;color:var(--color-text-body, CanvasText);background:none;border:0;border-radius:4px;font:inherit;cursor:pointer;}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):hover:not(:disabled),\n  .vowel-table-tools.svelte-v1dnzy button.on:where(.svelte-v1dnzy) {background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-table-tools.svelte-v1dnzy button:where(.svelte-v1dnzy):disabled {opacity:0.35;}'
 	};
 
 	function Table($$anchor, $$props) {
@@ -14360,7 +14361,7 @@ ${fallback_html}`;
 	var root_3$b = from_html(`<span class="kind svelte-1yf0bl5"> </span> <!>`, 1);
 	var root_4$8 = from_html(`<div class="rendered svelte-1yf0bl5"></div>`);
 	var root_5$7 = from_html(`<p class="pending svelte-1yf0bl5"> </p>`);
-	var root_6$6 = from_html(`<div contenteditable="false" data-vowel-raw=""><!></div>`);
+	var root_6$7 = from_html(`<div contenteditable="false" data-vowel-raw=""><!></div>`);
 	var root_7$6 = from_html(`<!> <!>`, 1);
 
 	const $$css$d = {
@@ -14820,7 +14821,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var div = root_6$6();
+							var div = root_6$7();
 							let classes_1;
 							var node_4 = child(div);
 
@@ -16131,41 +16132,41 @@ ${fallback_html}`;
    page's own colors. */
 .vowel-surface,
 .vowel-menu {
+  --color-shadow: var(--color-primary-02, #454545);
   color: var(--color-text-body, CanvasText);
   background: var(--color-background-menu, Canvas);
-  border: 1px solid var(--color-border-menu, color-mix(in oklab, currentColor 15%, transparent));
+  border: 1px solid var(--color-border-panel, color-mix(in oklab, currentColor 15%, transparent));
   border-radius: var(--borderradius-loose, 0.5em);
   /* A shadow is dark in a dark scheme too. */
-  box-shadow: 0 0.25em 1em rgb(0 0 0 / 0.15);
+  box-shadow: 0 0 0.4em -0.3em var(--color-shadow), 0 -0.1em 0.9em -0.7em var(--color-shadow);
   font: inherit;
   line-height: 1.4;
 }
 
 .vowel-menu {
   display: grid;
-  padding: 0.25em;
+  padding: 0.5em;
 }
 
-/* The menubar (main.js), centered at the bottom, as wide as its
-   items: the formatting, the page's actions, then its file and
-   whether it is saved. Its groups are its own items, so it wraps
-   item by item where the window is narrow. */
+/* The menubar (main.js), across the bottom of the window: the file
+   and whether it is saved, the formatting, the page's actions, the
+   site's, then the mode switch, spread out. Its groups are its own
+   items, so it wraps item by item where the window is narrow. */
 .vowel-dock {
   position: fixed;
   inset-block-end: 0.75em;
-  inset-inline-end: 0.75em;
+  inset-inline: 2ch;
   z-index: 1500;
   display: flex;
   flex-wrap: wrap;
-  justify-content: end;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.25em 0.75em;
+  gap: 0.25em 1ch;
   column-rule: 1px solid color-mix(in oklab, currentColor 15%, transparent);
   column-rule-inset: 0.5em;
   box-sizing: border-box;
-  inline-size: max-content;
-  max-inline-size: calc(100vw - 1.5em);
-  padding: 0.25em;
+  inline-size: calc(100% - 4ch);
+  padding: 0.5em 1ch;
 
   &>[role=group] {
     display: contents;
@@ -16186,7 +16187,7 @@ ${fallback_html}`;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.125em;
+  gap: 1ch;
   min-inline-size: 0;
 }
 
@@ -16372,8 +16373,12 @@ ${fallback_html}`;
     }
   }
 
+  /* Beside a value, as wide as the place an empty value keeps for it,
+     so a filled field and an empty one are as wide. */
   .vowel-row-value>& {
     flex: none;
+    inline-size: 2em;
+    justify-content: center;
   }
 }
 
@@ -16446,9 +16451,15 @@ ${fallback_html}`;
   padding: 0;
   min-block-size: 2em;
 
-  &:hover:not(:disabled) {
-    color: inherit;
-    background: none;
+  /* A light fill on hover, spread past its box with a shadow, so the
+     icon and the name stay on the rows' lines. */
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      --_color-hover: color-mix(in oklab, currentColor 6%, transparent);
+      color: inherit;
+      background: var(--_color-hover);
+      box-shadow: 0 0 0 0.3em var(--_color-hover);
+    }
   }
 }
 
@@ -16572,8 +16583,14 @@ html[data-vowel-editing] main>h1:empty::before {
       opacity: 1;
     }
 
+    /* As tall as the row's text: a theme may trim the links' line to
+       their capitals, and a taller icon made the row grow, so the nav
+       shuddered under the pointer. The icon keeps its size, and its
+       margins take the difference back. */
     &>svg {
-      vertical-align: -0.125em;
+      display: inline-block;
+      margin-block: calc((1cap - 1em) / 2);
+      vertical-align: middle;
     }
   }
 }
@@ -16668,9 +16685,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			await chooseKind($$props.session, place, kind.id);
 		}
 
-		/** Into the dock beside the page menu (main.js), first. */
+		/** Into the dock after the file and its state (PageMenu.svelte). */
 		function dock(element) {
-			document.querySelector(".vowel-dock")?.prepend(element);
+			const info = document.querySelector(".vowel-dock>.info");
+
+			if (info) info.after(element); else document.querySelector(".vowel-dock")?.prepend(element);
 		}
 
 		// A press keeps the caret in the page: the buttons act on click, so
@@ -16897,7 +16916,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$9 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
 	var root_4$7 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div>`);
 	var root_5$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span><span class="more svelte-16s9cnx"> </span></button> <!>`, 1);
-	var root_6$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
+	var root_6$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
 	var root_7$5 = from_html(`<div class="vowel-block-menu vowel-add-menu vowel-menu svelte-16s9cnx" data-vowel-client="" role="menu" tabindex="-1"><div class="scroll svelte-16s9cnx"></div></div>`);
 	var root_8$5 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span> </button>`);
 	var root_9$5 = from_html(`<div class="submenu svelte-16s9cnx"></div>`);
@@ -16908,7 +16927,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$b = {
 		hash: 'svelte-16s9cnx',
-		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:1550;}\n\n  /* The menu clips its scrolling list to its corners, so the scrollbar\n     stays inside them, on the menu\'s own background. */.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1600;display:flex;inline-size:280px;padding:0;overflow:hidden;}\n\n  /* One column, the menu\'s width: the "Other" field would widen it. */.scroll.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);align-content:start;flex:1;padding:6px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in oklab, currentColor 25%, transparent) transparent;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}.other.svelte-16s9cnx {display:flex;gap:0.25em;align-items:center;padding:0.15em 0.35em;& input:where(.svelte-16s9cnx) {flex:1;min-inline-size:0;}}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
+		code: '.vowel-handle.svelte-16s9cnx {position:fixed;z-index:900;display:flex;gap:1px;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:grid;place-items:center;inline-size:28px;block-size:28px;padding:0;font:inherit;color:color-mix(in oklab, currentColor 40%, transparent);background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-handle.svelte-16s9cnx .grip:where(.svelte-16s9cnx) {cursor:grab;}.vowel-handle.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {color:color-mix(in oklab, currentColor 70%, transparent);background:color-mix(in oklab, currentColor 8%, transparent);}.vowel-drop-line.svelte-16s9cnx {position:fixed;z-index:950;block-size:4px;background:rgb(35 131 226 / 0.5);border-radius:2px;pointer-events:none;}.vowel-backdrop.svelte-16s9cnx {position:fixed;inset:0;z-index:1550;}\n\n  /* The menu clips its scrolling list to its corners, so the scrollbar\n     stays inside them, on the menu\'s own background. */.vowel-block-menu.svelte-16s9cnx {position:fixed;z-index:1600;display:flex;inline-size:280px;padding:0;overflow:hidden;}\n\n  /* One column, the menu\'s width: the "Other" field would widen it. */.scroll.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);align-content:start;flex:1;padding:0.5em;overflow-y:auto;scrollbar-width:thin;scrollbar-color:color-mix(in oklab, currentColor 25%, transparent) transparent;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx) {display:flex;align-items:center;gap:8px;padding:6px 10px;font:inherit;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;}.vowel-block-menu.svelte-16s9cnx button:where(.svelte-16s9cnx):hover {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-16s9cnx {display:flex;justify-content:center;inline-size:1.5em;opacity:0.55;}.more.svelte-16s9cnx,\n  kbd.svelte-16s9cnx {margin-inline-start:auto;font:inherit;opacity:0.45;}.submenu.svelte-16s9cnx {display:grid;grid-template-columns:minmax(0, 1fr);margin:2px 0 4px 20px;padding-inline-start:6px;border-inline-start:1px solid color-mix(in oklab, currentColor 12%, transparent);}.separator.svelte-16s9cnx {block-size:1px;margin:4px 0;background:color-mix(in oklab, currentColor 9%, transparent);}.other.svelte-16s9cnx {display:flex;gap:0.25em;align-items:center;padding:0.15em 0.35em;& input:where(.svelte-16s9cnx) {flex:1;min-inline-size:0;}}.danger.svelte-16s9cnx:hover {color:var(--color-icon-alert-danger, #c4554d);}'
 	};
 
 	function BlockHandle($$anchor, $$props) {
@@ -17657,7 +17676,7 @@ html[data-vowel-editing] main>h1:empty::before {
 						};
 
 						var alternate = ($$anchor) => {
-							var button_4 = root_6$5();
+							var button_4 = root_6$6();
 							var span_5 = child(button_4);
 
 							html(span_5, () => ICONS[get$1(kind).icon], true);
@@ -17985,7 +18004,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$9 = {
 		hash: 'svelte-panfzf',
-		code: '.vowel-linkmenu.svelte-panfzf {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:6px;}.heading.svelte-panfzf {padding:8px 10px 6px;font-weight:600;color:color-mix(in oklab, currentColor 50%, transparent);}button.svelte-panfzf {display:grid;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-panfzf {background:color-mix(in oklab, currentColor 8%, transparent);}.where.svelte-panfzf {color:color-mix(in oklab, currentColor 55%, transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+		code: '.vowel-linkmenu.svelte-panfzf {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:0.5em;}.heading.svelte-panfzf {padding:8px 10px 6px;font-weight:600;color:color-mix(in oklab, currentColor 50%, transparent);}button.svelte-panfzf {display:grid;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-panfzf {background:color-mix(in oklab, currentColor 8%, transparent);}.where.svelte-panfzf {color:color-mix(in oklab, currentColor 55%, transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
 	};
 
 	function LinkMenu($$anchor, $$props) {
@@ -18237,7 +18256,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$8 = {
 		hash: 'svelte-dpnecf',
-		code: '.vowel-selection-bar.svelte-dpnecf {position:absolute;z-index:1600;display:flex;gap:0.125em;padding:0.25em;translate:-50% calc(-100% - 0.5em);\n\n    /* Over the gap down to the text, and the line\'s spacing above the\n       mark, so the pointer can cross to it. */&::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:0.9em;}& .vowel-button:where(.svelte-dpnecf) {gap:0.4em;border-radius:max(0px, calc(var(--borderradius-loose, 0.5em) - 0.25em));}& [aria-pressed=true]:where(.svelte-dpnecf) {background:color-mix(in oklab, currentColor 12%, transparent);}}'
+		code: '.vowel-selection-bar.svelte-dpnecf {position:absolute;z-index:1600;display:flex;gap:1ch;padding:0.5em 1ch;translate:-50% calc(-100% - 0.5em);\n\n    /* Over the gap down to the text, and the line\'s spacing above the\n       mark, so the pointer can cross to it. */&::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:0.9em;}& .vowel-button:where(.svelte-dpnecf) {gap:0.4em;border-radius:max(0px, calc(var(--borderradius-loose, 0.5em) - 0.25em));}& [aria-pressed=true]:where(.svelte-dpnecf) {background:color-mix(in oklab, currentColor 12%, transparent);}}'
 	};
 
 	function SelectionBar($$anchor, $$props) {
@@ -18538,7 +18557,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$7 = {
 		hash: 'svelte-1t9rrf1',
-		code: '\n  /* Svedit\'s root takes section#content\'s place in <main>, so it takes\n     page.css\'s rule for it too. Svedit names every element of its own\n     as an anchor, inline, so the caret\'s boundary is its root. */main>.svedit {min-inline-size:0;anchor-name:--vowel-editor;}\n\n  /* Svedit\'s accent, which it reads and never sets: without it a text\n     selection had no color at all. The theme\'s link color, else the\n     system\'s selection color. Svedit\'s dashed markers between blocks\n     stay unpainted, as they were: the handle\'s "+" adds a block, and the\n     page should look as it is published. */.svedit {--editing: var(--color-link-body, Highlight);--editing-muted: color-mix(in oklab, var(--editing) 28%, transparent);--editing-stroke: var(--editing);--node-caret-gap-color: transparent;}\n\n  /* The blocks look as the page does: every rule here is about editing\n     itself, never the page\'s typography. */.svedit,\n  .svedit [contenteditable] {outline:none;}.svedit [data-type="node_array"] {--node-caret-boundary-x: --vowel-editor;}\n\n  /* The theme lays out a list\'s items, and a quote\'s and an alert\'s\n     blocks, as a flex column with a gap. Svedit\'s node array stands\n     between them and their blocks, so it takes the same layout, and\n     the gap the theme (or the author) gave its parent. section#content\n     is a node array itself, and needs nothing. */.svedit :is(blockquote, aside, ul, ol) > [data-type="node_array"] {display:flex;flex-direction:column;gap:inherit;}.svedit [data-placeholder]:empty::before,\n  .svedit .placeholder {color:color-mix(in oklab, currentColor 35%, transparent);}.svedit li[data-type="node"] {display:list-item;}.svedit :is(.vowel-wikilink, .vowel-hashtag) {color:var(--color-link-body, LinkText);text-decoration:underline;text-decoration-color:color-mix(in oklab, currentColor 35%, transparent);text-underline-offset:0.2em;cursor:text;}\n\n  /* A footnote shows its label, raised, as the page shows its number. */.svedit sup.vowel-footnote {color:var(--color-link-body, LinkText);}.svedit .vowel-wikilink.unresolved {text-decoration-style:dashed;opacity:0.75;}.svedit .vowel-link {color:var(--color-link, LinkText);text-decoration:underline;text-underline-offset:0.15em;cursor:text;}.svedit .vowel-raw,\n  .svedit .vowel-image {position:relative;margin:0;border-radius:4px;outline:1px solid transparent;transition:outline-color 120ms, background 120ms;}.svedit .vowel-raw:hover,\n  .svedit .vowel-image:hover {outline-color:color-mix(in oklab, currentColor 15%, transparent);background:color-mix(in oklab, currentColor 3%, transparent);}.svedit .vowel-raw-source {margin:0;padding:0.75em 1em;font-size:0.85em;white-space:pre-wrap;opacity:0.75;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-raw-edit {position:absolute;inset-block-start:6px;inset-inline-end:6px;padding:4px 10px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;box-shadow:0 1px 2px rgb(15 15 15 / 0.1);opacity:0;cursor:pointer;transition:opacity 120ms;}\n\n  /* Shown on hover where there is a pointer, and to the keyboard;\n     always on a touch screen. */.svedit .vowel-raw:hover .vowel-raw-edit,\n  .svedit .vowel-image:hover .vowel-raw-edit,\n  .svedit .vowel-raw-edit:focus-visible {opacity:1;}\n\n  @media (hover: none) {.svedit .vowel-raw-edit {opacity:1;}\n  }\n\n  @media (prefers-reduced-motion: reduce) {.svedit .vowel-raw,\n    .svedit .vowel-image,\n    .svedit .vowel-raw-edit {transition:none;}\n  }.svedit .vowel-image img {max-inline-size:100%;block-size:auto;}.svedit .vowel-image-empty {padding:2em;text-align:center;font:inherit;opacity:0.6;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}\n\n  /* A block\'s options (BlockBar.svelte): a bar anchored above the\n     block, shown while the pointer, focus, the caret or the selection is\n     in it. It is placed on the block\'s own anchor, which Svedit names\n     after its path: Svedit keeps every node static, so no node can be\n     the bar\'s containing block. */.svedit .vowel-block-bar {position:absolute;z-index:3;position-area:block-start span-inline-end;margin-block-end:8px;display:flex;gap:8px;align-items:center;max-inline-size:anchor-size(inline);padding:4px 6px 4px 10px;font:0.875rem/1.4 system-ui, sans-serif;font-style:normal;font-weight:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;color:color-mix(in oklab, var(--color-text-body, CanvasText) 75%, transparent);background:var(--color-background-menu, Canvas);border-radius:6px;box-shadow:rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;\n    /* Transparent, not hidden, so Tab and the block menu\'s Options can\n       focus it, which shows it. Hidden after a pause, so a pointer that\n       strays on its way to the bar doesn\'t lose it. */opacity:0;pointer-events:none;transition:opacity 0.15s 0.3s;\n\n    /* This strip fills the gap to the block, so the pointer stays over\n       the block on its way up. */&::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:12px;}& label {display:flex;gap:6px;align-items:center;}& input {font:inherit;}}.svedit :is(:hover, :focus-within)>.vowel-block-bar,\n  .svedit .vowel-block-bar.active,\n  .svedit .vowel-block-bar:focus-within {opacity:1;pointer-events:auto;transition-delay:0s;}'
+		code: '\n  /* Svedit\'s root takes section#content\'s place in <main>, so it takes\n     page.css\'s rule for it too. Svedit names every element of its own\n     as an anchor, inline, so the caret\'s boundary is its root. */main>.svedit {min-inline-size:0;anchor-name:--vowel-editor;}\n\n  /* Svedit\'s accent, which it reads and never sets: without it a text\n     selection had no color at all. The theme\'s link color, else the\n     system\'s selection color. Svedit\'s dashed markers between blocks\n     stay unpainted, as they were: the handle\'s "+" adds a block, and the\n     page should look as it is published. */.svedit {--editing: var(--color-link-body, Highlight);--editing-muted: color-mix(in oklab, var(--editing) 28%, transparent);--editing-stroke: var(--editing);--node-caret-gap-color: transparent;}\n\n  /* The blocks look as the page does: every rule here is about editing\n     itself, never the page\'s typography. */.svedit,\n  .svedit [contenteditable] {outline:none;}.svedit [data-type="node_array"] {--node-caret-boundary-x: --vowel-editor;}\n\n  /* The theme lays out a list\'s items, and a quote\'s and an alert\'s\n     blocks, as a flex column with a gap. Svedit\'s node array stands\n     between them and their blocks, so it takes the same layout, and\n     the gap the theme (or the author) gave its parent. section#content\n     is a node array itself, and needs nothing. */.svedit :is(blockquote, aside, ul, ol) > [data-type="node_array"] {display:flex;flex-direction:column;gap:inherit;}.svedit [data-placeholder]:empty::before,\n  .svedit .placeholder {color:color-mix(in oklab, currentColor 35%, transparent);}.svedit li[data-type="node"] {display:list-item;}.svedit :is(.vowel-wikilink, .vowel-hashtag) {color:var(--color-link-body, LinkText);text-decoration:underline;text-decoration-color:color-mix(in oklab, currentColor 35%, transparent);text-underline-offset:0.2em;cursor:text;}\n\n  /* A footnote shows its label, raised, as the page shows its number. */.svedit sup.vowel-footnote {color:var(--color-link-body, LinkText);}.svedit .vowel-wikilink.unresolved {text-decoration-style:dashed;opacity:0.75;}.svedit .vowel-link {color:var(--color-link, LinkText);text-decoration:underline;text-underline-offset:0.15em;cursor:text;}.svedit .vowel-raw,\n  .svedit .vowel-image {position:relative;margin:0;border-radius:4px;outline:1px solid transparent;transition:outline-color 120ms, background 120ms;}.svedit .vowel-raw:hover,\n  .svedit .vowel-image:hover {outline-color:color-mix(in oklab, currentColor 15%, transparent);background:color-mix(in oklab, currentColor 3%, transparent);}.svedit .vowel-raw-source {margin:0;padding:0.75em 1em;font-size:0.85em;white-space:pre-wrap;opacity:0.75;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}.svedit .vowel-raw-edit {position:absolute;inset-block-start:6px;inset-inline-end:6px;padding:4px 10px;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:4px;box-shadow:0 1px 2px rgb(15 15 15 / 0.1);opacity:0;cursor:pointer;transition:opacity 120ms;}\n\n  /* Shown on hover where there is a pointer, and to the keyboard;\n     always on a touch screen. */.svedit .vowel-raw:hover .vowel-raw-edit,\n  .svedit .vowel-image:hover .vowel-raw-edit,\n  .svedit .vowel-raw-edit:focus-visible {opacity:1;}\n\n  @media (hover: none) {.svedit .vowel-raw-edit {opacity:1;}\n  }\n\n  @media (prefers-reduced-motion: reduce) {.svedit .vowel-raw,\n    .svedit .vowel-image,\n    .svedit .vowel-raw-edit {transition:none;}\n  }.svedit .vowel-image img {max-inline-size:100%;block-size:auto;}.svedit .vowel-image-empty {padding:2em;text-align:center;font:inherit;opacity:0.6;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:4px;}\n\n  /* A block\'s options (BlockBar.svelte): a bar anchored above the\n     block, shown while the pointer, focus, the caret or the selection is\n     in it. It is placed on the block\'s own anchor, which Svedit names\n     after its path: Svedit keeps every node static, so no node can be\n     the bar\'s containing block. Its surface is the menubar\'s\n     (.vowel-surface, chrome.js). */.svedit .vowel-block-bar {position:absolute;z-index:3;position-area:block-start span-inline-end;margin-block-end:8px;display:flex;gap:1ch;align-items:center;max-inline-size:anchor-size(inline);padding:0.5em 1ch;font:0.875rem/1.4 system-ui, sans-serif;font-style:normal;font-weight:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;color:color-mix(in oklab, var(--color-text-body, CanvasText) 75%, transparent);\n    /* Transparent, not hidden, so Tab and the block menu\'s Options can\n       focus it, which shows it. Hidden after a pause, so a pointer that\n       strays on its way to the bar doesn\'t lose it. */opacity:0;pointer-events:none;transition:opacity 0.15s 0.3s;\n\n    /* This strip fills the gap to the block, so the pointer stays over\n       the block on its way up. */&::after {content:"";position:absolute;inset-inline:0;inset-block-start:100%;block-size:12px;}& label {display:flex;gap:6px;align-items:center;}& input {font:inherit;}}.svedit :is(:hover, :focus-within)>.vowel-block-bar,\n  .svedit .vowel-block-bar.active,\n  .svedit .vowel-block-bar:focus-within {opacity:1;pointer-events:auto;transition-delay:0s;}'
 	};
 
 	function Editor($$anchor, $$props) {
@@ -18987,6 +19006,25 @@ html[data-vowel-editing] main>h1:empty::before {
 		function ondragover(event) {
 			if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
 		}
+
+		// Whether focus is in the page's text, a block's bar included, for
+		// the bars (BlockBar.svelte). A click on nothing focusable is a
+		// focusout with no next element.
+		user_effect(() => {
+			const track = (event) => {
+				const next = event.type === "focusin" ? event.target : event.relatedTarget;
+
+				ui.typing = Boolean(next?.closest?.(".svedit-canvas"));
+			};
+
+			document.addEventListener("focusin", track);
+			document.addEventListener("focusout", track);
+
+			return () => {
+				document.removeEventListener("focusin", track);
+				document.removeEventListener("focusout", track);
+			};
+		});
 
 		// The editor has no element of its own to listen on, so these listen
 		// on the document, for events inside Svedit's root.
@@ -19580,7 +19618,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$6 = from_html(`<dt class="svelte-14q1s61"> </dt> <dd class="svelte-14q1s61"><!></dd>`, 1);
 	var root_4$6 = from_html(`<dl class="svelte-14q1s61"></dl>`);
 	var root_5$5 = from_html(`<input type="checkbox"/>`);
-	var root_6$4 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
+	var root_6$5 = from_html(`<p class="fm_slogan" itemprop="slogan" data-vowel-client=""><!></p>`);
 	var root_7$4 = from_html(`<p class="vowel-grey" data-vowel-client=""> </p>`);
 	var root_8$4 = from_html(`<input class="vowel-field" type="date" aria-label="Date"/>`);
 	var root_9$4 = from_html(`<time class="fm_date" itemprop="date"><button type="button" class="vowel-inline svelte-14q1s61" title="Change the date"> </button></time>`);
@@ -19729,7 +19767,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					{
 						var consequent_5 = ($$anchor) => {
-							var p = root_6$4();
+							var p = root_6$5();
 							var node_8 = child(p);
 
 							{
@@ -20063,15 +20101,15 @@ html[data-vowel-editing] main>h1:empty::before {
 	  await ask({ kind: "publish", status, unsaved, save: unsaved ? () => save() : null });
 	}
 
-	var root$6 = from_html(`<dt class="svelte-pawomc"><kbd class="svelte-pawomc"> </kbd></dt> <dd class="svelte-pawomc"> </dd>`, 1);
-	var root_1$5 = from_html(`<div class="vowel-group"><button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only svelte-pawomc" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" commandfor="vowel-shortcuts" command="toggle-popover"></button> <div id="vowel-shortcuts" class="help vowel-surface svelte-pawomc" popover="auto" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl></div></div>`);
-	var root_2$5 = from_html(`<div class="vowel-group site svelte-pawomc"><button type="button" class="vowel-button icon-only outlined svelte-pawomc" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button primary svelte-pawomc">Publish</button></div>`);
-	var root_3$5 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
-	var root_4$5 = from_html(`<div class="vowel-page-menu" role="group" aria-label="Page"><!> <!> <span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span></div>`);
+	var root$6 = from_html(`<span class="path vowel-grey svelte-pawomc" title="The page's file"> </span>`);
+	var root_1$5 = from_html(`<dt class="svelte-pawomc"><kbd class="svelte-pawomc"> </kbd></dt> <dd class="svelte-pawomc"> </dd>`, 1);
+	var root_2$5 = from_html(`<div class="vowel-group"><button type="button" class="vowel-button icon-only" title="New page" aria-label="New page"></button> <button type="button" class="vowel-button icon-only" title="New folder" aria-label="New folder"></button> <button type="button" class="vowel-button icon-only" aria-label="Edit code"></button> <button type="button" class="vowel-button icon-only danger" aria-label="Delete page"></button> <button type="button" class="vowel-button icon-only svelte-pawomc" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" commandfor="vowel-shortcuts" command="toggle-popover"></button> <div id="vowel-shortcuts" class="help vowel-surface svelte-pawomc" popover="auto" role="dialog" aria-label="Keyboard shortcuts"><dl class="svelte-pawomc"></dl></div></div>`);
+	var root_3$5 = from_html(`<div class="vowel-group site svelte-pawomc"><button type="button" class="vowel-button icon-only outlined svelte-pawomc" title="Settings" aria-label="Settings"></button> <button type="button" class="vowel-button primary svelte-pawomc">Publish</button></div>`);
+	var root_4$5 = from_html(`<span class="info svelte-pawomc"><!> <span role="status"><span class="dot svelte-pawomc" aria-hidden="true"></span> </span></span> <div class="vowel-page-menu" role="group" aria-label="Page"><!> <!></div>`, 1);
 
 	const $$css$5 = {
 		hash: 'svelte-pawomc',
-		code: '\n  /* The site\'s two buttons are one height: the icon\'s box is the text\'s\n     line. */.site.svelte-pawomc {gap:0.375em;& .vowel-button:where(.svelte-pawomc) {block-size:2.25em;}& .icon-only:where(.svelte-pawomc) {inline-size:2.25em;justify-content:center;}& .primary:where(.svelte-pawomc) {padding-inline:0.9em;font-weight:600;}}.info.svelte-pawomc {display:inline-flex;align-items:center;min-inline-size:0;}.status.svelte-pawomc {display:inline-flex;gap:0.5em;align-items:center;padding:0.35em 0.6em;white-space:nowrap;}.path.svelte-pawomc {max-inline-size:16em;padding-inline-start:0.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.dot.svelte-pawomc {inline-size:0.45em;block-size:0.45em;border-radius:50%;background:color-mix(in oklab, currentColor 40%, transparent);}\n\n  /* The status\'s dot is its one color: how the save went. */.good.svelte-pawomc .dot:where(.svelte-pawomc) {background:#4dab9a;}.busy.svelte-pawomc .dot:where(.svelte-pawomc) {background:#dfab01;}.bad.svelte-pawomc {color:var(--color-icon-alert-danger, #c4554d);}.bad.svelte-pawomc .dot:where(.svelte-pawomc) {background:currentColor;}\n\n  /* Above its button, at the bar\'s end. */[aria-label="Keyboard shortcuts"][aria-expanded].svelte-pawomc {anchor-name:--vowel-shortcuts;}.help.svelte-pawomc {position-anchor:--vowel-shortcuts;position-area:block-start span-inline-start;inset:auto;margin:0 0 0.5em;padding:0.75em 1em;white-space:nowrap;}dl.svelte-pawomc {display:grid;grid-template-columns:auto auto;gap:0.25em 1em;margin:0;}\n\n  /* The theme trims a dt\'s and a dd\'s text box; a list of keys wants\n     its lines\' full height. */dt.svelte-pawomc,\n  dd.svelte-pawomc {margin:0;text-box:normal;line-height:1.6;}kbd.svelte-pawomc {font:inherit;color:color-mix(in oklab, currentColor 55%, transparent);}'
+		code: '\n  /* The site\'s two buttons are one height: the icon\'s box is the text\'s\n     line. */.site.svelte-pawomc {gap:0.375em;& .vowel-button:where(.svelte-pawomc) {block-size:2.25em;}& .icon-only:where(.svelte-pawomc) {inline-size:2.25em;justify-content:center;}\n\n    /* Publish is the bar\'s one primary action, in a tint of the link\n       color rather than filled with it (per Sam, Dec 10). */& .primary:where(.svelte-pawomc) {padding-inline:0.9em;font-weight:600;color:var(--color-link-body, LinkText);background:color-mix(in oklab, var(--color-link-body, LinkText) 14%, transparent);&:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 22%, transparent);}}}.info.svelte-pawomc {display:inline-flex;align-items:center;min-inline-size:0;}.status.svelte-pawomc {display:inline-flex;gap:0.5em;align-items:center;padding:0.35em 0.6em;white-space:nowrap;}.path.svelte-pawomc {max-inline-size:16em;padding-inline-start:0.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}.dot.svelte-pawomc {inline-size:0.45em;block-size:0.45em;border-radius:50%;background:color-mix(in oklab, currentColor 40%, transparent);}\n\n  /* The status\'s dot is its one color: how the save went. */.good.svelte-pawomc .dot:where(.svelte-pawomc) {background:#4dab9a;}.busy.svelte-pawomc .dot:where(.svelte-pawomc) {background:#dfab01;}.bad.svelte-pawomc {color:var(--color-icon-alert-danger, #c4554d);}.bad.svelte-pawomc .dot:where(.svelte-pawomc) {background:currentColor;}\n\n  /* Above its button, at the bar\'s end. */[aria-label="Keyboard shortcuts"][aria-expanded].svelte-pawomc {anchor-name:--vowel-shortcuts;}.help.svelte-pawomc {position-anchor:--vowel-shortcuts;position-area:block-start span-inline-start;inset:auto;margin:0 0 0.5em;padding:0.75em 1em;white-space:nowrap;}dl.svelte-pawomc {display:grid;grid-template-columns:auto auto;gap:0.25em 1em;margin:0;}\n\n  /* The theme trims a dt\'s and a dd\'s text box; a list of keys wants\n     its lines\' full height. */dt.svelte-pawomc,\n  dd.svelte-pawomc {margin:0;text-box:normal;line-height:1.6;}kbd.svelte-pawomc {font:inherit;color:color-mix(in oklab, currentColor 55%, transparent);}'
 	};
 
 	function PageMenu($$anchor, $$props) {
@@ -20134,15 +20172,36 @@ html[data-vowel-editing] main>h1:empty::before {
 			["⇧Tab", "Unindent list item"]
 		];
 
-		var div = root_4$5();
+		var fragment = root_4$5();
 
 		event('keydown', $window, onkeydown);
 
-		var node = child(div);
+		var span = first_child(fragment);
+		var node = child(span);
 
 		{
 			var consequent = ($$anchor) => {
-				var div_1 = root_1$5();
+				var span_1 = root$6();
+				var text = only_child(span_1, true);
+
+				template_effect(() => set_text(text, app.path));
+				append($$anchor, span_1);
+			};
+
+			if_block(node, ($$render) => {
+				if (app.path) $$render(consequent);
+			});
+		}
+
+		var span_2 = sibling(node, 2);
+		var text_1 = sibling(child(span_2), 1, true);
+
+		var div = sibling(span, 2);
+		var node_1 = child(div);
+
+		{
+			var consequent_1 = ($$anchor) => {
+				var div_1 = root_2$5();
 				var button = child(div_1);
 
 				html(button, () => ICONS.filePlus, true);
@@ -20170,20 +20229,20 @@ html[data-vowel-editing] main>h1:empty::before {
 					var $$array = user_derived(() => to_array(get$1($$item), 2));
 					let keys = () => get$1($$array)[0];
 					let action = () => get$1($$array)[1];
-					var fragment = root$6();
-					var dt = first_child(fragment);
+					var fragment_1 = root_1$5();
+					var dt = first_child(fragment_1);
 					var kbd = child(dt);
-					var text = only_child(kbd, true);
+					var text_2 = only_child(kbd, true);
 
 					var dd = sibling(dt, 2);
-					var text_1 = only_child(dd, true);
+					var text_3 = only_child(dd, true);
 
 					template_effect(() => {
-						set_text(text, keys());
-						set_text(text_1, action());
+						set_text(text_2, keys());
+						set_text(text_3, action());
 					});
 
-					append($$anchor, fragment);
+					append($$anchor, fragment_1);
 				});
 
 				template_effect(() => {
@@ -20203,16 +20262,16 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_1);
 			};
 
-			if_block(node, ($$render) => {
-				if (app.mode !== "read") $$render(consequent);
+			if_block(node_1, ($$render) => {
+				if (app.mode !== "read") $$render(consequent_1);
 			});
 		}
 
-		var node_1 = sibling(node, 2);
+		var node_2 = sibling(node_1, 2);
 
 		{
-			var consequent_1 = ($$anchor) => {
-				var div_3 = root_2$5();
+			var consequent_2 = ($$anchor) => {
+				var div_3 = root_3$5();
 				var button_5 = child(div_3);
 
 				html(button_5, () => ICONS.gear, true);
@@ -20230,38 +20289,18 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, div_3);
 			};
 
-			if_block(node_1, ($$render) => {
-				if (app.mode !== "read") $$render(consequent_1);
-			});
-		}
-
-		var span = sibling(node_1, 2);
-		var node_2 = child(span);
-
-		{
-			var consequent_2 = ($$anchor) => {
-				var span_1 = root_3$5();
-				var text_2 = only_child(span_1, true);
-
-				template_effect(() => set_text(text_2, app.path));
-				append($$anchor, span_1);
-			};
-
 			if_block(node_2, ($$render) => {
-				if (app.path) $$render(consequent_2);
+				if (app.mode !== "read") $$render(consequent_2);
 			});
 		}
-
-		var span_2 = sibling(node_2, 2);
-		var text_3 = sibling(child(span_2), 1, true);
 
 		template_effect(() => {
 			set_class(span_2, 1, `status ${get$1(tone) ?? ''}`, 'svelte-pawomc');
 			set_attribute(span_2, 'title', get$1(title));
-			set_text(text_3, get$1(status));
+			set_text(text_1, get$1(status));
 		});
 
-		append($$anchor, div);
+		append($$anchor, fragment);
 		pop();
 	}
 
@@ -20271,7 +20310,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$4 = {
 		hash: 'svelte-19kqa8f',
-		code: '.vowel-mode.svelte-19kqa8f {display:inline-flex;align-items:center;gap:0.5em;padding-inline:0.5em;cursor:pointer;user-select:none;}\n\n  /* The mode it is in is the icon in full color. */.icon.svelte-19kqa8f {display:inline-flex;opacity:0.45;transition:opacity 0.15s;&.on {opacity:1;}}\n\n  /* A track and a thumb, drawn the same in every browser. */input.svelte-19kqa8f {appearance:none;position:relative;flex:none;inline-size:2.25em;block-size:1.25em;margin:0;border-radius:1em;background:color-mix(in oklab, currentColor 22%, transparent);cursor:pointer;transition:background-color 0.15s;&::before {content:"";position:absolute;inset-block:0.125em;inset-inline-start:0.125em;aspect-ratio:1;border-radius:50%;background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(0 0 0 / 0.25);transition:translate 0.15s;}&:checked {background:var(--color-link-body, AccentColor);}&:checked::before {translate:1em 0;}&:focus-visible {outline:2px solid var(--color-link-body, Highlight);outline-offset:2px;}}[dir=rtl] input.svelte-19kqa8f:checked::before {translate:-1em 0;}'
+		code: '.vowel-mode.svelte-19kqa8f {display:inline-flex;align-items:center;gap:0.5em;padding-inline:0.5em;cursor:pointer;user-select:none;}\n\n  /* The mode it is in is the icon in full color. */.icon.svelte-19kqa8f {display:inline-flex;opacity:0.45;transition:opacity 0.15s;&.on {opacity:1;}}\n\n  /* A track and a thumb, drawn the same in every browser. */input.svelte-19kqa8f {appearance:none;position:relative;flex:none;inline-size:2.25em;block-size:1.25em;margin:0;border-radius:1em;background:color-mix(in oklab, currentColor 22%, transparent);cursor:pointer;transition:background-color 0.15s;&::before {content:"";position:absolute;inset-block:0.125em;inset-inline-start:0.125em;aspect-ratio:1;border-radius:50%;background:var(--color-background-menu, Canvas);box-shadow:0 1px 2px rgb(0 0 0 / 0.25);transition:translate 0.15s;}\n\n    /* On, a soft tint of the link color (per Sam, Dec 10). */&:checked {background:color-mix(in oklab, var(--color-link-body, AccentColor) 45%, transparent);}&:checked::before {translate:1em 0;}&:focus-visible {outline:2px solid var(--color-link-body, Highlight);outline-offset:2px;}}[dir=rtl] input.svelte-19kqa8f:checked::before {translate:-1em 0;}'
 	};
 
 	function ModeToggle($$anchor, $$props) {
@@ -20320,7 +20359,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$4 = from_html(`<button type="button" class="vowel-button icon-only danger svelte-hnm5fr" aria-label="Remove" title="Remove"></button>`);
 	var root_4$4 = from_html(`<form class="vowel-input-bar vowel-surface svelte-hnm5fr" data-vowel-client=""><!> <!> <button type="button" class="vowel-button icon-only svelte-hnm5fr" aria-label="Cancel" title="Cancel"></button> <button type="submit" class="vowel-button icon-only primary svelte-hnm5fr" aria-label="Apply" title="Apply"></button></form>`);
 	var root_5$4 = from_html(`<li><code class="svelte-hnm5fr"> </code></li>`);
-	var root_6$3 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
+	var root_6$4 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr">This page changed on disk</h2> <p class="svelte-hnm5fr"> </p> <ul class="conflicts svelte-hnm5fr"></ul> <p class="hint svelte-hnm5fr">Keep yours to write your version of those blocks over theirs (everything else they changed stays). Use theirs to drop your unsaved edits and load the file as it is now.</p> <div class="actions svelte-hnm5fr"><button type="button" class="svelte-hnm5fr">Decide later</button> <button type="button" class="svelte-hnm5fr">Use theirs</button> <button type="button" class="primary svelte-hnm5fr">Keep yours</button></div>`, 1);
 	var root_7$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary danger svelte-hnm5fr"> </button>`, 1);
 	var root_8$3 = from_html(`<button type="button" class="svelte-hnm5fr">Cancel</button> <button type="submit" class="primary svelte-hnm5fr"> </button>`, 1);
 	var root_9$3 = from_html(`<h2 id="vowel-dialog-title" class="svelte-hnm5fr"> </h2> <p class="svelte-hnm5fr"> </p> <div class="actions svelte-hnm5fr"><!></div>`, 1);
@@ -20360,7 +20399,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	const $$css$3 = {
 		hash: 'svelte-hnm5fr',
-		code: '.choices.svelte-hnm5fr {display:grid;max-block-size:18em;overflow-y:auto;& button:where(.svelte-hnm5fr) {display:flex;gap:0.5em;align-items:baseline;justify-content:space-between;padding:0.35em 0.5em;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover,\n      &:focus-visible {background:color-mix(in oklab, currentColor 8%, transparent);}}& .create:where(.svelte-hnm5fr) {justify-content:flex-start;align-items:center;}}\n\n  /* A modal is the page\'s <dialog>, in the top layer, a little above\n     the middle. Scrolling in it or over its backdrop doesn\'t scroll the\n     page behind. */.vowel-modal.svelte-hnm5fr {inline-size:min(28em, 92vw);max-block-size:76vh;\n    /* All four: a theme\'s reset may set a dialog\'s margin to 0. */margin:12vh auto auto;padding:0;font:inherit;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:0;border-radius:var(--borderradius-loose, 0.5em);box-shadow:0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);overscroll-behavior:contain;\n\n    /* Focused itself when it opens, which draws nothing. */&:focus {outline:none;}&.wide {inline-size:min(52em, 94vw);}&::backdrop {overflow:hidden;overscroll-behavior:contain;background:rgb(15 15 15 / 0.45);}}.vowel-input-bar.svelte-hnm5fr {position:fixed;inset-inline-end:0.75em;z-index:2000;display:flex;gap:0.25em;align-items:center;box-sizing:border-box;inline-size:min(34em, 100vw - 1.5em);padding:0.25em 0.25em 0.25em 0.75em;& .vowel-field:where(.svelte-hnm5fr) {flex:1;min-inline-size:0;}}.panel.svelte-hnm5fr {display:grid;gap:0.75em;padding:1.25em;}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:0.5em 0.6em;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}label.svelte-hnm5fr {display:grid;gap:0.25em;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="password"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:0.45em 0.6em;font:inherit;color:var(--color-text-body, CanvasText);background:color-mix(in oklab, currentColor 4%, transparent);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);}input.svelte-hnm5fr:focus-visible,\n  select.svelte-hnm5fr:focus-visible,\n  textarea.svelte-hnm5fr:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:-1px;border-color:transparent;}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0.5em;}label.check.svelte-hnm5fr {display:flex;gap:0.5em;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:1.1em;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}\n\n  /* The file input is the label\'s, out of sight; the label shows its\n     focus. */.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {position:absolute;opacity:0;inline-size:1px;}.upload.svelte-hnm5fr:has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}.conflicts.svelte-hnm5fr {display:grid;gap:0.25em;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.publish.svelte-hnm5fr {display:grid;gap:0.4em;margin:0;& dt:where(.svelte-hnm5fr) {font-weight:600;}& dd:where(.svelte-hnm5fr) {display:grid;gap:0.4em;margin:0 0 0.5em;}}.log.svelte-hnm5fr {max-block-size:9em;margin:0;padding:0.5em 0.6em;overflow:auto;font:0.8em/1.5 ui-monospace, monospace;list-style:none;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0.5em;margin-block-start:0.25em;}button.svelte-hnm5fr {padding:0.4em 0.75em;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:2px;}}\n\n  @media (hover: hover) {button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}\n  }.primary.svelte-hnm5fr {color:var(--color-background-body, Canvas);background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}\n\n  /* A board\'s position property: a radio for each, and a new one\'s name. */.positions.svelte-hnm5fr {display:grid;gap:0.4em;margin:0;padding:0;border:0;& legend:where(.svelte-hnm5fr) {margin-block-end:0.4em;padding:0;font-weight:600;}}\n\n  /* A choice of a few: native radios, so the arrow keys move between\n     them, drawn as a segmented control. The chosen one has a border, as\n     well as its fill. */.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:0.2em;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:var(--borderradius-tight, 0.25em);& label:where(.svelte-hnm5fr) {position:relative;display:block;padding:0.3em 0.9em;color:inherit;border:1px solid transparent;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}& input:where(.svelte-hnm5fr) {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):checked) {background:var(--color-background-menu, Canvas);border-color:color-mix(in oklab, currentColor 20%, transparent);}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}}.vowel-toast.svelte-hnm5fr {position:fixed;inset:auto 0.75em 1.25em auto;margin:0;gap:0.75em;align-items:center;max-inline-size:min(35em, 90vw);padding:0.6em 0.6em 0.6em 0.9em;border:0;font:inherit;color:#fff;background:#2f3437;border-radius:var(--borderradius-tight, 0.25em);box-shadow:0 0.4em 1.25em rgb(15 15 15 / 0.25);&:popover-open {display:flex;}}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:0.25em 0.6em;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}.vowel-toast.svelte-hnm5fr .dismiss:where(.svelte-hnm5fr) {display:flex;padding:0.3em;background:none;}'
+		code: '.choices.svelte-hnm5fr {display:grid;max-block-size:18em;overflow-y:auto;& button:where(.svelte-hnm5fr) {display:flex;gap:0.5em;align-items:baseline;justify-content:space-between;padding:0.35em 0.5em;font:inherit;color:inherit;text-align:start;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover,\n      &:focus-visible {background:color-mix(in oklab, currentColor 8%, transparent);}}& .create:where(.svelte-hnm5fr) {justify-content:flex-start;align-items:center;}}\n\n  /* A modal is the page\'s <dialog>, in the top layer, a little above\n     the middle. Scrolling in it or over its backdrop doesn\'t scroll the\n     page behind. */.vowel-modal.svelte-hnm5fr {inline-size:min(28em, 92vw);max-block-size:76vh;\n    /* All four: a theme\'s reset may set a dialog\'s margin to 0. */margin:12vh auto auto;\n    /* The surface is the menubar\'s (.vowel-surface, chrome.js). */padding:0;overscroll-behavior:contain;\n\n    /* Focused itself when it opens, which draws nothing. */&:focus {outline:none;}&.wide {inline-size:min(52em, 94vw);}&::backdrop {overflow:hidden;overscroll-behavior:contain;background:rgb(15 15 15 / 0.45);}}.vowel-input-bar.svelte-hnm5fr {position:fixed;inset-inline-end:0.75em;z-index:2000;display:flex;gap:1ch;align-items:center;box-sizing:border-box;inline-size:min(34em, 100vw - 1.5em);padding:0.5em 1ch;& .vowel-field:where(.svelte-hnm5fr) {flex:1;min-inline-size:0;}}.panel.svelte-hnm5fr {display:grid;gap:0.75em;padding:1.25em;}h2.svelte-hnm5fr {margin:0;font:inherit;font-weight:600;}p.svelte-hnm5fr {margin:0;}.hint.svelte-hnm5fr {color:color-mix(in oklab, currentColor 60%, transparent);}.error.svelte-hnm5fr {padding:0.5em 0.6em;color:var(--color-icon-alert-danger, #c4554d);background:color-mix(in oklab, var(--color-icon-alert-danger, #c4554d) 12%, transparent);border-radius:var(--borderradius-tight, 0.25em);}label.svelte-hnm5fr {display:grid;gap:0.25em;color:color-mix(in oklab, currentColor 65%, transparent);}input[type="text"].svelte-hnm5fr,\n  input[type="password"].svelte-hnm5fr,\n  input[type="number"].svelte-hnm5fr,\n  select.svelte-hnm5fr,\n  textarea.svelte-hnm5fr {box-sizing:border-box;inline-size:100%;padding:0.45em 0.6em;font:inherit;color:var(--color-text-body, CanvasText);background:color-mix(in oklab, currentColor 4%, transparent);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);}input.svelte-hnm5fr:focus-visible,\n  select.svelte-hnm5fr:focus-visible,\n  textarea.svelte-hnm5fr:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:-1px;border-color:transparent;}.row.svelte-hnm5fr {display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:0.5em;}label.check.svelte-hnm5fr {display:flex;gap:0.5em;align-items:center;color:var(--color-text-body, CanvasText);}.code-line.svelte-hnm5fr {padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);overflow-wrap:anywhere;}.code.svelte-hnm5fr {min-block-size:50vh;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);resize:vertical;tab-size:2;}.upload.svelte-hnm5fr {display:block;padding:1.1em;text-align:center;color:color-mix(in oklab, currentColor 70%, transparent);border:1px dashed color-mix(in oklab, currentColor 25%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}.upload.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 3%, transparent);}\n\n  /* The file input is the label\'s, out of sight; the label shows its\n     focus. */.upload.svelte-hnm5fr input:where(.svelte-hnm5fr) {position:absolute;opacity:0;inline-size:1px;}.upload.svelte-hnm5fr:has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}.conflicts.svelte-hnm5fr {display:grid;gap:0.25em;margin:0;padding:0;list-style:none;}.conflicts.svelte-hnm5fr code:where(.svelte-hnm5fr) {display:block;padding:0.45em 0.6em;font:inherit;font-family:var(--fontfamily-monospace, ui-monospace, monospace);white-space:pre-wrap;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.publish.svelte-hnm5fr {display:grid;gap:0.4em;margin:0;& dt:where(.svelte-hnm5fr) {font-weight:600;}& dd:where(.svelte-hnm5fr) {display:grid;gap:0.4em;margin:0 0 0.5em;}}.log.svelte-hnm5fr {max-block-size:9em;margin:0;padding:0.5em 0.6em;overflow:auto;font:0.8em/1.5 ui-monospace, monospace;list-style:none;background:color-mix(in oklab, currentColor 5%, transparent);border-radius:var(--borderradius-tight, 0.25em);}.actions.svelte-hnm5fr {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0.5em;margin-block-start:0.25em;}button.svelte-hnm5fr {padding:0.4em 0.75em;font:inherit;font-weight:500;color:var(--color-text-body, CanvasText);background:var(--color-background-menu, Canvas);border:1px solid color-mix(in oklab, currentColor 16%, transparent);border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:focus-visible {outline:2px solid var(--editing, Highlight);outline-offset:2px;}}\n\n  @media (hover: hover) {button.svelte-hnm5fr:hover {background:color-mix(in oklab, currentColor 5%, transparent);}\n  }.primary.svelte-hnm5fr {color:var(--color-background-body, Canvas);background:var(--color-link-body, LinkText);border-color:var(--color-link-body, LinkText);}.primary.svelte-hnm5fr:hover {background:color-mix(in oklab, var(--color-link-body, LinkText) 85%, CanvasText);}.primary.danger.svelte-hnm5fr {background:var(--color-icon-alert-danger, #c4554d);border-color:var(--color-icon-alert-danger, #c4554d);}.danger-text.svelte-hnm5fr {margin-inline-end:auto;color:var(--color-icon-alert-danger, #c4554d);}\n\n  /* A board\'s position property: a radio for each, and a new one\'s name. */.positions.svelte-hnm5fr {display:grid;gap:0.4em;margin:0;padding:0;border:0;& legend:where(.svelte-hnm5fr) {margin-block-end:0.4em;padding:0;font-weight:600;}}\n\n  /* A choice of a few: native radios, so the arrow keys move between\n     them, drawn as a segmented control. The chosen one has a border, as\n     well as its fill. */.segmented.svelte-hnm5fr {display:inline-flex;justify-self:start;padding:0.2em;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:var(--borderradius-tight, 0.25em);& label:where(.svelte-hnm5fr) {position:relative;display:block;padding:0.3em 0.9em;color:inherit;border:1px solid transparent;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;}& input:where(.svelte-hnm5fr) {position:absolute;inset:0;margin:0;opacity:0;cursor:pointer;}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):checked) {background:var(--color-background-menu, Canvas);border-color:color-mix(in oklab, currentColor 20%, transparent);}& label:where(.svelte-hnm5fr):has(>input:where(.svelte-hnm5fr):focus-visible) {outline:2px solid var(--editing, Highlight);}}.vowel-toast.svelte-hnm5fr {position:fixed;inset:auto 0.75em 1.25em auto;margin:0;gap:0.75em;align-items:center;max-inline-size:min(35em, 90vw);padding:0.6em 0.6em 0.6em 0.9em;border:0;font:inherit;color:#fff;background:#2f3437;border-radius:var(--borderradius-tight, 0.25em);\n    /* The surfaces\' soft shadow (chrome.js). */box-shadow:0 0 0.4em -0.3em var(--color-primary-02, #454545), 0 -0.1em 0.9em -0.7em var(--color-primary-02, #454545);&:popover-open {display:flex;}}.vowel-toast.error.svelte-hnm5fr {background:#b4423c;}.vowel-toast.warning.svelte-hnm5fr {background:#8c6a12;}.vowel-toast.svelte-hnm5fr button:where(.svelte-hnm5fr) {padding:0.25em 0.6em;color:#fff;background:rgb(255 255 255 / 0.15);border:0;}.vowel-toast.svelte-hnm5fr .dismiss:where(.svelte-hnm5fr) {display:flex;padding:0.3em;background:none;}'
 	};
 
 	function Dialogs($$anchor, $$props) {
@@ -20772,7 +20811,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 				{
 					var consequent_3 = ($$anchor) => {
-						var fragment_3 = root_6$3();
+						var fragment_3 = root_6$4();
 						var p = sibling(first_child(fragment_3), 2);
 						var text_1 = only_child(p);
 						var ul = sibling(p, 2);
@@ -21515,7 +21554,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				}
 				attach(dialog_1, () => modal);
 
-				template_effect(() => classes = set_class(dialog_1, 1, 'vowel-modal svelte-hnm5fr', null, classes, {
+				template_effect(() => classes = set_class(dialog_1, 1, 'vowel-modal vowel-surface svelte-hnm5fr', null, classes, {
 					wide: get$1(dialog).wide || get$1(dialog).kind === "markdown"
 				}));
 
@@ -21590,7 +21629,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_3$3 = from_html(`<option> </option>`);
 	var root_4$3 = from_html(`<select class="vowel-field svelte-kn62vv"></select>`);
 	var root_5$3 = from_html(`<button type="button"></button>`);
-	var root_6$2 = from_html(`<span class="vowel-badge"> <!></span>`);
+	var root_6$3 = from_html(`<span class="vowel-badge"> <!></span>`);
 	var root_7$2 = from_html(`<input class="vowel-field svelte-kn62vv" placeholder="Add…"/>`);
 	var root_8$2 = from_html(`<div class="words svelte-kn62vv"><!> <!></div>`);
 	var root_9$2 = from_html(`<textarea class="vowel-field svelte-kn62vv" rows="3"></textarea>`);
@@ -21734,7 +21773,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				var node_1 = child(div);
 
 				each(node_1, 17, () => get$1(items), index, ($$anchor, word, index) => {
-					var span = root_6$2();
+					var span = root_6$3();
 					var text_1 = child(span);
 					var node_2 = sibling(text_1);
 
@@ -21864,12 +21903,13 @@ html[data-vowel-editing] main>h1:empty::before {
 	  { key: "contrast", option: "contrast", default: 0 }
 	];
 
-	var root$2 = from_html(`<option> </option>`);
-	var root_1$2 = from_html(`<input type="color" class="svelte-p80kmo"/>`);
-	var root_2$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Use Vowel's colors" title="Use Vowel's colors"></button>`);
-	var root_3$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" title="Reset"></button>`);
-	var root_4$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name"> </span> <div class="vowel-row-value svelte-p80kmo"><input type="range"/> <output class="svelte-p80kmo"> </output> <!></div></div>`);
-	var root_5$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Name</span> <div class="vowel-row-value svelte-p80kmo"><select class="vowel-field" aria-label="Theme name"></select></div></div> <div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Colors</span> <div class="vowel-row-value svelte-p80kmo"><!> <span class="spacer svelte-p80kmo"></span> <!></div></div> <!>`, 1);
+	var root$2 = from_html(`<option disabled=""></option>`);
+	var root_1$2 = from_html(`<option> </option>`);
+	var root_2$2 = from_html(`<input type="color" class="svelte-p80kmo"/>`);
+	var root_3$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" aria-label="Use Vowel's colors" title="Use Vowel's colors"></button>`);
+	var root_4$2 = from_html(`<button type="button" class="vowel-button icon-only vowel-row-remove danger" title="Reset"></button>`);
+	var root_5$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name"> </span> <div class="vowel-row-value svelte-p80kmo"><input type="range"/> <output class="svelte-p80kmo"> </output> <!></div></div>`);
+	var root_6$2 = from_html(`<div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Name</span> <div class="vowel-row-value svelte-p80kmo"><select class="vowel-field" aria-label="Theme name"><!><!></select></div></div> <div class="vowel-row"><span class="vowel-row-icon vowel-grey"></span> <span class="vowel-row-name">Colors</span> <div class="vowel-row-value svelte-p80kmo"><!> <span class="spacer svelte-p80kmo"></span> <!></div></div> <!>`, 1);
 
 	const $$css$1 = {
 		hash: 'svelte-p80kmo',
@@ -21883,6 +21923,8 @@ html[data-vowel-editing] main>h1:empty::before {
 		// A settings.md's `theme`, as rows in its box: its name, its two
 		// colors, the scheme's four numbers and the headings' ramps. Written
 		// as a name alone while that is all it sets, else as a mapping.
+		// `fallback` is the name an unset theme has, the root's; a folder's is
+		// its parent's, unknown here, so its menu starts empty.
 		let readonly = prop($$props, 'readonly', 3, false);
 
 		const theme = user_derived(() => $$props.value && typeof $$props.value === "object" && !Array.isArray($$props.value)
@@ -21918,7 +21960,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			set("colors", get$1(colors).map((current, position) => position === index ? color : current));
 		}
 
-		var fragment = root_5$2();
+		var fragment = root_6$2();
 		var div = first_child(fragment);
 		var span = child(div);
 
@@ -21926,28 +21968,44 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		var div_1 = sibling(span, 4);
 		var select = child(div_1);
+		var node = child(select);
+
+		{
+			var consequent = ($$anchor) => {
+				var option = root$2();
+
+				option.value = option.__value = '';
+				append($$anchor, option);
+			};
+
+			if_block(node, ($$render) => {
+				if (!get$1(theme).name && !$$props.fallback) $$render(consequent);
+			});
+		}
+
+		var node_1 = sibling(node);
 
 		each(
-			select,
-			21,
+			node_1,
+			17,
 			() => [
 				...new Set([...THEMES, ...get$1(theme).name ? [get$1(theme).name] : []])
 			],
 			index,
 			($$anchor, name) => {
-				var option = root$2();
-				var text = only_child(option, true);
-				var option_value = {};
+				var option_1 = root_1$2();
+				var text = only_child(option_1, true);
+				var option_1_value = {};
 
 				template_effect(() => {
 					set_text(text, get$1(name));
 
-					if (option_value !== (option_value = get$1(name))) {
-						option.value = (option.__value = option_value) ?? '';
+					if (option_1_value !== (option_1_value = get$1(name))) {
+						option_1.value = (option_1.__value = option_1_value) ?? '';
 					}
 				});
 
-				append($$anchor, option);
+				append($$anchor, option_1);
 			}
 		);
 
@@ -21961,10 +22019,10 @@ html[data-vowel-editing] main>h1:empty::before {
 		html(span_1, () => ICONS.color, true);
 
 		var div_3 = sibling(span_1, 4);
-		var node = child(div_3);
+		var node_2 = child(div_3);
 
-		each(node, 17, () => get$1(colors), index, ($$anchor, color, index) => {
-			var input = root_1$2();
+		each(node_2, 17, () => get$1(colors), index, ($$anchor, color, index) => {
+			var input = root_2$2();
 			set_attribute(input, 'aria-label', `Color ${index + 1}`);
 
 			template_effect(() => {
@@ -21976,27 +22034,27 @@ html[data-vowel-editing] main>h1:empty::before {
 			append($$anchor, input);
 		});
 
-		var node_1 = sibling(node, 4);
+		var node_3 = sibling(node_2, 4);
 
 		{
-			var consequent = ($$anchor) => {
-				var button = root_2$2();
+			var consequent_1 = ($$anchor) => {
+				var button = root_3$2();
 
 				html(button, () => ICONS.trash, true);
 				delegated('click', button, () => set("colors", undefined));
 				append($$anchor, button);
 			};
 
-			if_block(node_1, ($$render) => {
-				if (get$1(theme).colors && !readonly()) $$render(consequent);
+			if_block(node_3, ($$render) => {
+				if (get$1(theme).colors && !readonly()) $$render(consequent_1);
 			});
 		}
 
-		var node_2 = sibling(div_2, 2);
+		var node_4 = sibling(div_2, 2);
 
-		each(node_2, 17, () => SLIDERS, (setting) => setting.key, ($$anchor, setting) => {
+		each(node_4, 17, () => SLIDERS, (setting) => setting.key, ($$anchor, setting) => {
 			const unset = user_derived(() => get$1(theme)[get$1(setting).key] === undefined);
-			var div_4 = root_4$2();
+			var div_4 = root_5$2();
 			var span_2 = child(div_4);
 
 			html(span_2, () => ICONS.slider, true);
@@ -22009,11 +22067,11 @@ html[data-vowel-editing] main>h1:empty::before {
 			let classes;
 			var output = sibling(input_1, 2);
 			var text_2 = only_child(output, true);
-			var node_3 = sibling(output, 2);
+			var node_5 = sibling(output, 2);
 
 			{
-				var consequent_1 = ($$anchor) => {
-					var button_1 = root_3$2();
+				var consequent_2 = ($$anchor) => {
+					var button_1 = root_4$2();
 
 					html(button_1, () => ICONS.trash, true);
 					template_effect(($0) => set_attribute(button_1, 'aria-label', `Reset ${$0 ?? ''}`), [() => labelFor(get$1(setting).key)]);
@@ -22021,8 +22079,8 @@ html[data-vowel-editing] main>h1:empty::before {
 					append($$anchor, button_1);
 				};
 
-				if_block(node_3, ($$render) => {
-					if (!get$1(unset) && !readonly()) $$render(consequent_1);
+				if_block(node_5, ($$render) => {
+					if (!get$1(unset) && !readonly()) $$render(consequent_2);
 				});
 			}
 
@@ -22055,7 +22113,7 @@ html[data-vowel-editing] main>h1:empty::before {
 		template_effect(() => {
 			select.disabled = readonly();
 
-			if (select_value !== (select_value = get$1(theme).name ?? "default")) {
+			if (select_value !== (select_value = get$1(theme).name ?? $$props.fallback ?? "")) {
 				(
 					select.value = (select.__value = select_value) ?? '',
 					select_option(select, select_value)
@@ -22093,7 +22151,9 @@ html[data-vowel-editing] main>h1:empty::before {
 		//
 		// `spec` is the property as properties.js describes it, if Vowel
 		// reads it, with an object's own keys as its `properties`; `onremove`
-		// is null where the row can't be removed.
+		// is null where the row can't be removed. With `inherits`, an unset
+		// value is the parent folder's, which the panel doesn't know, so the
+		// theme shows no name rather than Vowel's.
 		// Vowel's own value stands in for an unset one where a field can show
 		// it: a checkbox, a menu, a number.
 		/** An object's value with one key changed, or removed (`undefined`). */
@@ -22209,6 +22269,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		let spec = prop($$props, 'spec', 3, null),
 			nested = prop($$props, 'nested', 3, false),
+			inherits = prop($$props, 'inherits', 3, false),
 			readonly = prop($$props, 'readonly', 3, false),
 			onremove = prop($$props, 'onremove', 3, null);
 
@@ -22287,19 +22348,27 @@ html[data-vowel-editing] main>h1:empty::before {
 				var div_2 = sibling(node_7, 2);
 				var node_8 = child(div_2);
 
-				ThemeRows(node_8, {
-					get value() {
-						return $$props.value;
-					},
+				{
+					let $0 = user_derived(() => inherits() ? undefined : get$1(fallback));
 
-					get readonly() {
-						return readonly();
-					},
+					ThemeRows(node_8, {
+						get value() {
+							return $$props.value;
+						},
 
-					get onchange() {
-						return $$props.onchange;
-					}
-				});
+						get fallback() {
+							return get$1($0);
+						},
+
+						get readonly() {
+							return readonly();
+						},
+
+						get onchange() {
+							return $$props.onchange;
+						}
+					});
+				}
 
 				var node_9 = sibling(div_2, 2);
 
@@ -22498,10 +22567,16 @@ html[data-vowel-editing] main>h1:empty::before {
 		// With `all`, every one of them has a row, set or not, and a key is
 		// written only when it is given a value: emptied, it is taken out of
 		// the file, unless the file has it empty already (`domain:`).
+		//
+		// With `inherits` (a folder's settings.md), a key that isn't set is
+		// the parent folder's, not Vowel's fallback, so any value given is
+		// written: a folder under a docs site could not be set to `blog`, the
+		// theme's fallback, since that value counted as unset.
 		let edits = prop($$props, 'edits', 15),
 			properties = prop($$props, 'properties', 19, () => []),
 			include = prop($$props, 'include', 3, () => true),
 			all = prop($$props, 'all', 3, false),
+			inherits = prop($$props, 'inherits', 3, false),
 			readonly = prop($$props, 'readonly', 3, false);
 
 		const specFor = (key) => properties().find((item) => item.key === key) ?? null;
@@ -22515,12 +22590,23 @@ html[data-vowel-editing] main>h1:empty::before {
 		// Keys added in this session stay, even empty, until removed.
 		let added = state(proxy([]));
 
-		const keys = user_derived(() => [
+		// Objects and lists come after the single values (per Sam, Dec 10),
+		// each group in the order it had.
+		const STRUCTURED = new Set(["object", "objects", "theme", "list", "tags"]);
+
+		const structured = (key) => STRUCTURED.has(specFor(key)?.kind ?? kindOf(value(key) ?? specFor(key)?.fallback, key));
+
+		const listed = user_derived(() => [
 			...all() ? properties().map((item) => item.key) : [],
 			...Object.keys($$props.data).filter((key) => !edits().unset.includes(key)),
 			...Object.keys(edits().set),
 			...get$1(added)
 		].filter((key, index, list) => list.indexOf(key) === index && include()(key)));
+
+		const keys = user_derived(() => [
+			...get$1(listed).filter((key) => !structured(key)),
+			...get$1(listed).filter(structured)
+		]);
 
 		function without(key) {
 			const { [key]: _, ...rest } = edits().set;
@@ -22530,7 +22616,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		function set$1(key, next) {
 			const spec = specFor(key);
-			const nothing = next === undefined || isEmpty(next) || spec && "fallback" in spec && next === spec.fallback;
+			const nothing = next === undefined || isEmpty(next) || !inherits() && spec && "fallback" in spec && next === spec.fallback;
 
 			if (all() && spec && nothing && !get$1(added).includes(key)) {
 				// Unset, or as the file has it: nothing to write.
@@ -22593,6 +22679,10 @@ html[data-vowel-editing] main>h1:empty::before {
 
 					get spec() {
 						return get$1($1);
+					},
+
+					get inherits() {
+						return inherits();
 					},
 
 					get readonly() {
@@ -23057,7 +23147,8 @@ html[data-vowel-editing] main>h1:empty::before {
 								? SETTINGS_PROPERTIES
 								: SETTINGS_PROPERTIES.filter((item) => !item.root));
 
-							let $1 = user_derived(() => Boolean(get$1(file).error));
+							let $1 = user_derived(() => get$1(tab).id === "folder");
+							let $2 = user_derived(() => Boolean(get$1(file).error));
 
 							PropertyTable(node_8, {
 								get data() {
@@ -23068,8 +23159,12 @@ html[data-vowel-editing] main>h1:empty::before {
 									return get$1($0);
 								},
 								all: true,
-								get readonly() {
+								get inherits() {
 									return get$1($1);
+								},
+
+								get readonly() {
+									return get$1($2);
 								},
 
 								get edits() {

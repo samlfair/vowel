@@ -16,8 +16,10 @@
   //
   // `spec` is the property as properties.js describes it, if Vowel
   // reads it, with an object's own keys as its `properties`; `onremove`
-  // is null where the row can't be removed.
-  let { name, value, spec = null, nested = false, readonly = false, onchange, onremove = null } = $props()
+  // is null where the row can't be removed. With `inherits`, an unset
+  // value is the parent folder's, which the panel doesn't know, so the
+  // theme shows no name rather than Vowel's.
+  let { name, value, spec = null, nested = false, inherits = false, readonly = false, onchange, onremove = null } = $props()
 
   const fallback = $derived(spec?.fallback)
   const shape = $derived(spec?.kind ?? kindOf(value ?? fallback, name))
@@ -77,7 +79,7 @@
   {#if !nested}{@render trash(`Remove ${label}`, onremove)}{/if}
 {:else if shape === "theme"}
   {@render tab()}
-  <div class="vowel-box"><ThemeRows {value} {readonly} {onchange} /></div>
+  <div class="vowel-box"><ThemeRows {value} fallback={inherits ? undefined : fallback} {readonly} {onchange} /></div>
   {#if !nested}{@render trash(`Remove ${label}`, onremove)}{/if}
 {:else if shape === "objects"}
   <!-- A list of objects is one box, as an object is: its items one

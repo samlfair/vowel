@@ -10,6 +10,7 @@
   import LinkMenu from "./LinkMenu.svelte"
   import SelectionBar from "./SelectionBar.svelte"
   import { openInternal } from "./pages.js"
+  import { ui } from "./store.svelte.js"
   import { typedAtCaret, typeBlock } from "./typed.js"
 
   // Mounted by main.js where section#content was, and with no element of
@@ -299,6 +300,22 @@
     if (event.dataTransfer?.types?.includes("Files")) event.preventDefault()
   }
 
+  // Whether focus is in the page's text, a block's bar included, for
+  // the bars (BlockBar.svelte). A click on nothing focusable is a
+  // focusout with no next element.
+  $effect(() => {
+    const track = (event) => {
+      const next = event.type === "focusin" ? event.target : event.relatedTarget
+      ui.typing = Boolean(next?.closest?.(".svedit-canvas"))
+    }
+    document.addEventListener("focusin", track)
+    document.addEventListener("focusout", track)
+    return () => {
+      document.removeEventListener("focusin", track)
+      document.removeEventListener("focusout", track)
+    }
+  })
+
   // The editor has no element of its own to listen on, so these listen
   // on the document, for events inside Svedit's root.
   $effect(() => {
@@ -484,17 +501,18 @@
      block, shown while the pointer, focus, the caret or the selection is
      in it. It is placed on the block's own anchor, which Svedit names
      after its path: Svedit keeps every node static, so no node can be
-     the bar's containing block. */
+     the bar's containing block. Its surface is the menubar's
+     (.vowel-surface, chrome.js). */
   :global(.svedit .vowel-block-bar) {
     position: absolute;
     z-index: 3;
     position-area: block-start span-inline-end;
     margin-block-end: 8px;
     display: flex;
-    gap: 8px;
+    gap: 1ch;
     align-items: center;
     max-inline-size: anchor-size(inline);
-    padding: 4px 6px 4px 10px;
+    padding: 0.5em 1ch;
     font: 0.875rem/1.4 system-ui, sans-serif;
     font-style: normal;
     font-weight: normal;
@@ -502,9 +520,6 @@
     text-transform: none;
     white-space: nowrap;
     color: color-mix(in oklab, var(--color-text-body, CanvasText) 75%, transparent);
-    background: var(--color-background-menu, Canvas);
-    border-radius: 6px;
-    box-shadow: rgb(15 15 15 / 0.05) 0 0 0 1px, rgb(15 15 15 / 0.1) 0 3px 6px;
     /* Transparent, not hidden, so Tab and the block menu's Options can
        focus it, which shows it. Hidden after a pause, so a pointer that
        strays on its way to the bar doesn't lose it. */

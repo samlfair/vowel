@@ -43,9 +43,11 @@
     await chooseKind(session, place, kind.id)
   }
 
-  /** Into the dock beside the page menu (main.js), first. */
+  /** Into the dock after the file and its state (PageMenu.svelte). */
   function dock(element) {
-    document.querySelector(".vowel-dock")?.prepend(element)
+    const info = document.querySelector(".vowel-dock>.info")
+    if (info) info.after(element)
+    else document.querySelector(".vowel-dock")?.prepend(element)
   }
 
   // A press keeps the caret in the page: the buttons act on click, so

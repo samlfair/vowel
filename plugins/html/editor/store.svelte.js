@@ -8,8 +8,10 @@ import { SvelteMap } from "svelte/reactivity"
 // apart from the document so a rebuild refreshing it is never an edit.
 export const rendered = new SvelteMap()
 
-// One modal at a time: {kind, ...} or null (Dialogs.svelte).
-export const ui = $state({ dialog: null, toast: null })
+// One modal at a time: {kind, ...} or null (Dialogs.svelte). `typing`
+// is whether focus is in the page's text (Editor.svelte), which a
+// block's bar needs: Svedit keeps its selection when focus leaves.
+export const ui = $state({ dialog: null, toast: null, typing: false })
 
 /**
  * Shows a modal and resolves with what it returns.

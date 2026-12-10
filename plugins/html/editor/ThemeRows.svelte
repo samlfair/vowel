@@ -7,7 +7,9 @@
   // A settings.md's `theme`, as rows in its box: its name, its two
   // colors, the scheme's four numbers and the headings' ramps. Written
   // as a name alone while that is all it sets, else as a mapping.
-  let { value, readonly = false, onchange } = $props()
+  // `fallback` is the name an unset theme has, the root's; a folder's is
+  // its parent's, unknown here, so its menu starts empty.
+  let { value, fallback, readonly = false, onchange } = $props()
 
   const theme = $derived(value && typeof value === "object" && !Array.isArray(value) ? value : typeof value === "string" ? { name: value } : {})
   const colors = $derived([0, 1].map(index => theme.colors?.[index] ?? fallbackColors[index]))
@@ -35,7 +37,8 @@
   <span class="vowel-row-icon vowel-grey">{@html ICONS.select}</span>
   <span class="vowel-row-name">Name</span>
   <div class="vowel-row-value">
-    <select class="vowel-field" value={theme.name ?? "default"} disabled={readonly} aria-label="Theme name" onchange={(event) => set("name", event.currentTarget.value)}>
+    <select class="vowel-field" value={theme.name ?? fallback ?? ""} disabled={readonly} aria-label="Theme name" onchange={(event) => set("name", event.currentTarget.value)}>
+      {#if !theme.name && !fallback}<option value="" disabled></option>{/if}
       {#each [...new Set([...THEMES, ...(theme.name ? [theme.name] : [])])] as name}<option value={name}>{name}</option>{/each}
     </select>
   </div>
