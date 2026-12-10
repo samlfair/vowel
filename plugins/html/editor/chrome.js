@@ -8,41 +8,41 @@ export default `
    page's own colors. */
 .vowel-surface,
 .vowel-menu {
+  --color-shadow: var(--color-primary-02, #454545);
   color: var(--color-text-body, CanvasText);
   background: var(--color-background-menu, Canvas);
-  border: 1px solid var(--color-border-menu, color-mix(in oklab, currentColor 15%, transparent));
+  border: 1px solid var(--color-border-panel, color-mix(in oklab, currentColor 15%, transparent));
   border-radius: var(--borderradius-loose, 0.5em);
   /* A shadow is dark in a dark scheme too. */
-  box-shadow: 0 0.25em 1em rgb(0 0 0 / 0.15);
+  box-shadow: 0 0 0.4em -0.3em var(--color-shadow), 0 -0.1em 0.9em -0.7em var(--color-shadow);
   font: inherit;
   line-height: 1.4;
 }
 
 .vowel-menu {
   display: grid;
-  padding: 0.25em;
+  padding: 0.5em;
 }
 
-/* The menubar (main.js), centered at the bottom, as wide as its
-   items: the formatting, the page's actions, then its file and
-   whether it is saved. Its groups are its own items, so it wraps
-   item by item where the window is narrow. */
+/* The menubar (main.js), across the bottom of the window: the file
+   and whether it is saved, the formatting, the page's actions, the
+   site's, then the mode switch, spread out. Its groups are its own
+   items, so it wraps item by item where the window is narrow. */
 .vowel-dock {
   position: fixed;
   inset-block-end: 0.75em;
-  inset-inline-end: 0.75em;
+  inset-inline: 2ch;
   z-index: 1500;
   display: flex;
   flex-wrap: wrap;
-  justify-content: end;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.25em 0.75em;
+  gap: 0.25em 1ch;
   column-rule: 1px solid color-mix(in oklab, currentColor 15%, transparent);
   column-rule-inset: 0.5em;
   box-sizing: border-box;
-  inline-size: max-content;
-  max-inline-size: calc(100vw - 1.5em);
-  padding: 0.25em;
+  inline-size: calc(100% - 4ch);
+  padding: 0.5em 1ch;
 
   &>[role=group] {
     display: contents;
@@ -63,7 +63,7 @@ export default `
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.125em;
+  gap: 1ch;
   min-inline-size: 0;
 }
 
@@ -249,8 +249,12 @@ export default `
     }
   }
 
+  /* Beside a value, as wide as the place an empty value keeps for it,
+     so a filled field and an empty one are as wide. */
   .vowel-row-value>& {
     flex: none;
+    inline-size: 2em;
+    justify-content: center;
   }
 }
 
@@ -323,9 +327,15 @@ export default `
   padding: 0;
   min-block-size: 2em;
 
-  &:hover:not(:disabled) {
-    color: inherit;
-    background: none;
+  /* A light fill on hover, spread past its box with a shadow, so the
+     icon and the name stay on the rows' lines. */
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      --_color-hover: color-mix(in oklab, currentColor 6%, transparent);
+      color: inherit;
+      background: var(--_color-hover);
+      box-shadow: 0 0 0 0.3em var(--_color-hover);
+    }
   }
 }
 
@@ -449,8 +459,14 @@ html[data-vowel-editing] main>h1:empty::before {
       opacity: 1;
     }
 
+    /* As tall as the row's text: a theme may trim the links' line to
+       their capitals, and a taller icon made the row grow, so the nav
+       shuddered under the pointer. The icon keeps its size, and its
+       margins take the difference back. */
     &>svg {
-      vertical-align: -0.125em;
+      display: inline-block;
+      margin-block: calc((1cap - 1em) / 2);
+      vertical-align: middle;
     }
   }
 }

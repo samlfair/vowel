@@ -75,7 +75,8 @@ const LAYOUT_PARTS = [
   "navs/local-inline.css",
   "navs/global-social-only.css",
   "navs/global-sidebar-toggles.css",
-  "navs/global-sidebar-static.css"
+  "navs/global-sidebar-static.css",
+  "navs/split-folders-pages.css"
 ]
 
 /** Every layout's sheets, its theme's own and its parts: published on every site. */

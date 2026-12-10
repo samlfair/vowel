@@ -151,7 +151,7 @@
     inline-size: 340px;
     max-block-size: 300px;
     overflow: auto;
-    padding: 6px;
+    padding: 0.5em;
   }
 
   .heading {

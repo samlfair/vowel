@@ -247,7 +247,7 @@
     <button type="submit" class="vowel-button icon-only primary" aria-label="Apply" title="Apply">{@html ICONS.check}</button>
   </form>
 {:else if dialog}
-  <dialog class="vowel-modal" class:wide={dialog.wide || dialog.kind === "markdown"} data-vowel-client closedby="any" aria-labelledby="vowel-dialog-title" tabindex="-1" {@attach modal}>
+  <dialog class="vowel-modal vowel-surface" class:wide={dialog.wide || dialog.kind === "markdown"} data-vowel-client closedby="any" aria-labelledby="vowel-dialog-title" tabindex="-1" {@attach modal}>
     <form class="panel" onsubmit={(event) => { event.preventDefault(); submit() }}>
       {#if dialog.kind === "conflict"}
         <h2 id="vowel-dialog-title">This page changed on disk</h2>
@@ -490,13 +490,8 @@
     max-block-size: 76vh;
     /* All four: a theme's reset may set a dialog's margin to 0. */
     margin: 12vh auto auto;
+    /* The surface is the menubar's (.vowel-surface, chrome.js). */
     padding: 0;
-    font: inherit;
-    color: var(--color-text-body, CanvasText);
-    background: var(--color-background-menu, Canvas);
-    border: 0;
-    border-radius: var(--borderradius-loose, 0.5em);
-    box-shadow: 0 0 0 1px rgb(15 15 15 / 0.05), 0 0.3em 0.6em rgb(15 15 15 / 0.1), 0 1em 2.5em rgb(15 15 15 / 0.2);
     overscroll-behavior: contain;
 
     /* Focused itself when it opens, which draws nothing. */
@@ -520,11 +515,11 @@
     inset-inline-end: 0.75em;
     z-index: 2000;
     display: flex;
-    gap: 0.25em;
+    gap: 1ch;
     align-items: center;
     box-sizing: border-box;
     inline-size: min(34em, 100vw - 1.5em);
-    padding: 0.25em 0.25em 0.25em 0.75em;
+    padding: 0.5em 1ch;
 
     & .vowel-field {
       flex: 1;
@@ -805,7 +800,8 @@
     color: #fff;
     background: #2f3437;
     border-radius: var(--borderradius-tight, 0.25em);
-    box-shadow: 0 0.4em 1.25em rgb(15 15 15 / 0.25);
+    /* The surfaces' soft shadow (chrome.js). */
+    box-shadow: 0 0 0.4em -0.3em var(--color-primary-02, #454545), 0 -0.1em 0.9em -0.7em var(--color-primary-02, #454545);
 
     &:popover-open {
       display: flex;

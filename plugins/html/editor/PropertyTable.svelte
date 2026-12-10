@@ -1,7 +1,7 @@
 <script>
   import PropertyRow from "./PropertyRow.svelte"
   import NewProperty from "./NewProperty.svelte"
-  import { isEmpty, EMPTY } from "./values.js"
+  import { isEmpty, EMPTY, kindOf } from "./values.js"
 
   // A frontmatter's keys as rows of the form's grid: `data` is the file's
   // frontmatter, and `edits` collects what changed ({set, unset}), which
@@ -21,12 +21,18 @@
   // Keys added in this session stay, even empty, until removed.
   let added = $state([])
 
-  const keys = $derived([
+  // Objects and lists come after the single values (per Sam, Dec 10),
+  // each group in the order it had.
+  const STRUCTURED = new Set(["object", "objects", "theme", "list", "tags"])
+  const structured = (key) => STRUCTURED.has(specFor(key)?.kind ?? kindOf(value(key) ?? specFor(key)?.fallback, key))
+
+  const listed = $derived([
     ...(all ? properties.map(item => item.key) : []),
     ...Object.keys(data).filter(key => !edits.unset.includes(key)),
     ...Object.keys(edits.set),
     ...added
   ].filter((key, index, list) => list.indexOf(key) === index && include(key)))
+  const keys = $derived([...listed.filter(key => !structured(key)), ...listed.filter(structured)])
 
   function without(key) {
     const { [key]: _, ...rest } = edits.set

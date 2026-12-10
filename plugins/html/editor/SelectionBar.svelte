@@ -114,8 +114,8 @@
     position: absolute;
     z-index: 1600;
     display: flex;
-    gap: 0.125em;
-    padding: 0.25em;
+    gap: 1ch;
+    padding: 0.5em 1ch;
     translate: -50% calc(-100% - 0.5em);
 
     /* Over the gap down to the text, and the line's spacing above the

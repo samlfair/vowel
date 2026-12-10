@@ -56,6 +56,13 @@
 
 <svelte:window {onkeydown} />
 
+<!-- The file and its state come first, in both modes, and the mode
+     switch (main.js) last, so neither moves when the mode changes (per
+     Sam, Dec 10). The formatting goes after the file (FormatBar.svelte). -->
+<span class="info">
+  {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
+  <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
+</span>
 <div class="vowel-page-menu" role="group" aria-label="Page">
   <!-- Reading (app.mode), the bar is only the file and its state. -->
   {#if app.mode !== "read"}
@@ -76,19 +83,13 @@
   </div>
   {/if}
   <!-- The site's own actions, apart from the page's: two real buttons,
-       of one height. The file and its state come last, before the mode
-       switch (main.js), which is the bar's end in both modes, so it
-       stays put when it is clicked. -->
+       of one height. -->
   {#if app.mode !== "read"}
   <div class="vowel-group site">
     <button type="button" class="vowel-button icon-only outlined" title="Settings" aria-label="Settings" onclick={onsettings}>{@html ICONS.gear}</button>
     <button type="button" class="vowel-button primary" onclick={publishSite}>Publish</button>
   </div>
   {/if}
-  <span class="info">
-    {#if app.path}<span class="path vowel-grey" title="The page's file">{app.path}</span>{/if}
-    <span class="status {tone}" role="status" {title}><span class="dot" aria-hidden="true"></span>{status}</span>
-  </span>
 </div>
 
 <style>
@@ -106,9 +107,17 @@
       justify-content: center;
     }
 
+    /* Publish is the bar's one primary action, in a tint of the link
+       color rather than filled with it (per Sam, Dec 10). */
     & .primary {
       padding-inline: 0.9em;
       font-weight: 600;
+      color: var(--color-link-body, LinkText);
+      background: color-mix(in oklab, var(--color-link-body, LinkText) 14%, transparent);
+
+      &:hover {
+        background: color-mix(in oklab, var(--color-link-body, LinkText) 22%, transparent);
+      }
     }
   }
 

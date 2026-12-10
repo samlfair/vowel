@@ -312,7 +312,8 @@ function createPartialStubs(api) {
         const list = sortedLists.get(level) ?? []
         const { shown, more } = level ? asMenu(list) : { shown: list, more: false }
         const moreURL = more ? folderIndexURL(level) : undefined
-        return { folder: folderClass(shown), items: [...shown.map(item), ...(moreURL ? [moreItem(moreURL)] : [])] }
+        const entries = shown.map(page => ({ ...item(page), isFolder: folders.has(page.path.replace(/\.html$/, "")) }))
+        return { folder: folderClass(shown), items: [...entries, ...(moreURL ? [moreItem(moreURL)] : [])] }
       }),
       sheets: chain(folder).flatMap(level => sheets.get(level) ?? [])
     }
@@ -360,9 +361,17 @@ const popoverNav = (label, id, name, children) => h("nav", { "aria-label": label
 function renderNav({ levels }) {
   return localNav(levels
     .filter(level => level.items.length)
-    .map(level => h("ul", classed(level.folder), level.items.map(entry => h("li", classed(entry.more ? "more" : entry.page), h("a", { href: entry.url }, entry.label)))))
+    .map(level => h("ul", classed(level.folder), level.items.map(entry => h("li", entryClasses(entry), h("a", { href: entry.url }, entry.label)))))
   )
 }
+
+/**
+ * A local nav entry's classes: its page's, and `folder` when the page
+ * is a folder's index, so a theme can tell a section from a page (the
+ * docs theme shows only pages there); "More…" is `more`.
+ * @param {{page?: string, isFolder?: boolean, more?: boolean}} entry
+ */
+const entryClasses = (entry) => entry.more ? classed("more") : { className: [entry.page, ...(entry.isFolder ? ["folder"] : [])] }
 
 /** The local nav around its lists: the folders' levels, then the social links. @param {any[]} lists */
 const localNav = (lists) => popoverNav("Local", LOCAL_NAV_ID, "Local navigation", lists)

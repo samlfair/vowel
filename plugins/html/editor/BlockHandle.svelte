@@ -459,7 +459,7 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     flex: 1;
-    padding: 6px;
+    padding: 0.5em;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: color-mix(in oklab, currentColor 25%, transparent) transparent;

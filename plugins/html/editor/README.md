@@ -232,7 +232,8 @@ these on its own.
 When upgrading, check the sections above in order: the private method,
 the anchor names and `data-path`, `.svedit-canvas`, the global styles,
 then paste, since our read-mode guard and `handle_media_paste` sit
-beside 0.15's own HTML paste.
+beside 0.15's own HTML paste. The upgrade is
+`tasks/1-proposed/svedit-upgrade.md`.
 
 ## Working on the editor
 

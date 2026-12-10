@@ -60,7 +60,8 @@ Per the modern-web-guidance review (Dec 9).
   with anchor positioning on the anchor Svedit gives each node (Svedit
   keeps nodes static, so none can be a containing block), above it: an alert's type and title, a link card's url, a code
   block's language, a listing's view. It shows on hover, on focus, and
-  while the caret is in the block; the block menu's Options focuses it,
+  while the caret is in the block and the text has focus, so a click
+  outside the text closes it (per Sam, Dec 10); the block menu's Options focuses it,
   and Escape undoes the field and goes back to the text.
   **⌘/ opens the block menu from the keyboard**, and an empty
   paragraph says so.
@@ -72,8 +73,10 @@ Per the modern-web-guidance review (Dec 9).
   focus, which makes a page inside that entry, gone as soon as the
   pointer leaves, and over the row rather than in it, so nothing moves
   (per Sam, Dec 9).
-- **The menubar is at the bottom right**, and its last item is the
-  mode switch, so the switch stays put when it is clicked.
+- **The menubar is across the bottom**, 2ch from each edge. Its first
+  item is the page's file and whether it is saved, and its last the
+  mode switch, so neither moves when the mode changes (per Sam,
+  Dec 10).
 - **Read and edit are two modes** (per Sam, Dec 9), switched by a
   checkbox with `role=switch` and the `switch` attribute between a
   reader's icon and a pencil's (`ModeToggle.svelte`), remembered by
@@ -116,18 +119,19 @@ Per the modern-web-guidance review (Dec 9).
 | Use | Value |
 | --- | --- |
 | Surface background | `var(--color-background-menu, Canvas)` |
-| Surface border | `var(--color-border-menu, currentColor 15%)` |
+| Surface border | 1px `var(--color-border-panel, …)` |
 | Surface corner | `var(--borderradius-loose, 0.5em)` |
 | Control corner | `var(--borderradius-tight, 0.25em)` |
-| Elevation | `0 0.25em 1em CanvasText 12%` |
+| Elevation | `0 0 0.4em -0.3em`, then `0 -0.1em 0.9em -0.7em`, both in `--color-shadow` (`--color-primary-02`), soft (per Sam, Dec 10) |
 | Secondary text | `currentColor 55%` |
 | Disabled text | `currentColor 35%` |
 | Hover | `currentColor 8%` behind |
 | Selected | `currentColor 14%` behind |
 | Focus | a 2px outline in `var(--editing, Highlight)` (Svedit's accent) |
-| Primary action | `var(--color-link-body, LinkText)` behind `var(--color-background-body, Canvas)` |
+| Primary action | the link color as its text, over 14% of it (22% hovered): Publish, soft (per Sam, Dec 10) |
+| Switch on | 45% of the link color |
 | Destructive action | `var(--color-icon-alert-danger, #c4554d)` on hover |
-| Spacing | 0.25em, 0.5em, 0.75em, 1em |
+| Spacing | 0.25em, 0.5em, 0.75em, 1em; a bar is padded 0.5em 1ch, its items 1ch apart, and a menu padded 0.5em (per Sam, Dec 10) |
 
 ## Components
 
@@ -171,13 +175,12 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
 
 ## Where things are
 
-- **The menubar**, at the bottom right, as wide as its items: the
-  formatting (the block's kind, the marks, a link, a footnote,
-  clearing the marks), then the page's actions (a new page, a new
-  folder, its code, deleting it, the keyboard shortcuts as a question
-  mark), then its file and whether it is saved, then the site's own
-  two, as real buttons of one height: Settings, an outlined cog, and
-  Publish. Its items wrap one by one where the window is
+- **The menubar**, across the bottom: the page's file and whether it
+  is saved, the formatting (the block's kind, the marks, a link, a
+  footnote, clearing the marks), then the page's actions (a new page,
+  a new folder, its code, deleting it, the keyboard shortcuts as a
+  question mark), then the site's own two, as real buttons of one
+  height: Settings, an outlined cog, and Publish, then the switch. Its items wrap one by one where the window is
   narrow. A link or a footnote is edited on a bar just above it.
 - **Settings**, a modal dialog in the middle of the window
   (`SettingsModal.svelte`): Page (all of its frontmatter, the metadata
@@ -186,7 +189,9 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
   so a typography change can be watched as it is made. An object is
   its fields in a box, under its name as the box's tab; a list of
   objects is one box the same way, its items apart by a hairline, then
-  "New item". An unset slider is at 0,
+  "New item", which are tinted lightly under the pointer. Objects and
+  lists come after the single values (per Sam, Dec 10). An unset
+  slider is at 0,
   grey, with no value. A value of a key Vowel doesn't
   read takes the type YAML would give it.
 - **Metadata**, in place (`Properties.svelte`): the page's slogan, date,
