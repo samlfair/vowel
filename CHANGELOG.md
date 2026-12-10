@@ -1,3 +1,52 @@
+## [0.9.0-beta.8](https://github.com/samlfair/vowel/compare/v0.9.0-beta.7...v0.9.0-beta.8) (2026-12-10)
+
+### ⚠ BREAKING CHANGES
+
+* turn layouts into themes and show wiki cards as titles
+
+### Features
+
+* add --fontfamily-heading and --fontfamily-name ([8bbb1e2](https://github.com/samlfair/vowel/commit/8bbb1e26879bd0391910d056b1fea05f25d7a1a4))
+* add a kanban view for page lists ([2653e11](https://github.com/samlfair/vowel/commit/2653e119b7af171a44f1b270e937c4404f9a52bb))
+* add a publish button with sign-in for cloudflare and at protocol ([79f73a4](https://github.com/samlfair/vowel/commit/79f73a4401648f6197de2fd4eef4d27f13384207))
+* add an experimental notion-like editor under --editor ([e0ebad5](https://github.com/samlfair/vowel/commit/e0ebad50e9787bcfc1de277243f8971429d32ef0))
+* add read and edit modes to the editor, with marks on a selection in read ([aaf6332](https://github.com/samlfair/vowel/commit/aaf6332da05754a8baf7e1c3c728ba7e3f0a31d5))
+* anchor block bars, color selections, and add page blocks and one location ([100e11c](https://github.com/samlfair/vowel/commit/100e11c4690510381d08f3c2024747834d0ed9a0))
+* dock the editor's bars, add task lists, secret keys and page previews ([734165f](https://github.com/samlfair/vowel/commit/734165fca0110c7e5702396224969e2e43021082))
+* edit metadata in place, add a page menu, a settings modal and subpages ([34f320e](https://github.com/samlfair/vowel/commit/34f320e58910a31180ec3e214c4e63892e9dc5f9))
+* edit tables, page lists and wikilinks in the editor, name pages by title ([515f542](https://github.com/samlfair/vowel/commit/515f5427f237f5bad9c7fe3450ed0c9158fe24a4))
+* full-width docs layout, social links only in the blog's global nav ([32db5de](https://github.com/samlfair/vowel/commit/32db5def3c63f13ac88d080e31b2729790b156ad))
+* give blocks an options bar, and type alerts and code with enter ([865a16f](https://github.com/samlfair/vowel/commit/865a16f9ee35d2687861920cf1feacb7981a28f3))
+* let the docs layout's nav and page fill the screen ([53fb71e](https://github.com/samlfair/vowel/commit/53fb71eb670035995d693fdc59636169299dc962))
+* make the editor's blocks `section#content`'s children, replace / with a + menu ([06413bc](https://github.com/samlfair/vowel/commit/06413bcbe5b3050b3cc4f88d4ad52967bb7e6641))
+* menubar at the bottom right, mark removal, diagrams, one footnote field ([a1ed4bb](https://github.com/samlfair/vowel/commit/a1ed4bb2848bf92a3a18fb13215686e910a66ead))
+* mermaid diagrams with pele, menubar column rules, docs site map ([247c251](https://github.com/samlfair/vowel/commit/247c2513136a31fd26b0f1b0e8d154b32a7b9fe5))
+* name a board's column and its columns, and never drag vowel's own keys ([281b996](https://github.com/samlfair/vowel/commit/281b996442b2100a352cb4e7f20022fa6b8f70f9))
+* one centered menubar, citation footnotes, docs section sidebar ([c1e60b8](https://github.com/samlfair/vowel/commit/c1e60b849da581a7818311d2632a318fdd6a664e))
+* read gfm task lists and render boolean properties as checkboxes ([a0ff575](https://github.com/samlfair/vowel/commit/a0ff575b33ad1acbed5c6962216b81e22410f893))
+* rebuild editor settings on one row grid, add footnotes and a menubar ([1b44d3f](https://github.com/samlfair/vowel/commit/1b44d3fa40e5761ebde5093a25bf80f8305446f9))
+* reorder a board's cards in a property the listing names with position ([b45a6b8](https://github.com/samlfair/vowel/commit/b45a6b8dede11c159de48dd03466bc2eab2c0253))
+* show a reference to a page as its icon and title in the wiki layout ([9e52bc0](https://github.com/samlfair/vowel/commit/9e52bc0e95e6ec26fedc05e1f5a2e755469ff3fc))
+* show mermaid blocks as diagrams, an x to remove a mark, boxless hosts ([fff764a](https://github.com/samlfair/vowel/commit/fff764a5a73a3a3da9a936c73fadce1538ff579c))
+* show svedit's dashed markers between blocks ([fa616bf](https://github.com/samlfair/vowel/commit/fa616bfe26c050f8313f68e8e89d06ae7db34934))
+* turn layouts into themes and show wiki cards as titles ([31a8e92](https://github.com/samlfair/vowel/commit/31a8e920a6d7d1c526e010434d57757836f79217))
+* type any block as markdown, and open the block menu with cmd-slash ([38e2d33](https://github.com/samlfair/vowel/commit/38e2d339f9769decd3fe1b7d6a6abc4fe771b5b1))
+
+### Bug Fixes
+
+* close the preview-image browser when the process is signaled ([b2f331c](https://github.com/samlfair/vowel/commit/b2f331c7f4b15e054293f129a947946afac50bd0))
+* cut a new page's file name to fit, without leading dots or spaces ([27b8881](https://github.com/samlfair/vowel/commit/27b8881fa5503d9652e65d61091d0c46be58751b))
+* enlarge the editor's labels, keep the page list bar, call callouts alerts ([c2f878a](https://github.com/samlfair/vowel/commit/c2f878a7124f7e1341c84b2f735c5968d10e2330))
+* infer a page's description from its first paragraph only ([d5dbd5d](https://github.com/samlfair/vowel/commit/d5dbd5d97927ede9e00d91d31e4a1424c9430da8))
+* keyboard access, native dialogs and ime-safe enter in the editor ([015b05d](https://github.com/samlfair/vowel/commit/015b05d8f105f6250b9785f80081afe6a36f2305))
+* lay the global nav's new-page button over its entry, without a delay ([38018c4](https://github.com/samlfair/vowel/commit/38018c4036360ef4a21dbe99bb9fae1101ec8df8))
+* list the root on a generated homepage, read pages with empty blocks ([4f2f214](https://github.com/samlfair/vowel/commit/4f2f21481f90a9df1708366c57539a0066a88b52))
+* wait for a stopped preview server, mark generated pages in the editor ([8d7bb24](https://github.com/samlfair/vowel/commit/8d7bb24ae9794c0c10230e159ff2bbe311263a5b))
+
+### Reverts
+
+* hide svedit's dashed markers between blocks again ([fffcc71](https://github.com/samlfair/vowel/commit/fffcc71aafba1678dfb12e4e05045ba9ed17ad4c))
+
 ## [0.9.0-beta.7](https://github.com/samlfair/vowel/compare/v0.9.0-beta.6...v0.9.0-beta.7) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES
