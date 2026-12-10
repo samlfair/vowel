@@ -4,6 +4,8 @@ The in-page editor (`vowel --editor`) draws its controls on the author's
 own page, in the author's own theme. This is how those controls look,
 and why. The rules are implemented once, in `chrome.js`, as a handful of
 classes every component uses; a component's own styles are for layout.
+How the editor is built, how it uses Svedit and how to preview a style
+change are in [README.md](README.md).
 
 ## Principles
 
@@ -169,7 +171,7 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
 
 ## Where things are
 
-- **The menubar**, centered at the bottom, as wide as its items: the
+- **The menubar**, at the bottom right, as wide as its items: the
   formatting (the block's kind, the marks, a link, a footnote,
   clearing the marks), then the page's actions (a new page, a new
   folder, its code, deleting it, the keyboard shortcuts as a question
@@ -194,6 +196,6 @@ a dashboard, a slider a slider and a color a color wheel. `tag` and
   frontmatter", above the content, opens.
 - **Blocks**: "+" beside a block adds one, of a kind from a menu, with
   no descriptions. A block's own options (an alert's type) are in its
-  menu, from the grip.
+  bar, above it.
 - **The navs**: "New page" appears at the end of the list under the
   pointer: an icon in the local nav, a line in the global nav.
