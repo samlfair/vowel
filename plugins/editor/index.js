@@ -514,19 +514,27 @@ async function pagesIn(root, relative = "") {
   return [...files, ...nested.flat()]
 }
 
-/** Every secret page: a file with a salt in its name or its folder's. */
-async function secretPagesIn(root, relative = "", inSecret = false) {
+/**
+ * Every secret: a page with a salt in its name, and a folder with one
+ * as its index page, the url to share for the folder, not each of its
+ * pages, which could be thousands (per Sam, Dec 11).
+ */
+async function secretPagesIn(root, relative = "") {
   const entries = await readdir(path.join(root, relative), { withFileTypes: true }).catch(() => [])
+  const secret = (entry) => entry.name.includes("##")
   const files = entries
-    .filter(entry => entry.isFile() && entry.name.endsWith(".md") && (inSecret || entry.name.includes("##")) && !/^(settings|agents)\.md$/i.test(entry.name))
+    .filter(entry => entry.isFile() && entry.name.endsWith(".md") && secret(entry))
     .map(entry => path.posix.join(relative, entry.name))
-  const folders = entries.filter(entry => entry.isDirectory() && !/^[.$]/.test(entry.name) && entry.name !== "node_modules")
-  const nested = await Promise.all(folders.map(entry => secretPagesIn(root, path.posix.join(relative, entry.name), inSecret || entry.name.includes("##"))))
-  return [...files, ...nested.flat()]
+  const secretFolders = entries
+    .filter(entry => entry.isDirectory() && secret(entry))
+    .map(entry => path.posix.join(relative, `${entry.name}.md`))
+  const folders = entries.filter(entry => entry.isDirectory() && !secret(entry) && !/^[.$]/.test(entry.name) && entry.name !== "node_modules")
+  const nested = await Promise.all(folders.map(entry => secretPagesIn(root, path.posix.join(relative, entry.name))))
+  return [...new Set([...files, ...secretFolders]), ...nested.flat()]
 }
 
 /**
- * `editor-secrets`: the site's secret pages, with the urls they are
+ * `editor-secrets`: the site's secret pages and folders, with the urls they are
  * served at. Only on the author's own machine: the dev server refuses
  * commands from anywhere else.
  * @param {unknown} _

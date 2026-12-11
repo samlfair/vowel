@@ -132,6 +132,18 @@ function isSecretPath(sourcePath) {
 }
 
 /**
+ * Where a source path's secret starts: the index of its first secret
+ * segment, or -1. `blog/hidden##purple-bear/post.md` is 1, and so is
+ * the folder's index page, `blog/hidden##purple-bear.md`.
+ * @param {string} sourcePath
+ */
+function secretDepth(sourcePath) {
+  if (!sourcePath.includes(MARKER)) return -1
+  const segments = sourcePath.split(path.sep)
+  return segments.findIndex((segment, index) => parseSecret(splitExtension(segment, index === segments.length - 1).stem, sourcePath))
+}
+
+/**
  * A source path with every salt removed: what the name looks like to a
  * reader. `blog/hidden##purple-bear/post.md` -> `blog/hidden/post.md`.
  *
@@ -167,4 +179,4 @@ function saltsIn(sourcePath) {
   })
 }
 
-export { MARKER, secretRouter, isSecretPath, displayPath, saltsIn, hashSegmentInput }
+export { MARKER, secretRouter, isSecretPath, secretDepth, displayPath, saltsIn, hashSegmentInput }

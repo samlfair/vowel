@@ -121,10 +121,14 @@ function readFile(source, { api, config }) {
   // listed. So is the site's 404 page, generated or the author's own: it
   // is served for a missing url, and no listing, sitemap, feed or
   // AT Protocol record should name it.
+  // A secret page is listed in the navs of the pages in its secret (per
+  // Sam, Dec 11; partials.js), so only the others are left out of them
+  // here.
   if (isSecretPath(filePath) || status === "hidden" || filePath === "404.md") {
+    const inSecretNavs = isSecretPath(filePath) && status !== "hidden"
     metadata.hidden = true
-    metadata.local_nav_item ??= false
-    metadata.global_nav_item ??= false
+    if (!inSecretNavs) metadata.local_nav_item ??= false
+    if (!inSecretNavs) metadata.global_nav_item ??= false
     metadata.sitemap_item ??= false
     metadata.rss_item ??= false
   }

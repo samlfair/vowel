@@ -85,3 +85,17 @@ test("a key makes a page and its folder secret, and taking it off makes both pub
   assert.equal(shown.url, "/plans")
   assert.deepEqual(await listing(config), ["Plans.md", "Plans/q1.md"])
 })
+
+test("the secrets the editor lists are secret pages and folders, not a folder's pages", async (t) => {
+  const config = await project({
+    "plans##mint.md": "# Plans\n",
+    "members##salt/welcome.md": "# Welcome\n",
+    "members##salt/deep/more.md": "# More\n",
+    "blog/drafts##pepper/one.md": "# One\n",
+    "blog/drafts##pepper.md": "# Drafts\n",
+    "public.md": "# Public\n"
+  })
+  t.after(() => rm(config.sourceFolder, { recursive: true }))
+  const { pages } = await editor.commands["editor-secrets"]({}, { config })
+  assert.deepEqual(pages.map(page => page.path), ["blog/drafts##pepper.md", "members##salt.md", "plans##mint.md"])
+})

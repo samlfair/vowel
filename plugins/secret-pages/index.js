@@ -1,5 +1,6 @@
+import path from "node:path"
 import { styleText } from "node:util"
-import { isSecretPath } from "../../secretPaths.js"
+import { secretDepth } from "../../secretPaths.js"
 
 /** @import * as Votive from "votive" */
 
@@ -8,7 +9,9 @@ import { isSecretPath } from "../../secretPaths.js"
  * at a hashed url that nothing on the site links to, so the author needs
  * another way to find it: every build prints each one, file and url,
  * when it first sees it - every one at the first pass, then each new one
- * (or a renamed one, whose url changed) as it appears.
+ * (or a renamed one, whose url changed) as it appears. A secret folder
+ * is printed once, as its index page's url, and not its pages, which
+ * could be thousands (per Sam, Dec 11).
  *
  * **Every build, CI included** (per Sam, Nov 5 2026). It used to be the
  * dev server's alone, to keep the urls out of logs that might be public.
@@ -53,7 +56,7 @@ function createStubs({ api, settings, config }) {
     target.extension === ".html"
     && target.write !== false
     && typeof target.source === "string"
-    && isSecretPath(target.source)
+    && secretDepth(target.source) === target.source.split(path.sep).length - 1
   ))
   const domain = settings.lastNonNull("fm_domain")
   const fresh = pages

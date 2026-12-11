@@ -35,7 +35,7 @@ import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX } from "./headingIds.js"
 import { previewImagePath } from "../preview-images/index.js"
 import { writeWalk, frontmatterCard, cardLink, asReference, linkPreview, linkedTitle, unresolvedPath } from "./writeRules.js"
-import { ASIDE_PARTIAL, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
+import { ASIDE_PARTIAL, asidePartialPath, secretOf, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor } from "./partials.js"
 
 /** @import * as Votive from "votive" */
 /** @import * as Vowel from "./../../index.js" */
@@ -984,7 +984,10 @@ function writeFile(target, { settings, api, config }) {
   const headerNav = treeNav
     ? { ...treeNav, children: [...treeNav.children, socialList].filter(Boolean) }
     : socialList ? localNav([socialList]) : null
-  const asidePartial = api.target(ASIDE_PARTIAL)
+  // A page in a secret has its secret's global nav, which lists the
+  // secret's pages beside the site's.
+  const secret = secretOf(target)
+  const asidePartial = (secret ? api.target(asidePartialPath(secret)) : null) ?? api.target(ASIDE_PARTIAL)
   const asideTree = navWithChoices(asidePartial ? withCurrent(asidePartial.metadata.hast, metadata.prettyURL) : null)
   // The social links end the global nav (per Sam, Dec 8), and are in
   // the footer only where there is none. A list of their own: a hast

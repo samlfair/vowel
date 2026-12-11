@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises"
+import { mkdtemp, mkdir, writeFile, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { stripVTControlCharacters } from "node:util"
@@ -34,7 +34,8 @@ async function withSite(files, overrides, run) {
     for (const [relative, body] of Object.entries(files)) await write(relative, body)
     const build = async () => { await (await site.build({ defer: false })).deferred }
     await build()
-    await run({ lines, build, write })
+    const read = (relative) => readFile(path.join(systemFolder, "output", relative), "utf8")
+    await run({ lines, build, write, read })
   } finally {
     console.info = info
     await site.close()
@@ -56,26 +57,50 @@ const urlOf = (source) => `https://example.com/${secretRouter(source).toLowerCas
 
 const secretLines = (lines) => lines.filter(line => line.startsWith("secret:"))
 
-test("a build prints each secret page, file and url, once", async () => {
+test("a build prints each secret, file and url, once: a folder as its index, not its pages", async () => {
   await withSite(FILES, {}, async ({ lines, build }) => {
-    // As a set: a folder's index is made in a later round of the same build than its pages.
     assert.deepEqual(secretLines(lines).sort(), [
       `secret: draft##pepper.md → ${urlOf("draft##pepper.md")}`,
-      `secret: members##salt.md → ${urlOf("members##salt.md")}`,
-      `secret: ${path.join("members##salt", "welcome.md")} → ${urlOf("members##salt/welcome.md")}`
-    ].sort(), "the secret folder's own index too: the url to share for the whole folder")
+      `secret: members##salt.md → ${urlOf("members##salt.md")}`
+    ].sort(), "the folder's index is the url to share for the whole folder; its pages could be thousands")
     assert.ok(!lines.some(line => line.includes("quiet") || line.includes("public")), "a page that is only hidden, or public, isn't a secret")
 
     await build()
-    assert.equal(secretLines(lines).length, 3, "not again on the next pass")
+    assert.equal(secretLines(lines).length, 2, "not again on the next pass")
   })
 })
 
-test("a new secret page is printed when it appears", async () => {
+test("a new secret is printed when it appears, and a new page in a secret folder isn't", async () => {
   await withSite(FILES, {}, async ({ lines, build, write }) => {
     await write("members##salt/new.md", "# New\n")
     await build()
-    assert.equal(secretLines(lines).at(-1), `secret: ${path.join("members##salt", "new.md")} → ${urlOf("members##salt/new.md")}`)
+    assert.equal(secretLines(lines).length, 2)
+    await write("plans##mint.md", "# Plans\n")
+    await build()
+    assert.equal(secretLines(lines).at(-1), `secret: plans##mint.md → ${urlOf("plans##mint.md")}`)
+  })
+})
+
+test("the pages in a secret folder are in each other's navs, and nowhere else", async () => {
+  const files = {
+    ...FILES,
+    "members##salt/second.md": "# Second\n",
+    "members##salt/quiet.md": "---\nstatus: hidden\n---\n# Hush\n",
+    "settings.md": "---\nname: T\ndomain: example.com\ntheme: wiki\n---\n"
+  }
+  await withSite(files, {}, async ({ read }) => {
+    const welcome = await read(secretRouter("members##salt/welcome.html"))
+    const local = welcome.match(/<nav aria-label=Local[\s\S]*?<\/nav>/)?.[0] ?? ""
+    const global = welcome.match(/<nav aria-label=Global[\s\S]*?<\/nav>/)?.[0] ?? ""
+    for (const nav of [local, global]) {
+      assert.match(nav, />Second</, "a page in the same secret")
+      assert.match(nav, />Members</, "the secret folder, without its salt")
+      assert.match(nav, />Public</, "the site's own pages")
+      assert.doesNotMatch(nav, /Hush|Draft|Quiet/, "not a page hidden on purpose, or another secret")
+    }
+    const outside = await read("public.html")
+    assert.doesNotMatch(outside, /Welcome|Second|Members/, "a page outside the secret lists none of it")
+    assert.doesNotMatch(welcome, /salt/, "no salt in the page")
   })
 })
 

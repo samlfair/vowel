@@ -2,6 +2,7 @@ import path from "node:path"
 import { h } from "hastscript"
 import { isListedPage, pageClasses, sortPages } from "../../utils.js"
 import { isVowelStylesheet } from "../styles/theme.js"
+import { secretDepth } from "../../secretPaths.js"
 
 /** The one stylesheet name linked without being asked for. */
 const PROJECT_SHEET = "styles.css"
@@ -104,6 +105,22 @@ function sequenceStubs(pages) {
     }))
   })
 }
+
+/**
+ * The secret a page is in: the published path of its first secret
+ * segment (a secret folder's, or a secret page's own), or null. Pages
+ * in the same secret are not secret from each other (per Sam, Dec 11):
+ * their navs list each other, on their own pages only.
+ * @param {any} page - a target
+ */
+function secretOf(page) {
+  const depth = typeof page.source === "string" ? secretDepth(page.source) : -1
+  if (depth < 0) return null
+  return page.path.replace(/\.html$/, "").split(path.sep).slice(0, depth + 1).join(path.sep)
+}
+
+/** The global nav of the pages in a secret, the site's with that secret's pages. @param {string} secret */
+const asidePartialPath = (secret) => path.join("partials", "aside", `${secret}.partial`)
 
 /** @param {string} folder - stored form (path.sep), "" for the root */
 function navPartialPath(folder) {
@@ -264,18 +281,25 @@ function createPartialStubs(api) {
     params: { pages: linkers.map(page => ({ url: page.metadata.prettyURL, title: page.metadata.title || page.metadata.prettyURL })) }
   }))
 
-  const lists = new Map()
-  for (const page of pages) {
-    if (!inHeaderNav(page)) continue
-    if (!lists.has(page.dir)) lists.set(page.dir, [])
-    lists.get(page.dir).push(page)
-  }
+  // Each secret's pages, which only its own pages' navs list. A page
+  // hidden on purpose (`status: hidden`) is hidden from them too.
+  const secrets = Map.groupBy(
+    linkable.filter(page => page.metadata.hidden && page.metadata.fm_status !== "hidden" && secretOf(page)),
+    secretOf
+  )
+  const secretFor = (folder) => [...secrets.keys()].find(secret => folder === secret || folder.startsWith(secret + path.sep))
+
   // The home page heads the root's list, as it heads the aside (per Sam,
   // Dec 1), so a site's second page makes a menu of two; an author takes
   // it out with `local_nav_item: false`.
   const home = pages.find(page => page.path === "index.html" && isOn(page.metadata.local_nav_item))
-  const sortedLists = new Map([...lists].map(([folder, list]) => [folder, navOrder(list)]))
-  if (home) sortedLists.set("", [home, ...(sortedLists.get("") ?? [])])
+  const lists = Map.groupBy(pages.filter(inHeaderNav), page => page.dir)
+  /** A level's list, with a secret's own pages there when the nav is in it. */
+  const levelList = (level, secret) => {
+    const own = secret ? (secrets.get(secret) ?? []).filter(page => page.dir === level && inHeaderNav(page)) : []
+    const list = navOrder([...(lists.get(level) ?? []), ...own])
+    return level === "" && home ? [home, ...list] : list
+  }
 
   // A nav partial for every folder any written page lives in, and every
   // ancestor of it - a folder of dated posts still shows its ancestors'
@@ -309,7 +333,7 @@ function createPartialStubs(api) {
       // The root's pages are the top of the menu, as in the aside; below
       // it, a folder with too many pages is cut, then "More…" (asMenu).
       levels: chain(folder).map(level => {
-        const list = sortedLists.get(level) ?? []
+        const list = levelList(level, secretFor(folder))
         const { shown, more } = level ? asMenu(list) : { shown: list, more: false }
         const moreURL = more ? folderIndexURL(level) : undefined
         const entries = shown.map(page => ({ ...item(page), isFolder: folders.has(page.path.replace(/\.html$/, "")) }))
@@ -319,7 +343,9 @@ function createPartialStubs(api) {
     }
   }))
 
-  return [...navs, { path: ASIDE_PARTIAL, params: { items: asideTree(pages) } }, ...backlinks, ...sequenceStubs(pages)]
+  const asides = [...secrets].map(([secret, members]) => ({ path: asidePartialPath(secret), params: { items: asideTree([...pages, ...members]) } }))
+
+  return [...navs, { path: ASIDE_PARTIAL, params: { items: asideTree(pages) } }, ...asides, ...backlinks, ...sequenceStubs(pages)]
 }
 
 /** @type {import("votive").ProcessorExpand} */
@@ -510,4 +536,4 @@ const partialsProcessor = {
   writeFile: () => undefined
 }
 
-export { ASIDE_PARTIAL, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }
+export { ASIDE_PARTIAL, asidePartialPath, secretOf, localNav, localNavButton, globalNavButton, navPartialPath, backlinksPartialPath, sequencePartialPath, createPartialStubs, expandPartial, withCurrent, partialsProcessor, inHeaderNav, asideTree, backlinkIndex }
