@@ -100,13 +100,15 @@ up to 80 characters before and after it in the content's text. The
 server lays out the page's text from the markdown's mdast, each
 character with its offset in the file, finds the selection there
 (exactly once, or the one whose surroundings match best), and inserts
-or removes only the `==` or `~~`: nothing else in the file changes. An
-end inside a link or bold text moves out to take all of it; inside the
+or removes only the `==` or `~~`: nothing else in the file changes. A
+selection across paragraphs, headings or items is a mark in each, and
+one that ends inside bold text or a link is a mark outside it and one
+inside (`**bold ==word==** ==here==`); code is marked whole. Inside the
 same mark already, the mark is taken away. The result is parsed again,
 and refused unless markdown reads it as the mark. It refuses, with a
 message the reader sees, text the build shows differently from the
-markdown (a wikilink's label, a footnote's number, code), a selection
-across blocks, and text it finds twice with the same surroundings.
+markdown (a wikilink's label, a footnote's number, code), and text it
+finds twice with the same surroundings.
 `tests/readerMarks.js` covers it.
 
 The mode is kept in `localStorage`, and switching saves, then reloads

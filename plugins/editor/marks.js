@@ -6,9 +6,11 @@
 // removed there. Nothing else in the file is touched, and the result is
 // parsed again to check that markdown reads it as the mark.
 //
-// What can't be found exactly once, or would be found in text the
-// build changes (a wikilink's label, a footnote's number), is refused
-// with a reason rather than guessed at.
+// A selection across paragraphs is a mark in each, and one that ends
+// inside bold text or a link a mark outside it and one inside. What
+// can't be found exactly once, or would be found in text the build
+// changes (a wikilink's label, a footnote's number), is refused with a
+// reason rather than guessed at.
 
 import { toString } from "mdast-util-to-string"
 import { parse } from "./source.js"
@@ -35,23 +37,34 @@ const SKIPPED = new Set(["yaml", "html", "definition", "image", "imageReference"
 function pageText(tree, source) {
   const chars = []
   const offsets = []
+  const widths = []
   const owners = []
   const parents = new Map()
-  const push = (text, offset = null, owner = null) => {
+  const ranges = new Map()
+  const push = (text, offset = null, owner = null, width = 1) => {
     for (let index = 0; index < text.length; index++) {
       chars.push(text[index])
       offsets.push(offset === null ? null : offset + index)
+      widths.push(width)
       owners.push(offset === null ? null : owner)
     }
   }
   const walk = (node) => {
+    const begin = chars.length
+    visit(node)
+    ranges.set(node, [begin, chars.length])
+  }
+  const visit = (node) => {
     if (SKIPPED.has(node.type)) return
     if (node.type === "text") {
       const start = node.position?.start.offset
       if (start === undefined) return push(node.value)
       const written = source.slice(start, node.position.end.offset)
       const places = textOffsets(node.value, written)
-      return node.value.split("").forEach((char, index) => push(char, places[index] === null ? null : start + places[index], node))
+      return node.value.split("").forEach((char, index) => {
+        const place = places[index]
+        push(char, place ? start + place.at : null, node, place?.width)
+      })
     }
     if (UNMAPPED.has(node.type)) return push(node.value ?? "")
     if (node.type === "break") return push("\n")
@@ -64,15 +77,15 @@ function pageText(tree, source) {
     if (block) push("\n")
   }
   walk(tree)
-  return { chars, offsets, owners, parents }
+  return { chars, offsets, widths, owners, parents, ranges }
 }
 
 /**
- * Where each character of a text node's value is in what was written:
- * the same, but that a line inside a quote or a list starts with its
- * container's prefix (`> `, an indent), which the value leaves out, and
- * that an escape (`\\*`) or an entity (`&amp;`) is written longer than it
- * reads, so its character has no place of its own (null).
+ * Where each character of a text node's value is in what was written,
+ * and how many characters it was written with: one, but two for an
+ * escape (`\\*`) and more for an entity (`&amp;`). A line inside a quote
+ * or a list starts with its container's prefix (`> `, an indent), which
+ * the value leaves out. A character found nowhere has no place (null).
  * @param {string} value
  * @param {string} written
  */
@@ -86,17 +99,17 @@ function textOffsets(value, written) {
     }
     const entity = written[at] === "&" ? written.slice(at).match(/^&(?:#\d+|#x[\da-f]+|\w+);/i)?.[0] : null
     if (entity && entity.length > 1) {
-      places.push(null)
+      places.push({ at, width: entity.length })
       at += entity.length
       continue
     }
     if (written[at] === char) {
-      places.push(at)
+      places.push({ at, width: 1 })
       at++
       continue
     }
     if (written[at] === "\\" && written[at + 1] === char) {
-      places.push(null)
+      places.push({ at, width: 2 })
       at += 2
       continue
     }
@@ -107,21 +120,25 @@ function textOffsets(value, written) {
 }
 
 /**
- * Whitespace runs as one space, the way a page shows them, with each
- * character's index in the original.
+ * The page's text without its whitespace, with each character's index
+ * in the original. A selection is matched without whitespace, because
+ * the page and the markdown space it differently: a soft line break is
+ * a space, and two built paragraphs have nothing between them.
  * @param {string[]} chars
  */
-function collapse(chars) {
+function compact(chars) {
   const text = []
   const indexes = []
   chars.forEach((char, index) => {
-    const space = /\s/.test(char)
-    if (space && text.at(-1) === " ") return
-    text.push(space ? " " : char)
+    if (/\s/.test(char)) return
+    text.push(char)
     indexes.push(index)
   })
   return { text: text.join(""), indexes }
 }
+
+/** @param {string} text */
+const strip = (text) => (text ?? "").replace(/\s+/g, "")
 
 /** @param {string} text */
 const squash = (text) => (text ?? "").replace(/\s+/g, " ")
@@ -141,13 +158,13 @@ function shared(a, b, fromEnd) {
  */
 function findSelection(page, { selected, before, after }) {
   const { text } = page
-  const wanted = squash(selected)
+  const wanted = strip(selected)
   if (!wanted) return null
   const found = []
   for (let at = text.indexOf(wanted); at !== -1; at = text.indexOf(wanted, at + 1)) found.push(at)
   if (found.length < 2) return found.length ? { at: found[0], length: wanted.length } : null
-  const lead = squash(before)
-  const trail = squash(after)
+  const lead = strip(before)
+  const trail = strip(after)
   const scored = found.map(at => ({ at, score: shared(text.slice(0, at), lead, true) + shared(text.slice(at + wanted.length), trail, false) }))
   const best = Math.max(...scored.map(item => item.score))
   const winners = scored.filter(item => item.score === best)
@@ -200,6 +217,88 @@ function nodesOf(tree, type) {
 const refuse = (message) => ({ error: "unmarkable", message })
 
 /**
+ * The places in the file to wrap in one mark each, for the page's
+ * characters `from` to `to`: one per paragraph, heading or cell the
+ * selection crosses, and inside one, one per stretch of it that opens
+ * and closes at one level. A selection that ends inside bold text or a
+ * link is marked outside it and inside it, so `word here` in
+ * `**bold word** here` is `**bold ==word==** ==here==`. Code is marked
+ * whole or not at all, and a mark of the same kind that the selection
+ * reaches into is taken in whole, to be folded into the new one.
+ */
+function spansFor(page, type, from, to) {
+  const { offsets, widths, ranges } = page
+  const overlaps = (node) => {
+    const [start, end] = ranges.get(node) ?? [0, 0]
+    return end > from && start <= to
+  }
+  const covered = (node) => {
+    const [start, end] = ranges.get(node)
+    return start >= from && end - 1 <= to
+  }
+
+  /** One container's children, as stretches. */
+  function runs(container) {
+    const spans = []
+    let run = null
+    // A stretch begins where its first piece does and ends where its
+    // last one does.
+    const extend = (start, end) => (run ? (run[1] = end) : (run = [start, end]))
+    const close = () => {
+      if (run) spans.push(run)
+      run = null
+    }
+    for (const child of container.children ?? []) {
+      const [start, end] = ranges.get(child) ?? [0, 0]
+      // What has no text (a footnote's number, an image) goes in a
+      // stretch it is inside.
+      if (start === end) {
+        if (run && start > from && start <= to) extend(run[0], child.position.end.offset)
+        continue
+      }
+      if (!overlaps(child)) continue
+      if (child.type === "text") {
+        if (covered(child)) {
+          extend(child.position.start.offset, child.position.end.offset)
+          continue
+        }
+        let first = Math.max(from, start)
+        let last = Math.min(to, end - 1)
+        while (first <= last && offsets[first] === null) first++
+        while (last >= first && offsets[last] === null) last--
+        if (first <= last) extend(offsets[first], offsets[last] + widths[last])
+        continue
+      }
+      if (covered(child) || UNMAPPED.has(child.type) || child.type === type || !child.children) {
+        extend(child.position.start.offset, child.position.end.offset)
+        continue
+      }
+      close()
+      spans.push(...runs(child))
+    }
+    close()
+    return spans
+  }
+
+  /** The paragraphs, headings and cells the selection crosses. */
+  function blocks(node) {
+    if (!overlaps(node) || UNMAPPED.has(node.type)) return []
+    if (node.type === "paragraph" || node.type === "heading" || node.type === "tableCell") return runs(node)
+    return (node.children ?? []).flatMap(blocks)
+  }
+  return blocks
+}
+
+/** A stretch without the spaces at its ends, or null if it is all space. */
+function trimSpan(source, [start, end]) {
+  let first = start
+  let last = end
+  while (first < last && /\s/.test(source[first])) first++
+  while (last > first && /\s/.test(source[last - 1])) last--
+  return first < last ? [first, last] : null
+}
+
+/**
  * Marks a selection in a markdown file, or takes a mark away.
  * `type` is `highlight` or `delete` (strikethrough). Adding where the
  * selection is already inside that mark takes the mark away, as a
@@ -212,53 +311,38 @@ export function markSelection(source, request) {
   const delimiter = DELIMITERS[request.type]
   if (!delimiter) return refuse(`${request.type} isn't a mark a reader can make.`)
   const tree = parse(source)
-  const { chars, offsets, owners, parents } = pageText(tree, source)
-  const collapsed = collapse(chars)
-
-  // The selection's spaces at either end stay outside the mark.
-  const selected = request.selected ?? ""
-  const lead = selected.match(/^\s*/)[0]
-  const trimmed = selected.trim()
-  const trail = selected.slice(lead.length + trimmed.length)
-  const place = findSelection(collapsed, { selected: trimmed, before: (request.before ?? "") + lead, after: trail + (request.after ?? "") })
+  const page = pageText(tree, source)
+  const { owners, parents } = page
+  const place = findSelection(compact(page.chars), request)
   if (!place) return refuse("This text is in the page more than once, or isn't in its markdown as it reads here, so it can't be marked.")
+  const indexes = compact(page.chars).indexes
+  const from = indexes[place.at]
+  const to = indexes[place.at + place.length - 1]
 
-  const first = collapsed.indexes[place.at]
-  const last = collapsed.indexes[place.at + place.length - 1]
-  const startOwner = owners[first]
-  const endOwner = owners[last]
-  if (!startOwner || !endOwner || offsets[first] === null || offsets[last] === null) {
-    return refuse("The selection starts or ends in text the page shows differently from its markdown, so it can't be marked.")
-  }
+  // The first and last characters that have a place in the file.
+  let first = from
+  let last = to
+  while (first <= last && !owners[first]) first++
+  while (last >= first && !owners[last]) last--
+  if (first > last) return refuse("The page shows this text differently from its markdown, so it can't be marked.")
 
-  // The innermost element both ends are in. A mark must open and close
-  // inside one, so an end inside a link or bold text moves out to take
-  // all of it.
-  const startChain = [startOwner, ...ancestors(startOwner, parents)]
-  const endChain = new Set([endOwner, ...ancestors(endOwner, parents)])
-  const shared = startChain.find(node => endChain.has(node))
-  const common = shared?.type === "text" ? parents.get(shared) : shared
-  if (!common || !PHRASING.has(common.type)) return refuse("A mark is made within one paragraph, heading or cell at a time.")
-
-  // Inside that mark already: take it away.
-  const existing = [common, ...ancestors(common, parents)].find(node => node.type === request.type)
+  // Inside one of that mark already: take it away.
+  const startChain = [owners[first], ...ancestors(owners[first], parents)]
+  const endChain = new Set([owners[last], ...ancestors(owners[last], parents)])
+  const existing = startChain.find(node => endChain.has(node) && node.type === request.type)
   if (existing) return finish(source, unwrap(existing), request.type, -1)
   if (request.remove) return refuse("The selection isn't in that mark.")
 
-  const childOf = (owner) => [owner, ...ancestors(owner, parents)].find(node => parents.get(node) === common)
-  const startNode = childOf(startOwner)
-  const endNode = childOf(endOwner)
-  const start = startNode === startOwner ? offsets[first] : startNode.position.start.offset
-  const end = endNode === endOwner ? offsets[last] + 1 : endNode.position.end.offset
+  const spans = spansFor(page, request.type, from, to)(tree).map(span => trimSpan(source, span)).filter(Boolean)
+  if (!spans.length) return refuse("There is no text here to mark.")
 
-  // The same mark inside the selection is folded into the new one.
-  const inner = nodesOf(common, request.type).filter(node => node !== common && node.position.start.offset >= start && node.position.end.offset <= end)
+  // The same mark inside a stretch is folded into the new one.
+  const inner = nodesOf(tree, request.type).filter(node => spans.some(([start, end]) => node.position.start.offset >= start && node.position.end.offset <= end))
   const edits = [
     ...inner.flatMap(unwrap),
-    { at: start, remove: 0, insert: delimiter },
-    { at: end, remove: 0, insert: delimiter }
+    ...spans.flatMap(([start, end]) => [{ at: start, remove: 0, insert: delimiter }, { at: end, remove: 0, insert: delimiter }])
   ]
-  return finish(source, edits, request.type, 1 - inner.length)
+  return finish(source, edits, request.type, spans.length - inner.length)
 }
 
 /**
