@@ -2,6 +2,7 @@ import { readFile, writeFile, mkdir, readdir, stat, rename } from "node:fs/promi
 import path from "node:path"
 import { stringify } from "yaml"
 import { openFile, mergeEdit, hashOf, serializeBlock, parseBlocks } from "./source.js"
+import { markSelection } from "./marks.js"
 import { EXPECTED, STATUSES } from "../markdown/frontmatter.js"
 import { secretRouter, displayPath } from "../../secretPaths.js"
 
@@ -149,6 +150,23 @@ async function save(payload, { config }) {
     await writeFile(absolute, result.text, "utf-8")
   }
   return { keys: result.keys, merged: result.merged, opened: openFile(result.text, payload.path) }
+}
+
+/**
+ * `editor-mark {path, type, remove?, selected, before, after}`: read
+ * mode's strikethrough or highlight, made in the file (marks.js). The
+ * file is read as it is now, so there is nothing to conflict with.
+ * @param {{path: string, type: "highlight" | "delete", remove?: boolean, selected: string, before?: string, after?: string}} payload
+ * @param {{config: Votive.VotiveConfig}} context
+ */
+async function mark(payload, { config }) {
+  const absolute = resolve(config, payload.path)
+  const current = await readText(absolute)
+  if (current === null) return { error: "missing", message: `${payload.path} was deleted or moved.` }
+  const result = markSelection(current, payload)
+  if ("error" in result) return result
+  await writeFile(absolute, result.text, "utf-8")
+  return { saved: true }
 }
 
 /**
@@ -597,6 +615,7 @@ export default {
   commands: {
     "editor-open": open,
     "editor-save": save,
+    "editor-mark": mark,
     "editor-replace": replace,
     "editor-create": create,
     "editor-delete": remove,

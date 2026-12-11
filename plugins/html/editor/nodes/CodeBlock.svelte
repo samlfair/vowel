@@ -63,11 +63,6 @@
 {/if}
 
 <style>
-  /* Reading, a diagram is only its drawing, as on the page. */
-  :global(html[data-vowel-mode=read] .vowel-diagram:has(.vowel-diagram-drawn) > pre) {
-    display: none;
-  }
-
   /* The drawing is the build's figure's content, its title and its
      svg, laid out as the figure lays them out. */
   .vowel-diagram-drawn {

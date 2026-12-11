@@ -8,7 +8,6 @@
   import BlockHandle from "./BlockHandle.svelte"
   import Notes from "./Notes.svelte"
   import LinkMenu from "./LinkMenu.svelte"
-  import SelectionBar from "./SelectionBar.svelte"
   import { openInternal } from "./pages.js"
   import { ui } from "./store.svelte.js"
   import { typedAtCaret, typeBlock } from "./typed.js"
@@ -21,43 +20,6 @@
   setContext("key_mapper", key_mapper)
 
   const session = $derived(app.session)
-
-  // Reading (per Sam, Dec 9): the page as it is, with no editing but
-  // strikethrough and highlight on a selection. Svedit stays editable
-  // underneath, so a selection is the document's and those two marks
-  // save as any edit does; everything that would change the text is
-  // stopped before Svedit sees it.
-  const reading = app.mode === "read"
-
-  /** In reading, the keys that move, select and copy, and the two marks; no other. */
-  function readOnlyKeys(event) {
-    if (!reading || !event.target.closest?.(".svedit")) return
-    const command = event.metaKey || event.ctrlKey
-    const key = event.key.toLowerCase()
-    const moves = /^(arrow|page|home|end|escape|tab|shift|meta|control|alt)/i.test(event.key)
-    const copies = command && !event.shiftKey && (key === "c" || key === "a")
-    const undoes = command && (key === "z" || key === "y")
-    const marks = command && event.shiftKey && (key === "x" || key === "h")
-    if (moves || copies || marks || undoes) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }
-
-  // Nor typing that comes another way: an input method, autocorrect, a
-  // paste, a cut or a drop.
-  $effect(() => {
-    if (!reading) return
-    const stop = (event) => {
-      if (!event.target.closest?.(".svedit")) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-    }
-    const types = ["beforeinput", "paste", "cut", "drop", "dragstart"]
-    for (const type of types) document.addEventListener(type, stop, true)
-    return () => {
-      for (const type of types) document.removeEventListener(type, stop, true)
-    }
-  })
 
   // Markdown shortcuts at the start of a paragraph, as Notion takes them:
   // "# " is a heading, "- " a list, "[ ] " a to-do, "> " a quote,
@@ -258,7 +220,7 @@
   function onclick(event) {
     // A footnote opens its link and label to edit.
     const note = event.target.closest?.(".vowel-footnote")
-    if (note && !reading) {
+    if (note) {
       const path = note.closest("[data-path]")?.dataset.path.split("__").map(part => (/^\d+$/.test(part) ? Number(part) : part))
       window.dispatchEvent(new CustomEvent("vowel-edit-footnote", { detail: { id: note.dataset.nodeId, path } }))
       return
@@ -328,19 +290,15 @@
   })
 </script>
 
-<svelte:window onkeydowncapture={(event) => { readOnlyKeys(event); if (!event.defaultPrevented) onEnter(event) }} onkeydown={(event) => key_mapper.handle_keydown(event)} />
+<svelte:window onkeydowncapture={onEnter} onkeydown={(event) => key_mapper.handle_keydown(event)} />
 
 {#key app.version}
   <Svedit {session} editable={true} path={[session.doc.document_id]} />
 {/key}
-{#if reading}
-  <SelectionBar {session} />
-{:else}
-  <Notes />
-  <LinkMenu {session} />
-  <FormatBar {session} />
-  <BlockHandle {session} />
-{/if}
+<Notes />
+<LinkMenu {session} />
+<FormatBar {session} />
+<BlockHandle {session} />
 
 <style>
   /* Svedit's root takes section#content's place in <main>, so it takes

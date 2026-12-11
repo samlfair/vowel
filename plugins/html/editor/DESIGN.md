@@ -82,13 +82,13 @@ Per the modern-web-guidance review (Dec 9).
   reader's icon and a pencil's (`ModeToggle.svelte`), remembered by
   this browser. Reading, the page is as it is built and the bar is the
   file, whether it is saved, and the switch; nothing makes a page or
-  changes text, but a selection gets a small bar of strikethrough and
-  highlight (`SelectionBar.svelte`), which save as any edit does, and
-  the caret or the pointer on one of those marks gets an X to take it
-  away. Svedit stays
-  mounted underneath, so a selection is the document's; keys, input,
-  paste and drops that would change it are stopped first. Switching
-  saves, then reloads the page where it was scrolled to.
+  changes text, but a selection in the content gets a small bar of
+  strikethrough and highlight (`Reader.svelte`), and the pointer on one
+  of those marks gets an X to take it away. The editor isn't mounted
+  (per Sam, Dec 11): the mark is made in the file and shows when the
+  page is rebuilt, and a selection Vowel can't find in the markdown
+  gets a warning that says why. Switching saves, then reloads the page
+  where it was scrolled to.
 - **A board's cards move up and down** as well as across: the column is
   renumbered from 1 in a property of each page, which the listing names
   (`?position=rank`). The first move asks which property in a dialog,

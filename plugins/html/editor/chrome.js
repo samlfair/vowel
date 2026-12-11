@@ -420,24 +420,13 @@ export default `
 
 /* The page's own metadata is edited in place (Properties.svelte), so
    the build's copy is hidden while the editor's stands in for it.
-   Reading, the build's shows. */
-html[data-vowel-editing]:not([data-vowel-mode=read]) main>:is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)):not([data-vowel-client]),
-html[data-vowel-editing]:not([data-vowel-mode=read]) main>figure:has(>[itemprop=image]) {
+   Reading, nothing is mounted, and the build's shows. */
+html[data-vowel-editing] main>:is([class*="fm_"]:not(h1), [itemprop]:not(h1, section, nav)):not([data-vowel-client]),
+html[data-vowel-editing] main>figure:has(>[itemprop=image]) {
   display: none;
 }
 
-/* Reading: a block's options and the text's caret are for editing. */
-html[data-vowel-mode=read] {
-  & .vowel-block-bar {
-    display: none;
-  }
-
-  & .svedit [contenteditable] {
-    caret-color: transparent;
-  }
-}
-
-html[data-vowel-editing]:not([data-vowel-mode=read]) main>h1 {
+html[data-vowel-editing] main>h1 {
   outline: none;
   cursor: text;
 }

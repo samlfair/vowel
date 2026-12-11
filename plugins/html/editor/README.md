@@ -88,13 +88,29 @@ again; with unsaved edits it warns, and the next save merges.
 
 ### Read and edit modes
 
-Read mode shows the build's page, with strikethrough and highlight on a
-selection (`SelectionBar.svelte`). Svedit stays mounted and editable
-underneath, so a selection is a selection in the document and a mark
-saves as any edit does. Everything else that would change the text is
-stopped before Svedit sees it (see below). The mode is kept in
-`localStorage`, and switching saves, then reloads the page at the same
-scroll position.
+Read mode is the build's page, untouched (per Sam, Dec 11): `main.js`
+mounts the menubar and `Reader.svelte`, and stops before opening the
+document, so Svedit is never mounted and live reload morphs the page
+as it does any preview. A selection in `section#content` gets
+strikethrough and highlight, and a mark under the pointer an X.
+
+A mark is made in the file by the server (`editor-mark`,
+`plugins/editor/marks.js`). The client sends the selection's text and
+up to 80 characters before and after it in the content's text. The
+server lays out the page's text from the markdown's mdast, each
+character with its offset in the file, finds the selection there
+(exactly once, or the one whose surroundings match best), and inserts
+or removes only the `==` or `~~`: nothing else in the file changes. An
+end inside a link or bold text moves out to take all of it; inside the
+same mark already, the mark is taken away. The result is parsed again,
+and refused unless markdown reads it as the mark. It refuses, with a
+message the reader sees, text the build shows differently from the
+markdown (a wikilink's label, a footnote's number, code), a selection
+across blocks, and text it finds twice with the same surroundings.
+`tests/readerMarks.js` covers it.
+
+The mode is kept in `localStorage`, and switching saves, then reloads
+the page at the same scroll position.
 
 ## Files
 
@@ -114,10 +130,11 @@ scroll position.
 | `chrome.js` | The design system's styles (DESIGN.md). "Chrome" is the UI term for what surrounds content. |
 | `icons.js`, `react-shim.js` | The icons, as SVG markup. |
 | `properties.js`, `values.js`, `keys.js` | What each frontmatter key is and how it is edited. |
-| `Editor.svelte` | Mounts Svedit, and holds the shortcuts, link clicks, drops and read mode's guards. |
+| `Editor.svelte` | Mounts Svedit, and holds the shortcuts, link clicks and drops. |
 | `nodes/` | One component per block and mark type. |
 | `BlockHandle.svelte`, `BlockBar.svelte` | The "+" and grip beside a block, and a block's options above it. |
-| `FormatBar.svelte`, `SelectionBar.svelte` | The marks while editing, and while reading. |
+| `FormatBar.svelte` | The marks while editing. |
+| `Reader.svelte` | Read mode's bar: strikethrough and highlight on a selection of the built page, made by the server (`plugins/editor/marks.js`). |
 | `Properties.svelte`, `PropertyRow.svelte`, `PropertyTable.svelte`, `ValueField.svelte` | Metadata on the page and in Settings. |
 | `SettingsModal.svelte`, `ThemeRows.svelte` | Settings → Page, Folder and Site. |
 | `Dialogs.svelte` | Every modal, and the toast. |
@@ -161,11 +178,6 @@ Capture-phase listeners on the document or window call
 `preventDefault()` and `stopImmediatePropagation()`, so Svedit never
 gets the event:
 
-- **Read mode** (`Editor.svelte`) stops typing keys, and `beforeinput`,
-  `paste`, `cut`, `drop` and `dragstart` inside `.svedit`. Svedit has an
-  `editable` property, but read mode needs a selection Svedit can mark,
-  so it stays editable. A read-only mode in Svedit that still allowed
-  marks would replace this.
 - **Enter on a typed block** (`onEnter` in `Editor.svelte`) is taken
   first, so `> [!note]` or a code fence becomes its block.
 - **The link menu, dialogs and block handle** take their own keys
@@ -231,8 +243,8 @@ these on its own.
 
 When upgrading, check the sections above in order: the private method,
 the anchor names and `data-path`, `.svedit-canvas`, the global styles,
-then paste, since our read-mode guard and `handle_media_paste` sit
-beside 0.15's own HTML paste. The upgrade is
+then paste, since `handle_media_paste` sits beside 0.15's own HTML
+paste. Read mode doesn't use Svedit. The upgrade is
 `tasks/1-proposed/svedit-upgrade.md`.
 
 ## Working on the editor
