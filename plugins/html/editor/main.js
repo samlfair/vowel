@@ -200,9 +200,13 @@ async function start() {
   const breadcrumbs = main.querySelector(":scope > nav[aria-label=Breadcrumbs]")
   const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))")
   const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : ""
+  // A property the build drew as a link or a card is shown as drawn
+  // until its value is edited.
+  const builtLinks = Object.fromEntries([...main.querySelectorAll(":scope > dl[class^=fm_]:not(.fm_tags) > dd:has(a[href])")]
+    .map(dd => [dd.parentElement.className.slice(3), dd.innerHTML]))
   mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } })
   const contents = main.querySelector(":scope > nav[aria-label=Contents]")
-  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage } })
+  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage, builtLinks } })
 
   const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]")
   const marker = document.createComment(" the editor ends here ")

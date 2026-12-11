@@ -16,7 +16,7 @@
   // mounts this twice: `above` before the breadcrumbs (the slogan, as the
   // page has it), `below` before the content (the rest). A key that only
   // instructs the build is in Settings → Page.
-  let { part = "below", builtImage = "" } = $props()
+  let { part = "below", builtImage = "", builtLinks = {} } = $props()
 
   const value = (key) => key in app.edits.set ? app.edits.set[key] : app.data[key]
   const has = (key) => (key in app.data && !app.edits.unset.includes(key)) || key in app.edits.set
@@ -56,6 +56,13 @@
   }
 
   let pickingDate = $state(false)
+
+  // A link or a card the build drew for a property (a url, a page's
+  // path) is shown as drawn while the value is the one it was drawn
+  // from; its edit button shows the text.
+  const drawnFrom = { ...app.data }
+  let editingLink = $state(null)
+  const drawn = (key) => builtLinks[key] && editingLink !== key && value(key) === drawnFrom[key] ? builtLinks[key] : null
 
   async function changeImage() {
     const current = String(value("image") ?? "")
@@ -182,7 +189,11 @@
     {#each listed as key (key)}
       <dl class="fm_{key}" data-vowel-client>
         <dt>{key}<button type="button" class="vowel-button icon-only vowel-grey remove" aria-label="Remove {key}" onclick={() => unset(key)}>{@html ICONS.close}</button></dt>
-        <dd>{@render valueView(key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key), (next) => set(key, next), key)}</dd>
+        {#if drawn(key)}
+          <dd class="vowel-drawn">{@html drawn(key)}<button type="button" class="vowel-button icon-only vowel-grey" aria-label="Edit {key}" title="Edit {key}" onclick={() => (editingLink = key)}>{@html ICONS.edit}</button></dd>
+        {:else}
+          <dd>{@render valueView(key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key), (next) => set(key, next), key)}</dd>
+        {/if}
       </dl>
     {/each}
 
@@ -267,6 +278,18 @@
     display: flex;
     gap: 0.25em;
     align-items: center;
+  }
+
+  /* A drawn link or card, with its edit button after it. */
+  .vowel-drawn {
+    display: flex;
+    gap: 0.25em;
+    align-items: start;
+
+    &>:global(:not(button)) {
+      flex: 1;
+      min-inline-size: 0;
+    }
   }
 
   /* A list's "+" follows it on its line, outside it, so the theme's

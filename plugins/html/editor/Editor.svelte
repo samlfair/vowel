@@ -264,11 +264,13 @@
 
   // Whether focus is in the page's text, a block's bar included, for
   // the bars (BlockBar.svelte). A click on nothing focusable is a
-  // focusout with no next element.
+  // focusout with no next element. A focused element Svelte removes
+  // fires a focusout during the update, where state can't be set, so
+  // it is set after it.
   $effect(() => {
     const track = (event) => {
       const next = event.type === "focusin" ? event.target : event.relatedTarget
-      ui.typing = Boolean(next?.closest?.(".svedit-canvas"))
+      queueMicrotask(() => (ui.typing = Boolean(next?.closest?.(".svedit-canvas"))))
     }
     document.addEventListener("focusin", track)
     document.addEventListener("focusout", track)

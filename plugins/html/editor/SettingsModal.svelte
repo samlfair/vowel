@@ -63,10 +63,13 @@
     command("editor-secrets", {}).then(result => (secretPages = result.pages)).catch(() => (secretPages = []))
   })
 
+  // The page's own frontmatter is edited with the page, and saved with it.
+  const pageDirty = $derived(Object.keys(app.edits.set).length > 0 || app.edits.unset.length > 0)
   const dirtyFiles = $derived(Object.entries(files).filter(([, file]) => Object.keys(file.edits.set).length || file.edits.unset.length))
 
   async function save() {
     busy = true
+    if (pageDirty && !secretChanged) await savePage()
     if (secretChanged) {
       if (dirtyState()) await savePage()
       const result = await command("editor-secret", { path: app.path, key: secretKey.trim() }).catch(error => ({ error: "failed", message: error.message }))
@@ -218,9 +221,9 @@
       {/if}
     </div>
     <div class="foot">
-      <span class="vowel-grey">{dirtyFiles.length ? `Unsaved: ${dirtyFiles.map(([path]) => path).join(", ")}` : ""}</span>
+      <span class="vowel-grey">{pageDirty || dirtyFiles.length ? `Unsaved: ${[...(pageDirty ? [app.path] : []), ...dirtyFiles.map(([path]) => path)].join(", ")}` : ""}</span>
       <button type="button" class="vowel-button" onclick={close}>Cancel</button>
-      <button type="button" class="vowel-button primary" disabled={(!dirtyFiles.length && !secretChanged) || busy} onclick={save}>{busy ? "Saving…" : "Save"}</button>
+      <button type="button" class="vowel-button primary" disabled={(!dirtyFiles.length && !secretChanged && !pageDirty) || busy} onclick={save}>{busy ? "Saving…" : "Save"}</button>
     </div>
   </div>
 </dialog>

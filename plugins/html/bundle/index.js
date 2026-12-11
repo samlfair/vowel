@@ -18724,12 +18724,14 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		// Whether focus is in the page's text, a block's bar included, for
 		// the bars (BlockBar.svelte). A click on nothing focusable is a
-		// focusout with no next element.
+		// focusout with no next element. A focused element Svelte removes
+		// fires a focusout during the update, where state can't be set, so
+		// it is set after it.
 		user_effect(() => {
 			const track = (event) => {
 				const next = event.type === "focusin" ? event.target : event.relatedTarget;
 
-				ui.typing = Boolean(next?.closest?.(".svedit-canvas"));
+				queueMicrotask(() => ui.typing = Boolean(next?.closest?.(".svedit-canvas")));
 			};
 
 			document.addEventListener("focusin", track);
@@ -19313,13 +19315,15 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root_14$2 = from_html(`<div class="vowel-property svelte-14q1s61" data-vowel-client=""><button type="button" class="vowel-image-button svelte-14q1s61" title="Change the image"><!></button> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61" aria-label="Remove the image"></button></div>`);
 	var root_15$2 = from_html(`<p class="fm_description" itemprop="description" data-vowel-client=""><!></p>`);
 	var root_16$2 = from_html(`<p itemprop="description" data-vowel-client=""><!></p>`);
-	var root_17$2 = from_html(`<dl data-vowel-client=""><dt class="svelte-14q1s61"> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61"></button></dt> <dd class="svelte-14q1s61"><!></dd></dl>`);
-	var root_18$2 = from_html(`<div class="vowel-new-property vowel-rows svelte-14q1s61" data-vowel-client=""><!> <button type="button" class="vowel-button vowel-grey all svelte-14q1s61"><!>All frontmatter</button></div>`);
-	var root_19$1 = from_html(`<!> <!> <!> <!> <!> <!>`, 1);
+	var root_17$2 = from_html(`<dd class="vowel-drawn svelte-14q1s61"><!><button type="button" class="vowel-button icon-only vowel-grey"></button></dd>`);
+	var root_18$2 = from_html(`<dd class="svelte-14q1s61"><!></dd>`);
+	var root_19$1 = from_html(`<dl data-vowel-client=""><dt class="svelte-14q1s61"> <button type="button" class="vowel-button icon-only vowel-grey remove svelte-14q1s61"></button></dt> <!></dl>`);
+	var root_20$1 = from_html(`<div class="vowel-new-property vowel-rows svelte-14q1s61" data-vowel-client=""><!> <button type="button" class="vowel-button vowel-grey all svelte-14q1s61"><!>All frontmatter</button></div>`);
+	var root_21$1 = from_html(`<!> <!> <!> <!> <!> <!>`, 1);
 
 	const $$css$7 = {
 		hash: 'svelte-14q1s61',
-		code: '\n  /* Only what editing needs: the elements are the page\'s, styled by its\n     theme. */.vowel-editable {outline:none;border-radius:var(--borderradius-tight, 0.25em);}.vowel-editable:hover {background:color-mix(in oklab, currentColor 6%, transparent);}.vowel-editable:focus {background:color-mix(in oklab, currentColor 6%, transparent);box-shadow:0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);}.vowel-editable:empty::before {content:attr(data-placeholder);color:color-mix(in oklab, currentColor 40%, transparent);}.vowel-property.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}.vowel-inline.svelte-14q1s61,\n  .vowel-image-button.svelte-14q1s61 {padding:0;font:inherit;color:inherit;text-align:inherit;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover {background:color-mix(in oklab, currentColor 6%, transparent);}}.vowel-image-button.svelte-14q1s61 {display:block;flex:1;min-inline-size:0;& img {display:block;max-inline-size:100%;block-size:auto;}}\n\n  /* A remove button shows on hover, beside what it removes. */.remove.svelte-14q1s61 {padding:0.2em;opacity:0;}.vowel-property.svelte-14q1s61:hover .remove:where(.svelte-14q1s61),\n  dl.svelte-14q1s61:hover>dt:where(.svelte-14q1s61)>.remove:where(.svelte-14q1s61),\n  .remove.svelte-14q1s61:focus-visible {opacity:1;}dt.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}\n\n  /* A list\'s "+" follows it on its line, outside it, so the theme\'s\n     separators stay the list\'s own. */dd.svelte-14q1s61:has(>.vowel-add:where(.svelte-14q1s61)) {display:flex;flex-wrap:wrap;gap:0.25em;align-items:baseline;}.vowel-add.svelte-14q1s61 {padding:0.15em;opacity:0;}dl.svelte-14q1s61:hover .vowel-add:where(.svelte-14q1s61),\n  .vowel-add.svelte-14q1s61:focus-visible {opacity:1;}\n\n  /* "All frontmatter" stands where the values start, after "New\n     property", or under the form while one is being added. */.vowel-new-property.svelte-14q1s61 .all:where(.svelte-14q1s61) {grid-column:3;justify-self:start;}'
+		code: '\n  /* Only what editing needs: the elements are the page\'s, styled by its\n     theme. */.vowel-editable {outline:none;border-radius:var(--borderradius-tight, 0.25em);}.vowel-editable:hover {background:color-mix(in oklab, currentColor 6%, transparent);}.vowel-editable:focus {background:color-mix(in oklab, currentColor 6%, transparent);box-shadow:0 0 0 2px color-mix(in oklab, var(--editing, Highlight) 60%, transparent);}.vowel-editable:empty::before {content:attr(data-placeholder);color:color-mix(in oklab, currentColor 40%, transparent);}.vowel-property.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}.vowel-inline.svelte-14q1s61,\n  .vowel-image-button.svelte-14q1s61 {padding:0;font:inherit;color:inherit;text-align:inherit;background:none;border:0;border-radius:var(--borderradius-tight, 0.25em);cursor:pointer;&:hover {background:color-mix(in oklab, currentColor 6%, transparent);}}.vowel-image-button.svelte-14q1s61 {display:block;flex:1;min-inline-size:0;& img {display:block;max-inline-size:100%;block-size:auto;}}\n\n  /* A remove button shows on hover, beside what it removes. */.remove.svelte-14q1s61 {padding:0.2em;opacity:0;}.vowel-property.svelte-14q1s61:hover .remove:where(.svelte-14q1s61),\n  dl.svelte-14q1s61:hover>dt:where(.svelte-14q1s61)>.remove:where(.svelte-14q1s61),\n  .remove.svelte-14q1s61:focus-visible {opacity:1;}dt.svelte-14q1s61 {display:flex;gap:0.25em;align-items:center;}\n\n  /* A drawn link or card, with its edit button after it. */.vowel-drawn.svelte-14q1s61 {display:flex;gap:0.25em;align-items:start;&>:not(button) {flex:1;min-inline-size:0;}}\n\n  /* A list\'s "+" follows it on its line, outside it, so the theme\'s\n     separators stay the list\'s own. */dd.svelte-14q1s61:has(>.vowel-add:where(.svelte-14q1s61)) {display:flex;flex-wrap:wrap;gap:0.25em;align-items:baseline;}.vowel-add.svelte-14q1s61 {padding:0.15em;opacity:0;}dl.svelte-14q1s61:hover .vowel-add:where(.svelte-14q1s61),\n  .vowel-add.svelte-14q1s61:focus-visible {opacity:1;}\n\n  /* "All frontmatter" stands where the values start, after "New\n     property", or under the form while one is being added. */.vowel-new-property.svelte-14q1s61 .all:where(.svelte-14q1s61) {grid-column:3;justify-self:start;}'
 	};
 
 	function Properties($$anchor, $$props) {
@@ -19334,7 +19338,8 @@ html[data-vowel-editing] main>h1:empty::before {
 		// page has it), `below` before the content (the rest). A key that only
 		// instructs the build is in Settings → Page.
 		let part = prop($$props, 'part', 3, "below"),
-			builtImage = prop($$props, 'builtImage', 3, "");
+			builtImage = prop($$props, 'builtImage', 3, ""),
+			builtLinks = prop($$props, 'builtLinks', 19, () => ({}));
 
 		const value = (key) => key in app.edits.set ? app.edits.set[key] : app.data[key];
 		const has = (key) => key in app.data && !app.edits.unset.includes(key) || key in app.edits.set;
@@ -19391,6 +19396,14 @@ html[data-vowel-editing] main>h1:empty::before {
 		}
 
 		let pickingDate = state(false);
+
+		// A link or a card the build drew for a property (a url, a page's
+		// path) is shown as drawn while the value is the one it was drawn
+		// from; its edit button shows the text.
+		const drawnFrom = { ...app.data };
+
+		let editingLink = state(null);
+		const drawn = (key) => builtLinks()[key] && get$1(editingLink) !== key && value(key) === drawnFrom[key] ? builtLinks()[key] : null;
 
 		async function changeImage() {
 			const current = String(value("image") ?? "");
@@ -19479,8 +19492,8 @@ html[data-vowel-editing] main>h1:empty::before {
 					append($$anchor, fragment_8);
 				};
 
-				var alternate_4 = ($$anchor) => {
-					var fragment_9 = root_19$1();
+				var alternate_5 = ($$anchor) => {
+					var fragment_9 = root_21$1();
 					var node_9 = first_child(fragment_9);
 
 					{
@@ -19697,20 +19710,52 @@ html[data-vowel-editing] main>h1:empty::before {
 					var node_19 = sibling(node_16, 2);
 
 					each(node_19, 16, () => get$1(listed), (key) => key, ($$anchor, key) => {
-						var dl_1 = root_17$2();
+						var dl_1 = root_19$1();
 						var dt_1 = child(dl_1);
 						var text_5 = child(dt_1);
 						var button_6 = sibling(text_5);
 
 						html(button_6, () => ICONS.close, true);
 
-						var dd_1 = sibling(dt_1, 2);
-						var node_20 = child(dd_1);
+						var node_20 = sibling(dt_1, 2);
 
 						{
-							let $0 = user_derived(() => key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key));
+							var consequent_16 = ($$anchor) => {
+								var dd_1 = root_17$2();
+								var node_21 = child(dd_1);
 
-							valueView(node_20, () => get$1($0), () => (next) => set$1(key, next), () => key);
+								html(node_21, () => drawn(key));
+
+								var button_7 = sibling(node_21);
+
+								html(button_7, () => ICONS.edit, true);
+
+								template_effect(() => {
+									set_attribute(button_7, 'aria-label', `Edit ${key ?? ''}`);
+									set_attribute(button_7, 'title', `Edit ${key ?? ''}`);
+								});
+
+								delegated('click', button_7, () => set(editingLink, key, true));
+								append($$anchor, dd_1);
+							};
+
+							var d_7 = user_derived(() => drawn(key));
+
+							var alternate_4 = ($$anchor) => {
+								var dd_2 = root_18$2();
+								var node_22 = child(dd_2);
+
+								{
+									let $0 = user_derived(() => key === "tags" && !Array.isArray(value(key)) ? [value(key)].filter(Boolean) : value(key));
+
+									valueView(node_22, () => get$1($0), () => (next) => set$1(key, next), () => key);
+								}
+								append($$anchor, dd_2);
+							};
+
+							if_block(node_20, ($$render) => {
+								if (get$1(d_7)) $$render(consequent_16); else $$render(alternate_4, -1);
+							});
 						}
 
 						template_effect(() => {
@@ -19723,17 +19768,17 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, dl_1);
 					});
 
-					var node_21 = sibling(node_19, 2);
+					var node_23 = sibling(node_19, 2);
 
 					{
-						var consequent_16 = ($$anchor) => {
-							var div_3 = root_18$2();
-							var node_22 = child(div_3);
+						var consequent_17 = ($$anchor) => {
+							var div_3 = root_20$1();
+							var node_24 = child(div_3);
 
 							{
 								let $0 = user_derived(() => [...Object.keys(app.data), ...Object.keys(app.edits.set)].filter(has));
 
-								NewProperty(node_22, {
+								NewProperty(node_24, {
 									get suggestions() {
 										return PAGE_PROPERTIES;
 									},
@@ -19745,16 +19790,16 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 							}
 
-							var button_7 = sibling(node_22, 2);
-							var node_23 = child(button_7);
+							var button_8 = sibling(node_24, 2);
+							var node_25 = child(button_8);
 
-							html(node_23, () => ICONS.gear);
-							delegated('click', button_7, () => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } })));
+							html(node_25, () => ICONS.gear);
+							delegated('click', button_8, () => window.dispatchEvent(new CustomEvent("vowel-open-settings", { detail: { tab: "page" } })));
 							append($$anchor, div_3);
 						};
 
-						if_block(node_21, ($$render) => {
-							if (!app.yamlError) $$render(consequent_16);
+						if_block(node_23, ($$render) => {
+							if (!app.yamlError) $$render(consequent_17);
 						});
 					}
 
@@ -19762,7 +19807,7 @@ html[data-vowel-editing] main>h1:empty::before {
 				};
 
 				if_block(node_6, ($$render) => {
-					if (part() === "above") $$render(consequent_6); else $$render(alternate_4, -1);
+					if (part() === "above") $$render(consequent_6); else $$render(alternate_5, -1);
 				});
 			}
 
@@ -22274,9 +22319,10 @@ html[data-vowel-editing] main>h1:empty::before {
 		// Keys added in this session stay, even empty, until removed.
 		let added = state(proxy([]));
 
-		// Objects and lists come after the single values (per Sam, Dec 10),
-		// each group in the order it had.
-		const STRUCTURED = new Set(["object", "objects", "theme", "list", "tags"]);
+		// Objects, and lists of objects or of lists, come after everything
+		// else, each group in the order it had (per Sam, Dec 11). A list of
+		// values stays in its place.
+		const STRUCTURED = new Set(["object", "objects", "theme"]);
 
 		const structured = (key) => STRUCTURED.has(specFor(key)?.kind ?? kindOf(value(key) ?? specFor(key)?.fallback, key));
 
@@ -22501,10 +22547,15 @@ html[data-vowel-editing] main>h1:empty::before {
 			command("editor-secrets", {}).then((result) => set(secretPages, result.pages, true)).catch(() => set(secretPages, [], true));
 		});
 
+		// The page's own frontmatter is edited with the page, and saved with it.
+		const pageDirty = user_derived(() => Object.keys(app.edits.set).length > 0 || app.edits.unset.length > 0);
+
 		const dirtyFiles = user_derived(() => Object.entries(files).filter(([, file]) => Object.keys(file.edits.set).length || file.edits.unset.length));
 
 		async function save$1() {
 			set(busy, true);
+
+			if (get$1(pageDirty) && !get$1(secretChanged)) await save();
 
 			if (get$1(secretChanged)) {
 				if (dirtyState()) await save();
@@ -22951,12 +23002,15 @@ html[data-vowel-editing] main>h1:empty::before {
 			($0) => {
 				set_attribute(div_3, 'aria-labelledby', `vowel-tab-${get$1(tab).id ?? ''}`);
 				set_text(text_9, $0);
-				button_3.disabled = !get$1(dirtyFiles).length && !get$1(secretChanged) || get$1(busy);
+				button_3.disabled = !get$1(dirtyFiles).length && !get$1(secretChanged) && !get$1(pageDirty) || get$1(busy);
 				set_text(text_10, get$1(busy) ? "Saving…" : "Save");
 			},
 			[
-				() => get$1(dirtyFiles).length
-					? `Unsaved: ${get$1(dirtyFiles).map(([path]) => path).join(", ")}`
+				() => get$1(pageDirty) || get$1(dirtyFiles).length
+					? `Unsaved: ${[
+					...get$1(pageDirty) ? [app.path] : [],
+					...get$1(dirtyFiles).map(([path]) => path)
+				].join(", ")}`
 					: ""
 			]
 		);
@@ -23352,9 +23406,11 @@ html[data-vowel-editing] main>h1:empty::before {
 	  const breadcrumbs = main.querySelector(":scope > nav[aria-label=Breadcrumbs]");
 	  const built = main.querySelector(":scope > :is(picture.fm_image, [itemprop=image], figure:has(>[itemprop=image]))");
 	  const builtImage = built ? built.outerHTML.replace(/\s(class|itemprop)="[^"]*"/g, "") : "";
+	  const builtLinks = Object.fromEntries([...main.querySelectorAll(":scope > dl[class^=fm_]:not(.fm_tags) > dd:has(a[href])")]
+	    .map(dd => [dd.parentElement.className.slice(3), dd.innerHTML]));
 	  mount(Properties, { target: main, anchor: breadcrumbs ?? heading?.nextSibling ?? content, props: { part: "above" } });
 	  const contents = main.querySelector(":scope > nav[aria-label=Contents]");
-	  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage } });
+	  mount(Properties, { target: main, anchor: contents ?? content, props: { part: "below", builtImage, builtLinks } });
 	  const footnotes = content.querySelector(":scope > section[aria-label=Footnotes]");
 	  const marker = document.createComment(" the editor ends here ");
 	  placement.footnotes = marker;

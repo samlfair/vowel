@@ -26,9 +26,10 @@
   // Keys added in this session stay, even empty, until removed.
   let added = $state([])
 
-  // Objects and lists come after the single values (per Sam, Dec 10),
-  // each group in the order it had.
-  const STRUCTURED = new Set(["object", "objects", "theme", "list", "tags"])
+  // Objects, and lists of objects or of lists, come after everything
+  // else, each group in the order it had (per Sam, Dec 11). A list of
+  // values stays in its place.
+  const STRUCTURED = new Set(["object", "objects", "theme"])
   const structured = (key) => STRUCTURED.has(specFor(key)?.kind ?? kindOf(value(key) ?? specFor(key)?.fallback, key))
 
   const listed = $derived([
