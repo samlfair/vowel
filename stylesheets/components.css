@@ -165,9 +165,24 @@
 			padding-inline-start: 0;
 		}
 
+		/*
+			A title that wraps keeps its lines closer together than it is to
+			the next entry, so it reads as one (proximity): the lines are
+			tight, and the space between entries is the links' own padding,
+			the same whatever a title's length. A line of 1.3 with 0.5em
+			above and below each entry keeps the rhythm of the 1.7 the
+			entries had, and gives wrapped lines a little over half the
+			space between entries. No height is fixed, so a reader's own
+			line spacing (WCAG 1.4.12) still fits.
+		*/
 		li {
 			margin: 0;
-			line-height: 1.7em;
+			line-height: 1.3;
+		}
+
+		ul:not([aria-label="Social links"]) li>a {
+			display: block;
+			padding-block: 0.5em;
 		}
 
 		&>ul>li>a {
@@ -267,7 +282,10 @@
 	aside nav li>details>summary {
 		display: grid;
 		place-items: center;
+		align-self: start;
 		inline-size: 1.5em;
+		/* As tall as a one-line entry, so it sits by a long title's first line. */
+		block-size: calc(1cap + 1em);
 		color: color-mix(in oklab, currentColor 60%, transparent);
 		cursor: pointer;
 
