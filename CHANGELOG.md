@@ -1,3 +1,10 @@
+## [0.9.0-beta.10](https://github.com/samlfair/vowel/compare/v0.9.0-beta.9...v0.9.0-beta.10) (2026-12-11)
+
+### Features
+
+* make read mode the built page, marking selections in the file without svedit ([4b56b4e](https://github.com/samlfair/vowel/commit/4b56b4e90f3b699f816eaf64249c0c688d6e679b))
+* mark a reader's selection across paragraphs and inline elements in pieces ([9d6338e](https://github.com/samlfair/vowel/commit/9d6338ebf0943415d8868e23b58ba2bc9922e828))
+
 ## [0.9.0-beta.9](https://github.com/samlfair/vowel/compare/v0.9.0-beta.8...v0.9.0-beta.9) (2026-12-10)
 
 ### Features
