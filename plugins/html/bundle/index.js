@@ -4869,7 +4869,7 @@
 	  if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown;
 	}
 
-	const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set() };
+	const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set(), builds: new Set() };
 	async function command(name, payload, { progress } = {}) {
 	  const socket = channel.socket;
 	  if (socket?.readyState === 0) await new Promise(resolve => socket.addEventListener("open", resolve, { once: true }));
@@ -4888,6 +4888,10 @@
 	function onPageTarget(listener) {
 	  channel.targets.add(listener);
 	  return () => channel.targets.delete(listener)
+	}
+	function onSiteChange(listener) {
+	  channel.builds.add(listener);
+	  return () => channel.builds.delete(listener)
 	}
 	function openSocket() {
 	  console.info("Socket opened");
@@ -4924,6 +4928,7 @@
 	      else waiting.reject(new Error(target.message));
 	      return
 	    }
+	    channel.builds.forEach(listener => listener());
 	    if (target.extension !== ".html") {
 	      retryImages("/" + target.path);
 	      return
@@ -7841,7 +7846,7 @@ ${fallback_html}`;
 	var root$C = from_html(`<span class="selection-highlight svelte-14pr6a7" style="anchor-name: --selection-highlight;"> </span>`);
 	var root_1$o = from_html(`<span> </span>`);
 	var root_2$j = from_html(`<br/>`);
-	var root_3$f = from_html(`<!><!>`, 1);
+	var root_3$e = from_html(`<!><!>`, 1);
 
 	const $$css$m = {
 		hash: 'svelte-14pr6a7',
@@ -7954,7 +7959,7 @@ ${fallback_html}`;
 				'svelte-14pr6a7'
 			);
 
-			var fragment_2 = root_3$f();
+			var fragment_2 = root_3$e();
 			var node_2 = first_child(fragment_2);
 
 			each(node_2, 17, () => get$1(fragments), index, ($$anchor, fragment) => {
@@ -13318,7 +13323,7 @@ ${fallback_html}`;
 	var root$t = from_html(`<button type="button" class="vowel-button"><!>Edit code</button>`);
 	var root_1$i = from_html(`<!><label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`, 1);
 	var root_2$g = from_html(`<div class="vowel-diagram-drawn svelte-xu6hes" contenteditable="false"></div>`);
-	var root_3$e = from_html(`<!><!><pre><!></pre>`, 1);
+	var root_3$d = from_html(`<!><!><pre><!></pre>`, 1);
 	var root_4$a = from_html(`<label>Language <input class="vowel-field" type="text" placeholder="Plain text" size="10" spellcheck="false"/></label>`);
 	var root_5$9 = from_html(`<!><!>`, 1);
 
@@ -13408,7 +13413,7 @@ ${fallback_html}`;
 					tag: 'figure',
 					class: 'diagram vowel-diagram',
 					children: ($$anchor, $$slotProps) => {
-						var fragment_2 = root_3$e();
+						var fragment_2 = root_3$d();
 						var node_2 = first_child(fragment_2);
 
 						BlockBar(node_2, {
@@ -13573,7 +13578,7 @@ ${fallback_html}`;
 	var root$r = from_html(`<figcaption> </figcaption>`);
 	var root_1$h = from_html(`<img/> <!>`, 1);
 	var root_2$f = from_html(`<div class="vowel-image-empty">Add an image</div>`);
-	var root_3$d = from_html(`<figure contenteditable="false" class="vowel-image" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit image</button></figure>`);
+	var root_3$c = from_html(`<figure contenteditable="false" class="vowel-image" data-vowel-raw=""><!> <button type="button" class="vowel-raw-edit">Edit image</button></figure>`);
 
 	function Image($$anchor, $$props) {
 		push($$props, true);
@@ -13602,7 +13607,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var figure = root_3$d();
+							var figure = root_3$c();
 							var node_1 = child(figure);
 
 							{
@@ -13770,7 +13775,7 @@ ${fallback_html}`;
 	var root$p = from_html(`<button type="button"> </button>`);
 	var root_1$f = from_html(`<div class="vowel-table-tools vowel-menu svelte-v1dnzy" role="toolbar" aria-label="Table"><span class="group svelte-v1dnzy">Row <button type="button" title="Insert a row above" class="svelte-v1dnzy">↑＋</button> <button type="button" title="Insert a row below" class="svelte-v1dnzy">↓＋</button> <button type="button" title="Delete this row" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy">Column <button type="button" title="Insert a column to the left" class="svelte-v1dnzy">←＋</button> <button type="button" title="Insert a column to the right" class="svelte-v1dnzy">→＋</button> <button type="button" title="Delete this column" class="svelte-v1dnzy">✕</button></span> <span class="group svelte-v1dnzy"></span></div>`);
 	var root_2$d = from_html(`<div class="cell svelte-v1dnzy" contenteditable="plaintext-only" role="textbox" tabindex="0"></div>`);
-	var root_3$c = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
+	var root_3$b = from_html(`<div class="cell svelte-v1dnzy" role="button" tabindex="-1"></div>`);
 	var root_4$9 = from_html(`<tr></tr>`);
 	var root_5$8 = from_html(`<figure class="table vowel-table svelte-v1dnzy" contenteditable="false"><!> <table class="svelte-v1dnzy"></table> <button type="button" class="add-row svelte-v1dnzy" title="Add a row">＋ Row</button> <button type="button" class="add-column svelte-v1dnzy" title="Add a column">＋</button></figure>`);
 
@@ -14121,7 +14126,7 @@ ${fallback_html}`;
 											};
 
 											var alternate = ($$anchor) => {
-												var div_2 = root_3$c();
+												var div_2 = root_3$b();
 
 												html(div_2, () => inlineHTML(get$1(node).cells[index]), true);
 												template_effect(() => set_attribute(div_2, 'data-placeholder', rowIndex === 0 ? "Heading" : ""));
@@ -14358,7 +14363,7 @@ ${fallback_html}`;
 	var root$o = from_html(`<button type="button"> </button>`);
 	var root_1$e = from_html(`<code class="svelte-1yf0bl5"> </code> <span class="views svelte-1yf0bl5" role="group" aria-label="View"></span> <button type="button" class="settings svelte-1yf0bl5">Settings</button>`, 1);
 	var root_2$c = from_html(`<input class="vowel-field" type="text" size="36" spellcheck="false"/>`);
-	var root_3$b = from_html(`<span class="kind svelte-1yf0bl5"> </span> <!>`, 1);
+	var root_3$a = from_html(`<span class="kind svelte-1yf0bl5"> </span> <!>`, 1);
 	var root_4$8 = from_html(`<div class="rendered svelte-1yf0bl5"></div>`);
 	var root_5$7 = from_html(`<p class="pending svelte-1yf0bl5"> </p>`);
 	var root_6$7 = from_html(`<div contenteditable="false" data-vowel-raw=""><!></div>`);
@@ -14745,7 +14750,7 @@ ${fallback_html}`;
 						},
 
 						children: ($$anchor, $$slotProps) => {
-							var fragment_2 = root_3$b();
+							var fragment_2 = root_3$a();
 							var span = first_child(fragment_2);
 							var text = only_child(span, true);
 							var node_2 = sibling(span, 2);
@@ -15819,6 +15824,77 @@ ${fallback_html}`;
 	  app.notes = [...app.notes, { key: null, id: crypto.randomUUID(), text: "", markdown: `[^${label}]: `, added: true }];
 	}
 
+	const lists = new Map();
+	const pageHeadings = new Map();
+	onSiteChange(() => {
+	  lists.clear();
+	  pageHeadings.clear();
+	});
+	function linkList(trigger, page) {
+	  const key = `${trigger} ${page ?? ""}`;
+	  if (!lists.has(key)) {
+	    lists.set(key, command("editor-links", { page, for: trigger })
+	      .then(result => result.links)
+	      .catch(() => {
+	        lists.delete(key);
+	        return []
+	      }));
+	  }
+	  return lists.get(key)
+	}
+	function headingList(entry) {
+	  const key = entry.file ?? entry.url;
+	  if (!pageHeadings.has(key)) {
+	    pageHeadings.set(key, command("editor-headings", entry.file ? { file: entry.file } : { url: entry.url })
+	      .then(result => result.headings)
+	      .catch(() => {
+	        pageHeadings.delete(key);
+	        return []
+	      }));
+	  }
+	  return pageHeadings.get(key)
+	}
+	const KIND_ORDER = { page: 0, generated: 1, file: 2 };
+	const haystack = (entry) => [entry.name, entry.folder, entry.url, entry.file].filter(Boolean).join(" ").toLowerCase();
+	function rankLinks(entries, query, limit = 8) {
+	  const text = query.trim().toLowerCase();
+	  const matching = text ? entries.filter(entry => haystack(entry).includes(text)) : entries;
+	  const starts = (entry) => Number(!entry.name.toLowerCase().startsWith(text));
+	  return [...matching]
+	    .sort((a, b) => (
+	      starts(a) - starts(b)
+	      || KIND_ORDER[a.kind] - KIND_ORDER[b.kind]
+	      || a.name.length - b.name.length
+	      || a.name.localeCompare(b.name)
+	    ))
+	    .slice(0, limit)
+	}
+	function sectionOf(entries, query) {
+	  if (!query.includes("#")) return null
+	  const [before, ...rest] = query.split("#");
+	  const typed = before.trim();
+	  const named = entries.find(entry => entry.url === typed || entry.name.toLowerCase() === typed.toLowerCase());
+	  const page = named ?? rankLinks(entries, typed, 1)[0];
+	  return page ? { page, query: rest.join("#") } : null
+	}
+	function headingItems(headings, query, limit = 8) {
+	  const text = query.trim().toLowerCase();
+	  return headings
+	    .filter(heading => !text || heading.text.toLowerCase().includes(text))
+	    .slice(0, limit)
+	    .map(heading => ({ id: heading.anchor, kind: "generated", name: heading.text, where: "", heading }))
+	}
+	function linkItem(entry) {
+	  const beside = entry.folder || entry.url || "";
+	  return {
+	    id: entry.file ?? entry.url,
+	    kind: entry.kind,
+	    name: entry.name,
+	    where: beside === entry.name ? "" : beside,
+	    entry
+	  }
+	}
+
 	async function chooseKind(session, place, kind) {
 	  if (kind === "image") {
 	    const image = await askImage({ url: "", alt: "", caption: "" });
@@ -15893,9 +15969,8 @@ ${fallback_html}`;
 	  session.apply(tr);
 	}
 	async function pickPage() {
-	  const { pages } = await command("editor-pages", {}).catch(() => ({ pages: [] }));
-	  const own = app.path;
-	  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.filter(page => page.path !== own).sort((a, b) => a.name.localeCompare(b.name)) });
+	  const pages = await linkList("url", app.path);
+	  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.map(page => ({ name: page.name, url: page.url, path: page.file ?? page.url })) });
 	  if (!answer) return null
 	  if (answer.url) return answer.url
 	  return createSubpage(answer.create)
@@ -16612,7 +16687,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root$e = from_html(`<button type="button" role="menuitem" class="svelte-9fczuw"><span class="icon svelte-9fczuw"></span> </button>`);
 	var root_1$c = from_html(`<span aria-hidden="true"> </span>`);
 	var root_2$b = from_html(`<button type="button" class="mark svelte-9fczuw"><!></button>`);
-	var root_3$a = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn vowel-group"><button type="button" id="vowel-kind" class="kind svelte-9fczuw" aria-haspopup="menu" command="toggle-popover"> <span aria-hidden="true">▾</span></button> <div id="vowel-kinds" class="vowel-menu dropdown svelte-9fczuw" popover="auto" role="menu" tabindex="-1" aria-labelledby="vowel-kind"></div></div> <div class="vowel-group"></div> <div class="vowel-group"><button type="button" class="mark svelte-9fczuw" title="Link (⌘K)" aria-label="Link" aria-keyshortcuts="Meta+K"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div></div>`);
+	var root_3$9 = from_html(`<div class="vowel-format" data-vowel-client="" role="group" aria-label="Formatting"><div class="turn vowel-group"><button type="button" id="vowel-kind" class="kind svelte-9fczuw" aria-haspopup="menu" command="toggle-popover"> <span aria-hidden="true">▾</span></button> <div id="vowel-kinds" class="vowel-menu dropdown svelte-9fczuw" popover="auto" role="menu" tabindex="-1" aria-labelledby="vowel-kind"></div></div> <div class="vowel-group"></div> <div class="vowel-group"><button type="button" class="mark svelte-9fczuw" title="Link (⌘K)" aria-label="Link" aria-keyshortcuts="Meta+K"></button> <button type="button" class="mark svelte-9fczuw" title="Footnote" aria-label="Footnote"></button> <button type="button" class="mark svelte-9fczuw" title="Clear formatting" aria-label="Clear formatting"></button></div></div>`);
 
 	const $$css$c = {
 		hash: 'svelte-9fczuw',
@@ -16764,7 +16839,7 @@ html[data-vowel-editing] main>h1:empty::before {
 			}
 		];
 
-		var div = root_3$a();
+		var div = root_3$9();
 		var div_1 = child(div);
 		var button = child(div_1);
 		var text = child(button);
@@ -16902,7 +16977,7 @@ html[data-vowel-editing] main>h1:empty::before {
 	var root$d = from_html(`<button type="button" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"><!></span> </button>`);
 	var root_1$b = from_html(`<div class="submenu svelte-16s9cnx"><!> <form class="other svelte-16s9cnx"><span class="icon svelte-16s9cnx"><!></span> <input class="vowel-field svelte-16s9cnx" type="text" placeholder="Other" aria-label="Another alert type"/></form></div>`);
 	var root_2$a = from_html(`<div class="vowel-drop-line svelte-16s9cnx" data-vowel-client=""></div>`);
-	var root_3$9 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
+	var root_3$8 = from_html(`<div class="vowel-handle svelte-16s9cnx" data-vowel-client=""><button type="button" title="Add a block below" aria-label="Add a block" class="svelte-16s9cnx"></button> <button type="button" title="Drag to move, click for the menu" class="grip svelte-16s9cnx" aria-label="Block menu"></button></div>`);
 	var root_4$7 = from_html(`<div class="vowel-backdrop svelte-16s9cnx" data-vowel-client="" role="presentation"></div>`);
 	var root_5$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span><span class="more svelte-16s9cnx"> </span></button> <!>`, 1);
 	var root_6$6 = from_html(`<button type="button" role="menuitem" class="svelte-16s9cnx"><span class="icon svelte-16s9cnx"></span><span class="label"> </span></button>`);
@@ -17578,7 +17653,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 		{
 			var consequent_3 = ($$anchor) => {
-				var div_2 = root_3$9();
+				var div_2 = root_3$8();
 				var button_1 = child(div_2);
 
 				html(button_1, () => ICONS.plus, true);
@@ -17986,115 +18061,360 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	delegate(['input', 'click']);
 
-	var root$b = from_html(`<span class="name svelte-panfzf"> </span>`);
-	var root_1$9 = from_html(`<span class="name svelte-panfzf"> </span> <span class="where svelte-panfzf"> </span>`, 1);
-	var root_2$9 = from_html(`<button type="button" role="option"><!></button>`);
-	var root_3$8 = from_html(`<div class="vowel-linkmenu vowel-menu svelte-panfzf" data-vowel-client="" role="listbox" tabindex="-1" aria-label="Link to a page"><div class="heading svelte-panfzf">Link to a page</div> <!></div>`);
+	var root$b = from_html(`<span class="where svelte-1t8dj7m"> </span>`);
+	var root_1$9 = from_html(`<button type="button" role="option"><span class="icon svelte-1t8dj7m" aria-hidden="true"></span> <span class="name"> </span> <!></button>`);
+	var root_2$9 = from_html(`<div class="vowel-linkmenu vowel-menu svelte-1t8dj7m" data-vowel-client="" role="listbox" tabindex="-1"><div class="heading svelte-1t8dj7m"> </div> <!></div>`);
 
 	const $$css$9 = {
-		hash: 'svelte-panfzf',
-		code: '.vowel-linkmenu.svelte-panfzf {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:0.5em;}.heading.svelte-panfzf {padding:8px 10px 6px;font-weight:600;color:color-mix(in oklab, currentColor 50%, transparent);}button.svelte-panfzf {display:grid;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-panfzf {background:color-mix(in oklab, currentColor 8%, transparent);}.where.svelte-panfzf {color:color-mix(in oklab, currentColor 55%, transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
+		hash: 'svelte-1t8dj7m',
+		code: '.vowel-linkmenu.svelte-1t8dj7m {position:fixed;z-index:1000;inline-size:340px;max-block-size:300px;overflow:auto;padding:0.5em;}.heading.svelte-1t8dj7m {padding:8px 10px 6px;font-weight:600;color:color-mix(in oklab, currentColor 50%, transparent);}button.svelte-1t8dj7m {display:grid;grid-template-columns:1.5em 1fr;align-items:baseline;column-gap:0.5em;inline-size:100%;padding:6px 10px;text-align:start;color:inherit;background:none;border:0;border-radius:4px;cursor:pointer;font:inherit;}button.active.svelte-1t8dj7m {background:color-mix(in oklab, currentColor 8%, transparent);}.icon.svelte-1t8dj7m {display:flex;justify-content:center;grid-row:span 2;opacity:0.55;}.where.svelte-1t8dj7m {color:color-mix(in oklab, currentColor 55%, transparent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}'
 	};
 
-	function LinkMenu($$anchor, $$props) {
+	function Picker($$anchor, $$props) {
 		push($$props, true);
 		append_styles$1($$anchor, $$css$9);
 
-		// "[[" in text opens a menu of the site's pages, filtered by what
-		// follows it; Enter or a click makes the link, as Obsidian completes
-		// one. The last choice makes a page by that name beside this one.
+		// The editor's one picker: a menu of what the page may link to, with
+		// the same data, ranking, keyboard handling and look wherever it is
+		// asked for (tasks/3-in-review/link-picker.md) - after `[[`, on a
+		// directive line, and in the link bar. The caller says what the
+		// items are and what choosing one does; everything else is here.
+		//
+		// `anchor` is where it opens: "caret" follows the text caret, an
+		// element opens above or below that element. `at` is any value that
+		// moves it - the caret's offset, the query - so a caller doesn't
+		// reach in to reposition it.
+		let items = prop($$props, 'items', 19, () => []),
+			label = prop($$props, 'label', 3, "Link to a page"),
+			anchor = prop($$props, 'anchor', 3, "caret"),
+			at = prop($$props, 'at', 3, 0);
+
+		const ICON = {
+			page: "page",
+			generated: "listing",
+			file: "file",
+			create: "filePlus"
+		};
+
 		let active = state(0);
+		let position = state(proxy({ top: 0, left: 0 }));
+		const WIDTH = 340;
+		const HEIGHT = 300;
 
+		// A new query starts at the first item, which is the best match.
+		user_effect(() => {
+			items();
+			set(active, 0);
+		});
+
+		/** Opens where there is room: below what it belongs to, else above. */
+		user_effect(() => {
+			if (!items().length) return;
+
+			at();
+
+			requestAnimationFrame(() => {
+				const rect = rectOf();
+
+				if (!rect) return;
+
+				const below = rect.bottom + 6;
+				const top = below + HEIGHT > window.innerHeight ? Math.max(8, rect.top - HEIGHT - 6) : below;
+
+				set(
+					position,
+					{
+						top,
+						left: Math.min(rect.left, window.innerWidth - WIDTH - 8)
+					},
+					true
+				);
+			});
+		});
+
+		function rectOf() {
+			if (anchor() !== "caret") return anchor()?.getBoundingClientRect?.();
+
+			const selection = window.getSelection();
+			const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+			const rect = range?.getBoundingClientRect();
+
+			// A collapsed range at the start of an empty node has no box.
+			if (!rect || !rect.width && !rect.height && !rect.top) return null;
+
+			return rect;
+		}
+
+		function choose(item) {
+			$$props.onchoose?.(item);
+		}
+
+		function onkeydown(event) {
+			// Enter and Tab also confirm a word an input method is composing.
+			if (event.isComposing || !items().length) return;
+
+			const keys = {
+				ArrowDown: () => set(active, (get$1(active) + 1) % items().length),
+				ArrowUp: () => set(active, (get$1(active) - 1 + items().length) % items().length),
+				Enter: () => choose(items()[get$1(active)]),
+				Tab: () => choose(items()[get$1(active)]),
+				Escape: () => $$props.ondismiss?.()
+			};
+
+			const action = keys[event.key];
+
+			if (!action) return;
+
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			action();
+		}
+
+		var fragment = comment();
+
+		event('keydown', $window, onkeydown, true);
+
+		var node = first_child(fragment);
+
+		{
+			var consequent_1 = ($$anchor) => {
+				var div = root_2$9();
+				var div_1 = child(div);
+				var text = only_child(div_1, true);
+				var node_1 = sibling(div_1, 2);
+
+				each(node_1, 19, items, (item) => item.id, ($$anchor, item, index) => {
+					var button = root_1$9();
+					let classes;
+					var span = child(button);
+
+					html(span, () => ICONS[ICON[get$1(item).kind]] ?? "", true);
+
+					var span_1 = sibling(span, 2);
+					var text_1 = only_child(span_1, true);
+					var node_2 = sibling(span_1, 2);
+
+					{
+						var consequent = ($$anchor) => {
+							var span_2 = root$b();
+							var text_2 = only_child(span_2, true);
+
+							template_effect(() => set_text(text_2, get$1(item).where));
+							append($$anchor, span_2);
+						};
+
+						if_block(node_2, ($$render) => {
+							if (get$1(item).where) $$render(consequent);
+						});
+					}
+
+					template_effect(() => {
+						set_attribute(button, 'aria-selected', get$1(index) === get$1(active));
+						classes = set_class(button, 1, 'svelte-1t8dj7m', null, classes, { active: get$1(index) === get$1(active) });
+						set_text(text_1, get$1(item).name);
+					});
+
+					delegated('mousedown', button, (event) => event.preventDefault());
+					delegated('click', button, () => choose(get$1(item)));
+					event('mouseenter', button, () => set(active, get$1(index), true));
+					append($$anchor, button);
+				});
+
+				template_effect(() => {
+					set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`);
+					set_attribute(div, 'aria-label', label());
+					set_text(text, label());
+				});
+
+				append($$anchor, div);
+			};
+
+			if_block(node, ($$render) => {
+				if (items().length) $$render(consequent_1);
+			});
+		}
+
+		append($$anchor, fragment);
+		pop();
+	}
+
+	delegate(['mousedown', 'click']);
+
+	function LinkMenu($$anchor, $$props) {
+		push($$props, true);
+
+		// The picker's two triggers in the page itself: `[[`, which inserts a
+		// wikilink, and a line that is a path (`./`, `../`, `~/` or `/`),
+		// which inserts what a card or a listing names
+		// (tasks/3-in-review/link-picker.md). The link bar is the third,
+		// in Dialogs.svelte; all three share Picker.svelte and links.js.
 		let dismissedAt = state(null);
-		let pages = state(proxy([]));
-		let loadedFor = null;
 
-		const state$1 = user_derived(() => {
+		let entries = state(proxy([]));
+		let headings = state(proxy([]));
+
+		// A build is the one thing that changes what the picker may offer,
+		// so the asks run again after one (links.js caches them otherwise).
+		let built = state(0);
+
+		user_effect(() => onSiteChange(() => set(built, get$1(built) + 1)));
+
+		/** The caret, when it is in a collapsed text selection. */
+		const caret = user_derived(() => {
 			const selection = $$props.session?.selection;
 
 			if (selection?.type !== "text" || selection.anchor_offset !== selection.focus_offset) return null;
-			if (!$$props.session.inspect(selection.path)?.mark_types?.includes("wikilink")) return null;
 
-			const value = $$props.session.get(selection.path);
-			const before = value.content.slice(0, selection.anchor_offset);
+			return {
+				path: selection.path,
+				offset: selection.anchor_offset,
+				value: $$props.session.get(selection.path)
+			};
+		});
+
+		/** `[[`, and what has been typed after it. */
+		const wikilink = user_derived(() => {
+			if (!get$1(caret) || !$$props.session.inspect(get$1(caret).path)?.mark_types?.includes("wikilink")) return null;
+
+			const before = get$1(caret).value.content.slice(0, get$1(caret).offset);
 			const match = before.match(/(?<!!)\[\[([^\[\]\n|]*)$/);
 
 			if (!match) return null;
 
-			const start = selection.anchor_offset - match[0].length;
-			const key = `${selection.path.join(".")}:${start}`;
-
-			if (get$1(dismissedAt) === key) return null;
+			const start = get$1(caret).offset - match[0].length;
 
 			return {
-				path: selection.path,
-				value,
+				trigger: "wikilink",
 				query: match[1],
 				start,
-				caret: selection.anchor_offset,
-				key
+				key: `[[ ${get$1(caret).path.join(".")}:${start}`
 			};
 		});
 
-		// The pages are asked for once per "[[", so a page made since is there.
+		/**
+		 * A paragraph that is one path, with the caret at its end: a card, or
+		 * a listing once globs are picked too. A `/` path names what the
+		 * build publishes, so it is completed with urls; `./`, `../` and
+		 * `~/` name source files (writeRules.js, DIRECTIVE_PATH).
+		 */
+		const directive = user_derived(() => {
+			if (!get$1(caret) || get$1(caret).offset !== get$1(caret).value.content.length) return null;
+
+			const owner = $$props.session.get(get$1(caret).path.slice(0, -1));
+
+			if (owner?.type !== "paragraph" || get$1(caret).value.marks?.length) return null;
+
+			const text = get$1(caret).value.content;
+
+			if (!DIRECTIVE_PATH.test(text)) return null;
+
+			const prefix = text.match(/^(\/|\.\.?\/|~\/)/)[1];
+
+			return {
+				trigger: prefix === "/" ? "url" : "path",
+				prefix,
+				query: text.slice(prefix.length),
+				start: 0,
+				key: `path ${get$1(caret).path.join(".")}`
+			};
+		});
+
+		const open = user_derived(() => {
+			const state = get$1(wikilink) ?? get$1(directive);
+
+			if (!state || get$1(dismissedAt) === state.key) return null;
+
+			return state;
+		});
+
+		// A page made since the last opening is in the list: the list is
+		// dropped whenever a build happens (links.js).
 		user_effect(() => {
-			const key = get$1(state$1)?.key;
+			const trigger = get$1(open)?.trigger;
 
-			if (!key || loadedFor === key) return;
+			if (!trigger) return;
 
-			loadedFor = key;
-			command("editor-pages", {}).then((result) => set(pages, result.pages, true)).catch(() => {});
+			get$1(built);
+			linkList(trigger, app.path).then((result) => set(entries, result, true));
+		});
+
+		/** `[[Guide#` asks for that page's headings, so the first list stays small. */
+		const section = user_derived(() => get$1(open)?.trigger === "wikilink" ? sectionOf(get$1(entries), get$1(open).query) : null);
+
+		user_effect(() => {
+			const page = get$1(section)?.page;
+
+			if (!page) return;
+
+			get$1(built);
+			headingList(page).then((result) => set(headings, result, true));
 		});
 
 		const items = user_derived(() => {
-			if (!get$1(state$1)) return [];
+			if (!get$1(open)) return [];
+			if (get$1(section)) return headingItems(get$1(headings), get$1(section).query);
 
-			const query = get$1(state$1).query.trim().toLowerCase();
-			const own = app.path;
-			const matching = get$1(pages).filter((page) => page.path !== own && (!query || page.name.toLowerCase().includes(query) || page.path.toLowerCase().includes(query))).sort((a, b) => Number(!a.name.toLowerCase().startsWith(query)) - Number(!b.name.toLowerCase().startsWith(query)) || a.name.length - b.name.length).slice(0, 8).map((page) => ({ kind: "page", name: page.name, path: page.path }));
-			const exact = get$1(pages).some((page) => page.name.toLowerCase() === query);
+			const ranked = rankLinks(get$1(entries), get$1(open).query).map(linkItem);
 
-			return query && !exact
+			if (get$1(open).trigger !== "wikilink") return ranked;
+
+			const typed = get$1(open).query.trim();
+			const exact = get$1(entries).some((entry) => entry.name.toLowerCase() === typed.toLowerCase());
+
+			return typed && !exact
 				? [
-					...matching,
-					{ kind: "create", name: get$1(state$1).query.trim() }
+					...ranked,
+					{
+						id: `create ${typed}`,
+						kind: "create",
+						name: `New page “${typed}”`,
+						where: ""
+					}
 				]
-				: matching;
+				: ranked;
 		});
 
-		let position = state(proxy({ top: 0, left: 0 }));
+		const label = user_derived(() => get$1(section)
+			? "Link to a heading"
+			: get$1(open)?.trigger === "wikilink" ? "Link to a page" : "A page to show");
 
-		user_effect(() => {
-			if (!get$1(state$1)) return;
+		/** The page's folder, which a `./` path is written from. */
+		function folderOf(file) {
+			return file?.includes("/") ? file.slice(0, file.lastIndexOf("/")) : "";
+		}
 
-			set(active, 0);
-			get$1(state$1).caret;
+		/**
+		 * One page's file as a path from another's folder: `./post.md` in the
+		 * same folder, `../about.md` above it. The way an author writes one,
+		 * so what the picker inserts is what they would have typed.
+		 */
+		function relativeTo(file, folder) {
+			const to = file.split("/");
+			const from = folder ? folder.split("/") : [];
+			const shared = from.findIndex((segment, index) => segment !== to[index]);
+			const common = shared === -1 ? from.length : shared;
+			const rest = to.slice(common).join("/");
+			const up = from.length - common;
 
-			requestAnimationFrame(() => {
-				const range = window.getSelection()?.rangeCount ? window.getSelection().getRangeAt(0) : null;
-				const rect = range?.getBoundingClientRect();
+			return up ? ("../").repeat(up) + rest : `./${rest}`;
+		}
 
-				if (!rect || !rect.width && !rect.height && !rect.top) return;
+		/** What a directive line becomes when an entry is chosen. */
+		function pathFor(entry, prefix) {
+			if (prefix === "/") return entry.url;
+			if (prefix === "~/") return `~/${entry.file}`;
 
-				const below = rect.bottom + 6;
-				const height = 300;
-				const top = below + height > window.innerHeight ? Math.max(8, rect.top - height - 6) : below;
+			return relativeTo(entry.file, folderOf(app.path));
+		}
 
-				set(position, { top, left: Math.min(rect.left, window.innerWidth - 320) }, true);
-			});
-		});
-
-		/** Replaces the typed "[[query" with a wikilink to the name. */
-		function link(name) {
-			const current = get$1(state$1);
-
-			if (!current) return;
-
-			const { value, start, caret, path } = current;
-			const shift = caret - start - name.length;
+		/** Replaces the typed `[[query` with a wikilink to the name. */
+		function insertWikilink(name) {
+			const { path, value } = get$1(caret);
+			const start = get$1(open).start;
+			const shift = get$1(caret).offset - start - name.length;
 			const id = $$props.session.generate_id();
 
-			const marks = value.marks.filter((mark) => mark.end_offset <= start || mark.start_offset >= caret).map((mark) => mark.start_offset >= caret
+			const marks = value.marks.filter((mark) => mark.end_offset <= start || mark.start_offset >= get$1(caret).offset).map((mark) => mark.start_offset >= get$1(caret).offset
 				? {
 					...mark,
 					start_offset: mark.start_offset - shift,
@@ -18108,7 +18428,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 			tr.set(path, {
 				...value,
-				content: value.content.slice(0, start) + name + value.content.slice(caret),
+				content: value.content.slice(0, start) + name + value.content.slice(get$1(caret).offset),
 				marks: [
 					...marks,
 					{
@@ -18131,113 +18451,85 @@ html[data-vowel-editing] main>h1:empty::before {
 			$$props.session.apply(tr);
 		}
 
-		async function choose(item) {
-			link(item.name);
+		/** Replaces the typed path with the one chosen: the line is the path. */
+		function insertPath(text) {
+			const { path, value } = get$1(caret);
+			const tr = $$props.session.tr;
 
-			if (item.kind !== "create") return;
+			tr.set(path, { ...value, content: text, marks: [] });
 
-			const folder = app.path?.includes("/") ? app.path.slice(0, app.path.lastIndexOf("/")) : "";
-			const result = await command("editor-create", { folder, title: item.name }).catch((error) => ({ error: "failed", message: error.message }));
+			tr.set_selection({
+				type: "text",
+				path,
+				anchor_offset: text.length,
+				focus_offset: text.length
+			});
 
-			if (result.error) toast(result.message, "error"); else toast(`Created ${result.path}.`);
+			$$props.session.apply(tr);
 		}
 
-		function onkeydown(event) {
-			// Enter and Tab also confirm a word an input method is composing.
-			if (event.isComposing) return;
+		async function choose(item) {
+			if (item.heading) {
+				const [name] = get$1(open).query.split("#");
 
-			if (!get$1(state$1) || !get$1(items).length) {
-				if (get$1(state$1) && event.key === "Escape") set(dismissedAt, get$1(state$1).key, true);
+				insertWikilink(`${name.trim()}#${item.heading.text}`);
 
 				return;
 			}
 
-			const keys = {
-				ArrowDown: () => set(active, (get$1(active) + 1) % get$1(items).length),
-				ArrowUp: () => set(active, (get$1(active) - 1 + get$1(items).length) % get$1(items).length),
-				Enter: () => choose(get$1(items)[get$1(active)]),
-				Tab: () => choose(get$1(items)[get$1(active)]),
-				Escape: () => set(dismissedAt, get$1(state$1).key, true)
-			};
+			if (get$1(open).trigger !== "wikilink") {
+				const text = pathFor(item.entry, get$1(open).prefix);
 
-			const action = keys[event.key];
+				if (text) insertPath(text);
 
-			if (!action) return;
+				return;
+			}
 
-			event.preventDefault();
-			event.stopImmediatePropagation();
-			action();
+			if (item.kind !== "create") {
+				insertWikilink(item.entry.name);
+
+				return;
+			}
+
+			const typed = get$1(open).query.trim();
+
+			insertWikilink(typed);
+
+			const result = await command("editor-create", { folder: folderOf(app.path), title: typed }).catch((error) => ({ error: "failed", message: error.message }));
+
+			if (result.error) toast(result.message, "error"); else toast(`Created ${result.path}.`);
 		}
 
 		var fragment = comment();
-
-		event('keydown', $window, onkeydown, true);
-
 		var node = first_child(fragment);
 
 		{
-			var consequent_1 = ($$anchor) => {
-				var div = root_3$8();
-				var node_1 = sibling(child(div), 2);
+			var consequent = ($$anchor) => {
+				Picker($$anchor, {
+					get items() {
+						return get$1(items);
+					},
 
-				each(node_1, 17, () => get$1(items), index, ($$anchor, item, index) => {
-					var button = root_2$9();
-					let classes;
-					var node_2 = child(button);
+					get label() {
+						return get$1(label);
+					},
 
-					{
-						var consequent = ($$anchor) => {
-							var span = root$b();
-							var text = only_child(span);
-
-							template_effect(() => set_text(text, `＋ New page “${get$1(item).name ?? ''}”`));
-							append($$anchor, span);
-						};
-
-						var alternate = ($$anchor) => {
-							var fragment_1 = root_1$9();
-							var span_1 = first_child(fragment_1);
-							var text_1 = only_child(span_1, true);
-							var span_2 = sibling(span_1, 2);
-							var text_2 = only_child(span_2, true);
-
-							template_effect(() => {
-								set_text(text_1, get$1(item).name);
-								set_text(text_2, get$1(item).path);
-							});
-
-							append($$anchor, fragment_1);
-						};
-
-						if_block(node_2, ($$render) => {
-							if (get$1(item).kind === "create") $$render(consequent); else $$render(alternate, -1);
-						});
-					}
-
-					template_effect(() => {
-						set_attribute(button, 'aria-selected', index === get$1(active));
-						classes = set_class(button, 1, 'svelte-panfzf', null, classes, { active: index === get$1(active) });
-					});
-
-					delegated('mousedown', button, (event) => event.preventDefault());
-					delegated('click', button, () => choose(get$1(item)));
-					event('mouseenter', button, () => set(active, index, true));
-					append($$anchor, button);
+					get at() {
+						return get$1(open).query;
+					},
+					onchoose: choose,
+					ondismiss: () => set(dismissedAt, get$1(open).key, true)
 				});
-				template_effect(() => set_style(div, `top: ${get$1(position).top ?? ''}px; left: ${get$1(position).left ?? ''}px`));
-				append($$anchor, div);
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(state$1) && get$1(items).length) $$render(consequent_1);
+				if (get$1(open)) $$render(consequent);
 			});
 		}
 
 		append($$anchor, fragment);
 		pop();
 	}
-
-	delegate(['mousedown', 'click']);
 
 	const LOOKS_LIKE = /^(>|\[!|[-*+] |\d+[.)] |#{1,6} |\*\*\*|___|~~~|```|!\[|<[A-Za-z!]|\/\S*$|\.\.?\/\S+$|~\/\S+$|\|.*\|$|https?:\/\/\S+$)/;
 	function typedAtCaret(session) {
@@ -20082,7 +20374,7 @@ html[data-vowel-editing] main>h1:empty::before {
 
 	delegate(['change']);
 
-	var root$5 = from_html(`<span class="vowel-grey"></span> <input class="vowel-field svelte-hnm5fr" type="text" placeholder="Link" aria-label="Link" spellcheck="false"/>`, 1);
+	var root$5 = from_html(`<span class="vowel-grey"></span> <input class="vowel-field svelte-hnm5fr" type="text" placeholder="Link" aria-label="Link" spellcheck="false"/> <!>`, 1);
 	var root_1$5 = from_html(`<option></option>`);
 	var root_2$5 = from_html(`<span class="vowel-grey"></span> <input class="vowel-field svelte-hnm5fr" type="text" placeholder="Label, or a source: ./notes.md|p. 213" aria-label="Footnote" title="A label, whose text is at the end of the page, or a source to cite (a page's file or a url), with a comment after a |" list="vowel-footnote-labels" spellcheck="false"/> <datalist id="vowel-footnote-labels"></datalist>`, 1);
 	var root_3$4 = from_html(`<button type="button" class="vowel-button icon-only danger svelte-hnm5fr" aria-label="Remove" title="Remove"></button>`);
@@ -20198,6 +20490,56 @@ html[data-vowel-editing] main>h1:empty::before {
 			const [source, ...comment] = text.split("|");
 
 			return { source: source.trim(), label: comment.join("|").trim() };
+		}
+
+		// The link bar's suggestions: the same picker the page's own triggers
+		// open (LinkMenu.svelte), anchored to the field. A url on another
+		// site has nothing to suggest, so it is left alone.
+		let field = state(null);
+
+		let linkEntries = state(proxy([]));
+		let linkHeadings = state(proxy([]));
+
+		// As in LinkMenu.svelte: a build is what makes an answer stale.
+		let built = state(0);
+
+		user_effect(() => onSiteChange(() => set(built, get$1(built) + 1)));
+
+		const linkQuery = user_derived(() => get$1(dialog)?.kind === "link" ? get$1(form).value ?? "" : "");
+		const suggesting = user_derived(() => get$1(dialog)?.kind === "link" && !(/^(https?:)?\/\//i).test(get$1(linkQuery).trim()));
+
+		user_effect(() => {
+			if (!get$1(suggesting)) return;
+
+			get$1(built);
+			linkList("url", app.path).then((result) => set(linkEntries, result, true));
+		});
+
+		const linkSection = user_derived(() => get$1(suggesting)
+			? sectionOf(get$1(linkEntries), get$1(linkQuery))
+			: null);
+
+		user_effect(() => {
+			const page = get$1(linkSection)?.page;
+
+			if (!page) return;
+
+			get$1(built);
+			headingList(page).then((result) => set(linkHeadings, result, true));
+		});
+
+		const linkItems = user_derived(() => {
+			if (!get$1(suggesting)) return [];
+			if (get$1(linkSection)) return headingItems(get$1(linkHeadings), get$1(linkSection).query);
+
+			return rankLinks(get$1(linkEntries), get$1(linkQuery)).map(linkItem);
+		});
+
+		/** A chosen page or heading is the answer: the bar applies the link. */
+		function chooseLink(item) {
+			if (item.heading) return close(`${get$1(linkSection).page.url}#${item.heading.anchor}`);
+
+			close(item.entry.url);
 		}
 
 		// The site's pages that a page preview's query names, by title or url.
@@ -20447,12 +20789,12 @@ html[data-vowel-editing] main>h1:empty::before {
 		var node = first_child(fragment);
 
 		{
-			var consequent_2 = ($$anchor) => {
+			var consequent_3 = ($$anchor) => {
 				var form_1 = root_4$4();
 				var node_1 = child(form_1);
 
 				{
-					var consequent = ($$anchor) => {
+					var consequent_1 = ($$anchor) => {
 						var fragment_1 = root$5();
 						var span = first_child(fragment_1);
 
@@ -20460,13 +20802,49 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						var input = sibling(span, 2);
 						effect(() => bind_value(input, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
+						bind_this(input, ($$value) => set(field, $$value), () => get$1(field));
 						action(input, ($$node) => focus?.($$node));
+
+						var node_2 = sibling(input, 2);
+
+						{
+							var consequent = ($$anchor) => {
+								{
+									let $0 = user_derived(() => get$1(linkSection) ? "Link to a heading" : "Link to a page");
+
+									Picker($$anchor, {
+										get items() {
+											return get$1(linkItems);
+										},
+
+										get label() {
+											return get$1($0);
+										},
+
+										get anchor() {
+											return get$1(field);
+										},
+
+										get at() {
+											return get$1(linkQuery);
+										},
+										onchoose: chooseLink,
+										ondismiss: () => close(null)
+									});
+								}
+							};
+
+							if_block(node_2, ($$render) => {
+								if (get$1(field)) $$render(consequent);
+							});
+						}
+
 						append($$anchor, fragment_1);
 					};
 
 					var alternate = ($$anchor) => {
-						var fragment_2 = root_2$5();
-						var span_1 = first_child(fragment_2);
+						var fragment_3 = root_2$5();
+						var span_1 = first_child(fragment_3);
 
 						html(span_1, () => ICONS.footnote, true);
 
@@ -20488,18 +20866,18 @@ html[data-vowel-editing] main>h1:empty::before {
 
 							append($$anchor, option);
 						});
-						append($$anchor, fragment_2);
+						append($$anchor, fragment_3);
 					};
 
 					if_block(node_1, ($$render) => {
-						if (get$1(dialog).kind === "link") $$render(consequent); else $$render(alternate, -1);
+						if (get$1(dialog).kind === "link") $$render(consequent_1); else $$render(alternate, -1);
 					});
 				}
 
-				var node_2 = sibling(node_1, 2);
+				var node_3 = sibling(node_1, 2);
 
 				{
-					var consequent_1 = ($$anchor) => {
+					var consequent_2 = ($$anchor) => {
 						var button = root_3$4();
 
 						html(button, () => ICONS.trash, true);
@@ -20507,12 +20885,12 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, button);
 					};
 
-					if_block(node_2, ($$render) => {
-						if (get$1(dialog).remove) $$render(consequent_1);
+					if_block(node_3, ($$render) => {
+						if (get$1(dialog).remove) $$render(consequent_2);
 					});
 				}
 
-				var button_1 = sibling(node_2, 2);
+				var button_1 = sibling(node_3, 2);
 
 				html(button_1, () => ICONS.close, true);
 
@@ -20532,16 +20910,16 @@ html[data-vowel-editing] main>h1:empty::before {
 				append($$anchor, form_1);
 			};
 
-			var consequent_29 = ($$anchor) => {
+			var consequent_30 = ($$anchor) => {
 				var dialog_1 = root_39();
 				let classes;
 				var form_2 = child(dialog_1);
-				var node_3 = child(form_2);
+				var node_4 = child(form_2);
 
 				{
-					var consequent_3 = ($$anchor) => {
-						var fragment_3 = root_6$4();
-						var p = sibling(first_child(fragment_3), 2);
+					var consequent_4 = ($$anchor) => {
+						var fragment_4 = root_6$4();
+						var p = sibling(first_child(fragment_4), 2);
 						var text_1 = only_child(p);
 						var ul = sibling(p, 2);
 
@@ -20561,22 +20939,22 @@ html[data-vowel-editing] main>h1:empty::before {
 						delegated('click', button_3, () => close("cancel"));
 						delegated('click', button_4, () => close("reload"));
 						delegated('click', button_5, () => close("overwrite"));
-						append($$anchor, fragment_3);
+						append($$anchor, fragment_4);
 					};
 
-					var consequent_5 = ($$anchor) => {
-						var fragment_4 = root_9$3();
-						var h2 = first_child(fragment_4);
+					var consequent_6 = ($$anchor) => {
+						var fragment_5 = root_9$3();
+						var h2 = first_child(fragment_5);
 						var text_3 = only_child(h2, true);
 						var p_1 = sibling(h2, 2);
 						var text_4 = only_child(p_1, true);
 						var div_1 = sibling(p_1, 2);
-						var node_4 = child(div_1);
+						var node_5 = child(div_1);
 
 						{
-							var consequent_4 = ($$anchor) => {
-								var fragment_5 = root_7$3();
-								var button_6 = first_child(fragment_5);
+							var consequent_5 = ($$anchor) => {
+								var fragment_6 = root_7$3();
+								var button_6 = first_child(fragment_6);
 
 								action(button_6, ($$node) => focus?.($$node));
 
@@ -20585,23 +20963,23 @@ html[data-vowel-editing] main>h1:empty::before {
 
 								template_effect(() => set_text(text_5, get$1(dialog).confirm ?? "OK"));
 								delegated('click', button_6, () => close(false));
-								append($$anchor, fragment_5);
+								append($$anchor, fragment_6);
 							};
 
 							var alternate_1 = ($$anchor) => {
-								var fragment_6 = root_8$3();
-								var button_8 = first_child(fragment_6);
+								var fragment_7 = root_8$3();
+								var button_8 = first_child(fragment_7);
 								var button_9 = sibling(button_8, 2);
 								var text_6 = only_child(button_9, true);
 
 								action(button_9, ($$node) => focus?.($$node));
 								template_effect(() => set_text(text_6, get$1(dialog).confirm ?? "OK"));
 								delegated('click', button_8, () => close(false));
-								append($$anchor, fragment_6);
+								append($$anchor, fragment_7);
 							};
 
-							if_block(node_4, ($$render) => {
-								if (get$1(dialog).danger) $$render(consequent_4); else $$render(alternate_1, -1);
+							if_block(node_5, ($$render) => {
+								if (get$1(dialog).danger) $$render(consequent_5); else $$render(alternate_1, -1);
 							});
 						}
 
@@ -20610,22 +20988,22 @@ html[data-vowel-editing] main>h1:empty::before {
 							set_text(text_4, get$1(dialog).message);
 						});
 
-						append($$anchor, fragment_4);
+						append($$anchor, fragment_5);
 					};
 
-					var consequent_14 = ($$anchor) => {
+					var consequent_15 = ($$anchor) => {
 						const status = user_derived(() => get$1(dialog).status);
-						var fragment_7 = root_21();
-						var h2_1 = first_child(fragment_7);
+						var fragment_8 = root_21();
+						var h2_1 = first_child(fragment_8);
 						var text_7 = only_child(h2_1);
 						var p_2 = sibling(h2_1, 2);
 						var text_8 = only_child(p_2);
 						var dl = sibling(p_2, 2);
 						var dd = sibling(child(dl), 2);
-						var node_5 = child(dd);
+						var node_6 = child(dd);
 
 						{
-							var consequent_6 = ($$anchor) => {
+							var consequent_7 = ($$anchor) => {
 								var p_3 = root_10$2();
 								var code_1 = sibling(child(p_3));
 								var text_9 = only_child(code_1, true);
@@ -20641,22 +21019,22 @@ html[data-vowel-editing] main>h1:empty::before {
 							};
 
 							var alternate_2 = ($$anchor) => {
-								var fragment_8 = root_11$1();
-								var label_1 = first_child(fragment_8);
+								var fragment_9 = root_11$1();
+								var label_1 = first_child(fragment_9);
 								var input_2 = sibling(child(label_1));
 								bind_value(input_2, () => get$1(form).projectName, ($$value) => get$1(form).projectName = $$value);
-								append($$anchor, fragment_8);
+								append($$anchor, fragment_9);
 							};
 
-							if_block(node_5, ($$render) => {
-								if (get$1(status).projectName) $$render(consequent_6); else $$render(alternate_2, -1);
+							if_block(node_6, ($$render) => {
+								if (get$1(status).projectName) $$render(consequent_7); else $$render(alternate_2, -1);
 							});
 						}
 
-						var node_6 = sibling(node_5, 2);
+						var node_7 = sibling(node_6, 2);
 
 						{
-							var consequent_7 = ($$anchor) => {
+							var consequent_8 = ($$anchor) => {
 								var p_4 = root_12$1();
 								var text_11 = only_child(p_4);
 
@@ -20665,64 +21043,64 @@ html[data-vowel-editing] main>h1:empty::before {
 							};
 
 							var alternate_3 = ($$anchor) => {
-								var fragment_9 = root_13$1();
-								var label_2 = first_child(fragment_9);
+								var fragment_10 = root_13$1();
+								var label_2 = first_child(fragment_10);
 								var input_3 = sibling(child(label_2));
 
 								var p_5 = sibling(label_2, 2);
 								var a = sibling(child(p_5));
 								template_effect(() => set_attribute(a, 'href', get$1(status).cloudflare.tokenPage));
 								bind_value(input_3, () => get$1(form).token, ($$value) => get$1(form).token = $$value);
-								append($$anchor, fragment_9);
+								append($$anchor, fragment_10);
 							};
 
-							if_block(node_6, ($$render) => {
-								if (get$1(status).cloudflare.signedIn) $$render(consequent_7); else $$render(alternate_3, -1);
+							if_block(node_7, ($$render) => {
+								if (get$1(status).cloudflare.signedIn) $$render(consequent_8); else $$render(alternate_3, -1);
 							});
 						}
 
-						var node_7 = sibling(dd, 2);
+						var node_8 = sibling(dd, 2);
 
 						{
-							var consequent_9 = ($$anchor) => {
-								var fragment_10 = root_15$1();
-								var dd_1 = sibling(first_child(fragment_10), 2);
+							var consequent_10 = ($$anchor) => {
+								var fragment_11 = root_15$1();
+								var dd_1 = sibling(first_child(fragment_11), 2);
 								var p_6 = child(dd_1);
 								var code_3 = sibling(child(p_6));
 								var text_12 = only_child(code_3, true);
 
-								var node_8 = sibling(p_6, 2);
+								var node_9 = sibling(p_6, 2);
 
 								{
-									var consequent_8 = ($$anchor) => {
-										var fragment_11 = root_14$1();
-										var label_3 = first_child(fragment_11);
+									var consequent_9 = ($$anchor) => {
+										var fragment_12 = root_14$1();
+										var label_3 = first_child(fragment_12);
 										var input_4 = sibling(child(label_3));
 
 										var p_7 = sibling(label_3, 2);
 										var a_1 = sibling(child(p_7));
 										template_effect(() => set_attribute(a_1, 'href', get$1(status).atproto.passwordPage));
 										bind_value(input_4, () => get$1(form).password, ($$value) => get$1(form).password = $$value);
-										append($$anchor, fragment_11);
+										append($$anchor, fragment_12);
 									};
 
-									if_block(node_8, ($$render) => {
-										if (!get$1(status).atproto.signedIn) $$render(consequent_8);
+									if_block(node_9, ($$render) => {
+										if (!get$1(status).atproto.signedIn) $$render(consequent_9);
 									});
 								}
 								template_effect(() => set_text(text_12, get$1(status).atproto.did));
-								append($$anchor, fragment_10);
+								append($$anchor, fragment_11);
 							};
 
-							if_block(node_7, ($$render) => {
-								if (get$1(status).atproto) $$render(consequent_9);
+							if_block(node_8, ($$render) => {
+								if (get$1(status).atproto) $$render(consequent_10);
 							});
 						}
 
-						var node_9 = sibling(dl, 2);
+						var node_10 = sibling(dl, 2);
 
 						{
-							var consequent_10 = ($$anchor) => {
+							var consequent_11 = ($$anchor) => {
 								var ol = root_17$1();
 
 								each(ol, 21, () => get$1(run).lines, index, ($$anchor, line) => {
@@ -20735,24 +21113,8 @@ html[data-vowel-editing] main>h1:empty::before {
 								append($$anchor, ol);
 							};
 
-							if_block(node_9, ($$render) => {
-								if (get$1(run).lines.length) $$render(consequent_10);
-							});
-						}
-
-						var node_10 = sibling(node_9, 2);
-
-						{
-							var consequent_11 = ($$anchor) => {
-								var p_8 = root_18$1();
-								var text_14 = only_child(p_8, true);
-
-								template_effect(() => set_text(text_14, get$1(run).error));
-								append($$anchor, p_8);
-							};
-
 							if_block(node_10, ($$render) => {
-								if (get$1(run).error) $$render(consequent_11);
+								if (get$1(run).lines.length) $$render(consequent_11);
 							});
 						}
 
@@ -20760,6 +21122,22 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						{
 							var consequent_12 = ($$anchor) => {
+								var p_8 = root_18$1();
+								var text_14 = only_child(p_8, true);
+
+								template_effect(() => set_text(text_14, get$1(run).error));
+								append($$anchor, p_8);
+							};
+
+							if_block(node_11, ($$render) => {
+								if (get$1(run).error) $$render(consequent_12);
+							});
+						}
+
+						var node_12 = sibling(node_11, 2);
+
+						{
+							var consequent_13 = ($$anchor) => {
 								var p_9 = root_19();
 								var a_2 = sibling(child(p_9));
 								var text_15 = only_child(a_2, true);
@@ -20772,16 +21150,16 @@ html[data-vowel-editing] main>h1:empty::before {
 								append($$anchor, p_9);
 							};
 
-							if_block(node_11, ($$render) => {
-								if (get$1(run).phase === "done") $$render(consequent_12);
+							if_block(node_12, ($$render) => {
+								if (get$1(run).phase === "done") $$render(consequent_13);
 							});
 						}
 
-						var div_2 = sibling(node_11, 2);
-						var node_12 = child(div_2);
+						var div_2 = sibling(node_12, 2);
+						var node_13 = child(div_2);
 
 						{
-							var consequent_13 = ($$anchor) => {
+							var consequent_14 = ($$anchor) => {
 								var button_10 = root_20();
 
 								action(button_10, ($$node) => focus?.($$node));
@@ -20789,8 +21167,8 @@ html[data-vowel-editing] main>h1:empty::before {
 							};
 
 							var alternate_4 = ($$anchor) => {
-								var fragment_12 = root_8$3();
-								var button_11 = first_child(fragment_12);
+								var fragment_13 = root_8$3();
+								var button_11 = first_child(fragment_13);
 								var button_12 = sibling(button_11, 2);
 								var text_16 = only_child(button_12, true);
 
@@ -20804,11 +21182,11 @@ html[data-vowel-editing] main>h1:empty::before {
 								});
 
 								delegated('click', button_11, () => close(null));
-								append($$anchor, fragment_12);
+								append($$anchor, fragment_13);
 							};
 
-							if_block(node_12, ($$render) => {
-								if (get$1(run).phase === "done") $$render(consequent_13); else $$render(alternate_4, -1);
+							if_block(node_13, ($$render) => {
+								if (get$1(run).phase === "done") $$render(consequent_14); else $$render(alternate_4, -1);
 							});
 						}
 
@@ -20817,21 +21195,21 @@ html[data-vowel-editing] main>h1:empty::before {
 							set_text(text_8, `The whole site is built and published, not only this page${get$1(dialog).unsaved ? ", and your edits are saved first" : ""}.`);
 						});
 
-						append($$anchor, fragment_7);
+						append($$anchor, fragment_8);
 					};
 
-					var consequent_16 = ($$anchor) => {
-						var fragment_13 = root_22();
-						var h2_2 = first_child(fragment_13);
+					var consequent_17 = ($$anchor) => {
+						var fragment_14 = root_22();
+						var h2_2 = first_child(fragment_14);
 						var text_17 = only_child(h2_2, true);
 						var label_4 = sibling(h2_2, 2);
 						var text_18 = child(label_4);
 						var input_5 = sibling(text_18);
 
-						var node_13 = sibling(label_4, 2);
+						var node_14 = sibling(label_4, 2);
 
 						{
-							var consequent_15 = ($$anchor) => {
+							var consequent_16 = ($$anchor) => {
 								var p_10 = root_12$1();
 								var text_19 = only_child(p_10, true);
 
@@ -20839,12 +21217,12 @@ html[data-vowel-editing] main>h1:empty::before {
 								append($$anchor, p_10);
 							};
 
-							if_block(node_13, ($$render) => {
-								if (get$1(dialog).hint) $$render(consequent_15);
+							if_block(node_14, ($$render) => {
+								if (get$1(dialog).hint) $$render(consequent_16);
 							});
 						}
 
-						var div_3 = sibling(node_13, 2);
+						var div_3 = sibling(node_14, 2);
 						var button_13 = child(div_3);
 						var button_14 = sibling(button_13, 2);
 						var text_20 = only_child(button_14, true);
@@ -20857,18 +21235,18 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						bind_value(input_5, () => get$1(form).value, ($$value) => get$1(form).value = $$value);
 						delegated('click', button_13, () => close(null));
-						append($$anchor, fragment_13);
+						append($$anchor, fragment_14);
 					};
 
-					var consequent_18 = ($$anchor) => {
-						var fragment_14 = root_25();
-						var label_5 = sibling(first_child(fragment_14), 2);
+					var consequent_19 = ($$anchor) => {
+						var fragment_15 = root_25();
+						var label_5 = sibling(first_child(fragment_15), 2);
 						var input_6 = sibling(child(label_5));
 
 						var div_4 = sibling(label_5, 2);
-						var node_14 = child(div_4);
+						var node_15 = child(div_4);
 
-						each(node_14, 17, () => get$1(matches), (page) => page.path, ($$anchor, page) => {
+						each(node_15, 17, () => get$1(matches), (page) => page.path, ($$anchor, page) => {
 							var button_15 = root_23();
 							var span_2 = child(button_15);
 							var text_21 = only_child(span_2, true);
@@ -20884,10 +21262,10 @@ html[data-vowel-editing] main>h1:empty::before {
 							append($$anchor, button_15);
 						});
 
-						var node_15 = sibling(node_14, 2);
+						var node_16 = sibling(node_15, 2);
 
 						{
-							var consequent_17 = ($$anchor) => {
+							var consequent_18 = ($$anchor) => {
 								var button_16 = root_24();
 								var span_4 = child(button_16);
 
@@ -20902,8 +21280,8 @@ html[data-vowel-editing] main>h1:empty::before {
 
 							var d = user_derived(() => (get$1(form).value ?? "").trim());
 
-							if_block(node_15, ($$render) => {
-								if (get$1(d)) $$render(consequent_17);
+							if_block(node_16, ($$render) => {
+								if (get$1(d)) $$render(consequent_18);
 							});
 						}
 
@@ -20912,12 +21290,12 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						bind_value(input_6, () => get$1(form).value, ($$value) => get$1(form).value = $$value);
 						delegated('click', button_17, () => close(null));
-						append($$anchor, fragment_14);
+						append($$anchor, fragment_15);
 					};
 
-					var consequent_20 = ($$anchor) => {
-						var fragment_15 = root_29();
-						var label_6 = sibling(first_child(fragment_15), 2);
+					var consequent_21 = ($$anchor) => {
+						var fragment_16 = root_29();
+						var label_6 = sibling(first_child(fragment_16), 2);
 						var input_7 = sibling(child(label_6));
 
 						var div_6 = sibling(label_6, 4);
@@ -20952,12 +21330,12 @@ html[data-vowel-editing] main>h1:empty::before {
 							append($$anchor, label_7);
 						});
 
-						var node_16 = sibling(div_6, 2);
+						var node_17 = sibling(div_6, 2);
 
 						{
-							var consequent_19 = ($$anchor) => {
-								var fragment_16 = root_27();
-								var label_8 = first_child(fragment_16);
+							var consequent_20 = ($$anchor) => {
+								var fragment_17 = root_27();
+								var label_8 = first_child(fragment_17);
 								var input_9 = sibling(child(label_8));
 
 								var label_9 = sibling(label_8, 4);
@@ -20968,15 +21346,15 @@ html[data-vowel-editing] main>h1:empty::before {
 								bind_value(input_9, () => get$1(form).listing.column, ($$value) => get$1(form).listing.column = $$value);
 								bind_value(input_10, () => get$1(form).listing.columns, ($$value) => get$1(form).listing.columns = $$value);
 								bind_value(input_11, () => get$1(form).listing.position, ($$value) => get$1(form).listing.position = $$value);
-								append($$anchor, fragment_16);
+								append($$anchor, fragment_17);
 							};
 
-							if_block(node_16, ($$render) => {
-								if (get$1(form).listing.view === "kanban") $$render(consequent_19);
+							if_block(node_17, ($$render) => {
+								if (get$1(form).listing.view === "kanban") $$render(consequent_20);
 							});
 						}
 
-						var label_11 = sibling(node_16, 2);
+						var label_11 = sibling(node_17, 2);
 						var text_25 = child(label_11);
 						var input_12 = sibling(text_25);
 
@@ -21034,17 +21412,17 @@ html[data-vowel-editing] main>h1:empty::before {
 						bind_checked(input_15, () => get$1(form).listing.reverse, ($$value) => get$1(form).listing.reverse = $$value);
 						bind_checked(input_16, () => get$1(form).listing.content, ($$value) => get$1(form).listing.content = $$value);
 						delegated('click', button_18, () => close(null));
-						append($$anchor, fragment_15);
+						append($$anchor, fragment_16);
 					};
 
-					var consequent_23 = ($$anchor) => {
-						var fragment_17 = root_33();
-						var p_12 = sibling(first_child(fragment_17), 2);
+					var consequent_24 = ($$anchor) => {
+						var fragment_18 = root_33();
+						var p_12 = sibling(first_child(fragment_18), 2);
 						var text_28 = only_child(p_12);
 						var fieldset = sibling(p_12, 4);
-						var node_17 = sibling(child(fieldset), 2);
+						var node_18 = sibling(child(fieldset), 2);
 
-						each(node_17, 17, () => get$1(dialog).keys, index, ($$anchor, key) => {
+						each(node_18, 17, () => get$1(dialog).keys, index, ($$anchor, key) => {
 							var label_17 = root_30();
 							var input_17 = child(label_17);
 
@@ -21075,29 +21453,29 @@ html[data-vowel-editing] main>h1:empty::before {
 							append($$anchor, label_17);
 						});
 
-						var label_18 = sibling(node_17, 2);
+						var label_18 = sibling(node_18, 2);
 						var input_18 = child(label_18);
 						input_18.value = input_18.__value = '';
 
-						var node_18 = sibling(label_18, 2);
+						var node_19 = sibling(label_18, 2);
 
 						{
-							var consequent_21 = ($$anchor) => {
+							var consequent_22 = ($$anchor) => {
 								var input_19 = root_31();
 								effect(() => bind_value(input_19, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
 								action(input_19, ($$node) => focus?.($$node));
 								append($$anchor, input_19);
 							};
 
-							if_block(node_18, ($$render) => {
-								if (!get$1(form).choice) $$render(consequent_21);
+							if_block(node_19, ($$render) => {
+								if (!get$1(form).choice) $$render(consequent_22);
 							});
 						}
 
-						var node_19 = sibling(fieldset, 2);
+						var node_20 = sibling(fieldset, 2);
 
 						{
-							var consequent_22 = ($$anchor) => {
+							var consequent_23 = ($$anchor) => {
 								var p_13 = root_32();
 								var code_5 = child(p_13);
 								var text_30 = only_child(code_5, true);
@@ -21107,12 +21485,12 @@ html[data-vowel-editing] main>h1:empty::before {
 
 							var d_1 = user_derived(() => !get$1(form).choice && get$1(dialog).reserved?.includes((get$1(form).value ?? "").trim()));
 
-							if_block(node_19, ($$render) => {
-								if (get$1(d_1)) $$render(consequent_22);
+							if_block(node_20, ($$render) => {
+								if (get$1(d_1)) $$render(consequent_23);
 							});
 						}
 
-						var div_9 = sibling(node_19, 2);
+						var div_9 = sibling(node_20, 2);
 						var button_19 = child(div_9);
 						var button_20 = sibling(button_19, 2);
 
@@ -21128,12 +21506,12 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						bind_group(binding_group_1, [], input_18, () => get$1(form).choice, ($$value) => get$1(form).choice = $$value);
 						delegated('click', button_19, () => close(null));
-						append($$anchor, fragment_17);
+						append($$anchor, fragment_18);
 					};
 
-					var consequent_24 = ($$anchor) => {
-						var fragment_18 = root_34();
-						var h2_3 = first_child(fragment_18);
+					var consequent_25 = ($$anchor) => {
+						var fragment_19 = root_34();
+						var h2_3 = first_child(fragment_19);
 						var text_31 = only_child(h2_3, true);
 						var textarea = sibling(h2_3, 2);
 						effect(() => bind_value(textarea, () => get$1(form).value, ($$value) => get$1(form).value = $$value));
@@ -21143,12 +21521,12 @@ html[data-vowel-editing] main>h1:empty::before {
 						var button_21 = child(div_10);
 						template_effect(() => set_text(text_31, get$1(dialog).title));
 						delegated('click', button_21, () => close(null));
-						append($$anchor, fragment_18);
+						append($$anchor, fragment_19);
 					};
 
-					var consequent_25 = ($$anchor) => {
-						var fragment_19 = root_35();
-						var label_19 = sibling(first_child(fragment_19), 2);
+					var consequent_26 = ($$anchor) => {
+						var fragment_20 = root_35();
+						var label_19 = sibling(first_child(fragment_20), 2);
 						var span_6 = child(label_19);
 						var text_32 = only_child(span_6, true);
 						var input_20 = sibling(span_6, 2);
@@ -21181,12 +21559,12 @@ html[data-vowel-editing] main>h1:empty::before {
 						bind_value(input_22, () => get$1(form).alt, ($$value) => get$1(form).alt = $$value);
 						bind_value(input_23, () => get$1(form).caption, ($$value) => get$1(form).caption = $$value);
 						delegated('click', button_22, () => close(null));
-						append($$anchor, fragment_19);
+						append($$anchor, fragment_20);
 					};
 
-					var consequent_28 = ($$anchor) => {
-						var fragment_20 = root_38();
-						var h2_4 = first_child(fragment_20);
+					var consequent_29 = ($$anchor) => {
+						var fragment_21 = root_38();
+						var h2_4 = first_child(fragment_21);
 						var text_34 = only_child(h2_4);
 						var div_12 = sibling(h2_4, 2);
 						var label_23 = child(div_12);
@@ -21227,10 +21605,10 @@ html[data-vowel-editing] main>h1:empty::before {
 
 						var p_14 = sibling(label_26, 2);
 						var text_36 = only_child(p_14, true);
-						var node_20 = sibling(p_14, 2);
+						var node_21 = sibling(p_14, 2);
 
 						{
-							var consequent_26 = ($$anchor) => {
+							var consequent_27 = ($$anchor) => {
 								var p_15 = root_36();
 								var text_37 = only_child(p_15, true);
 
@@ -21238,28 +21616,28 @@ html[data-vowel-editing] main>h1:empty::before {
 								append($$anchor, p_15);
 							};
 
-							if_block(node_20, ($$render) => {
-								if (get$1(dialog).error) $$render(consequent_26);
+							if_block(node_21, ($$render) => {
+								if (get$1(dialog).error) $$render(consequent_27);
 							});
 						}
 
-						var div_13 = sibling(node_20, 2);
-						var node_21 = child(div_13);
+						var div_13 = sibling(node_21, 2);
+						var node_22 = child(div_13);
 
 						{
-							var consequent_27 = ($$anchor) => {
+							var consequent_28 = ($$anchor) => {
 								var button_24 = root_37();
 
 								delegated('click', button_24, () => close({ restore: get$1(dialog).restorable }));
 								append($$anchor, button_24);
 							};
 
-							if_block(node_21, ($$render) => {
-								if (get$1(dialog).restorable) $$render(consequent_27);
+							if_block(node_22, ($$render) => {
+								if (get$1(dialog).restorable) $$render(consequent_28);
 							});
 						}
 
-						var button_25 = sibling(node_21, 2);
+						var button_25 = sibling(node_22, 2);
 
 						template_effect(() => {
 							set_text(text_34, `New ${get$1(form).pageKind === "folder" ? "folder" : "page"}`);
@@ -21274,11 +21652,11 @@ html[data-vowel-editing] main>h1:empty::before {
 						bind_value(input_26, () => get$1(form).title, ($$value) => get$1(form).title = $$value);
 						bind_select_value(select_1, () => get$1(form).folder, ($$value) => get$1(form).folder = $$value);
 						delegated('click', button_25, () => close(null));
-						append($$anchor, fragment_20);
+						append($$anchor, fragment_21);
 					};
 
-					if_block(node_3, ($$render) => {
-						if (get$1(dialog).kind === "conflict") $$render(consequent_3); else if (get$1(dialog).kind === "confirm") $$render(consequent_5, 1); else if (get$1(dialog).kind === "publish") $$render(consequent_14, 2); else if (get$1(dialog).kind === "prompt") $$render(consequent_16, 3); else if (get$1(dialog).kind === "pagePreview") $$render(consequent_18, 4); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_20, 5); else if (get$1(dialog).kind === "position") $$render(consequent_23, 6); else if (get$1(dialog).kind === "markdown") $$render(consequent_24, 7); else if (get$1(dialog).kind === "image") $$render(consequent_25, 8); else if (get$1(dialog).kind === "newPage") $$render(consequent_28, 9);
+					if_block(node_4, ($$render) => {
+						if (get$1(dialog).kind === "conflict") $$render(consequent_4); else if (get$1(dialog).kind === "confirm") $$render(consequent_6, 1); else if (get$1(dialog).kind === "publish") $$render(consequent_15, 2); else if (get$1(dialog).kind === "prompt") $$render(consequent_17, 3); else if (get$1(dialog).kind === "pagePreview") $$render(consequent_19, 4); else if (get$1(dialog).kind === "listing" && get$1(form).listing) $$render(consequent_21, 5); else if (get$1(dialog).kind === "position") $$render(consequent_24, 6); else if (get$1(dialog).kind === "markdown") $$render(consequent_25, 7); else if (get$1(dialog).kind === "image") $$render(consequent_26, 8); else if (get$1(dialog).kind === "newPage") $$render(consequent_29, 9);
 					});
 				}
 				attach(dialog_1, () => modal);
@@ -21296,22 +21674,22 @@ html[data-vowel-editing] main>h1:empty::before {
 			};
 
 			if_block(node, ($$render) => {
-				if (get$1(isBar)) $$render(consequent_2); else if (get$1(dialog)) $$render(consequent_29, 1);
+				if (get$1(isBar)) $$render(consequent_3); else if (get$1(dialog)) $$render(consequent_30, 1);
 			});
 		}
 
 		var div_14 = sibling(node, 2);
-		var node_22 = child(div_14);
+		var node_23 = child(div_14);
 
 		{
-			var consequent_31 = ($$anchor) => {
-				var fragment_21 = root_41();
-				var span_7 = first_child(fragment_21);
+			var consequent_32 = ($$anchor) => {
+				var fragment_22 = root_41();
+				var span_7 = first_child(fragment_22);
 				var text_38 = only_child(span_7, true);
-				var node_23 = sibling(span_7, 2);
+				var node_24 = sibling(span_7, 2);
 
 				{
-					var consequent_30 = ($$anchor) => {
+					var consequent_31 = ($$anchor) => {
 						var button_26 = root_40();
 						var text_39 = only_child(button_26, true);
 
@@ -21327,21 +21705,21 @@ html[data-vowel-editing] main>h1:empty::before {
 						append($$anchor, button_26);
 					};
 
-					if_block(node_23, ($$render) => {
-						if (ui.toast.action) $$render(consequent_30);
+					if_block(node_24, ($$render) => {
+						if (ui.toast.action) $$render(consequent_31);
 					});
 				}
 
-				var button_27 = sibling(node_23, 2);
+				var button_27 = sibling(node_24, 2);
 
 				html(button_27, () => ICONS.close, true);
 				template_effect(() => set_text(text_38, ui.toast.message));
 				delegated('click', button_27, () => ui.toast = null);
-				append($$anchor, fragment_21);
+				append($$anchor, fragment_22);
 			};
 
-			if_block(node_22, ($$render) => {
-				if (ui.toast) $$render(consequent_31);
+			if_block(node_23, ($$render) => {
+				if (ui.toast) $$render(consequent_32);
 			});
 		}
 		attach(div_14, () => showToast);

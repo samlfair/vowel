@@ -3,7 +3,7 @@ import { h } from "hastscript"
 import { toText } from "hast-util-to-text"
 import GithubSlugger from "github-slugger"
 import { createVisitor, SKIP } from "../markdown/visitor.js"
-import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses, sortPages, ORDERINGS } from "../../utils.js"
+import { showPages, isPageWithoutFile, imageSizes, sourceLocation, pageClasses, sortPages, targetURL, ORDERINGS } from "../../utils.js"
 import { globClasses, alertLabel, DEFAULT_COLUMN } from "./editor/directives.js"
 import createDynamicImage, { derivativeURL } from "./image.js"
 import { highlightCode } from "./highlighting.js"
@@ -91,9 +91,6 @@ function splitURL(url) {
   return { pathname: decodeURIComponent(url.slice(0, cut)), suffix: url.slice(cut) }
 }
 
-/** Where a target is served: a page's pretty url, anything else its path. */
-const urlOf = (found) => found.metadata?.prettyURL ?? "/" + found.path.split(path.sep).join("/")
-
 /**
  * A path as the browser resolves it from this page: `pic.jpg` on
  * /blog/post is /blog/pic.jpg. Decoded, from the root. `#` is encoded
@@ -102,7 +99,7 @@ const urlOf = (found) => found.metadata?.prettyURL ?? "/" + found.path.split(pat
  * @param {any} target - the page
  */
 function fromPage(pathname, target) {
-  const base = new URL(urlOf(target), "thismessage://")
+  const base = new URL(targetURL(target), "thismessage://")
   return decodeURIComponent(new URL(pathname.replaceAll("#", "%23"), base).pathname)
 }
 
@@ -175,7 +172,7 @@ const internalLink = {
     // original is not published (image.js). A page's anchor is a
     // heading's (headingIds.js); a file's, like a pdf's `#page=2`, isn't.
     const anchored = found.extension === ".html" ? withHeadingAnchor(suffix) : suffix
-    node.properties.href = (derivativeURL(found, imageSizes.at(-1)) ?? urlOf(found)) + anchored
+    node.properties.href = (derivativeURL(found, imageSizes.at(-1)) ?? targetURL(found)) + anchored
   }
 }
 
@@ -666,7 +663,7 @@ function embeddedContent(found, context) {
   writeWalk(tree, walked)
   if (walked.highlighted) context.highlighted = true
   const prefix = pageClasses(found.metadata.prettyURL, found.source).at(-1)
-  const base = new URL(urlOf(found), "thismessage://")
+  const base = new URL(targetURL(found), "thismessage://")
   return tree.children
     .filter(node => !node.properties?.dataMetadata)
     .map(node => withFootnotePrefix(node, prefix))

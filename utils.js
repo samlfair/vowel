@@ -205,6 +205,18 @@ export function isPageWithoutFile(target) {
 }
 
 /**
+ * Where a target is served, from the root: a page's pretty url, and
+ * for everything else its own path, which is what the output folder
+ * holds. The one spelling, used by the write's own links
+ * (writeRules.js) and by the editor's link picker, so what the picker
+ * offers is what a link to it becomes.
+ * @param {any} target
+ */
+export function targetURL(target) {
+  return target.metadata?.prettyURL ?? "/" + target.path.split(path.sep).join("/")
+}
+
+/**
  * Whether a page has a markdown mirror (plugins/markdown/mirror.js).
  * The root settings.md's `markdown_mirror` switches every page, and the
  * page's own key overrides it. A page without a file is mirrored only

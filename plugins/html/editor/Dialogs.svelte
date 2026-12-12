@@ -1,8 +1,11 @@
 <script>
   import { ICONS } from "./icons.js"
   import { ui } from "./store.svelte.js"
+  import { app } from "./app.svelte.js"
   import { VIEWS, ORDERINGS, readListing, writeListing } from "./embeds.js"
-  import { command } from "./socket.js"
+  import { command, onSiteChange } from "./socket.js"
+  import Picker from "./Picker.svelte"
+  import { linkList, rankLinks, linkItem, headingList, sectionOf, headingItems } from "./links.js"
 
   // Every modal the editor asks with (store.svelte.js, ask), and the
   // toast. One dialog at a time; Escape or the backdrop cancels.
@@ -46,6 +49,47 @@
     if (!/^(\.{1,2}\/|~\/|https?:\/\/)/.test(text)) return { source: "", label: text }
     const [source, ...comment] = text.split("|")
     return { source: source.trim(), label: comment.join("|").trim() }
+  }
+
+  // The link bar's suggestions: the same picker the page's own triggers
+  // open (LinkMenu.svelte), anchored to the field. A url on another
+  // site has nothing to suggest, so it is left alone.
+  let field = $state(null)
+  let linkEntries = $state([])
+  let linkHeadings = $state([])
+  // As in LinkMenu.svelte: a build is what makes an answer stale.
+  let built = $state(0)
+
+  $effect(() => onSiteChange(() => (built += 1)))
+
+  const linkQuery = $derived(dialog?.kind === "link" ? form.value ?? "" : "")
+  const suggesting = $derived(dialog?.kind === "link" && !/^(https?:)?\/\//i.test(linkQuery.trim()))
+
+  $effect(() => {
+    if (!suggesting) return
+    built
+    linkList("url", app.path).then(result => (linkEntries = result))
+  })
+
+  const linkSection = $derived(suggesting ? sectionOf(linkEntries, linkQuery) : null)
+
+  $effect(() => {
+    const page = linkSection?.page
+    if (!page) return
+    built
+    headingList(page).then(result => (linkHeadings = result))
+  })
+
+  const linkItems = $derived.by(() => {
+    if (!suggesting) return []
+    if (linkSection) return headingItems(linkHeadings, linkSection.query)
+    return rankLinks(linkEntries, linkQuery).map(linkItem)
+  })
+
+  /** A chosen page or heading is the answer: the bar applies the link. */
+  function chooseLink(item) {
+    if (item.heading) return close(`${linkSection.page.url}#${item.heading.anchor}`)
+    close(item.entry.url)
   }
 
   // The site's pages that a page preview's query names, by title or url.
@@ -230,7 +274,10 @@
   <form class="vowel-input-bar vowel-surface" data-vowel-client aria-label={dialog.kind === "link" ? "Link" : "Footnote"} {@attach aboveMenubar} {@attach dismissOutside} onsubmit={(event) => { event.preventDefault(); submit() }}>
     {#if dialog.kind === "link"}
       <span class="vowel-grey">{@html ICONS.link}</span>
-      <input class="vowel-field" type="text" bind:value={form.value} placeholder="Link" aria-label="Link" spellcheck="false" use:focus />
+      <input class="vowel-field" type="text" bind:value={form.value} placeholder="Link" aria-label="Link" spellcheck="false" bind:this={field} use:focus />
+      {#if field}
+        <Picker items={linkItems} label={linkSection ? "Link to a heading" : "Link to a page"} anchor={field} at={linkQuery} onchoose={chooseLink} ondismiss={() => close(null)} />
+      {/if}
     {:else}
       <span class="vowel-grey">{@html ICONS.footnote}</span>
       <!-- A citation's source and comment, ./notes.md|p. 213, or a

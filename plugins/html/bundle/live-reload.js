@@ -19,7 +19,7 @@
     if (typeof target.metadata?.markdown === "string") source.markdown = target.metadata.markdown;
   }
 
-  const channel = { socket: null, pending: new Map(), listeners: new Set(), targets: new Set() };
+  const channel = { socket: null, pending: new Map(), listeners: new Set(), targets: new Set(), builds: new Set() };
   function openSocket() {
     console.info("Socket opened");
     const socket = new WebSocket(`ws://${window.location.host}`);
@@ -55,6 +55,7 @@
         else waiting.reject(new Error(target.message));
         return
       }
+      channel.builds.forEach(listener => listener());
       if (target.extension !== ".html") {
         retryImages("/" + target.path);
         return

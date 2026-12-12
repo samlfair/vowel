@@ -7,6 +7,7 @@ import { command } from "./socket.js"
 import { turnInto } from "./transforms.js"
 import { toMdast, embedKind, citationText } from "./model.js"
 import { footnotes, addFootnote } from "./notes.js"
+import { linkList } from "./links.js"
 
 /**
  * Turns a block into a kind, asking first for the kinds that need it.
@@ -103,9 +104,10 @@ export async function editEmbed(session, path) {
  * @returns {Promise<string | null>} the page's url
  */
 async function pickPage() {
-  const { pages } = await command("editor-pages", {}).catch(() => ({ pages: [] }))
-  const own = app.path
-  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.filter(page => page.path !== own).sort((a, b) => a.name.localeCompare(b.name)) })
+  // The picker's own list (links.js): the build's pages, with the page
+  // being edited and anything it may not link already left out.
+  const pages = await linkList("url", app.path)
+  const answer = await ask({ kind: "pagePreview", value: "", pages: pages.map(page => ({ name: page.name, url: page.url, path: page.file ?? page.url })) })
   if (!answer) return null
   if (answer.url) return answer.url
   return createSubpage(answer.create)

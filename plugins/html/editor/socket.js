@@ -3,7 +3,7 @@ import { updateFromTarget } from "./source.js"
 // The socket is also how the editor runs the dev server's commands
 // (votive's handleCommand): a frame with an `id` is a command's answer,
 // never a target. One socket per page, so this is module state.
-const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set() }
+const channel = { socket: null, next: 1, pending: new Map(), listeners: new Set(), targets: new Set(), builds: new Set() }
 
 /**
  * Runs a command on the dev server and resolves with its result, or
@@ -35,6 +35,17 @@ export function onConnection(listener) {
 export function onPageTarget(listener) {
   channel.targets.add(listener)
   return () => channel.targets.delete(listener)
+}
+
+/**
+ * Called when any target is rebuilt: the site changed somewhere, which
+ * is the only thing that can change what a command would answer. The
+ * link picker drops its list on it rather than asking again every time
+ * it opens (links.js).
+ */
+export function onSiteChange(listener) {
+  channel.builds.add(listener)
+  return () => channel.builds.delete(listener)
 }
 /**
  * Live reload without the reload. Every "a target changed" message is
@@ -107,6 +118,10 @@ export default function openSocket() {
       else waiting.reject(new Error(target.message))
       return
     }
+
+    // Every frame that isn't a command's answer is a target the build
+    // wrote, wherever it is: what the site holds has changed.
+    channel.builds.forEach(listener => listener())
 
     // A file that isn't a page can only matter to this page as something
     // it loads: an image the page named before its file existed.

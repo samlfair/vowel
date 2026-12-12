@@ -5,6 +5,7 @@ import { openFile, mergeEdit, hashOf, serializeBlock, parseBlocks } from "./sour
 import { markSelection } from "./marks.js"
 import { EXPECTED, STATUSES } from "../markdown/frontmatter.js"
 import { secretRouter, displayPath } from "../../secretPaths.js"
+import { links, headings } from "./links.js"
 
 // The in-page editor's commands: everything it reads from the project
 // and writes to it goes through these, over the dev server's socket.
@@ -498,23 +499,6 @@ async function reorder({ key, urls, check = false }, { config }) {
 }
 
 /**
- * Every page's file in the project, for completing a wikilink: its
- * name without `.md` (what a wikilink names) and its path.
- * @param {string} root - absolute
- * @param {string} relative
- * @returns {Promise<Array<{name: string, path: string}>>}
- */
-async function pagesIn(root, relative = "") {
-  const entries = await readdir(path.join(root, relative), { withFileTypes: true }).catch(() => [])
-  const files = entries
-    .filter(entry => entry.isFile() && entry.name.endsWith(".md") && !entry.name.includes("##") && !/^(settings|agents)\.md$/i.test(entry.name))
-    .map(entry => ({ name: entry.name.slice(0, -3), path: path.posix.join(relative, entry.name), url: urlOf(path.posix.join(relative, entry.name)) }))
-  const folders = entries.filter(entry => entry.isDirectory() && !/^[.$]/.test(entry.name) && entry.name !== "node_modules" && !entry.name.includes("##"))
-  const nested = await Promise.all(folders.map(entry => pagesIn(root, path.posix.join(relative, entry.name))))
-  return [...files, ...nested.flat()]
-}
-
-/**
  * Every secret: a page with a salt in its name, and a folder with one
  * as its index page, the url to share for the folder, not each of its
  * pages, which could be thousands (per Sam, Dec 11).
@@ -591,15 +575,6 @@ export async function renamePage(config, filePath, stem) {
 }
 
 /**
- * `editor-pages`: every page, for wikilink completion.
- * @param {unknown} _
- * @param {{config: Votive.VotiveConfig}} context
- */
-async function pages(_, { config }) {
-  return { pages: await pagesIn(config.sourceFolder) }
-}
-
-/**
  * `editor-markdown {mdast}`: a block as markdown, the way a save writes
  * it, for editing a block as markdown.
  * @param {{mdast: any}} payload
@@ -635,7 +610,8 @@ export default {
     "editor-regroup": regroup,
     "editor-numbered": numbered,
     "editor-reorder": reorder,
-    "editor-pages": pages,
+    "editor-links": links,
+    "editor-headings": headings,
     "editor-secrets": secrets,
     "editor-secret": secret
   }
