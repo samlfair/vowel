@@ -44,6 +44,13 @@ export default `
   inline-size: calc(100% - 4ch);
   padding: 0.5em 1ch;
 
+  /* Chrome crashes the tab when it prints a fixed element carrying gap
+     decorations, so the bar drops them for print. */
+  @media print {
+    column-rule: unset;
+    column-rule-inset: unset;
+  }
+
   &>[role=group] {
     display: contents;
   }
