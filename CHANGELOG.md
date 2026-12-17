@@ -1,3 +1,9 @@
+## [0.9.0-beta.11](https://github.com/samlfair/vowel/compare/v0.10.0-beta.0...v0.9.0-beta.11) (2026-12-17)
+
+### Bug Fixes
+
+* revert version ([93685ef](https://github.com/samlfair/vowel/commit/93685efa50d674da82c4fdb77745e9ab04169632))
+
 ## [0.10.0-beta.0](https://github.com/samlfair/vowel/compare/v0.9.0-beta.10...v0.10.0-beta.0) (2026-12-17)
 
 ### Features
