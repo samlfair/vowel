@@ -1,3 +1,16 @@
+## [0.10.0-beta.0](https://github.com/samlfair/vowel/compare/v0.9.0-beta.10...v0.10.0-beta.0) (2026-12-17)
+
+### Features
+
+* list a secret folder's pages in its own navs, and log only each secret ([90d9b39](https://github.com/samlfair/vowel/commit/90d9b391bb955c2acb9b157d0adbeee5874c3ba3))
+* one link picker in the editor, on the build's own targets ([9593642](https://github.com/samlfair/vowel/commit/9593642c897f8d4cfff1e40e167e3828b2f12d3b))
+
+### Bug Fixes
+
+* **editor:** save page properties from the panel and keep drawn link properties ([6b66646](https://github.com/samlfair/vowel/commit/6b666461f5aba4fff55b2eb9766e4227a47ff0f1))
+* keep a wrapped sidebar title's lines closer together than its neighbors ([11c77a8](https://github.com/samlfair/vowel/commit/11c77a872132afc300a3af2b3f9d4eb61c36e9f1))
+* remove column-rule css in print ([a18f17b](https://github.com/samlfair/vowel/commit/a18f17b36e3a5ae7372d5e06a2ee927560181426))
+
 ## [0.9.0-beta.10](https://github.com/samlfair/vowel/compare/v0.9.0-beta.9...v0.9.0-beta.10) (2026-12-11)
 
 ### Features
