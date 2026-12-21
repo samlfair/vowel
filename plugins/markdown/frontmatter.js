@@ -394,4 +394,4 @@ function asContent(tree, node) {
   return undefined
 }
 
-export { EXPECTED, STATUSES, coerce, parseFrontmatter, frontmatterPoints, writtenValue, resolvePath, toISODate }
+export { EXPECTED, STATUSES, coerce, coerceOne, parseFrontmatter, frontmatterPoints, writtenValue, resolvePath, toISODate }

@@ -62,6 +62,7 @@ CommonMark and GitHub's tables, footnotes, strikethrough and task lists, plus:
 - **Links to pages** by file: `[text](./post.md)`, `../about.md`, `/blog/post.md`, or by URL: `/about`. Prefer the file form: it survives a page's URL changing.
 - **Wikilinks:** `[[Hello World]]` finds `hello world.md` anywhere, by name and ignoring case; `[[Note|text]]`, `[[Note#Heading]]`, `[[folder/Note]]`.
 - **Listings:** a path alone on a line. `/blog/*` lists a folder's pages as cards, newest first, and `/blog/**` includes subfolders. Add `?count=5`, `?tag=design` or `?view=table&properties=title,date`. A page path alone, `/about`, is a card for that page.
+- **Listing filters:** `?filter=category:"posts"` is one condition, a property and a quoted value. `not()`, `or()`, `and()` and `contains()` wrap conditions, `;` separates them, and they nest: `?filter=and(category:"notes";contains(tags:"design"))`. No spaces, and a value is read as frontmatter reads it, so `priority:"5"` is a number.
 - **Hashtags:** `#design` tags the page, and Vowel makes a page per tag at `/tags/design`.
 - **Alerts:** `> [!NOTE]`, `> [!WARNING]` or any word, with an optional title after it.
 - **Emoji and icons:** `:tada:` is 🎉; `:icons/github:` shows `icons/github.svg` from the project.

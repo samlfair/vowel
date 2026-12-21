@@ -11,6 +11,7 @@ import { renderDiagram } from "./diagrams.js"
 import { displayPath } from "../../secretPaths.js"
 import { isExternalURL, externalProperties } from "./externalLinks.js"
 import { HEADING_ID_PREFIX, headingAnchor, withHeadingAnchor } from "./headingIds.js"
+import { parseFilter, allOf } from "./globFilter.js"
 
 /**
  * The page's source, at the node a warning is about (utils.js). Nodes
@@ -535,7 +536,17 @@ const directive = {
     const positionParam = url.searchParams.get("position")
     const position = positionParam && /^[\w-]+$/.test(positionParam) ? positionParam : null
     if (positionParam !== null && !position) config.log?.("warn", `${at(node, target)}: position=${positionParam} isn't a property's name; the listing keeps its default order`)
-    const query = tag ? { tags: { "~": tag } } : {}
+    // `?filter=not(color:"purple")` narrows the listing (globFilter.js).
+    // Its value is read against the page's own folder, as a frontmatter
+    // path is, so `./` means the same in both. A filter that doesn't
+    // parse is a warning and the listing keeps every page, as an
+    // ordering that isn't one keeps the default order.
+    const written = url.searchParams.get("filter")
+    const filter = written === null ? null : parseFilter(written, path.dirname(target.path).replace(/^\.$/, ""))
+    if (filter?.problem) config.log?.("warn", `${at(node, target)}: filter=${written} ${filter.problem}; the listing shows every page`)
+    // `tag` and `filter` together are an `and` (per Sam).
+    const conditions = [...(tag ? [{ tags: { "~": tag } }] : []), ...(filter?.query ? [filter.query] : [])]
+    const query = conditions.length ? allOf(conditions) : {}
 
     // A relative glob is in source space, where the author named the
     // folder salt and all, so it sees the hidden (secret) pages there;

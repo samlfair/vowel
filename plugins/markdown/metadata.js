@@ -100,6 +100,29 @@ export const reservedProperties = [
 ]
 
 /**
+ * The labels Vowel stores without the `fm_` prefix, which is what a glob
+ * filter names as written (plugins/html/globFilter.js): the keys kept as
+ * the author wrote them, and the ones selectMetadata derives from
+ * several sources - `date` is a frontmatter date or one read from the
+ * text, `title` is a frontmatter title or the heading's, `tags` is the
+ * frontmatter's and the page's hashtags. Filtering on `date` therefore
+ * finds an inferred date too, which is what an author means by it; the
+ * frontmatter's alone is `fm_date`, which a filter can also name. Every
+ * other name is the author's own key, stored `fm_<key>`.
+ */
+export const unprefixedProperties = [
+  ...reservedProperties,
+  "title",
+  "date",
+  "description",
+  "breadcrumb",
+  "author",
+  "image",
+  "image_alt",
+  "tags"
+]
+
+/**
  * A "#" heading is the page title only in first position (frontmatter
  * aside). Anywhere else it is an ordinary heading, demoted by
  * normalizeHeadingLevels.
