@@ -1,3 +1,9 @@
+## [0.9.0-beta.12](https://github.com/samlfair/vowel/compare/v0.9.0-beta.11...v0.9.0-beta.12) (2026-12-22)
+
+### Features
+
+* narrow a listing with `?filter=`, properties and operators ([d443fbb](https://github.com/samlfair/vowel/commit/d443fbb53ccceb042024633f883bee6fe91d6c66))
+
 ## [0.9.0-beta.11](https://github.com/samlfair/vowel/compare/v0.10.0-beta.0...v0.9.0-beta.11) (2026-12-17)
 
 ### Bug Fixes
