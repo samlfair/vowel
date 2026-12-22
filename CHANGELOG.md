@@ -1,3 +1,5 @@
+## [0.9.0-beta.13](https://github.com/samlfair/vowel/compare/v0.9.0-beta.12...v0.9.0-beta.13) (2026-12-22)
+
 ## [0.9.0-beta.12](https://github.com/samlfair/vowel/compare/v0.9.0-beta.11...v0.9.0-beta.12) (2026-12-22)
 
 ### Features
