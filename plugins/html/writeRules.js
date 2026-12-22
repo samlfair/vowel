@@ -544,7 +544,9 @@ const directive = {
     const written = url.searchParams.get("filter")
     const filter = written === null ? null : parseFilter(written, path.dirname(target.path).replace(/^\.$/, ""))
     if (filter?.problem) config.log?.("warn", `${at(node, target)}: filter=${written} ${filter.problem}; the listing shows every page`)
-    // `tag` and `filter` together are an `and` (per Sam).
+    // `tag` and `filter` together are an `and` (per Sam), which is
+    // `allOf`: both name `tags` often enough that one object could not
+    // hold them.
     const conditions = [...(tag ? [{ tags: { "~": tag } }] : []), ...(filter?.query ? [filter.query] : [])]
     const query = conditions.length ? allOf(conditions) : {}
 
